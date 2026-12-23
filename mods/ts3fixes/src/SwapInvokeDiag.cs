@@ -39,22 +39,27 @@ namespace Ts3Fixes
         static readonly Dictionary<string, int> sSidPer = new Dictionary<string, int>();
         static readonly Type[] kSidArgs = { typeof(object), typeof(BindingFlags), typeof(Binder), typeof(object[]), typeof(CultureInfo) };
 
+        static Type SidTarget()
+        {
+            Type mm = typeof(object).Assembly.GetType("System.Reflection.MonoMethod");
+            if (mm == null) AppliedLog().Add("swapinvokediag: System.Reflection.MonoMethod not found, not patched");
+            return mm;
+        }
+
         static void ApplySwapInvokeDiag()
         {
-            if (AdaptWantsSwapInvokeDiag()) SidInstall();  // docs/316: the diag kit asks for it after repeated script errors
+            if (!AdaptWantsSwapInvokeDiag()) return;  // docs/316: the diag kit asks for it after repeated script errors
+            Type mm = SidTarget();
+            if (mm != null) Patch(mm, "Invoke", kSidArgs, typeof(SidHook), "InvokeHook", "InvokeOrig");
         }
 
         static void ApplySwapInvokeDiagTuned()
         {
             if (!Instantiator.kSwapInvokeDiag || EpSwapCount(typeof(SidHook)) > 0) return;
-            TunedLog("kSwapInvokeDiag", SidInstall(), "MonoMethod.Invoke");
-        }
-
-        static bool SidInstall()
-        {
-            Type mm = typeof(object).Assembly.GetType("System.Reflection.MonoMethod");
-            if (mm == null) { AppliedLog().Add("swapinvokediag: System.Reflection.MonoMethod not found, not patched"); return false; }
-            return Patch(mm, "Invoke", kSidArgs, typeof(SidHook), "InvokeHook", "InvokeOrig");
+            Type mm = SidTarget();
+            if (mm == null) return;
+            Patch(mm, "Invoke", kSidArgs, typeof(SidHook), "InvokeHook", "InvokeOrig");
+            TunedLog("kSwapInvokeDiag", EpSwapCount(typeof(SidHook)) > 0, "MonoMethod.Invoke");
         }
 
         public class SidHook
