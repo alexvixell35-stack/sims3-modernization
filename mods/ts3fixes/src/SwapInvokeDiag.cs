@@ -46,11 +46,12 @@ namespace Ts3Fixes
 
         static void ApplySwapInvokeDiagTuned()
         {
-            if (Instantiator.kSwapInvokeDiag && EpSwapCount(typeof(SidHook)) == 0) ApplySwapInvokeDiagHook();
+            if (Instantiator.kSwapInvokeDiag) ApplySwapInvokeDiagHook();
         }
 
-        static void ApplySwapInvokeDiagHook()
+        static void ApplySwapInvokeDiagHook()  // reapply-safe: returns when the hook is in
         {
+            if (EpSwapCount(typeof(SidHook)) > 0) return;
             Type mm = typeof(object).Assembly.GetType("System.Reflection.MonoMethod");
             if (mm == null) { AppliedLog().Add("swapinvokediag: System.Reflection.MonoMethod not found, not patched"); return; }
             Patch(mm, "Invoke", kSidArgs, typeof(SidHook), "InvokeHook", "InvokeOrig");
