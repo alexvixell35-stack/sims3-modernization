@@ -30,7 +30,9 @@ namespace Ts3Agent
     //   eclipsefog_force:    fog by day and a Weather Stone set to the state after a vampire's successful summon; trigger asks EA's
     //                        BuffHeatingUp.ShouldAdd. BROKEN = the vampire heats up.
     //   altarexitwait_force: the vampire sleeps in an altar bed; trigger puts a chair on both sides and ends the sleep. BROKEN = it is
-    //                        still asleep after the wait.
+    //                        still asleep after the wait. The chairs are first taken away from the bed and he starts on a free side of it: in
+    //                        job r22-rt3a he never got to bed. op asleep: he sleeps (ordered again while he is idle). op over: the wait was
+    //                        counted, and with the switch on he is up. Same Sim, bed and chairs in both arms.
     // undo puts the chairs, the stone and the NPC back and cures it.
     public static partial class Handlers
     {
@@ -56,6 +58,9 @@ namespace Ts3Agent
         static bool sVsuDone, sVsuBroken, sVsuOk;
         static string sVsuDetail;
         static int[] sVsuBase;
+        static ulong sVsuKeep;   // altarexitwait: the Sim of the last arm; an id that is not in this world is just not found
+        static bool sVsuHeld;    // his autonomy is off
+        static int sVsuOrders, sVsuBack;
 
         static int[] VsuCounters()
         {
@@ -65,14 +70,14 @@ namespace Ts3Agent
         }
 
         // A living NPC adult without any occult, on a lot; with a home that has a front door when it is needed.
-        static Sim VsuPick(bool home)
+        static Sim VsuPick(bool home, bool stands)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.IsSelectable
                     && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && s.SimDescription.DeathStyle == SimDescription.DeathType.None && s.Service == null
                     && s.OccultManager != null && s.OccultManager.CurrentOccultTypes == OccultTypes.None && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
                     && !s.HasTrait(TraitNames.AbsentMinded) && !s.HasTrait(TraitNames.Daredevil) && !s.HasTrait(TraitNames.Insane) && !s.HasTrait(TraitNames.ImmuneToHeat)
-                    && !s.BuffManager.HasAnyElement(BuffNames.TooMuchSun, BuffNames.Sparkly) && (!home || (s.LotHome != null && s.LotHome.FindFrontDoor() != null))) return s;
+                    && !s.BuffManager.HasAnyElement(BuffNames.TooMuchSun, BuffNames.Sparkly) && (!stands || (s.RabbitHoleCurrent == null && s.Posture is Sim.StandingPosture)) && (!home || (s.LotHome != null && s.LotHome.FindFrontDoor() != null))) return s;
             return null;
         }
 
@@ -104,7 +109,10 @@ namespace Ts3Agent
                 VsuUndo();
                 if (SimClock.IsNightTime()) throw new McpException(sw + "_force: it is night (the repro's clock_hour step sets 10:00)");
                 if ((part == 1 || part == 2) && (!SeasonsManager.Enabled || SeasonsManager.CurrentWeather != Weather.Fog)) throw new McpException(sw + "_force: no fog (the repro's weather step sets it)");
-                sVsuSim = VsuPick(part == 0);
+                if (part == 3 && sVsuKeep != 0)
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.SimDescriptionId == sVsuKeep && s.OccultManager != null && s.OccultManager.CurrentOccultTypes == OccultTypes.None) sVsuSim = s;
+                if (sVsuSim == null) sVsuSim = VsuPick(part == 0, part == 3);
                 if (sVsuSim == null) throw new McpException(sw + "_force: no fitting adult NPC");
                 sVsuPos = sVsuSim.Position; sVsuFwd = sVsuSim.ForwardVector;
                 sVsuSim.InteractionQueue.CancelAllInteractions();
@@ -127,16 +135,44 @@ namespace Ts3Agent
                     Altar[] all = Sims3.Gameplay.Queries.GetObjects<Altar>();
                     if (all.Length == 0) { VsuUndo(); throw new McpException(sw + "_force: no altar bed (the repro's buy_object step buys one)"); }
                     sVsuAltar = all[0];
-                    if (!VsuPut(sVsuSim, sVsuAltar.Position)) { VsuUndo(); throw new McpException(sw + "_force: no spot next to the altar bed"); }
+                    string no = VsuClearBed();
+                    if (no != null) { VsuUndo(); throw new McpException(sw + "_force: " + no); }
+                    sVsuKeep = sVsuSim.SimDescription.SimDescriptionId;
+                    sVsuSim.Autonomy.IncrementAutonomyDisabled(); sVsuHeld = true;
                     sVsuSim.GreetSimOnLot(sVsuAltar.LotCurrent);
                     sVsuSim.Motives.SetValue(CommodityKind.Energy, -50f);
-                    InteractionDefinition d = (InteractionDefinition)VsuField(sleep, "Singleton").GetValue(null);
-                    r["queued"] = sVsuSim.InteractionQueue.AddNext(d.CreateInstance(sVsuAltar, sVsuSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
                 }
                 r["sim"] = sVsuSim.FullName;
                 return r;
             }
             if (sVsuSim == null) throw new McpException(sw + "_force: run op setup first");
+            if (op == "asleep" && part == 3)
+            {
+                InteractionInstance now = sVsuSim.InteractionQueue.GetHeadInteraction();
+                bool there = now != null && now.GetType() == sleep;
+                r["asleep"] = there && sVsuSim.CurrentInteraction == now && sVsuSim.IsSleeping;
+                r["doing"] = now != null ? now.GetType().FullName : "nothing";
+                if (now == null)
+                {
+                    InteractionDefinition d = (InteractionDefinition)VsuField(sleep, "Singleton").GetValue(null);
+                    if (sVsuSim.LotCurrent != sVsuAltar.LotCurrent || (sVsuSim.Position - sVsuAltar.Position).Length() > 6f)  // our number: he left (580 m in the run of 12-23)
+                    {
+                        if (!VsuPut(sVsuSim, sVsuAltar.Position)) throw new McpException(sw + "_force: no spot next to the altar bed");
+                        sVsuSim.GreetSimOnLot(sVsuAltar.LotCurrent);
+                        sVsuBack++;
+                    }
+                    InteractionInstance go = d.CreateInstance(sVsuAltar, sVsuSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    InteractionInstanceParameters gp = go.GetInteractionParameters();
+                    GreyedOutTooltipCallback gt = null;
+                    InteractionTestResult gw = go.InteractionDefinition.Test(ref gp, ref gt);
+                    r["refused"] = InteractionDefinitionUtilities.IsPass(gw) ? null : gw.ToString();
+                    r["queued"] = sVsuSim.InteractionQueue.AddNext(go);
+                    sVsuOrders++;
+                }
+                else if (!there) sVsuSim.InteractionQueue.CancelAllInteractions();
+                r["orders"] = sVsuOrders; r["put back"] = sVsuBack; r["vampire"] = sVsuSim.SimDescription.IsVampire; r["from bed"] = Util.Round((sVsuSim.Position - sVsuAltar.Position).Length());
+                return r;
+            }
             if (op == "trigger")
             {
                 sVsuBase = (int[])VsuCounters().Clone();
@@ -208,24 +244,24 @@ namespace Ts3Agent
                 else
                 {
                     if (sVsuSim.CurrentInteraction == null || sVsuSim.CurrentInteraction.GetType() != sleep || !sVsuSim.IsSleeping) throw new McpException(sw + "_force: the vampire does not sleep in the altar bed yet");
-                    List<ChairDining> free = new List<ChairDining>();
-                    foreach (ChairDining ch in sVsuAltar.LotCurrent.GetObjects<ChairDining>()) if (!ch.InUse && free.Count < 2) free.Add(ch);
-                    if (free.Count < 2) throw new McpException(sw + "_force: needs two free dining chairs on the lot (the repro buys them)");
-                    sVsuChairs = free.ToArray();
-                    sVsuChairPos = new Vector3[] { free[0].Position, free[1].Position };
-                    Slot[] sides = { Slot.RoutingSlot_4, Slot.RoutingSlot_5 };
                     for (int i = 0; i < 2; i++)
                     {
-                        sVsuChairs[i].SetPosition(sVsuAltar.GetPositionOfSlot(sides[i]));
-                        BlockedStatus bs;
-                        if (!sVsuAltar.IsRoutingSlotObstructed(sVsuSim, sides[i], null, true, Route.RouteOption.None, CASAgeGenderFlags.None, false, out bs)) throw new McpException(sw + "_force: the chair does not block side " + i);
+                        sVsuChairs[i].SetPosition(sVsuAltar.GetPositionOfSlot(kVsuSides[i]));
+                        if (!VsuBlocked(i)) throw new McpException(sw + "_force: the chair does not block side " + i);
                     }
                     sVsuSim.AddExitReason(ExitReason.UserCanceled);
                 }
                 return r;
             }
             if (sVsuBase == null || !sVsuDone) throw new McpException(sw + "_force: run op trigger first");
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op == "over" && part == 3)
+            {
+                int[] n = VsuCounters();
+                int first = kVsuFirst + part * 3;
+                r["over"] = n[first] > sVsuBase[first] || n[first + 2] > sVsuBase[first + 2] || (n[first + 1] > sVsuBase[first + 1] && !sVsuSim.IsSleeping);
+                return r;
+            }
+            if (op != "read") throw new McpException(sw + "_force: op setup|asleep|trigger|over|read|undo");
             if (part == 3)
             {
                 bool stuck = sVsuSim.IsSleeping && sVsuSim.CurrentInteraction != null && sVsuSim.CurrentInteraction.GetType() == sleep;
@@ -241,6 +277,38 @@ namespace Ts3Agent
             return r;
         }
 
+        static readonly Slot[] kVsuSides = { Slot.RoutingSlot_4, Slot.RoutingSlot_5 };  // Altar.kRoutingSlots
+
+        static bool VsuBlocked(int side)
+        {
+            BlockedStatus bs;
+            return sVsuAltar.IsRoutingSlotObstructed(sVsuSim, kVsuSides[side], null, true, Route.RouteOption.None, CASAgeGenderFlags.None, false, out bs);
+        }
+
+        // Takes the two chairs away from the altar bed and puts the Sim on a free side of it. Null, or what is missing.
+        static string VsuClearBed()
+        {
+            const float away = 4f;  // our number: farther than a chair can stand and still block a side
+            List<ChairDining> free = new List<ChairDining>();
+            foreach (ChairDining ch in sVsuAltar.LotCurrent.GetObjects<ChairDining>()) if (!ch.InUse && ch.InWorld && free.Count < 2) free.Add(ch);
+            if (free.Count < 2) return "needs two free dining chairs on the lot (the repro buys them)";
+            sVsuChairs = free.ToArray();
+            sVsuChairPos = new Vector3[] { free[0].Position, free[1].Position };
+            foreach (ChairDining ch in sVsuChairs)
+                for (int i = 0; i < 4 && (ch.Position - sVsuAltar.Position).Length() < away; i++)
+                {
+                    Vector3 pos, fwd;
+                    if (Sims3.Gameplay.GlobalFunctions.FindGoodLocation(ch, new World.FindGoodLocationParams(sVsuAltar.LotCurrent.Corners[i]), out pos, out fwd) && (pos - sVsuAltar.Position).Length() >= away) ch.SetPosition(pos);
+                }
+            for (int i = 0; i < 2; i++)
+                if (!VsuBlocked(i))
+                {
+                    sVsuSim.SetPosition(sVsuAltar.GetPositionOfSlot(kVsuSides[i]));
+                    return null;
+                }
+            return "both sides of the altar bed are blocked before the chairs come";
+        }
+
         static void VsuUndo()
         {
             if (sVsuStone != null && !sVsuStone.HasBeenDestroyed) sVsuStone.Destroy();
@@ -252,10 +320,16 @@ namespace Ts3Agent
                 sVsuSim.InteractionQueue.CancelAllInteractions();
                 if (sVsuSim.OccultManager.HasOccultType(OccultTypes.Vampire)) sVsuSim.OccultManager.RemoveOccultType(OccultTypes.Vampire);
                 sVsuSim.BuffManager.RemoveElement(BuffNames.HeatingUp);
-                if (sVsuAltar != null) { sVsuSim.SetObjectToReset(); sVsuSim.Motives.SetMax(CommodityKind.Energy); }  // the off arm's Sim may still wait in the bed
+                if (sVsuHeld) sVsuSim.Autonomy.DecrementAutonomyDisabled();
+                if (sVsuAltar != null)  // the off arm's Sim may still wait in the bed
+                {
+                    sVsuSim.SetObjectToReset(); sVsuSim.Motives.SetMax(CommodityKind.Energy);
+                    Sim back = sVsuSim; Vector3 pos = sVsuPos, fwd = sVsuFwd;
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { Simulator.Sleep(30u); if (!back.HasBeenDestroyed) { back.SetPosition(pos); back.SetForward(fwd); } }));  // after the reset
+                }
                 else if (sVsuSim.Position != sVsuPos) { sVsuSim.SetPosition(sVsuPos); sVsuSim.SetForward(sVsuFwd); }
             }
-            sVsuSim = null; sVsuAltar = null; sVsuChairs = null; sVsuChairPos = null; sVsuDone = false; sVsuBroken = false; sVsuOk = false; sVsuDetail = null; sVsuBase = null;
+            sVsuHeld = false; sVsuOrders = 0; sVsuBack = 0; sVsuSim = null; sVsuAltar = null; sVsuChairs = null; sVsuChairPos = null; sVsuDone = false; sVsuBroken = false; sVsuOk = false; sVsuDetail = null; sVsuBase = null;
         }
     }
 }

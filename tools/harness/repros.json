@@ -276485,16 +276485,42 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 40,
-        "note": "off arm: an adult NPC made a vampire for the test sleeps in the altar bed"
+        "note": "off arm: an adult NPC made a vampire for the test sleeps in the altar bed, the chairs are away from it; the same NPC in both arms",
+        "until": {
+          "cmd": "altarexitwait_force",
+          "args": {
+            "op": "asleep"
+          },
+          "all": [
+            {
+              "path": "asleep",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
       },
       {
         "cmd": "altarexitwait_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "off arm: puts a chair on both sides and ends the sleep"
+        "note": "off arm: puts a chair on both sides and ends the sleep",
+        "until": {
+          "cmd": "altarexitwait_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
       },
       {
         "cmd": "altarexitwait_force",
@@ -276545,16 +276571,42 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 40,
-        "note": "on arm: an adult NPC made a vampire for the test sleeps in the altar bed"
+        "note": "on arm: an adult NPC made a vampire for the test sleeps in the altar bed, the chairs are away from it; the same NPC in both arms",
+        "until": {
+          "cmd": "altarexitwait_force",
+          "args": {
+            "op": "asleep"
+          },
+          "all": [
+            {
+              "path": "asleep",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
       },
       {
         "cmd": "altarexitwait_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "on arm: puts a chair on both sides and ends the sleep"
+        "note": "on arm: puts a chair on both sides and ends the sleep",
+        "until": {
+          "cmd": "altarexitwait_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
       },
       {
         "cmd": "altarexitwait_force",
