@@ -141,7 +141,7 @@
     },
     {
       "id": "force-hungerstrikeleft",
-      "note": "[est 5 min] hungerstrikeleft off then on (runtime switch, default on): two residents on a hunger strike (control), then one goes home and the other stays; off = BROKEN (would 117541), on = FIXED (117542). Built 2026-12-23 from code, not yet run in game.",
+      "note": "[est 5 min] hungerstrikeleft off then on (runtime switch, default on): two residents on a hunger strike (control), then one goes home and the other stays; the police end the strike and a third arrives before the officer; off = BROKEN (would 117541), on = FIXED (117542). Built 2026-12-23 from code, not yet run in game.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

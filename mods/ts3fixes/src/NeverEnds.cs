@@ -26,7 +26,8 @@ namespace Ts3Fixes
     // docs/12338: moodlets and frozen needs that never end. Read per call; the hooks always go in. [verified, decompiled]
     // Counters are would (switch off) / fixed (switch on) / errors.
     //
-    //   hungerstrikeleft [117541-117543] ON: who leaves a hunger strike before its end loses its moodlet; saved leftovers go once after a load
+    //   hungerstrikeleft [117541-117543] ON: who leaves a hunger strike before its end loses its moodlet; who arrives after its end gets none;
+    //                              saved leftovers go once after a load
     //   protestfrozen    [117544-117546] ON: a townie who dropped out of a protest but stayed gets his frozen needs back when it ends
     //   cleansheetsstay  [117547-117549] ON: "Clean Sheets" ends with the sleep outside a normal bed too; saved leftovers go once after a load
     //   doingmoodlets    [117550-117552] ON: a reset in the middle ends the moodlets that only belong to doing the thing
@@ -138,6 +139,17 @@ namespace Ts3Fixes
 
         static bool NvreListed(ImprovedProtestSituation p, Sim s) { return p.ProtestOrganizer == s.SimDescription.SimDescriptionId || p.IsProtesting(s) || p.IsUserDirectedProtesting(s); }
 
+        static readonly FieldInfo sNvreArrival = typeof(ImprovedProtestSituation).GetField("mChildOnArrivalCallback", kNvreAll);
+
+        // The police break the strike up: the strike is over, but until the officer has shouted EA still runs its "somebody arrived" step, and
+        // that Sim keeps the moodlet for good. EA drops the step at once for the other two outcomes. A protest that is ended as a whole is left alone.
+        static void NvreCloseStrike(ImprovedProtestSituation.HungerStrike h)
+        {
+            ImprovedProtestSituation p = h == null ? null : h.Parent;
+            if (p == null || p.SituationExited || sNvreArrival == null || sNvreArrival.GetValue(p) == null) return;
+            if (NvreCase("hungerstrikeleft", kNvreStrike)) sNvreArrival.SetValue(p, null);
+        }
+
         // ---- protestfrozen
 
         static readonly CommodityKind[] kNvreNeeds = { CommodityKind.Hunger, CommodityKind.Energy, CommodityKind.Bladder, CommodityKind.Hygiene, CommodityKind.Social };
@@ -246,6 +258,9 @@ namespace Ts3Fixes
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { NvreError("protestfrozen", kNvreFrozen, e); }
+                try { NvreCloseStrike((object)this as ImprovedProtestSituation.HungerStrike); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { NvreError("hungerstrikeleft", kNvreStrike, e); }
                 Orig();
             }
             protected void Orig() { }  // receives BaseProtest.CleanUp's original body

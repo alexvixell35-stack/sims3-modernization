@@ -291,6 +291,12 @@ namespace Ts3Agent
             if (h != null) h.OnArrival(s, 0f);
             else ((ImprovedProtestSituation.StandardProtest)b).OnArrival(s, 0f);
             if (!s.Motives.HasMotive(b.ProtestCommodity)) throw new McpException("setup: EA gave the protester no protest motive (University Life not installed?)");
+            NvrfFree(b, s);
+        }
+
+        // Undo takes the protest's marks off him.
+        static void NvrfFree(ImprovedProtestSituation.BaseProtest b, Sim s)
+        {
             sNvrfBack.Add(delegate
             {
                 if (s.HasBeenDestroyed) return;
@@ -306,16 +312,22 @@ namespace Ts3Agent
 
         static IEnumerable<string> NvrfStrikeRun()
         {
-            Sim organizer = NvrfPick(null), stays = NvrfPick(null), leaves = NvrfPick(null);
-            foreach (string w in NvrfRest("the three stop what they were doing", 5)) yield return w;
+            Sim organizer = NvrfPick(null), stays = NvrfPick(null), leaves = NvrfPick(null), late = NvrfPick(null);
+            foreach (string w in NvrfRest("the four stop what they were doing", 5)) yield return w;
             GameObject box = NvrfMailbox(organizer);
             Lot lot = box.LotCurrent;
             NvrfStand(stays, box, 4f);
             NvrfStand(leaves, box, 6f);
-            foreach (string w in NvrfUntil("both are on the lot", 10f, delegate { return stays.LotCurrent == lot && leaves.LotCurrent == lot; })) yield return w;
+            NvrfStand(late, box, 8f);
+            foreach (string w in NvrfUntil("all are on the lot", 10f, delegate { return stays.LotCurrent == lot && leaves.LotCurrent == lot && late.LotCurrent == lot; })) yield return w;
             NvrfMark();
             ImprovedProtestSituation.BaseProtest b = NvrfRally(organizer, lot, true);
-            NvrfJoin(b, stays);
+            ImprovedProtestSituation p = b.Parent;
+            // EA sets this when a strike starts; every Sim who arrives goes through it
+            FieldInfo arrival = typeof(ImprovedProtestSituation).GetField("mChildOnArrivalCallback", kNvrfAll);
+            arrival.SetValue(p, new Callback(((ImprovedProtestSituation.HungerStrike)b).OnArrival));
+            NvrfFree(b, stays);
+            p.AddUserDirectedProtestor(stays);  // EA's step for a Sim who was told to join
             NvrfJoin(b, leaves);
             foreach (string w in NvrfRest("both are on hunger strike", 5)) yield return w;
             NvrfControl("both strikers have the moodlet while they strike", stays.BuffManager.HasElement(BuffNames.HungerStrike) && leaves.BuffManager.HasElement(BuffNames.HungerStrike));
@@ -327,8 +339,32 @@ namespace Ts3Agent
             bool has = leaves.BuffManager.HasElement(BuffNames.HungerStrike);
             if (!stays.BuffManager.HasElement(BuffNames.HungerStrike)) throw new McpException("control failed: the one who stayed lost the moodlet");
             NvrfTake();
-            sNvrfBug = has; sNvrfGood = !has;
-            sNvrfWhat = "after leaving the hunger strike early: moodlet " + (has ? "still there" : "gone") + ", the one who stayed keeps it";
+            int would = sNvrfWould, done = sNvrfFixed;
+
+            // The police break the strike up, and one more Sim arrives before the officer does.
+            NvrfMark();
+            NvrfControl("nobody else has the moodlet yet", !late.BuffManager.HasElement(BuffNames.HungerStrike));
+            // EA's own end; this protest was made with score 0, and that is the police
+            typeof(ImprovedProtestSituation).GetMethod("DoEndProtest", kNvrfAll).Invoke(p, null);
+            if (p.SituationExited || !(p.Child is ImprovedProtestSituation.ProtestOutcomeBrokenUpByPolice)) throw new McpException("setup: the strike was not broken up by the police");
+            bool open = arrival.GetValue(p) != null;
+            NvrfFree(b, late);
+            p.AddUserDirectedProtestor(late);
+            if (!p.IsUserDirectedProtesting(late)) throw new McpException("control failed: the late one is not on EA's list");
+            if (stays.BuffManager.HasElement(BuffNames.HungerStrike)) throw new McpException("control failed: the one who stayed kept the moodlet after the end");
+            // An officer who is called off ends the protest by EA's own step and drives away. Without a free officer the test takes EA's last step itself.
+            ImprovedProtestSituation.ProtestOutcomeBrokenUpByPolice police = (ImprovedProtestSituation.ProtestOutcomeBrokenUpByPolice)p.Child;
+            foreach (Sim cop in new List<Sim>(police.Cops.Keys)) cop.InteractionQueue.CancelAllInteractions();
+            DateAndTime called = SimClock.CurrentTime();
+            while (!p.SituationExited && police.Cops.Count > 0 && SimClock.ElapsedTime(TimeUnit.Minutes, called) < 60f) yield return "the officer is called off";
+            if (!p.SituationExited) p.OutcomeHandled();
+            foreach (string w in NvrfRest("the protest is over", 5)) yield return w;
+            bool kept = late.BuffManager.HasElement(BuffNames.HungerStrike);
+            if (open != kept) throw new McpException("setup: the arrival step was " + (open ? "still there" : "gone") + ", but the late one " + (kept ? "has" : "has not") + " the moodlet");
+            NvrfTake();
+            sNvrfWould = Math.Min(sNvrfWould, would); sNvrfFixed = Math.Min(sNvrfFixed, done);  // both halves must have counted
+            sNvrfBug = has && kept; sNvrfGood = !has && !kept;
+            sNvrfWhat = "after leaving the hunger strike early: moodlet " + (has ? "still there" : "gone") + ", the one who stayed keeps it to the end; arrived after the police were called: moodlet " + (kept ? "still there" : "none");
         }
 
         // ---- protestfrozen -------------------------------------------------------------------------------------------------

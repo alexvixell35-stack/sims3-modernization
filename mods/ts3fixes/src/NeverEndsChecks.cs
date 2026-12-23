@@ -12,7 +12,7 @@ namespace Ts3Fixes
                     + "\n" + NvreLine("doingmoodlets", kNvreDoing) + "\n" + NvreLine("fireenginewish", kNvreEngine);
             if (what != "run") return "neverends <run|result>";
             string gone = NvreMissing(typeof(NvreLeaveHook)) + NvreMissing(typeof(NvreDropHook)) + NvreMissing(typeof(NvreEndHook)) + NvreMissing(typeof(NvreWakeHook)) + NvreMissing(typeof(NvrePodNapHook))
-                + NvreMissing(typeof(NvreResetHook)) + NvreMissing(typeof(NvreEngineHook)) + (sNvreActorFun == null || sNvreTargetFun == null ? " mActorHadFunDecay/mTargetHadFunDecay" : "");
+                + NvreMissing(typeof(NvreResetHook)) + NvreMissing(typeof(NvreEngineHook)) + (sNvreArrival == null ? " mChildOnArrivalCallback" : "") + (sNvreActorFun == null || sNvreTargetFun == null ? " mActorHadFunDecay/mTargetHadFunDecay" : "");
             return "neverends check: hooks missing:" + (gone.Length == 0 ? " none" : gone) + "; verdict: " + (gone.Length == 0 ? "OK" : "UNEXPECTED");
         }
 

@@ -10,6 +10,8 @@ All hooks are always installed (`Fixes.Apply`) and read the switch per call. All
 - **Player sees:** a Sim joins somebody else's hunger strike and goes home before it is over. "Hunger Striking" (mood -5, with the idles of a very hungry Sim) stays for good, also after eating. Only a trip drops it.
 - **Cause:** leaving the lot takes the Sim off the list and takes the protest motive away, but not the moodlet. EA's end of the strike asks the list. The shipped moodlet has no time limit. When EA itself sends a protester away because the crowd is too big, it removes all three.
 - **Fix:** the moodlet goes when the Sim leaves the lot (EA's own test for leaving; the organiser still belongs to the strike), and when a townie's picketing is broken off, because that also takes him off the list. If he joins again, EA gives it again. A Sim who belongs to another running hunger strike keeps it.
+- **Also: who arrives after the end.** The police break the strike up. EA then takes the moodlet off everybody on the list, but its step for a Sim who arrives stays until the officer has shouted: who joins in between gets the moodlet and keeps it for good. When the strike is won or fizzles out, EA drops that step at once. The fix does the same for the police. He still counts as a protester and is sent home with the others. A strike that still runs is not touched. The counter moves once for each hunger strike the police break up, also when nobody arrives late.
+- **No free officer:** EA then leaves the protest standing until 4:00 in the morning, and this window lasts as long (#1185 ends it at once).
 - **Old saves:** once after a load the moodlet is taken from every Sim who is in no protest. Two proofs, one is enough to leave a Sim alone: the lists of the running protests (EA puts restored situations into its list while loading, before "world load finished"), and the Sim's own situations. If a protest came back without its list, nobody is healed.
 
 ## `protestfrozen` (117544-117546)
@@ -56,5 +58,7 @@ A guess from the code. The agent's Sim details now print `fun_decays`; `false` o
 ## Repros
 
 - Queue `neverends-1223`: `cleansheetsstay-force`, `doingmoodlets-force`, `hungerstrikeleft-force`, `protestfrozen-force`, `fireenginewish-force`, each off (BROKEN) then on (FIXED) with controls.
+  `hungerstrikeleft-force` has two halves, both must show the bug and the fix: one leaves early, one arrives after EA's own end by the police.
+  Control: who joined by the same step while the strike ran keeps the moodlet until its end.
 - Queue `neverends-saveload-1223`: one real save and load, two leftovers healed, a running strike untouched.
 - Forced, so not covered: a whole night in a sleeping bag (EA's own steps run, not the order), the nap in the sleep pod, a Sim of two strikes, a role or venue that stops needs, the real streak, bull ride and TV orders (the moodlets are given by hand, the reset is real), a chat at the end of a protest, the wish itself (the repro reads EA's event).
