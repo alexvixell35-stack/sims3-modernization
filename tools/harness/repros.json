@@ -315958,5 +315958,821 @@
         ]
       }
     }
+  },
+  {
+    "id": "occultbabypool-force",
+    "bug": "the draw takes every value of the occult list except the four that the tuning names. Left in are \"None\", \"Ghost\", \"Robot\" and \"TimeTraveler\". For None and Ghost EA has nothing to add, and a robot has to be an adult, so these three leave an ordinary baby. The time traveler has no such test: the baby loses its traits, gets those of the time traveler and has aging switched off (docs/12227)",
+    "fix": "ts3fixes CrossPack.cs: occultbabypool (default on, EA bug fix), docs/12227",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A baby whose parent has the \"Magic in the Air\" moodlet, once the chance is rolled for babies at all (see Overlap: only with #1131). With all packs 4 of the 11 possible draws are of this kind. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114350 up). on: 'verdict: FIXED' (fixed 114351 up). errors 114352 = 0.",
+    "switches": [
+      "occultbabypool"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultbabypool": false
+        },
+        "mustMatch": "\"occultbabypool\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "occultbabypool_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to set up"
+      },
+      {
+        "cmd": "occultbabypool_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own draw is made 400 times"
+      },
+      {
+        "cmd": "occultbabypool_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultbabypoolCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "occultbabypool_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultbabypool": true
+        },
+        "mustMatch": "\"occultbabypool\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "occultbabypool_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to set up"
+      },
+      {
+        "cmd": "occultbabypool_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own draw is made 400 times"
+      },
+      {
+        "cmd": "occultbabypool_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultbabypoolCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "occultbabypool_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultbabypool": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occultbabypool": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "occultbabypool_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"occultbabypool force (switch off): 400 draws, 146 of them nothing a baby can be (None 36, Ghost 35, Robot 38, TimeTraveler 37); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultbabypool force (switch on): 400 draws, 146 of them nothing a baby can be (None 36, Ghost 35, Robot 38, TimeTraveler 37); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"occultbabypool force (switch off): 400 draws, 146 of them nothing a baby can be (None 36, Ghost 35, Robot 38, TimeTraveler 37); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"occultbabypool force (switch on): 400 draws, 146 of them nothing a baby can be (None 36, Ghost 35, Robot 38, TimeTraveler 37); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultbabypool force (switch off): 400 draws, 146 of them nothing a baby can be (None 36, Ghost 35, Robot 38, TimeTraveler 37); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"occultbabypool force (switch on): 400 draws, 146 of them nothing a baby can be (None 36, Ghost 35, Robot 38, TimeTraveler 37); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"occultbabypool\":false": {
+        "match": [
+          "{\"occultbabypool\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"occultbabypool\":true}"
+        ]
+      },
+      "\"occultbabypool\":true": {
+        "match": [
+          "{\"occultbabypool\":true}"
+        ],
+        "noMatch": [
+          "{\"occultbabypool\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "occultbabypool result (switch off): would 114350=1, fixed 114351=0, errors 114352=0"
+        ],
+        "noMatch": [
+          "occultbabypool result (switch on): would 114350=1, fixed 114351=1, errors 114352=0",
+          "occultbabypool result (switch off): would 114350=0, fixed 114351=0, errors 114352=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "occultbabypool result (switch on): would 114350=1, fixed 114351=1, errors 114352=0"
+        ],
+        "noMatch": [
+          "occultbabypool result (switch off): would 114350=1, fixed 114351=0, errors 114352=0",
+          "occultbabypool result (switch on): would 114350=1, fixed 114351=1, errors 114352=2",
+          "occultbabypool result (switch on): would 114350=1, fixed 114351=0, errors 114352=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "joblotep5-force",
+    "bug": "the test for lots of the active careers names only the two Ambitions types. Pets has its own type for both, and everywhere else EA treats them as the same place (docs/12227)",
+    "fix": "ts3fixes CrossPack.cs: joblotep5 (default on, EA bug fix), docs/12227",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A town built with the Pets lot types: the fire station and the salon have no Work filter in map view, and an opportunity may choose them as the community lot to go to. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114353 up). on: 'verdict: FIXED' (fixed 114354 up). errors 114355 = 0.",
+    "switches": [
+      "joblotep5"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "joblotep5": false
+        },
+        "mustMatch": "\"joblotep5\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "joblotep5_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a community lot is picked"
+      },
+      {
+        "cmd": "joblotep5_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the lot gets the type of the Ambitions fire station, the Pets fire station and the Pets salon for a moment, and EA's test is asked each time"
+      },
+      {
+        "cmd": "joblotep5_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Joblotep5Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "joblotep5_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "joblotep5": true
+        },
+        "mustMatch": "\"joblotep5\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "joblotep5_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a community lot is picked"
+      },
+      {
+        "cmd": "joblotep5_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the lot gets the type of the Ambitions fire station, the Pets fire station and the Pets salon for a moment, and EA's test is asked each time"
+      },
+      {
+        "cmd": "joblotep5_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Joblotep5Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "joblotep5_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "joblotep5": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "joblotep5": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "joblotep5_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"joblotep5 force (switch off): known as job lot: Ambitions fire station True, Pets fire station False, Pets salon False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"joblotep5 force (switch on): known as job lot: Ambitions fire station True, Pets fire station False, Pets salon False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"joblotep5 force (switch off): known as job lot: Ambitions fire station True, Pets fire station False, Pets salon False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"joblotep5 force (switch on): known as job lot: Ambitions fire station True, Pets fire station False, Pets salon False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"joblotep5 force (switch off): known as job lot: Ambitions fire station True, Pets fire station False, Pets salon False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"joblotep5 force (switch on): known as job lot: Ambitions fire station True, Pets fire station False, Pets salon False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"joblotep5\":false": {
+        "match": [
+          "{\"joblotep5\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"joblotep5\":true}"
+        ]
+      },
+      "\"joblotep5\":true": {
+        "match": [
+          "{\"joblotep5\":true}"
+        ],
+        "noMatch": [
+          "{\"joblotep5\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "joblotep5 result (switch off): would 114353=1, fixed 114354=0, errors 114355=0"
+        ],
+        "noMatch": [
+          "joblotep5 result (switch on): would 114353=1, fixed 114354=1, errors 114355=0",
+          "joblotep5 result (switch off): would 114353=0, fixed 114354=0, errors 114355=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "joblotep5 result (switch on): would 114353=1, fixed 114354=1, errors 114355=0"
+        ],
+        "noMatch": [
+          "joblotep5 result (switch off): would 114353=1, fixed 114354=0, errors 114355=0",
+          "joblotep5 result (switch on): would 114353=1, fixed 114354=1, errors 114355=2",
+          "joblotep5 result (switch on): would 114353=1, fixed 114354=0, errors 114355=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "prefbikegroup-force",
+    "bug": "the search tests the reserved vehicle for \"is it a bike or broom\" and, ten lines on, for the preferred vehicle tests the reserved one again (docs/12227)",
+    "fix": "ts3fixes CrossPack.cs: prefbikegroup (default on, EA bug fix), docs/12227",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim whose preferred vehicle is a bicycle or broom leads a group somewhere: the leader gets the bicycle although a vehicle for the group was asked for. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114356 up). on: 'verdict: FIXED' (fixed 114357 up). errors 114358 = 0.",
+    "switches": [
+      "prefbikegroup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefbikegroup": false
+        },
+        "mustMatch": "\"prefbikegroup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "prefbikegroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a bicycle in the active Sim's pocket, set as preferred"
+      },
+      {
+        "cmd": "prefbikegroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's vehicle search is asked once with bikes and once without"
+      },
+      {
+        "cmd": "prefbikegroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrefbikegroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "prefbikegroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefbikegroup": true
+        },
+        "mustMatch": "\"prefbikegroup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "prefbikegroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a bicycle in the active Sim's pocket, set as preferred"
+      },
+      {
+        "cmd": "prefbikegroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's vehicle search is asked once with bikes and once without"
+      },
+      {
+        "cmd": "prefbikegroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrefbikegroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "prefbikegroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefbikegroup": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "prefbikegroup": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "prefbikegroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"prefbikegroup force (switch off): preferred vehicle is a bicycle; asked for a vehicle without bikes, as for a group: the bicycle True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"prefbikegroup force (switch on): preferred vehicle is a bicycle; asked for a vehicle without bikes, as for a group: the bicycle True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"prefbikegroup force (switch off): preferred vehicle is a bicycle; asked for a vehicle without bikes, as for a group: the bicycle True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"prefbikegroup force (switch on): preferred vehicle is a bicycle; asked for a vehicle without bikes, as for a group: the bicycle True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"prefbikegroup force (switch off): preferred vehicle is a bicycle; asked for a vehicle without bikes, as for a group: the bicycle True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"prefbikegroup force (switch on): preferred vehicle is a bicycle; asked for a vehicle without bikes, as for a group: the bicycle True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"prefbikegroup\":false": {
+        "match": [
+          "{\"prefbikegroup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"prefbikegroup\":true}"
+        ]
+      },
+      "\"prefbikegroup\":true": {
+        "match": [
+          "{\"prefbikegroup\":true}"
+        ],
+        "noMatch": [
+          "{\"prefbikegroup\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "prefbikegroup result (switch off): would 114356=1, fixed 114357=0, errors 114358=0"
+        ],
+        "noMatch": [
+          "prefbikegroup result (switch on): would 114356=1, fixed 114357=1, errors 114358=0",
+          "prefbikegroup result (switch off): would 114356=0, fixed 114357=0, errors 114358=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "prefbikegroup result (switch on): would 114356=1, fixed 114357=1, errors 114358=0"
+        ],
+        "noMatch": [
+          "prefbikegroup result (switch off): would 114356=1, fixed 114357=0, errors 114358=0",
+          "prefbikegroup result (switch on): would 114356=1, fixed 114357=1, errors 114358=2",
+          "prefbikegroup result (switch on): would 114356=1, fixed 114357=0, errors 114358=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "swimwearplaces-force",
+    "bug": "swimwear is fine only where there is a pool or on a beach lot. The places by the water that came with Island Paradise were not added (docs/12227)",
+    "fix": "ts3fixes CrossPack.cs: swimwearplaces (default on, EA bug fix), docs/12227",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim in swimwear on a diving lot, at a port or on a houseboat without a pool: others point, laugh and boo. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114359 up). on: 'verdict: FIXED' (fixed 114360 up). errors 114361 = 0.",
+    "switches": [
+      "swimwearplaces"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swimwearplaces": false
+        },
+        "mustMatch": "\"swimwearplaces\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "swimwearplaces_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim on a community lot without a pool is picked"
+      },
+      {
+        "cmd": "swimwearplaces_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the Sim wears swimwear for a moment, and EA's test runs on an ordinary lot, a diving lot and a port"
+      },
+      {
+        "cmd": "swimwearplaces_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SwimwearplacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "swimwearplaces_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swimwearplaces": true
+        },
+        "mustMatch": "\"swimwearplaces\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "swimwearplaces_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim on a community lot without a pool is picked"
+      },
+      {
+        "cmd": "swimwearplaces_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the Sim wears swimwear for a moment, and EA's test runs on an ordinary lot, a diving lot and a port"
+      },
+      {
+        "cmd": "swimwearplaces_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SwimwearplacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "swimwearplaces_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swimwearplaces": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "swimwearplaces": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "swimwearplaces_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"swimwearplaces force (switch off): swimwear counts as badly dressed: ordinary lot True, diving lot True, port True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"swimwearplaces force (switch on): swimwear counts as badly dressed: ordinary lot True, diving lot True, port True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"swimwearplaces force (switch off): swimwear counts as badly dressed: ordinary lot True, diving lot True, port True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"swimwearplaces force (switch on): swimwear counts as badly dressed: ordinary lot True, diving lot True, port True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"swimwearplaces force (switch off): swimwear counts as badly dressed: ordinary lot True, diving lot True, port True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"swimwearplaces force (switch on): swimwear counts as badly dressed: ordinary lot True, diving lot True, port True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"swimwearplaces\":false": {
+        "match": [
+          "{\"swimwearplaces\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"swimwearplaces\":true}"
+        ]
+      },
+      "\"swimwearplaces\":true": {
+        "match": [
+          "{\"swimwearplaces\":true}"
+        ],
+        "noMatch": [
+          "{\"swimwearplaces\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "swimwearplaces result (switch off): would 114359=1, fixed 114360=0, errors 114361=0"
+        ],
+        "noMatch": [
+          "swimwearplaces result (switch on): would 114359=1, fixed 114360=1, errors 114361=0",
+          "swimwearplaces result (switch off): would 114359=0, fixed 114360=0, errors 114361=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "swimwearplaces result (switch on): would 114359=1, fixed 114360=1, errors 114361=0"
+        ],
+        "noMatch": [
+          "swimwearplaces result (switch off): would 114359=1, fixed 114360=0, errors 114361=0",
+          "swimwearplaces result (switch on): would 114359=1, fixed 114360=1, errors 114361=2",
+          "swimwearplaces result (switch on): would 114359=1, fixed 114360=0, errors 114361=0"
+        ]
+      }
+    }
   }
 ]

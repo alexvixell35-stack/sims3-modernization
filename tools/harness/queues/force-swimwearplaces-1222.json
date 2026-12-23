@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro swimwearplaces-force (2026-12-23): swimwearplaces off then on (runtime switch, default on): the Sim wears swimwear for a moment, and EA's test runs on an ordinary lot, a diving lot and a port; off = BROKEN (would 114359), on = FIXED (fixed 114360). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-swimwearplaces",
+      "note": "[est 8 min] swimwearplaces off then on (runtime switch, default on): the Sim wears swimwear for a moment, and EA's test runs on an ordinary lot, a diving lot and a port; off = BROKEN (would 114359), on = FIXED (fixed 114360).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "swimwearplaces-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSwimwearplaces(, |$)": 1,
+        "^ts3fixes: swimwearplaces result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: swimwearplaces result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: swimwearplaces result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSwimwearplaces(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSwimwearplaces, kZzz",
+            "ts3fixes: settings on: kSwimwearplaces"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSwimwearplacesX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: swimwearplaces result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swimwearplaces result (switch off): would 114359=1, fixed 114360=0, errors 114361=0"
+          ],
+          "noMatch": [
+            "ts3fixes: swimwearplaces result (switch off): would 114359=0, fixed 114360=0, errors 114361=0",
+            "ts3fixes: swimwearplaces result (switch on): would 114359=1, fixed 114360=1, errors 114361=0",
+            "swimwearplaces result (switch off): would 114359=1, fixed 114360=0, errors 114361=0"
+          ]
+        },
+        "^ts3fixes: swimwearplaces result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swimwearplaces result (switch on): would 114359=1, fixed 114360=1, errors 114361=0"
+          ],
+          "noMatch": [
+            "ts3fixes: swimwearplaces result (switch on): would 114359=1, fixed 114360=0, errors 114361=0",
+            "ts3fixes: swimwearplaces result (switch off): would 114359=1, fixed 114360=0, errors 114361=0",
+            "swimwearplaces result (switch on): would 114359=1, fixed 114360=1, errors 114361=0"
+          ]
+        },
+        "^ts3fixes: swimwearplaces result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swimwearplaces result (switch on): would 114359=1, fixed 114360=1, errors 114361=2"
+          ],
+          "noMatch": [
+            "ts3fixes: swimwearplaces result (switch on): would 114359=1, fixed 114360=1, errors 114361=0",
+            "ts3fixes: swimwearplaces result (switch off): would 114359=1, fixed 114360=0, errors 114361=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

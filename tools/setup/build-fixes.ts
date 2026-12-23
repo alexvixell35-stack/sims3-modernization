@@ -197,6 +197,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kKinmourn value="False" />
     <kSecondgrief value="True" />
     <kSavedsimkeep value="True" />
+    <kOccultbabypool value="True" />
+    <kJoblotep5 value="True" />
+    <kPrefbikegroup value="True" />
+    <kSwimwearplaces value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
