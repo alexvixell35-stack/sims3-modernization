@@ -141,14 +141,34 @@ namespace Ts3Agent
                 {
                     Sim me = Sim.ActiveActor;
                     if (sFehGuest.LotCurrent != sFehLot) throw new McpException("the test guest is not on the lot of his hosts");
+                    // The hosts may have left since the setup (work, school): one is brought back to his door.
+                    Sim host = null, away = null;
+                    foreach (Sim s in sFehLot.Household.Sims)
+                    {
+                        if (!s.IsHuman || s.SimDescription.ToddlerOrBelow) continue;
+                        if (s.IsAtHome) host = s;
+                        else if (s.InWorld && s.RabbitHoleCurrent == null) away = s;
+                    }
+                    if (host == null)
+                    {
+                        if (away == null) throw new McpException("setup: all hosts are out and none can be brought home");
+                        sFehOut.Add(away); sFehWas.Add(away.Position);
+                        away.InteractionQueue.CancelAllInteractions();
+                        away.SetPosition(FehSpot(sFehLot.EntryPoint()));
+                        if (!away.IsAtHome) throw new McpException("setup: the host brought home does not count as at home");
+                    }
+                    // A visit that began before, on another lot or already with nobody at home, is ended and made anew.
                     sFehVisit = VisitSituation.FindVisitSituationInvolvingGuest(sFehGuest);
+                    if (sFehVisit != null && (sFehVisit.Lot != sFehLot || FehAlone())) { sFehVisit.Exit(); sFehVisit = null; }
                     if (sFehVisit == null) sFehVisit = VisitSituation.Create(sFehGuest, sFehLot);
-                    if (sFehVisit == null || sFehVisit.Lot != sFehLot || FehAlone()) throw new McpException("no visit with a host at home came about");
+                    if (sFehVisit == null) throw new McpException("setup: EA made no visit for the test guest");
+                    if (sFehVisit.Lot != sFehLot) throw new McpException("setup: the visit is on another lot");
+                    if (FehAlone()) throw new McpException("setup: the new visit has no host at home");
                     sFehVisit.AllowedToStayOver = true;
                     foreach (Sim s in new List<Sim>(sFehLot.Household.Sims))
                     {
                         if (!s.IsAtHome) continue;
-                        sFehOut.Add(s); sFehWas.Add(s.Position);
+                        if (!sFehOut.Contains(s)) { sFehOut.Add(s); sFehWas.Add(s.Position); }
                         s.InteractionQueue.CancelAllInteractions();
                         s.SetPosition(FehSpot(me.Position));
                     }
@@ -170,8 +190,13 @@ namespace Ts3Agent
                     List<LoveLetter> before = box.Inventory.FindAll<LoveLetter>(false);
                     FehNeeds needs = (FehNeeds)Delegate.CreateDelegate(typeof(FehNeeds), carrier, type.GetMethod("NeedsAssignment", kFehAll));  // bind-ok: EA's concrete method
                     LoveLetter letter = null;
+                    // He comes from 7 to 12 only, and the test may run at any hour: his hours are the whole day for this step.
+                    FieldInfo from = type.GetField("kStartTime", kFehAll), to = type.GetField("kEndTime", kFehAll);
+                    object fromWas = from.GetValue(null), toWas = to.GetValue(null);
                     try
                     {
+                        from.SetValue(null, 0);
+                        to.SetValue(null, 24);
                         box.InvisibleObjectList = new List<IGameObject>();
                         LoveLetter.CreateLetterAndPlaceInMailbox(me, me.SimDescription.SimDescriptionId, true);
                         letter = box.InvisibleObjectList.Count == 1 ? box.InvisibleObjectList[0] as LoveLetter : null;
@@ -184,13 +209,15 @@ namespace Ts3Agent
                         letter.TimeToDelivery = 0;
                         days.Remove(lot.LotId);
                         bool due = needs(lot);
-                        if (!due) throw new McpException("he does not come for a reply that is due (is it between 7 and 12?)");
+                        if (!due) throw new McpException("setup: he does not come for a reply that is due (hour " + SimClock.Hours24 + ", hidden mail " + box.HasInvisibleMail + ", asked for " + carrier.IsServiceRequested(lot) + ", here " + carrier.IsAnySimAssignedToLot(lot) + ")");
                         sFehBug = comes;
                         if (!comes && (again || !counted || !waits)) throw new McpException("he stays away, but asked again " + again + ", day counted " + counted + ", letter kept " + waits);
                         sFehWhat = "only a reply that may not be delivered yet: the mail carrier comes " + comes + "; reply due: he comes " + due;
                     }
                     finally
                     {
+                        from.SetValue(null, fromWas);
+                        to.SetValue(null, toWas);
                         if (letter != null) { box.InvisibleObjectList.Remove(letter); letter.Destroy(); }
                         box.InvisibleObjectList = mail;
                         if (had) days[lot.LotId] = was; else days.Remove(lot.LotId);
