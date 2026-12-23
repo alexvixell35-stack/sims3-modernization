@@ -44,7 +44,7 @@ namespace Ts3Fixes
     //   Counters [54006] would, [54007] fixed, [54008] errors. 54009-54019 spare.
     public static partial class Fixes
     {
-        const int kFddWould = 54000, kFddFixed = 54001, kFddErrors = 54002;
+        const int kFddqWould = 54000, kFddqFixed = 54001, kFddqErrors = 54002;
         const int kFdcWould = 54003, kFdcFixed = 54004, kFdcErrors = 54005;
         const int kUilWould = 54006, kUilFixed = 54007, kUilErrors = 54008;
         static FieldInfo sUilScrap;  // CreateSculpture.mListOfScrapInUse
@@ -160,7 +160,7 @@ namespace Ts3Fixes
         }
 
         // After EA's run: the jar EA took out of the inventory.
-        static void FddAfter(Sim user, Sim receiver, List<IGameObject> held)
+        static void FddqAfter(Sim user, Sim receiver, List<IGameObject> held)
         {
             if (held == null) return;
             int[] c = PatchCounters();
@@ -173,12 +173,12 @@ namespace Ts3Fixes
                     // the Sim changed during the animation (rare: the test above passed)
                     if (!got && ShortcutOn("fairydustcheck") && user.Inventory != null && user.Inventory.TryToAdd(jar)) { c[kFdcFixed]++; continue; }
                     bool on = ShortcutOn("fairydustdestroy");
-                    c[on ? kFddFixed : kFddWould]++;
+                    c[on ? kFddqFixed : kFddqWould]++;
                     if (on) jar.Destroy();
                 }
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[kFddErrors]++; }
+            catch (Exception) { c[kFddqErrors]++; }
         }
 
         public class FdsHook
@@ -189,7 +189,7 @@ namespace Ts3Fixes
                 if (FdcStop(a)) return false;
                 List<IGameObject> held = UilHeld<FairyDust>(a.Inventory);
                 bool r = RunOrig();
-                FddAfter(a, a, held);
+                FddqAfter(a, a, held);
                 return r;
             }
             public bool RunOrig() { return false; }
@@ -204,7 +204,7 @@ namespace Ts3Fixes
                 if (FdcStop(to)) return false;
                 List<IGameObject> held = UilHeld<FairyDust>(a.Inventory);
                 bool r = RunOrig();
-                FddAfter(a, to, held);
+                FddqAfter(a, to, held);
                 return r;
             }
             public bool RunOrig() { return false; }

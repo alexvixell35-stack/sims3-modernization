@@ -3,7 +3,7 @@ namespace Ts3Fixes
     // Harness checks of UsedItems.cs (docs/6500). Read-only.
     public static partial class Fixes
     {
-        public static object FairyDustDestroyCheck(string what) { return UilCheck("fairydustdestroy", what, kFddWould); }
+        public static object FairyDustDestroyCheck(string what) { return UilCheck("fairydustdestroy", what, kFddqWould); }
         public static object FairyDustCheckCheck(string what) { return UilCheck("fairydustcheck", what, kFdcWould); }
         public static object UsedItemLeakCheck(string what) { return UilCheck("useditemleak", what, kUilWould); }
 
