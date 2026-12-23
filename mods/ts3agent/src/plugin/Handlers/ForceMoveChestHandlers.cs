@@ -40,7 +40,7 @@ namespace Ts3Agent
         static GameObject sMcfOld, sMcfNew, sMcfGem, sMcfBook;
         static ulong sMcfHost;
         static int sMcfHad, sMcfSplit, sMcfW, sMcfF, sMcfE;
-        static bool sMcfOn;
+        static bool sMcfOn, sMcfWorld;
         static string sMcfTwice;
         const string kMcfKey = "ts3agent keystone";
         const ulong kMcfOpp = 0x7473336D6368UL;  // no goal of EA's
@@ -117,7 +117,24 @@ namespace Ts3Agent
             sMcfOld = c; sMcfNew = GameObject.GetObject<GameObject>(to);
         }
 
-        static bool McfIn(GameObject box, GameObject o) { return box != null && !box.HasBeenDestroyed && box.Inventory != null && box.Inventory.Contains(o); }
+        // Is it on the list? Inventory.Contains asks the thing instead, and the thing names only one container.
+        static bool McfIn(GameObject box, GameObject o)
+        {
+            if (box == null || box.HasBeenDestroyed || box.Inventory == null) return false;
+            foreach (InventoryStack s in box.Inventory.InventoryItems.Values)
+                if (s.List != null) foreach (InventoryItem i in s.List) if (i.Object == o) return true;
+            return false;
+        }
+
+        // The gem leaves the new chest and stands on the lot, by EA's own removal.
+        static void McfStand(Lot lot)
+        {
+            if (!sMcfNew.Inventory.TryToRemove(sMcfGem)) throw new McpException("setup: the gem did not come out of the new chest");
+            sMcfGem.SetPosition(lot.EntryPoint());
+            sMcfGem.AddToWorld();
+            if (!McfStands(sMcfGem)) throw new McpException("setup: the gem does not stand on the lot");
+        }
+        static bool McfStands(GameObject o) { return !o.HasBeenDestroyed && Sims3.SimIFace.Objects.IsValid(o.ObjectId) && o.InWorld && !o.InInventory && o.ItemComp != null && o.ItemComp.InventoryParent == null; }
 
         static object McfChest(Args a)
         {
@@ -131,14 +148,16 @@ namespace Ts3Agent
                 McfPack(a.Str("box", "chest"));
                 sMcfTwice = "after the packing the gem is in the old one " + McfIn(sMcfOld, sMcfGem) + ", in the new one " + McfIn(sMcfNew, sMcfGem) + ", the old one keeps its book " + McfIn(sMcfOld, sMcfBook);
                 if (!McfIn(sMcfNew, sMcfGem) || sMcfNew.Inventory.AmountIn<BookGeneral>() != 1) throw new McpException("setup: the new one did not get the gem and a book: " + sMcfTwice);
+                sMcfWorld = a.Str("place", "chest") == "world";
+                if (sMcfWorld) McfStand(sMcfOld.LotCurrent);
                 sMcfOld.Destroy();  // as the lot does when a family moves in without furniture; it is gone at the end of the tick
                 r["line"] = sMcfTwice;
                 return r;
             }
             if (sMcfNew == null || !sMcfOld.HasBeenDestroyed) throw new McpException("setup: the old one is still there, read again later");
-            bool there = !sMcfGem.HasBeenDestroyed && Sims3.SimIFace.Objects.IsValid(sMcfGem.ObjectId) && McfIn(sMcfNew, sMcfGem) && sMcfGem.ItemComp.InventoryParent == sMcfNew.Inventory && sMcfGem.InInventory;
+            bool there = sMcfWorld ? McfStands(sMcfGem) : !sMcfGem.HasBeenDestroyed && Sims3.SimIFace.Objects.IsValid(sMcfGem.ObjectId) && McfIn(sMcfNew, sMcfGem) && sMcfGem.ItemComp.InventoryParent == sMcfNew.Inventory && sMcfGem.InInventory;
             bool control = sMcfNew.Inventory.AmountIn<BookGeneral>() == 1 && sMcfBook.HasBeenDestroyed;  // copied by EA: the copy lives, the old one goes with its chest
-            return McfEnd("packchestshare", 118501, sMcfTwice + "; with the old one destroyed the gem is there " + there, !there, there && sMcfTwice.IndexOf("old one False") > 0, control);
+            return McfEnd("packchestshare", 118501, sMcfTwice + (sMcfWorld ? "; then set up in the world" : "") + "; with the old one destroyed the gem is there " + there, !there, there && sMcfTwice.IndexOf("old one False") > 0, control);
         }
 
         // ---- mergecoins: Edit Town's own move, one of two Sims first (a split, control), then the other
@@ -285,18 +304,21 @@ namespace Ts3Agent
                 if (ModOn("packchestshare") == true) throw new McpException("setup: plant with the switch off");
                 McfUndo();
                 McfPack("chest");
-                bool two = McfIn(sMcfOld, sMcfGem) && McfIn(sMcfNew, sMcfGem);
+                bool two = McfIn(sMcfOld, sMcfGem) && McfIn(sMcfNew, sMcfGem), world = a.Str("place", "chest") == "world";
+                if (world) { McfStand(sMcfOld.LotCurrent); two = two && McfIn(sMcfOld, sMcfGem); }
                 sMcfMade.Clear();  // they stay
-                r["line"] = "movechest save (plant): the gem is on two lists " + two + "; verdict: " + (two ? "OK" : "WRONG");
+                r["line"] = "movechest save (plant): the gem is on two lists " + two + (world ? ", now set up in the world" : "") + "; verdict: " + (two ? "OK" : "WRONG");
                 return r;
             }
             GameObject old = null, box = null;
             foreach (GameObject g in McfLot().GetObjects<GameObject>()) if (g is ITreasureChest && g.InWorld && g.Inventory != null && g.Inventory.AmountIn<BookGeneral>() == 1) old = g;
             foreach (GameObject g in Household.ActiveHousehold.SharedFamilyInventory.Inventory.FindAll<GameObject>(false)) if (g is ITreasureChest && g.Inventory != null && g.Inventory.AmountIn<BookGeneral>() == 1) box = g;
             int inOld = old == null ? 0 : old.Inventory.AmountIn<RockGemMetalBase>(), inNew = box == null ? 0 : box.Inventory.AmountIn<RockGemMetalBase>();
-            bool ok = inOld == 0 && inNew == 1 && (op == "after") == (old == null);
+            int stands = 0;
+            foreach (RockGemMetalBase g in McfLot().GetObjects<RockGemMetalBase>()) if (McfStands(g)) stands++;
+            bool ok = inOld == 0 && (a.Str("place", "chest") == "world" ? inNew == 0 && stands == 1 : inNew == 1) && (op == "after") == (old == null);
             if (op == "drop" && old != null) old.Destroy();
-            r["line"] = "movechest save (" + op + "): old chest " + (old != null) + ", gems in it " + inOld + ", in the new one " + inNew + "; verdict: " + (ok ? "OK" : "LOST");
+            r["line"] = "movechest save (" + op + "): old chest " + (old != null) + ", gems in it " + inOld + ", in the new one " + inNew + ", in the world " + stands + "; verdict: " + (ok ? "OK" : "LOST");
             return r;
         }
     }

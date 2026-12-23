@@ -1786,6 +1786,7 @@ RpCatchHook.JigHook,PlayCatchObject.PlayCatchInteraction,CreateJig,ReachPlay.cs,
 FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOrig,no,not recomputed (no call graph here),frontroomonce (docs/737; swapped only when on at load),keep
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
 MchPackHook.PackHook,GameplayMovingModel,PackFurniture,MoveChest.cs,PackOrig,yes,PackFurniture > Simulator::Sleep,MoveChest,"keep, stub remap (SavedStacks.cs)"
+MchLoadHook.UpdateHook,Inventory,UpdateInventoryDataStructure,MoveChest.cs,UpdateOrig,no,read from code,MoveChest,"keep"
 MchHouseHook.LastHook,Household,HandleLastSimsDeath,MoveChest.cs,LastOrig,no,read from code,MoveChest,"keep"
 MchTownHook.ApplyHook,GameEntryMovingModel,Apply,MoveChest.cs,MchOrig,yes,GameEntryMovingModel::Apply > .. > Simulator::Sleep,MoveChest,"keep, stub remap (SavedStacks.cs)"
 MchHouseHook.ImportHook,Household,ImportContent,MoveChest.cs,ImportOrig,no,read from code,MoveChest,"keep"

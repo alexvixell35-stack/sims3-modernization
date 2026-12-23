@@ -53,6 +53,7 @@ namespace Ts3Fixes
         {
             public Household Src, Pre, Recv;
             public Dictionary<ISimDescription, bool> SrcList, TgtList;
+            public Lot TgtLot;
             public bool AutoMove, HasTargetLot, KickOut, NpcLot;
             public List<SimDescription> Movers;
             public List<KeyValuePair<Sim, Sim>> Kept;  // automoveinventory: hand-overs skipped, given back if no lot is found
@@ -105,7 +106,7 @@ namespace Ts3Fixes
             c.Pre = (Household)sMvfPre.GetValue(m);
             c.Recv = tgtLot != null && tgtLot.Household != null ? tgtLot.Household : c.Pre;  // Apply's `household` (:1021-1041)
             c.SrcList = srcList; c.TgtList = tgtList;
-            c.AutoMove = autoMove; c.HasTargetLot = tgtLot != null;
+            c.AutoMove = autoMove; c.HasTargetLot = tgtLot != null; c.TgtLot = tgtLot;
             bool marriage = (bool)sFfmMarriage.GetValue(m) && !(bool)sFfmForeign.GetValue(m) && !GameUtils.IsAnyTravelBasedWorld();
             c.KickOut = MoveFixCore.KickOutBranch(sellHomeBranch, marriage, src != null && src == Household.ActiveHousehold, c.Pre != null, sourceSideActive,
                 tgtList == null ? 0 : tgtList.Count, c.HasTargetLot);

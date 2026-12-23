@@ -270714,7 +270714,7 @@
             "run"
           ]
         },
-        "mustMatch": "movechest check: hooks 7 of 7; .*verdict: OK",
+        "mustMatch": "movechest check: hooks 8 of 8; .*verdict: OK",
         "note": "every hook is in"
       },
       {
@@ -270831,12 +270831,231 @@
       }
     ],
     "regexCases": {
-      "movechest check: hooks 7 of 7; .*verdict: OK": {
+      "movechest check: hooks 8 of 8; .*verdict: OK": {
         "match": [
-          "{\"result\": \"movechest check: hooks 7 of 7; fields True; verdict: OK\"}"
+          "{\"result\": \"movechest check: hooks 8 of 8; fields True; verdict: OK\"}"
         ],
         "noMatch": [
-          "{\"result\": \"movechest check: hooks 6 of 7; fields True; verdict: UNEXPECTED\"}"
+          "{\"result\": \"movechest check: hooks 7 of 8; fields True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "\"packchestshare\":false": {
+        "match": [
+          "{\"packchestshare\":false}"
+        ],
+        "noMatch": [
+          "{\"packchestshare\":true}"
+        ]
+      },
+      "packchestshare force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"packchestshare force (switch off): x; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"packchestshare force (switch off): x; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"packchestshare force (switch on): x; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "packchestshare result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"packchestshare result (switch off): would 118501=1, fixed 118502=0, errors 118503=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"packchestshare result (switch off): would 118501=0, fixed 118502=0, errors 118503=0\"}",
+          "{\"result\": \"packchestshare result (switch on): would 118501=1, fixed 118502=0, errors 118503=0\"}"
+        ]
+      },
+      "\"packchestshare\":true": {
+        "match": [
+          "{\"packchestshare\":true}"
+        ],
+        "noMatch": [
+          "{\"packchestshare\":false}"
+        ]
+      },
+      "packchestshare force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"packchestshare force (switch on): x; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"packchestshare force (switch on): x; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"packchestshare force (switch off): x; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "packchestshare result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"packchestshare result (switch on): would 118501=0, fixed 118502=1, errors 118503=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"packchestshare result (switch on): would 118501=0, fixed 118502=0, errors 118503=0\"}",
+          "{\"result\": \"packchestshare result (switch off): would 118501=0, fixed 118502=1, errors 118503=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "packchestshare-world-force",
+    "bug": "A gem taken out of the new chest and set up in the world vanishes when the old chest is destroyed (docs/12366)",
+    "fix": "ts3fixes MoveChest.cs: packchestshare (default on, EA bug fix), docs/12366",
+    "save": "Baseline-BP-Spring",
+    "note": "The gem stands on the lot when the old chest goes. Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" and \"control failed\" say nothing about the fix. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118501 up). on: 'verdict: FIXED' (118502 up).",
+    "switches": [
+      "packchestshare"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movechest check: hooks 8 of 8; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "packchestshare": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"packchestshare\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "run",
+          "place": "world"
+        },
+        "timeoutS": 60,
+        "waitS": 8,
+        "note": "off arm: the move by EA's own code"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "read",
+          "place": "world"
+        },
+        "timeoutS": 60,
+        "mustMatch": "packchestshare force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "packchestshare result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 2,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "packchestshare": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"packchestshare\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "run",
+          "place": "world"
+        },
+        "timeoutS": 60,
+        "waitS": 8,
+        "note": "on arm: the move by EA's own code"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "read",
+          "place": "world"
+        },
+        "timeoutS": 60,
+        "mustMatch": "packchestshare force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "packchestshare result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 2,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "packchestshare": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "movechest check: hooks 8 of 8; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movechest check: hooks 8 of 8; fields True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movechest check: hooks 7 of 8; fields True; verdict: UNEXPECTED\"}"
         ]
       },
       "\"packchestshare\":false": {
@@ -270929,7 +271148,7 @@
             "run"
           ]
         },
-        "mustMatch": "movechest check: hooks 7 of 7; .*verdict: OK",
+        "mustMatch": "movechest check: hooks 8 of 8; .*verdict: OK",
         "note": "every hook is in"
       },
       {
@@ -271046,12 +271265,12 @@
       }
     ],
     "regexCases": {
-      "movechest check: hooks 7 of 7; .*verdict: OK": {
+      "movechest check: hooks 8 of 8; .*verdict: OK": {
         "match": [
-          "{\"result\": \"movechest check: hooks 7 of 7; fields True; verdict: OK\"}"
+          "{\"result\": \"movechest check: hooks 8 of 8; fields True; verdict: OK\"}"
         ],
         "noMatch": [
-          "{\"result\": \"movechest check: hooks 6 of 7; fields True; verdict: UNEXPECTED\"}"
+          "{\"result\": \"movechest check: hooks 7 of 8; fields True; verdict: UNEXPECTED\"}"
         ]
       },
       "\"mergecoins\":false": {
@@ -271144,7 +271363,7 @@
             "run"
           ]
         },
-        "mustMatch": "movechest check: hooks 7 of 7; .*verdict: OK",
+        "mustMatch": "movechest check: hooks 8 of 8; .*verdict: OK",
         "note": "every hook is in"
       },
       {
@@ -271261,12 +271480,12 @@
       }
     ],
     "regexCases": {
-      "movechest check: hooks 7 of 7; .*verdict: OK": {
+      "movechest check: hooks 8 of 8; .*verdict: OK": {
         "match": [
-          "{\"result\": \"movechest check: hooks 7 of 7; fields True; verdict: OK\"}"
+          "{\"result\": \"movechest check: hooks 8 of 8; fields True; verdict: OK\"}"
         ],
         "noMatch": [
-          "{\"result\": \"movechest check: hooks 6 of 7; fields True; verdict: UNEXPECTED\"}"
+          "{\"result\": \"movechest check: hooks 7 of 8; fields True; verdict: UNEXPECTED\"}"
         ]
       },
       "\"starmapkeep\":false": {
@@ -271359,7 +271578,7 @@
             "run"
           ]
         },
-        "mustMatch": "movechest check: hooks 7 of 7; .*verdict: OK",
+        "mustMatch": "movechest check: hooks 8 of 8; .*verdict: OK",
         "note": "every hook is in"
       },
       {
@@ -271476,12 +271695,12 @@
       }
     ],
     "regexCases": {
-      "movechest check: hooks 7 of 7; .*verdict: OK": {
+      "movechest check: hooks 8 of 8; .*verdict: OK": {
         "match": [
-          "{\"result\": \"movechest check: hooks 7 of 7; fields True; verdict: OK\"}"
+          "{\"result\": \"movechest check: hooks 8 of 8; fields True; verdict: OK\"}"
         ],
         "noMatch": [
-          "{\"result\": \"movechest check: hooks 6 of 7; fields True; verdict: UNEXPECTED\"}"
+          "{\"result\": \"movechest check: hooks 7 of 8; fields True; verdict: UNEXPECTED\"}"
         ]
       },
       "\"breedkeep\":false": {
@@ -271557,7 +271776,7 @@
             "run"
           ]
         },
-        "mustMatch": "movechest check: hooks 7 of 7; .*verdict: OK",
+        "mustMatch": "movechest check: hooks 8 of 8; .*verdict: OK",
         "note": "every hook is in"
       },
       {
@@ -271649,12 +271868,161 @@
       }
     ],
     "regexCases": {
-      "movechest check: hooks 7 of 7; .*verdict: OK": {
+      "movechest check: hooks 8 of 8; .*verdict: OK": {
         "match": [
-          "{\"result\": \"movechest check: hooks 7 of 7; fields True; verdict: OK\"}"
+          "{\"result\": \"movechest check: hooks 8 of 8; fields True; verdict: OK\"}"
         ],
         "noMatch": [
-          "{\"result\": \"movechest check: hooks 6 of 7; fields True; verdict: UNEXPECTED\"}"
+          "{\"result\": \"movechest check: hooks 7 of 8; fields True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "movechest save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"movechest save (plant): x; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movechest save (plant): x; verdict: LOST\"}"
+        ]
+      },
+      "movechest save \\(check\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"movechest save (check): x; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movechest save (check): x; verdict: LOST\"}"
+        ]
+      },
+      "movechest save \\(after\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"movechest save (after): x; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movechest save (after): x; verdict: LOST\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "movechest-world-save",
+    "bug": "A save from before, with a gem in the world that an old chest still lists: EA puts it back into the old chest at the load (docs/12366)",
+    "fix": "ts3fixes MoveChest.cs: packchestshare (default on, EA bug fix), docs/12366",
+    "save": "Baseline-BP-Spring",
+    "note": "The gem stands on the lot in the save. Writes a save of its own (MoveChestWorldSave). Packed with the switch off, saved, loaded with it on, then the old chest is destroyed. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "'verdict: OK' at plant, check and after.",
+    "switches": [
+      "packchestshare"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movechest check: hooks 8 of 8; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "packchestshare": false
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "as in an old save"
+      },
+      {
+        "cmd": "movechest_save",
+        "args": {
+          "op": "plant",
+          "place": "world"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movechest save \\(plant\\): .*verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "packchestshare": true
+        },
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "MoveChestWorldSave"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "MoveChestWorldSave.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "movechest_save",
+        "args": {
+          "op": "check",
+          "place": "world"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movechest save \\(check\\): .*verdict: OK",
+        "note": "repaired: the gem is only in the new chest"
+      },
+      {
+        "cmd": "movechest_save",
+        "args": {
+          "op": "drop",
+          "place": "world"
+        },
+        "timeoutS": 60,
+        "waitS": 5,
+        "note": "the old chest is destroyed"
+      },
+      {
+        "cmd": "movechest_save",
+        "args": {
+          "op": "after",
+          "place": "world"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movechest save \\(after\\): .*verdict: OK",
+        "note": "the gem outlives the old chest"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "packchestshare": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "movechest check: hooks 8 of 8; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movechest check: hooks 8 of 8; fields True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movechest check: hooks 7 of 8; fields True; verdict: UNEXPECTED\"}"
         ]
       },
       "movechest save \\(plant\\): .*verdict: OK": {

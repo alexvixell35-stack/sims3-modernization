@@ -14,7 +14,11 @@ fixes). Counters are would / fixed / errors. No number of our own.
 - Fix: when `PackFurniture` returns, the old container drops each thing that certainly lies in another one: `InventoryParent` names a living
   container that lists it. The steps are those of EA's `RemoveInternal`, without the ones that act on the thing (flag, scene, `InventoryParent`,
   "taken out" event). Fish tanks and open windows are told; a treasure chest is not, its listener hands out finds.
-- Old saves: the same rule once after each load. A thing that names no container (it stands in the world) is left alone.
+- Old saves: once per load, right before EA's `Inventory.UpdateInventoryDataStructure` (a post-world initializer). That step puts every listed
+  thing whose `InventoryParent` is another container back into the list it reads: a gem on a table returns to the old chest, and of two chests
+  the one read last becomes the holder. The old chest therefore also drops a thing that stands in the world (no container, not in an inventory).
+- If a load without the fix already named the chest of an empty house as holder, the household's own container keeps the thing (played family
+  first, then any household, then nobody). A gem such a load already took off its table is only in the old chest and stays there.
 - A chest that was not packed keeps what it holds. A cancelled move never reaches the packing.
 
 ## `mergecoins` (118504-118506)
@@ -22,6 +26,7 @@ fixes). Counters are would / fixed / errors. No number of our own.
 `Household.HandleLastSimsDeath` destroys an emptied household with its ancient coins, unique-object marks, used keystones and finished household
 opportunities. EA carries all four home from a trip (`MergeTravelData`). Just before that call they go to the household that takes the Sims (live
 move: the context of `MoveFix.cs`; Edit Town: the two households of `GameEntryMovingModel.Apply`). A split empties nobody and changes nothing.
+If the receiving household is made during the move, it is the one on the target lot, or the one another mover is in already.
 
 ## `starmapkeep` (118507-118509)
 
@@ -34,7 +39,7 @@ The map reads only `Household.mOwnedMapToTheStars`, which no export writes. The 
 
 ## Open
 
-A family moved in Edit Town to no lot at all (clipboard) keeps EA's behaviour for coins. If EA's copying itself fails, it destroys the copies and
+A single Sim split off in Edit Town to the clipboard as the last of the household loses the coins. If EA's copying itself fails, it destroys the copies and
 with them the things that came along; not touched. Household statistics of saved money (`mMoneySaved`) are not carried.
 
-Repros: queue `movechest-1223`; save test `movechest-save`.
+Repros: queue `movechest-1223`; save tests `movechest-save`, `movechest-world-save`.

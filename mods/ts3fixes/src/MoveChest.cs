@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
@@ -15,6 +16,7 @@ using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CustomContent;
+using Sims3.UI.CAS;
 
 namespace Ts3Fixes
 {
@@ -29,12 +31,13 @@ namespace Ts3Fixes
     {
         const int kMchChest = 118501, kMchCoins = 118504, kMchStar = 118507, kMchBreed = 118510;
         const BindingFlags kMchAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static readonly FieldInfo sMchItems = typeof(Inventory).GetField("mItems", kMchAll), sMchOpps = typeof(Household).GetField("mCompletedHouseholdOpportunities", kMchAll);
+        static readonly FieldInfo sMchItems = typeof(Inventory).GetField("mItems", kMchAll), sMchOpps = typeof(Household).GetField("mCompletedHouseholdOpportunities", kMchAll),
+            sMchLoadList = typeof(Inventory).GetField("sInventoryList", kMchAll);
         static uint sMchBreedKey;
 
         static void ApplyMoveChest()
         {
-            if (sMchItems == null || sMchOpps == null) AppliedLog().Add("movechest: a field was not found: Inventory.mItems " + (sMchItems != null) + ", Household.mCompletedHouseholdOpportunities " + (sMchOpps != null));
+            if (sMchItems == null || sMchOpps == null || sMchLoadList == null) AppliedLog().Add("movechest: a field was not found: Inventory.mItems " + (sMchItems != null) + ", Household.mCompletedHouseholdOpportunities " + (sMchOpps != null) + ", Inventory.sInventoryList " + (sMchLoadList != null));
             sMchBreedKey = ResourceUtils.HashString32("ts3fixes.Pet.BreedName");
             Patch(typeof(GameplayMovingModel), "PackFurniture", new Type[] { typeof(Lot), typeof(Household), typeof(Dictionary<ObjectGuid, ObjectGuid>).MakeByRefType() }, typeof(MchPackHook), "PackHook", "PackOrig");
             Patch(typeof(Household), "HandleLastSimsDeath", Type.EmptyTypes, typeof(MchHouseHook), "LastHook", "LastOrig");
@@ -44,6 +47,7 @@ namespace Ts3Fixes
             // the reader first: data nobody reads is harmless, but it would be useless
             if (Patch(typeof(PetManager), "ImportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamReader) }, typeof(MchPetHook), "ImportHook", "ImportOrig"))
                 Patch(typeof(PetManager), "ExportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamWriter) }, typeof(MchPetHook), "ExportHook", "ExportOrig");
+            Patch(typeof(Inventory), "UpdateInventoryDataStructure", Type.EmptyTypes, typeof(MchLoadHook), "UpdateHook", "UpdateOrig");
             World.OnWorldLoadFinishedEventHandler -= MchLoaded;
             World.OnWorldLoadFinishedEventHandler += MchLoaded;
         }
@@ -84,9 +88,39 @@ namespace Ts3Fixes
             return MchLists(p, o) ? p : null;
         }
 
-        // EA's Inventory.RemoveInternal without the steps that act on the thing itself (flag, scene, InventoryParent, "taken out" event): it is in the other
-        // container and stays as it is there. Returns how many things of `inv` lie in another one; with `act` they leave this list.
-        static int MchLetGo(Inventory inv, bool act)
+        // Who has the container (or what it lies in): 2 the played family, 1 another household, 0 nobody (an empty house).
+        static int MchRank(Inventory inv)
+        {
+            GameObject g = null;
+            for (int i = 0; i < 8 && inv != null; i++)
+            {
+                g = inv.Owner as GameObject;
+                if (g == null || g.HasBeenDestroyed) return 0;
+                inv = g.ItemComp == null ? null : g.ItemComp.InventoryParent;
+            }
+            if (g == null) return 0;
+            Household h = g is Sim ? ((Sim)g).Household : g is SharedFamilyInventory ? ((SharedFamilyInventory)g).OwnerHousehold : g.LotCurrent == null ? null : g.LotCurrent.Household;
+            return h == null ? 0 : h == Household.ActiveHousehold ? 2 : 1;
+        }
+
+        // EA's Inventory.RemoveInternal without the steps that act on the thing itself (flag, scene, InventoryParent, "taken out" event): it is somewhere
+        // else and stays as it is there.
+        static void MchDrop(Inventory inv, uint key, InventoryStack stack, InventoryItem i, GameObject o)
+        {
+            InventoryEvent ev = stack.RemoveItem(i);
+            if (ev == InventoryEvent.kStackDeleted) ((Dictionary<uint, InventoryStack>)sMchItems.GetValue(inv)).Remove(key);
+            if (inv.CommodityInteractionMap != null && o.ItemComp.InteractionsInventory != null)
+                foreach (InteractionObjectPair p in o.ItemComp.InteractionsInventory) inv.CommodityInteractionMap.RemoveInteractionForObject(p);
+            inv.UpdateBuffCounters(o.ItemComp.InventoryBuffs, o.ItemComp.Reaction, -1, o);  // only for the pocket of a Sim
+            // A fish tank takes its picture of the fish away, open windows are redrawn. A treasure chest listens only while a Sim opens it, and then it
+            // hands him the find (OnTreasureCollected): not for a thing that is somewhere else already.
+            if (inv.EventCallback != null && !(inv.Owner is ITreasureChest)) inv.EventCallback(key, ev, o);
+        }
+
+        // Returns how many things on the list of `inv` are certainly somewhere else: in another container, or standing in the world (EA empties
+        // InventoryParent only when a thing leaves a container). With `act` they leave this list. `load`: a load without this fix may have named the
+        // container of an empty house as the holder (UpdateInventoryDataStructure, below); then the household's container keeps the thing.
+        static int MchLetGo(Inventory inv, bool act, bool load)
         {
             Dictionary<uint, InventoryStack> stacks = (Dictionary<uint, InventoryStack>)sMchItems.GetValue(inv);
             if (stacks == null || stacks.Count == 0) return 0;
@@ -97,20 +131,26 @@ namespace Ts3Fixes
                 foreach (InventoryItem i in new List<InventoryItem>(kv.Value.List))
                 {
                     GameObject o = i == null ? null : i.Object as GameObject;
-                    if (MchHolder(inv, o) == null) continue;
+                    if (o == null || o.HasBeenDestroyed || o.ItemComp == null) continue;
+                    Inventory holder = MchHolder(inv, o);
+                    if (holder == null && (o.ItemComp.InventoryParent != null || o.InInventory || !o.InWorld)) continue;
                     n++;
                     if (!act) continue;
-                    InventoryEvent ev = kv.Value.RemoveItem(i);
-                    if (ev == InventoryEvent.kStackDeleted) stacks.Remove(kv.Key);
-                    if (inv.CommodityInteractionMap != null && o.ItemComp.InteractionsInventory != null)
-                        foreach (InteractionObjectPair p in o.ItemComp.InteractionsInventory) inv.CommodityInteractionMap.RemoveInteractionForObject(p);
-                    inv.UpdateBuffCounters(o.ItemComp.InventoryBuffs, o.ItemComp.Reaction, -1, o);  // only for the pocket of a Sim
-                    // A fish tank takes its picture of the fish away, open windows are redrawn. A treasure chest listens only while a Sim opens it, and then it
-                    // hands him the find (OnTreasureCollected): not for a thing that is somewhere else already.
-                    if (inv.EventCallback != null && !(inv.Owner is ITreasureChest)) inv.EventCallback(kv.Key, ev, o);
+                    if (holder != null && load && MchRank(inv) > MchRank(holder)) MchTakeOver(inv, holder, o);
+                    else MchDrop(inv, kv.Key, kv.Value, i, o);
                 }
             }
             return n;
+        }
+
+        // Both list the thing: `inv` becomes its container, `holder` lets go.
+        static void MchTakeOver(Inventory inv, Inventory holder, GameObject o)
+        {
+            o.ItemComp.InventoryParent = inv;
+            foreach (KeyValuePair<uint, InventoryStack> kv in new List<KeyValuePair<uint, InventoryStack>>((Dictionary<uint, InventoryStack>)sMchItems.GetValue(holder)))
+                if (kv.Value != null && kv.Value.List != null)
+                    foreach (InventoryItem i in new List<InventoryItem>(kv.Value.List))
+                        if (i != null && i.Object == o) MchDrop(holder, kv.Key, kv.Value, i, o);
         }
 
         static void MchPacked(Dictionary<ObjectGuid, ObjectGuid> map)
@@ -122,17 +162,13 @@ namespace Ts3Fixes
                 if (kv.Key == kv.Value) continue;  // the thing itself came along
                 GameObject old = GameObject.GetObject<GameObject>(kv.Key);
                 if (old == null || old.HasBeenDestroyed || old.Inventory == null) continue;
-                PatchCounters()[on ? kMchChest + 1 : kMchChest] += MchLetGo(old.Inventory, on);
+                PatchCounters()[on ? kMchChest + 1 : kMchChest] += MchLetGo(old.Inventory, on, false);
             }
         }
 
-        // Saves from before: the same rule once per load. A tick later, so that the tuning file is read and EA's own load steps are through.
-        static void MchLoaded(object sender, EventArgs e)
-        {
-            try { Simulator.AddObject(new OneShotFunctionTask(MchRepair)); }
-            catch (Exception x) { MchError("packchestshare", kMchChest, x); }
-        }
-
+        // Saves from before: once per load, right before EA's own look at all containers (Inventory.UpdateInventoryDataStructure, one of the
+        // PostWorldInitializers: every container is loaded, the tuning file is read). EA puts each listed thing whose InventoryParent is another one back
+        // into the list it reads: a gem on a table goes back into the old chest, and of two chests the one read last becomes the holder.
         static void MchRepair()
         {
             try
@@ -140,19 +176,36 @@ namespace Ts3Fixes
                 if (sMchItems == null) return;
                 bool on = ShortcutOn("packchestshare");
                 int n = 0, boxes = 0;
-                foreach (GameObject g in Sims3.Gameplay.Queries.GetObjects<GameObject>())
+                List<Inventory> all = sMchLoadList == null ? null : (List<Inventory>)sMchLoadList.GetValue(null);  // EA's list of what was loaded
+                if (all != null) all = new List<Inventory>(all);
+                else
                 {
-                    if (g == null || g.HasBeenDestroyed || g.Inventory == null) continue;
-                    int k = MchLetGo(g.Inventory, on);
+                    all = new List<Inventory>();
+                    foreach (GameObject g in Sims3.Gameplay.Queries.GetObjects<GameObject>()) if (g != null && !g.HasBeenDestroyed && g.Inventory != null) all.Add(g.Inventory);
+                }
+                foreach (Inventory inv in all)
+                {
+                    GameObject g = inv == null ? null : inv.Owner as GameObject;
+                    if (g == null || g.HasBeenDestroyed || g.Inventory != inv) continue;
+                    int k = MchLetGo(inv, on, true);
                     if (k == 0) continue;
                     n += k; boxes++;
                 }
                 if (n == 0) return;
                 PatchCounters()[on ? kMchChest + 1 : kMchChest] += n;
-                DiagLine("packchestshare load: " + n + " things in " + boxes + " containers were also on the list of another one" + (on ? ", cleared" : ", switch off"));
+                DiagLine("packchestshare load: " + n + " things on the lists of " + boxes + " containers are somewhere else" + (on ? ", cleared" : ", switch off"));
             }
             catch (ResetException) { throw; }
             catch (Exception e) { MchError("packchestshare", kMchChest, e); }
+        }
+
+        // No move of an earlier save goes on in this one.
+        static void MchLoaded(object sender, EventArgs e) { sMchA = null; sMchB = null; sMchMovers = null; }
+
+        public static class MchLoadHook
+        {
+            public static void UpdateHook() { MchRepair(); UpdateOrig(); }
+            public static void UpdateOrig() { }
         }
 
         public static class MchPackHook
@@ -170,6 +223,19 @@ namespace Ts3Fixes
         // ---- mergecoins, and the merge part of starmapkeep
 
         static Household sMchA, sMchB;  // the two households of the Edit Town move that runs; null outside it
+        static Dictionary<ISimDescription, bool> sMchMovers;  // who goes to sMchB
+
+        // The receiving household is made during the move (an empty lot, the clipboard): the one a mover is in already.
+        static Household MchNew(Household emptied, Dictionary<ISimDescription, bool> movers)
+        {
+            if (movers != null)
+                foreach (ISimDescription d in movers.Keys)
+                {
+                    SimDescription s = d as SimDescription;
+                    if (s != null && s.Household != null && s.Household != emptied) return s.Household;
+                }
+            return null;
+        }
 
         // `emptied` is destroyed next. A death or a removal outside a move has no other household; a split leaves nobody empty and never comes here.
         static void MchLast(Household emptied)
@@ -177,6 +243,8 @@ namespace Ts3Fixes
             Household other = emptied == null ? null : emptied == sMchA ? sMchB : emptied == sMchB ? sMchA : null;
             MvfCtx c = sMvfCtx;  // the live move (MoveFix.cs)
             if (other == null && c != null) other = MoveFixCore.OtherHousehold(emptied, c.Src, c.Pre, c.Recv);
+            if (other == null && c != null && emptied == c.Src) other = c.TgtLot != null && c.TgtLot.Household != null ? c.TgtLot.Household : MchNew(emptied, c.TgtList);
+            if (other == null && emptied == sMchA) other = MchNew(emptied, sMchMovers);
             if (other == null || other == emptied || emptied.IsSpecialHousehold || other.IsSpecialHousehold) return;
             try { MchCoins(emptied, other); }
             catch (ResetException) { throw; }
@@ -226,8 +294,9 @@ namespace Ts3Fixes
             {
                 sMchA = mSourceHousehold;
                 sMchB = mTargetLot != null ? mTargetLot.Household : null;
+                sMchMovers = mTargetSimList;
                 try { MchOrig(); }
-                finally { sMchA = null; sMchB = null; }
+                finally { sMchA = null; sMchB = null; sMchMovers = null; }
             }
             public void MchOrig() { }
         }
@@ -329,9 +398,9 @@ namespace Ts3Fixes
             if (what == "repair") { MchRepair(); return MchLine("packchestshare", kMchChest); }
             if (what == "result") return MchLine("packchestshare", kMchChest) + "\n" + MchLine("mergecoins", kMchCoins) + "\n" + MchLine("starmapkeep", kMchStar) + "\n" + MchLine("breedkeep", kMchBreed);
             if (what != "run") return "movechest <run|result|repair>";
-            int hooks = EpSwapCount(typeof(MchPackHook)) + EpSwapCount(typeof(MchHouseHook)) + EpSwapCount(typeof(MchTownHook)) + EpSwapCount(typeof(MchPetHook));
-            bool ok = hooks == 7 && sMchItems != null && sMchOpps != null;
-            return "movechest check: hooks " + hooks + " of 7; fields " + (sMchItems != null && sMchOpps != null) + "; verdict: " + (ok ? "OK" : "UNEXPECTED");
+            int hooks = EpSwapCount(typeof(MchPackHook)) + EpSwapCount(typeof(MchHouseHook)) + EpSwapCount(typeof(MchTownHook)) + EpSwapCount(typeof(MchPetHook)) + EpSwapCount(typeof(MchLoadHook));
+            bool ok = hooks == 8 && sMchItems != null && sMchOpps != null && sMchLoadList != null;
+            return "movechest check: hooks " + hooks + " of 8; fields " + (sMchItems != null && sMchOpps != null && sMchLoadList != null) + "; verdict: " + (ok ? "OK" : "UNEXPECTED");
         }
 
         static string MchLine(string sw, int slot)
