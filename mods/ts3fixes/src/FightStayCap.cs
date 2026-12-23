@@ -87,7 +87,7 @@ namespace Ts3Fixes
 
         // ---- check (repro fightstaycap-force, docs/12236) ------------------------------------------------------------------
         static SnowWaterFight sFscFight;
-        static Sim sFscSim;
+        static Sim sFscSim1925;
         static string sFscWhy = "";
 
         // setup: an NPC is sent into a new water balloon fight near it, alone. ready: it waits there. run: its entry is set to three
@@ -125,9 +125,9 @@ namespace Ts3Fixes
 
         static bool FscWaiting()
         {
-            return sFscFight != null && !sFscFight.HasBeenDestroyed && sFscSim != null && !sFscSim.HasBeenDestroyed && !sFscSim.HasExitReason()
-                && Array.IndexOf((Sim[])sFightSlots.GetValue(sFscFight), sFscSim) >= 0
-                && sFscSim.InteractionQueue.GetCurrentInteraction() is SnowWaterFight.SnowWaterFightWait;
+            return sFscFight != null && !sFscFight.HasBeenDestroyed && sFscSim1925 != null && !sFscSim1925.HasBeenDestroyed && !sFscSim1925.HasExitReason()
+                && Array.IndexOf((Sim[])sFightSlots.GetValue(sFscFight), sFscSim1925) >= 0
+                && sFscSim1925.InteractionQueue.GetCurrentInteraction() is SnowWaterFight.SnowWaterFightWait;
         }
 
         static void FscSetup()
@@ -145,7 +145,7 @@ namespace Ts3Fixes
                 SnowWaterFight f = SnowWaterFight.CreateAndPlaceFightArea(best.Position, SnowWaterFight.BallFightType.Waterballoon);
                 if (f == null) { sFscWhy = "NOSETUP no place for a fight, or Seasons is missing"; return; }
                 sFscFight = f;
-                sFscSim = best;
+                sFscSim1925 = best;
                 InteractionInstance w = SnowWaterFight.SnowWaterFightWait.JoinSingleton.CreateInstance(f, best, new InteractionPriority(InteractionPriorityLevel.High), false, true);
                 sFscWhy = best.InteractionQueue.AddNext(w) ? "" : "NOSETUP the NPC does not take the action";
             }
@@ -159,7 +159,7 @@ namespace Ts3Fixes
             if (!FscWaiting()) return "fightstaycap force: verdict: NOSETUP the NPC does not wait in the fight";
             float now = SimClock.ElapsedTime(TimeUnit.Minutes);
             int n = c[2719];
-            sFightSince[sFscSim] = new FightStay { Fight = null, Since = now - 180f };  // the entry an ended fight left
+            sFightSince[sFscSim1925] = new FightStay { Fight = null, Since = now - 180f };  // the entry an ended fight left
             FightCap(sFscFight);
             FightCap(sFscFight);
             int first = c[2719] - n;
@@ -169,9 +169,9 @@ namespace Ts3Fixes
             if (stays)
             {
                 n = c[2719];
-                sFightSince[sFscSim] = new FightStay { Fight = sFscFight, Since = now - 180f };
+                sFightSince[sFscSim1925] = new FightStay { Fight = sFscFight, Since = now - 180f };
                 FightCap(sFscFight);
-                ctlOk = c[2719] == n + 1 && sFscSim.HasExitReason(ExitReason.CanceledByScript);
+                ctlOk = c[2719] == n + 1 && sFscSim1925.HasExitReason(ExitReason.CanceledByScript);
                 ctl = ctlOk ? "released" : "kept";
             }
             string v = first == 0 && stays ? (ctlOk ? "FIXED" : "UNEXPECTED") : first > 0 ? "BROKEN" : "UNEXPECTED";
@@ -183,15 +183,15 @@ namespace Ts3Fixes
 
         static void FscUndo()
         {
-            if (sFscSim != null && !sFscSim.HasBeenDestroyed)
+            if (sFscSim1925 != null && !sFscSim1925.HasBeenDestroyed)
             {
-                sFightSince.Remove(sFscSim);
-                if (FscWaiting()) sFscSim.AddExitReason(ExitReason.Finished);
+                sFightSince.Remove(sFscSim1925);
+                if (FscWaiting()) sFscSim1925.AddExitReason(ExitReason.Finished);
             }
             // a fight that has started removes itself at its next minute, when nobody is left in it (EA's ControllerCallback)
             if (sFscFight != null && !sFscFight.HasBeenDestroyed && sFscFight.ControllerRepeatingAlarm == AlarmHandle.kInvalidHandle) sFscFight.Destroy();
             sFscFight = null;
-            sFscSim = null;
+            sFscSim1925 = null;
             sFscWhy = "";
         }
     }
