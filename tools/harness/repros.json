@@ -270679,6 +270679,1067 @@
     ]
   },
   {
+    "id": "oppturninown-force",
+    "bug": "a refused opportunity takes the hand-in entry of an accepted one at the same building away (docs/12294)",
+    "fix": "ts3fixes OppOwn.cs: oppturninown (default on, EA bug fix), docs/12294",
+    "save": "Baseline-BP-Spring",
+    "note": "Case: career opportunity A and skill opportunity B at one building; B is refused (a No); the hand-in entry of A has to stay. Real: EA's own accept (without the dialog) and EA's own Cleanup. Simulated: the refusal is only the Cleanup call a No ends in; B's building is set to A's. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116353 up). on: 'verdict: FIXED' (fixed 116354 up). errors 116355 = 0.",
+    "switches": [
+      "oppturninown"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppturninown": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"oppturninown\":false"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: Sim and opportunity made ready"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: the case is played"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppturninownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppturninown": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"oppturninown\":true"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: Sim and opportunity made ready"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: the case is played"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppturninownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppturninown": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppturninown": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "oppturninown force (switch off): 1111 accepted and 2222 refused at one Hospital: entries for the accepted one 1, after the refusal 0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppturninown force (switch on): 1111 accepted and 2222 refused at one Hospital: entries for the accepted one 1, after the refusal 1; taken off by hand 0, after our pass at load 1, after a second pass 1; would 0, fixed 1, errors 0; verdict: FIXED",
+          "oppturninown force (switch off): 1111 accepted and 2222 refused at one Hospital: entries for the accepted one 1, after the refusal 0; would 1, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "oppturninown force (switch on): 1111 accepted and 2222 refused at one Hospital: entries for the accepted one 1, after the refusal 1; taken off by hand 0, after our pass at load 1, after a second pass 1; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "oppturninown force (switch off): 1111 accepted and 2222 refused at one Hospital: entries for the accepted one 1, after the refusal 0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "oppturninown force (switch on): 1111 accepted and 2222 refused at one Hospital: entries for the accepted one 1, after the refusal 1; taken off by hand 0, after our pass at load 1, after a second pass 1; would 0, fixed 1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"oppturninown\":false": {
+        "match": [
+          "{\"oppturninown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppturninown\":true}"
+        ]
+      },
+      "\"oppturninown\":true": {
+        "match": [
+          "{\"oppturninown\":true}"
+        ],
+        "noMatch": [
+          "{\"oppturninown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppturninown result (switch off): would 116353=1, fixed 116354=0, errors 116355=0, put back 116356=0, second copies not added 116357=0"
+        ],
+        "noMatch": [
+          "oppturninown result (switch on): would 116353=0, fixed 116354=1, errors 116355=0, put back 116356=1, second copies not added 116357=0",
+          "oppturninown result (switch off): would 116353=0, fixed 116354=0, errors 116355=0, put back 116356=0, second copies not added 116357=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppturninown result (switch on): would 116353=0, fixed 116354=1, errors 116355=0, put back 116356=1, second copies not added 116357=0"
+        ],
+        "noMatch": [
+          "oppturninown result (switch off): would 116353=1, fixed 116354=0, errors 116355=0, put back 116356=0, second copies not added 116357=0",
+          "oppturninown result (switch on): would 116353=0, fixed 116354=1, errors 116355=2, put back 116356=1, second copies not added 116357=0"
+        ]
+      },
+      "verdict: ": {
+        "match": [
+          "oppturninown force (switch off): 1111 accepted and 2222 refused at one Hospital: entries for the accepted one 1, after the refusal 0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppturninown_force: nothing to read yet"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oppworkmoved-force",
+    "bug": "'go to work' does not count when the Sim works at another building than the one the opportunity waits for (docs/12294)",
+    "fix": "ts3fixes OppOwn.cs: oppworkmoved (default on, EA bug fix), docs/12294",
+    "save": "Baseline-BP-Spring",
+    "note": "Case: an opportunity 'go to work' is accepted while the career points at another building; then a real shift begins at the real workplace. Real: the clock goes on until somebody's shift is on, he is set down at his workplace and gets EA's own order to go to work. Simulated: the move (the career's building field points elsewhere for the accept, put back at once; no transfer is played). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116358 up). on: 'verdict: FIXED' (fixed 116359 up). errors 116360 = 0.",
+    "switches": [
+      "oppworkmoved"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppworkmoved": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"oppworkmoved\":false"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: nothing left from before; five seconds before the next setup"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: Sim and opportunity made ready"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: the case is played"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "oppworkmoved_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: "
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240
+        },
+        "note": "off arm: wait until a real shift has begun (the clock goes on hour by hour, at most a week; the 240 s is a guess)"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppworkmovedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppworkmoved": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"oppworkmoved\":true"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: nothing left from before; five seconds before the next setup"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: Sim and opportunity made ready"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: the case is played"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "oppworkmoved_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: "
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240
+        },
+        "note": "on arm: wait until a real shift has begun (the clock goes on hour by hour, at most a week; the 240 s is a guess)"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppworkmovedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppworkmoved": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppworkmoved": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "oppworkmoved force (switch off): 1111 accepted at another building, then a real shift began at the Hospital: went to work counted 0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppworkmoved force (switch on): 1111 accepted at another building, then a real shift began at the Hospital: went to work counted 1; would 0, fixed 1, errors 0; verdict: FIXED",
+          "oppworkmoved force (switch off): 1111 accepted at another building, then a real shift began at the Hospital: went to work counted 0; would 1, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "oppworkmoved force (switch on): 1111 accepted at another building, then a real shift began at the Hospital: went to work counted 1; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "oppworkmoved force (switch off): 1111 accepted at another building, then a real shift began at the Hospital: went to work counted 0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "oppworkmoved force (switch on): 1111 accepted at another building, then a real shift began at the Hospital: went to work counted 1; would 0, fixed 1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"oppworkmoved\":false": {
+        "match": [
+          "{\"oppworkmoved\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppworkmoved\":true}"
+        ]
+      },
+      "\"oppworkmoved\":true": {
+        "match": [
+          "{\"oppworkmoved\":true}"
+        ],
+        "noMatch": [
+          "{\"oppworkmoved\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppworkmoved result (switch off): would 116358=1, fixed 116359=0, errors 116360=0"
+        ],
+        "noMatch": [
+          "oppworkmoved result (switch on): would 116358=0, fixed 116359=1, errors 116360=0",
+          "oppworkmoved result (switch off): would 116358=0, fixed 116359=0, errors 116360=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppworkmoved result (switch on): would 116358=0, fixed 116359=1, errors 116360=0"
+        ],
+        "noMatch": [
+          "oppworkmoved result (switch off): would 116358=1, fixed 116359=0, errors 116360=0",
+          "oppworkmoved result (switch on): would 116358=0, fixed 116359=1, errors 116360=2"
+        ]
+      },
+      "verdict: ": {
+        "match": [
+          "oppworkmoved force (switch off): 1111 accepted at another building, then a real shift began at the Hospital: went to work counted 0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppworkmoved_force: nothing to read yet"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oppgiverback-force",
+    "bug": "an opportunity does not find its giver or target again when the Sim object was made anew (docs/12294)",
+    "fix": "ts3fixes OppOwn.cs: oppgiverback (default on, EA bug fix), docs/12294",
+    "save": "Baseline-BP-Spring",
+    "note": "Case: an opportunity whose target is an NPC Sim, the Sim object is destroyed and made anew BEFORE the accept; Update() is called once by hand. Real: EA's accept and EA's Update. Simulated: the town does not make him anew by itself. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116361 up). on: 'verdict: FIXED' (target fixed 116362 and giver fixed 116363 up). errors 116364 = 0.",
+    "switches": [
+      "oppgiverback"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppgiverback": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"oppgiverback\":false"
+      },
+      {
+        "cmd": "oppgiverback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: Sim and opportunity made ready"
+      },
+      {
+        "cmd": "oppgiverback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: the case is played"
+      },
+      {
+        "cmd": "oppgiverback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppgiverbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppgiverback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppgiverback": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"oppgiverback\":true"
+      },
+      {
+        "cmd": "oppgiverback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: Sim and opportunity made ready"
+      },
+      {
+        "cmd": "oppgiverback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: the case is played"
+      },
+      {
+        "cmd": "oppgiverback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppgiverbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*target fixed \\d+=[1-9].*giver fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppgiverback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppgiverback": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppgiverback": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppgiverback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "oppgiverback force (switch off): 1111, target and giver made anew before it was accepted: target found again False, giver found again False, the delivery to him counts False; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppgiverback force (switch on): 1111, target and giver made anew before it was accepted: target found again True, giver found again True, the delivery to him counts True; would 0, fixed 2, errors 0; verdict: FIXED",
+          "oppgiverback force (switch off): 1111, target and giver made anew before it was accepted: target found again False, giver found again False, the delivery to him counts False; would 1, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "oppgiverback force (switch on): 1111, target and giver made anew before it was accepted: target found again True, giver found again True, the delivery to him counts True; would 0, fixed 2, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "oppgiverback force (switch off): 1111, target and giver made anew before it was accepted: target found again False, giver found again False, the delivery to him counts False; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "oppgiverback force (switch on): 1111, target and giver made anew before it was accepted: target found again True, giver found again True, the delivery to him counts True; would 0, fixed 2, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"oppgiverback\":false": {
+        "match": [
+          "{\"oppgiverback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppgiverback\":true}"
+        ]
+      },
+      "\"oppgiverback\":true": {
+        "match": [
+          "{\"oppgiverback\":true}"
+        ],
+        "noMatch": [
+          "{\"oppgiverback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppgiverback result (switch off): would 116361=1, target fixed 116362=0, giver fixed 116363=0, errors 116364=0"
+        ],
+        "noMatch": [
+          "oppgiverback result (switch on): would 116361=0, target fixed 116362=1, giver fixed 116363=1, errors 116364=0",
+          "oppgiverback result (switch off): would 116361=0, target fixed 116362=0, giver fixed 116363=0, errors 116364=0"
+        ]
+      },
+      "\\(switch on\\): .*target fixed \\d+=[1-9].*giver fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppgiverback result (switch on): would 116361=0, target fixed 116362=1, giver fixed 116363=1, errors 116364=0"
+        ],
+        "noMatch": [
+          "oppgiverback result (switch off): would 116361=1, target fixed 116362=0, giver fixed 116363=0, errors 116364=0",
+          "oppgiverback result (switch on): would 116361=0, target fixed 116362=1, giver fixed 116363=1, errors 116364=2"
+        ]
+      },
+      "verdict: ": {
+        "match": [
+          "oppgiverback force (switch off): 1111, target and giver made anew before it was accepted: target found again False, giver found again False, the delivery to him counts False; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppgiverback_force: nothing to read yet"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oppfix-save",
+    "bug": "The hand-in entry of an accepted opportunity and the listener of 'go to work' have to survive a save and a load (docs/12294)",
+    "fix": "ts3fixes OppOwn.cs: oppturninown, oppworkmoved, oppgiverback (default on, EA bug fixes), docs/12294",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test. Real: EA's accept, the save, the load and our pass at load. Simulated: the refusal (only the Cleanup call a No ends in) and the 'go to work' part (only our call that points the listener at the workplace, no shift). The entry count after a trip (travel to another town and back) is open: not built, not tested. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "Before the save: one hand-in entry for the accepted opportunity. After the load and two Sim minutes: the opportunity is there and has one entry; the listener waits for the workplace. No script error.",
+    "switches": [
+      "oppturninown",
+      "oppworkmoved",
+      "oppgiverback"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppturninown": true,
+          "oppworkmoved": true,
+          "oppgiverback": true
+        },
+        "mustMatch": "\"oppturninown\":true",
+        "waitS": 1,
+        "note": "all three on"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "two opportunities at one building"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "the second is refused"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "entry of the accepted one stays (1)"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "a Sim with a job"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "point"
+        },
+        "mustMatch": "oppworkmoved point: .* waits for the workplace True",
+        "note": "accepted at another building, our part pointed it at the workplace (no shift)"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-oppfix1"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-oppfix1.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-oppfix1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-oppfix1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 30,
+        "note": "about two Sim minutes at normal speed (our pass at load runs one Sim minute after the load)"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "afterload"
+        },
+        "waitS": 1,
+        "mustMatch": "oppturninown afterload \\(switch on\\): the opportunity is there True, entries 1",
+        "note": "the opportunity and its one entry in the loaded world"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "afterload"
+        },
+        "waitS": 1,
+        "mustMatch": "oppworkmoved afterload \\(switch on\\): the opportunity is there True, waits for the workplace True",
+        "note": "the listener waits for the workplace in the loaded world"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-oppfix1"
+          ]
+        },
+        "optional": true,
+        "note": "remove the scratch save"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppturninown": true,
+          "oppworkmoved": true,
+          "oppgiverback": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "oppturninown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo"
+      },
+      {
+        "cmd": "oppworkmoved_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "oppturninown force (switch on): 1111 accepted and 2222 refused at one Hospital: entries for the accepted one 1, after the refusal 1; taken off by hand 0, after our pass at load 1, after a second pass 1; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "oppturninown force (switch off): 1111 accepted and 2222 refused at one Hospital: entries for the accepted one 1, after the refusal 0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "oppturninown force (switch on): 1111 accepted and 2222 refused at one Hospital: entries for the accepted one 1, after the refusal 1; taken off by hand 0, after our pass at load 1, after a second pass 1; would 0, fixed 1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "oppworkmoved point: .* waits for the workplace True": {
+        "match": [
+          "oppworkmoved point: 1111 waits for the workplace True"
+        ],
+        "noMatch": [
+          "oppworkmoved point: 1111 waits for the workplace False"
+        ]
+      },
+      "\"oppturninown\":true": {
+        "match": [
+          "{\"oppturninown\":true,\"oppworkmoved\":true,\"oppgiverback\":true}"
+        ],
+        "noMatch": [
+          "{\"oppturninown\":false}"
+        ]
+      },
+      "oppturninown afterload \\(switch on\\): the opportunity is there True, entries 1": {
+        "match": [
+          "oppturninown afterload (switch on): the opportunity is there True, entries 1"
+        ],
+        "noMatch": [
+          "oppturninown afterload (switch on): the opportunity is there False",
+          "oppturninown afterload (switch on): the opportunity is there True, entries 0"
+        ]
+      },
+      "oppworkmoved afterload \\(switch on\\): the opportunity is there True, waits for the workplace True": {
+        "match": [
+          "oppworkmoved afterload (switch on): the opportunity is there True, waits for the workplace True"
+        ],
+        "noMatch": [
+          "oppworkmoved afterload (switch on): the opportunity is there True, waits for the workplace False",
+          "oppworkmoved afterload (switch on): the opportunity is there False"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
