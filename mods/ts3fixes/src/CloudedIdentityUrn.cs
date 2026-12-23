@@ -155,7 +155,8 @@ namespace Ts3Fixes
             {
                 AlarmManager m = u.LotCurrent != null && u.LotCurrent.AlarmManager != null ? u.LotCurrent.AlarmManager : AlarmManager.Global;
                 System.Collections.IDictionary t = sCiTimers.GetValue(m) as System.Collections.IDictionary;
-                System.Collections.IList l = t == null ? null : t[h] as System.Collections.IList;
+                // a dead handle has no entry, and the game's Mono throws on it instead of answering null (docs/12233)
+                System.Collections.IList l = t == null || !t.Contains(h) ? null : t[h] as System.Collections.IList;
                 if (l == null || l.Count == 0) return -1;
                 FieldInfo cb = l[0].GetType().GetField("CallBack");
                 Delegate d = cb == null ? null : cb.GetValue(l[0]) as Delegate;
@@ -163,6 +164,40 @@ namespace Ts3Fixes
                 return u.GetTimeLeft(h, TimeUnit.Hours);
             }
             catch (Exception) { return 24; }   // EA kNumHoursBeforeSpawn (private, 24)
+        }
+
+        // Forced case (docs/12233, repro urnhandle-force): three throwaway alarms on a town urn, read by CiIdleLeft. A removed one is
+        // the dead handle EA leaves in mGhostAlarm when its daily spawn callback throws (AlarmManager.Simulate drops the timer, the
+        // field keeps the handle). The urn's own alarm and its field are not touched. Read-only otherwise.
+        public static object UrnHandleCheck(string what)
+        {
+            if (what != "run") return "urnhandle: REFUSED unknown op " + what;
+            Urnstone u = null;
+            foreach (Urnstone x in Sims3.Gameplay.Queries.GetObjects<Urnstone>())
+                if (x != null && !x.HasBeenDestroyed && !x.InInventory && x.LotCurrent != null) { u = x; break; }
+            if (u == null) return CbDiagRet("urnhandle: verdict: NOSETUP no urn stands in this world");
+            AlarmHandle dead = AlarmHandle.kInvalidHandle, idle = dead, daily = dead;
+            try
+            {
+                dead = u.AddAlarm(5f, TimeUnit.Hours, u.CreateAlarmSpawnGhost, "urnhandle dead", AlarmType.NeverPersisted);
+                idle = u.AddAlarm(5f, TimeUnit.Hours, u.CreateAlarmSpawnGhost, "urnhandle idle", AlarmType.NeverPersisted);
+                daily = u.AddAlarmDay(3f, DaysOfTheWeek.All, u.AlarmCallbackSpawnGhost, "urnhandle daily", AlarmType.NeverPersisted);
+                if (dead == AlarmHandle.kInvalidHandle || idle == AlarmHandle.kInvalidHandle || daily == AlarmHandle.kInvalidHandle)
+                    return CbDiagRet("urnhandle: verdict: NOSETUP the urn's lot takes no alarm");
+                u.RemoveAlarm(dead);
+                AlarmManager m = u.LotCurrent.AlarmManager != null ? u.LotCurrent.AlarmManager : AlarmManager.Global;
+                System.Collections.IDictionary t = (System.Collections.IDictionary)sCiTimers.GetValue(m);
+                string plain;   // what the read without the test does here
+                try { plain = t[dead] == null ? "null" : "an entry"; } catch (Exception e) { plain = e.GetType().Name; }
+                double rDead = CiIdleLeft(u, dead), rIdle = CiIdleLeft(u, idle), rDaily = CiIdleLeft(u, daily);
+                double wait = CloudedIdentityCore.UrnAlarmAtIn(true, rDead, 2);   // hours without a spawn alarm after two hours out
+                bool controls = rIdle > 4 && rIdle <= 5 && rDaily == -1;
+                string v = !controls || plain == "an entry" ? "NOSETUP" : rDead == -1 && wait == 0 ? "FIXED" : "BROKEN";
+                return CbDiagRet("urnhandle: verdict: " + v + " dead handle reads " + rDead.ToString("F1") + " (-1 = no idle time), idle left at page-in after 2 h out " + wait.ToString("F1")
+                    + "; plain read gives " + plain + "; controls: idle alarm " + rIdle.ToString("F1") + ", daily alarm " + rDaily.ToString("F1"));
+            }
+            catch (Exception e) { return CbDiagRet("urnhandle: verdict: ERROR " + e.GetType().Name + ": " + e.Message); }
+            finally { u.RemoveAlarm(dead); u.RemoveAlarm(idle); u.RemoveAlarm(daily); }
         }
 
         // per lot until its page-in; bounded by the urns of paged-out lots

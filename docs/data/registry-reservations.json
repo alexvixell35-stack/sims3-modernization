@@ -15237,6 +15237,16 @@
       "what": "storebuffload 114500-114502, resortweddingload 114503-114505, spawnerwaitload 114506-114508, the rest spare",
       "at": "2026-12-23T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12233",
+      "kind": "doc",
+      "from": 12233,
+      "to": 12233,
+      "by": "keynotfound-1223",
+      "what": "missing dictionary entries in our own code",
+      "at": "2026-12-23T03:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
