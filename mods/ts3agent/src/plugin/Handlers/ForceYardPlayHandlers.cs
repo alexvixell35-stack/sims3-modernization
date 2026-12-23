@@ -43,7 +43,7 @@ namespace Ts3Agent
         static readonly List<GameObject> sFyrdPegs = new List<GameObject>();
         static readonly Dictionary<string, float> sFyrdChance = new Dictionary<string, float>();
         static float sFyrdHunger, sFyrdPoints, sFyrdLiking;
-        static int sFyrdBlocked;
+        static int sFyrdBlocked, sFyrdOpened;
 
         static FieldInfo FyrdField(Type t, string name)
         {
@@ -245,6 +245,18 @@ namespace Ts3Agent
                         if (!toy.IsFootprintEnabled(side)) throw new McpException("the floor of " + toy.GetType().Name + " is not blocked (setup failure)");
                         i.Cleanup();
                         if (toy.IsFootprintEnabled(side)) sFyrdBlocked++;
+                        if (kind == "PlayWith")
+                        {
+                            // the same Sim plays there (he is on the toy's use list) and a second order of his that never began is cancelled
+                            toy.AddToUseList(s);
+                            try
+                            {
+                                toy.EnableFootprint(side);
+                                FyrdOrder(toy.GetType(), kind, toy, s, false).Cleanup();
+                                if (!toy.IsFootprintEnabled(side)) sFyrdOpened++;
+                            }
+                            finally { toy.RemoveFromUseList(s); }
+                        }
                         toy.DisableFootprint(side);
                     }
                 sFyrdDone = true;
@@ -328,6 +340,7 @@ namespace Ts3Agent
             {
                 int left = 0;
                 foreach (GameObject g in sFyrdPegs) if (!g.HasBeenDestroyed) left++;
+                if (sFyrdOpened != 0) throw new McpException("a cancelled second order freed the floor of the Sim who plays there: " + sFyrdOpened + " of 2");
                 bug = sFyrdBlocked == 4 && left == 1;
                 if (!bug && (sFyrdBlocked != 0 || left != 0)) throw new McpException("mixed result, no verdict: sides blocked " + sFyrdBlocked + ", pegs left " + left);
                 return "four starts that failed: sides still blocked " + sFyrdBlocked + ", pegs left over " + left;
@@ -367,7 +380,7 @@ namespace Ts3Agent
             foreach (GameObject g in sFyrdPegs) if (!g.HasBeenDestroyed) g.Destroy();
             sFyrdMade.Clear(); sFyrdPegs.Clear(); sFyrdChance.Clear();
             Array.Clear(sFyrdSims, 0, 2);
-            sFyrdHunger = sFyrdPoints = sFyrdLiking = 0f; sFyrdBlocked = 0; sFyrdBase = null;
+            sFyrdHunger = sFyrdPoints = sFyrdLiking = 0f; sFyrdBlocked = sFyrdOpened = 0; sFyrdBase = null;
             sFyrdSet = sFyrdDone = sFyrdSeen = sFyrdHit = sFyrdOutside = sFyrdGreeted = false;
         }
     }
