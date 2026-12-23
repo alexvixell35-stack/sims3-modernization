@@ -168,10 +168,11 @@ namespace Ts3Fixes
         }
 
         // ---- lureempty
+        // not the cat itself: EA's age test is true for a grown pet too, so EA offers to lure the cat into its own bag
         static bool PorCanLure(Sim cat, KittyBag bag)
         {
             foreach (Sim s in bag.LotCurrent.GetSims())
-                if (s.SimDescription.ChildOrAbove && s.Household == cat.Household && bag.SimIsInOwnerHousehold(s)) return true;
+                if (s != cat && s.SimDescription.ChildOrAbove && s.Household == cat.Household && bag.SimIsInOwnerHousehold(s)) return true;
             return false;
         }
 
