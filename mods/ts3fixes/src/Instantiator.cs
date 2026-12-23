@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kJukestay = true;  // ON by default (EA bug fix); jukestay (docs/12264): on a community lot the jukebox plays on while a Sim of the player's household is still there
+        [Tunable] public static bool kPlaylistcancel = true;  // ON by default (EA bug fix); playlistcancel (docs/12264): Cancel in Set Playlist keeps the list; the Enter key takes the list as shown
+        [Tunable] public static bool kPlaylistfirst = true;  // ON by default (EA bug fix); playlistfirst (docs/12264): a playlist starts with its first song
+        [Tunable] public static bool kJukecouples = true;  // ON by default (EA bug fix); jukecouples (docs/12264): couples stop dancing when the jukebox goes off
+        [Tunable] public static bool kJukesilent = true;  // ON by default (EA bug fix); jukesilent (docs/12264): a jukebox or stereo that plays nothing does not count as music
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
