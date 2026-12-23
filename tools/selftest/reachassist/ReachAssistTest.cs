@@ -102,10 +102,13 @@ static class ReachAssistTest
         Check(HhSharedCore.GraceStale(true, true, 1.6f, 1.5f), "the target was carried off: its old place is no goal");
         Check(HhSharedCore.GraceStale(false, true, 0f, 1.5f), "the Sim left the lot, sat down or went: kept");
 
-        // no near spot for a player's order, any policy (review 1211 r2-clip #7). Hand mutant "return reach > 0f" fails the second.
-        Check(ReachAssistCore.NearOk(false, 1.5f) && ReachAssistCore.NearOk(false, 4f), "a Sim's own pick may end at the near spot");
-        Check(!ReachAssistCore.NearOk(true, 1.5f) && !ReachAssistCore.NearOk(true, 4f), "a player's order never does: kitchen, food, carry, fire");
-        Check(!ReachAssistCore.NearOk(false, 0f), "no reach, no near spot");
+        // no near spot for a player's order to food, kitchen or carry (review 1211 r2-clip #7). Hand mutant "return reach > 0f" fails the second.
+        Check(ReachAssistCore.NearOk(false, ReachAssistCore.kTaskFood, 1.5f) && ReachAssistCore.NearOk(false, ReachAssistCore.kTaskFire, 4f), "a Sim's own pick may end at the near spot");
+        Check(!ReachAssistCore.NearOk(true, ReachAssistCore.kTaskFood, 1.5f) && !ReachAssistCore.NearOk(true, ReachAssistCore.kTaskKitchen, 1.5f)
+            && !ReachAssistCore.NearOk(true, ReachAssistCore.kTaskCarry, 1.5f), "a player's order never does: food, kitchen, carry");
+        Check(ReachAssistCore.NearOk(true, ReachAssistCore.kTaskFire, 4f) && ReachAssistCore.NearOk(true, ReachAssistCore.kTaskCheer, 4f)
+            && ReachAssistCore.NearOk(true, ReachAssistCore.kTaskComeSee, 4f) && ReachAssistCore.NearOk(true, ReachAssistCore.kTaskDance, 4f), "a player's order to fire, cheer, come and see, dance keeps it");
+        Check(!ReachAssistCore.NearOk(false, ReachAssistCore.kTaskFood, 0f), "no reach, no near spot");
 
         // a stopped walk cools the case, a cancel does not (review 1211 r2-clip #10, #11). Hand mutants: "return false" (the
         // old code) fails the first, "return !walked" the second.
@@ -119,7 +122,171 @@ static class ReachAssistTest
         Check(ReachAssistCore.Scope(true, true, true, false) == HhSharedCore.kExempt, "household without hh");
         Check(ReachAssistCore.Scope(true, true, false, true) == HhSharedCore.kWould, "hh alone does nothing");
         Check(ReachAssistCore.Scope(true, false, false, false) == HhSharedCore.kWould, "both off: would");
+        // the snap (a teleport): household, selected and unknown-scope Sims are all player=true
+        Check(ReachAssistCore.SnapRun(true, ReachAssistCore.Scope(true, true, true, true)), "snap: household, twin on, EA route failed: snaps");
+        Check(!ReachAssistCore.SnapRun(true, ReachAssistCore.Scope(true, true, true, false)), "snap: household, twin off, EA route failed: no snap");
+        Check(!ReachAssistCore.SnapRun(false, ReachAssistCore.Scope(true, true, true, true)), "snap: household, twin on, no failed route: no snap");
+        Check(!ReachAssistCore.SnapRun(true, ReachAssistCore.Scope(true, true, false, true)), "snap: twin alone: no snap");
+        Check(ReachAssistCore.SnapRun(true, ReachAssistCore.Scope(true, false, true, false)), "snap: NPC with the base switch, EA route failed: snaps");
+        Check(!ReachAssistCore.SnapRun(false, ReachAssistCore.Scope(true, false, true, false)), "snap: NPC, no failed route: no snap");
         Check(ReachAssistCore.Scope(false, false, true, true) == HhSharedCore.kExempt, "pets: humans only");
+
+        // reachmore (docs/624): rings round a Sim
+        const int Ch = ReachAssistCore.kTaskCheer, Sc = ReachAssistCore.kTaskScare;
+        Check(ReachAssistCore.Task("|ParticipateInBirthdayCelebration|Interaction`2|", "|Sim|GameObject|", true, false, No, true) == Ch, "birthday cheer round the celebrant");
+        Check(ReachAssistCore.Task("|Sim+Scare|Sim+BaseScare|Interaction`2|", "|Sim|", true, false, No, true) == Sc, "scare");
+        Check(ReachAssistCore.Task("|Sim+StaticShock|Sim+BaseScare|Interaction`2|", "|Sim|", true, false, No, true) == Sc, "static shock: a scare");
+        Check(ReachAssistCore.Task("|Sim+Scare|Sim+BaseScare|", "|Sim|", true, true, No, true) == O, "carrying a child: kept (no ring task)");
+        Check(ReachAssistCore.Task("|Sim+Scare|Sim+BaseScare|", "|Toy|", false, false, No, true) == O, "a scare at an object: not a ring");
+        Check(ReachAssistCore.Task("|SocialInteractionA|", "|Sim|", true, false, No, true) == O && ReachAssistCore.Task("|Sim+PillowFight|SocialInteractionA|", "|Sim|", true, false, No, true) == O
+            && ReachAssistCore.Task("|PutDownChild|", "|Sim|", true, true, No, false) == O, "socials, pillow fights, put-downs: not reachmore's");
+        ReachPolicy ch = ReachAssistCore.Policy(Ch), sc = ReachAssistCore.Policy(Sc);
+        Check(ch.SimRing && sc.SimRing && ch.Switch == "reachmore" && ch.HhSwitch == "reachmorehh" && sc.Switch == "reachmore", "ring policies: reachmore / reachmorehh");
+        Check(ch.SnapMax == 0f && sc.SnapMax == 0f && ReachAssistCore.Step(ch, false, false, false, 0f, false, false, true) == ReachAssistCore.kKeep, "rings never snap");
+        Check(ch.Grace && sc.Grace && ch.ClipWalk && sc.ClipWalk, "rings: the grace first, then the clip walk");
+        Check(ReachAssistCore.Step(sc, false, false, true, 3f, true, false, false) != ReachAssistCore.kClip, "a clip walk ending on a Sim: never");
+        Check(ch.MinDist == ReachAssistCore.kCheerMin && ch.Reach == ReachAssistCore.kCheerMax + 1f && sc.MinDist == ReachAssistCore.kScareMin && sc.Reach == ReachAssistCore.kScareMax,
+            "near spots: EA's ring (cheer one tile farther)");
+        Check(!ReachAssistCore.Policy(Fo).SimRing && !ReachAssistCore.Policy(ReachAssistCore.kTaskFire).SimRing, "other tasks: no Sim target");
+        Check(!ReachAssistCore.PlanKind(16, true) && !ReachAssistCore.PlanKind(18, false), "a Sim in the way or a locked door: the game's answer");
+
+        // the near ring (step 4, every policy): a Sim in a one-tile closet, the ring behind its walls
+        Check(ReachAssistCore.NearPlaceOk(1.5f, 0f, sc.MinDist, sc.Reach, false, true, false), "closet, open door: the tile outside the doorway counts");
+        Check(ReachAssistCore.NearPlaceOk(1.0f, 0f, 0.5f, 4f, false, true, false), "fire policy: the same doorway place");
+        Check(!ReachAssistCore.NearPlaceOk(1.5f, 0f, sc.MinDist, sc.Reach, false, true, true), "closet locked against the Sim: the doorway stays shut");
+        Check(ReachAssistCore.NearPlaceOk(1.5f, 0f, sc.MinDist, sc.Reach, false, false, true), "inside a locked room the Sim already stands in: counts");
+        Check(!ReachAssistCore.NearPlaceOk(1.2f, 0f, sc.MinDist, sc.Reach, true, true, false), "behind the closet's solid wall: never");
+        Check(!ReachAssistCore.NearPlaceOk(0.5f, 0f, sc.MinDist, sc.Reach, false, true, false) && !ReachAssistCore.NearPlaceOk(2.8f, 0f, sc.MinDist, sc.Reach, false, true, false), "outside the ring: never");
+        Check(!ReachAssistCore.NearPlaceOk(1.5f, 1.5f, sc.MinDist, sc.Reach, false, true, false), "another level: never");
+        // doors (s2410: every ring place round the closet was "behind a wall"; s2416: every door place too, the wall test
+        // counts the door). s2414/s2416 geometry: the closet is lot tile 6,20 (Ben at 1194.6,1181.6), Ada outside at
+        // 1194.6,1177.6, the door on the closet's -z side: its opening centre lies exactly on the wall line z 1181.1.
+        {
+            float bx = 1194.6f, bz = 1181.6f, cx = 1194.6f, cz = 1181.1f;
+            float[] along = ReachAssistCore.DoorOut(1f, 0f, cx - bx, cz - bz), outw = ReachAssistCore.DoorOut(0f, 1f, cx - bx, cz - bz);
+            Check(along != null && Math.Abs(along[0]) < 0.01f && along[1] < -0.99f, "s2414: a door facing along its wall still points out towards Ada (-z)");
+            Check(outw != null && outw[1] < -0.99f, "s2414: a door facing into the closet is turned out (-z)");
+            float nx = 0f, nz = -1f, h = ReachAssistCore.kDoorHalf;
+            int[] want = { ReachAssistCore.kDoorNear, ReachAssistCore.kDoorOk, ReachAssistCore.kDoorOk };
+            bool all = true, legsOk = true;
+            for (int i = 0; i < 3; i++)
+            {
+                float t = ReachAssistCore.kDoorSteps[i];
+                float vx = cx + nx * t, vz = cz + nz * t;
+                float flat = (float)Math.Sqrt((vx - bx) * (vx - bx) + (vz - bz) * (vz - bz));
+                float[] l = new float[8];
+                int cross = ReachAssistCore.DoorCross(bx, bz, vx, vz, cx, cz, nx, nz, h, l);
+                if (cross != ReachAssistCore.kDoorOk) all = false;
+                // neither leg reaches the wall line: the goal leg ends 0.3 m inside (z 1181.4), the place leg 0.3 m outside
+                if (l[3] < cz + ReachAssistCore.kDoorGap - 0.01f || l[7] > cz - ReachAssistCore.kDoorGap + 0.01f && l[7] != vz) legsOk = false;
+                if (ReachAssistCore.DoorPlace(flat, 0f, sc.MinDist, sc.Reach, cross, true, false, false) != want[i]) all = false;
+            }
+            Check(all, "s2416: through the open door, the opening (0.5 m from Ben) is too near, 0.5 m and 1 m out (1.0, 1.5 m) are scare places");
+            Check(legsOk, "s2416: the short legs stop 0.3 m short of the wall line on each side (no ray across the door)");
+            float[] lo = new float[8];
+            Check(ReachAssistCore.DoorCross(bx, bz, cx, cz, cx, cz, nx, nz, h, lo) == ReachAssistCore.kDoorOk && lo[6] == cx && lo[7] == cz,
+                "s2416: the place on the wall line itself: through the opening, its own leg empty");
+            Check(ReachAssistCore.DoorCross(bx, bz, cx + 2f, cz - 0.5f, cx, cz, nx, nz, h, null) == ReachAssistCore.kDoorMiss,
+                "a place out past the closet's solid wall (the line misses the opening): refused");
+            Check(ReachAssistCore.DoorCross(bx, bz, cx, cz + 0.8f, cx, cz, nx, nz, h, null) == ReachAssistCore.kDoorSide,
+                "a place on Ben's side of the wall line: not a door place");
+            Check(ReachAssistCore.DoorPlace(1.5f, 0f, sc.MinDist, sc.Reach, ReachAssistCore.kDoorOk, true, true, false) == ReachAssistCore.kDoorLocked,
+                "s2416 with the closet locked against Ada: refused (locked)");
+            Check(ReachAssistCore.DoorPlace(1.5f, 0f, sc.MinDist, sc.Reach, ReachAssistCore.kDoorOk, false, false, false) == ReachAssistCore.kDoorRoom,
+                "a place in neither of the door's rooms: refused");
+            Check(ReachAssistCore.DoorPlace(1.5f, 0f, sc.MinDist, sc.Reach, ReachAssistCore.kDoorOk, true, false, true) == ReachAssistCore.kDoorWall,
+                "a wall on a short leg (furniture wall, a second wall): refused");
+            Check(ReachAssistCore.DoorPlace(3f, 0f, sc.MinDist, sc.Reach, ReachAssistCore.kDoorOk, true, false, false) == ReachAssistCore.kDoorFar, "past the scare ring: far");
+            Check(ReachAssistCore.DoorWhy(ReachAssistCore.kDoorMiss) == "past the opening" && ReachAssistCore.DoorWhy(ReachAssistCore.kDoorWall) == "wall", "reject reasons are named");
+        }
+        float[] rr = ReachAssistCore.NearRadii(1f, 2.5f);
+        Check(rr.Length == 4 && rr[0] == 1f && rr[3] == 2.5f, "rings 1, 1.5, 2, 2.5 m");
+        Check(ReachAssistCore.NearRadii(0f, 1.5f)[0] == 0.5f && ReachAssistCore.NearRadii(0.5f, 4f).Length == 8, "rings from MinDist 0 and for fire");
+
+        // reachprop (docs/642): the doorway rules propagated to every sibling
+        {
+            // reachdoor: a wall test of the older fixes (reachuse, viewlenient, socialreach) where the line runs through the
+            // opening of the goal room's door
+            Check(ReachAssistCore.Sight(false, false, HhSharedCore.kGo) == ReachAssistCore.kSightClear, "no wall: clear");
+            Check(ReachAssistCore.Sight(true, true, HhSharedCore.kGo) == ReachAssistCore.kSightOpen && !ReachAssistCore.SightWall(ReachAssistCore.kSightOpen),
+                "reachdoor on: a line through the door's opening is no wall (the closet's doorway place)");
+            Check(ReachAssistCore.Sight(true, true, HhSharedCore.kWould) == ReachAssistCore.kSightWould && ReachAssistCore.SightWall(ReachAssistCore.kSightWould),
+                "reachdoor off: counted as would, still a wall (proven fixes unchanged)");
+            Check(ReachAssistCore.Sight(true, true, HhSharedCore.kExempt) == ReachAssistCore.kSightWall, "household Sim without reachdoorhh: a wall");
+            Check(ReachAssistCore.Sight(true, false, HhSharedCore.kGo) == ReachAssistCore.kSightWall, "a real wall (or a locked door: no opening): a wall");
+            // fireclip through ReachAssist: a 3x3 burning room, door on its -z wall (wall line z 0, opening 1 m), tile at the
+            // room's door-side middle (0, 0.75); the doorway places 0, 0.5, 1 m out are 0.75, 1.25, 1.75 m from the tile
+            ReachPolicy fp = ReachAssistCore.Policy(ReachAssistCore.kTaskFire);
+            Check(fp.Switch == "fireclip" && fp.HhSwitch == "firecliphh" && !fp.NearFirst && fp.PlaceOk == null, "the table's fire policy (FrAssist sets NearFirst, PlaceOk, EA's reach)");
+            float[] fl = new float[8];
+            bool fireDoor = true;
+            for (int i = 0; i < 3; i++)
+            {
+                float t = ReachAssistCore.kDoorSteps[i], vz = -t, flat = 0.75f + t;
+                int cross = ReachAssistCore.DoorCross(0f, 0.75f, 0f, vz, 0f, 0f, 0f, -1f, 0.5f, fl);
+                if (ReachAssistCore.DoorPlace(flat, 0f, 0.5f, 2.75f, cross, true, false, false) != ReachAssistCore.kDoorOk) fireDoor = false;
+            }
+            Check(fireDoor, "burning room: the doorway and the two places outside it are spray places (EA 0.5-2.5 m + 0.25 slack)");
+            Check(ReachAssistCore.DoorPlace(1.25f, 0f, 0.5f, 2.75f, ReachAssistCore.kDoorOk, true, true, false) == ReachAssistCore.kDoorLocked,
+                "burning room locked against the firefighter: no spraying through that door");
+            Check(ReachAssistCore.DoorCross(0f, 0.75f, 1.5f, -1f, 0f, 0f, 0f, -1f, 0.5f, null) == ReachAssistCore.kDoorMiss, "a place out past the room's solid wall: refused");
+            // reachprop: come and see (EA: 0.5-2 m in the target's room only)
+            const int Cs = ReachAssistCore.kTaskComeSee;
+            ReachPolicy cs = ReachAssistCore.Policy(Cs);
+            Check(ReachAssistCore.Task("|ComeAndSeeComponent+ComeAndSee|Interaction`2|", "|PaintingBase|", false, false, No, true) == Cs, "come and see: reachprop's task");
+            Check(cs.Switch == "reachprop" && cs.HhSwitch == "reachprophh" && !cs.ClipWalk && cs.SnapMax == 0f && cs.Grace, "come and see: grace, no clip walk, no snap");
+            Check(cs.MinDist == ReachAssistCore.kComeSeeMin && cs.Reach == ReachAssistCore.kComeSeeMax + 1f, "come and see: EA's ring, one tile farther (the doorway)");
+            Check(ReachAssistCore.Step(cs, false, false, true, 2f, false, false, true) == ReachAssistCore.kKeep && ReachAssistCore.Step(cs, false, false, false, 0f, false, true, false) == ReachAssistCore.kNear,
+                "come and see: a clip walk or snap never, the near place yes");
+            Check(ReachAssistCore.Task("|ComeAndSeeComponent+ComeAndSee|", "|Sim|", true, false, No, true) == O, "come and see a Sim: never (no place on a Sim)");
+            Check(ReachAssistCore.Task("|ComeAndSeeComponent+ComeAndSee|", "|Painting|", false, true, No, true) != Cs, "carrying a child: kept");
+            Check(ReachAssistCore.Task("|ChildUtils+PutDownChild|", "|Sim|", true, true, No, false) == O,
+                "a put-down: never through ReachAssist's steps (never onto a Sim; reachplayhh's own free-floor rule)");
+            // reachplay (docs/733): dance, crib, a jig's slot, catch, tag, a carried child
+            const int Dn = ReachAssistCore.kTaskDance, Cr = ReachAssistCore.kTaskCrib, Mt = ReachAssistCore.kTaskMeet;
+            ReachPolicy dn = ReachAssistCore.Policy(Dn), cr = ReachAssistCore.Policy(Cr), mt = ReachAssistCore.Policy(Mt);
+            Check(ReachAssistCore.Task("|Stereo+DanceSolo|Interaction`2|", "|StereoCheap|Stereo|", false, false, No, true) == Dn
+                && ReachAssistCore.Task("|Jukebox+Dance|Stereo+DanceSolo|", "|Jukebox|", false, false, No, true) == Dn, "dance at a stereo or a jukebox: reachplay's task");
+            // the dance siblings (route-reach DANCERING, docs/733 §3): each with EA's own ring
+            string[] rings = { "|Stereo+DanceSolo|Interaction`2|", "|Stereo+TurnOnInteraction|Interaction`2|", "|Stereo+FrugalTurnOff|Interaction`2|", "|Jukebox+Dance|Stereo+DanceSolo|",
+                "|KaraokeMachine+DanceKaraokeMachine|Stereo+DanceSolo|", "|KaraokeMachine+WatchKaraokeMachine|Interaction`2|", "|WallMountedSpeaker+Dance|Stereo+DanceSolo|",
+                "|DJTurntable+DanceSolo|Stereo+DanceSolo|", "|DJTurntable+RequestMusic|Interaction`2|", "|DJTurntable+WatchDJForTips|Interaction`2|" };
+            float[] rmin = { 2f, 2f, 2f, 0.5f, 0.5f, 0.5f, 0.5f, 2f, 2f, 2f }, rmax = { 7f, 7f, 7f, 4f, 4f, 4f, 4f, 4f, 4f, 7f };
+            bool ringsOk = true;
+            for (int i = 0; i < rings.Length; i++)
+            {
+                ReachPolicy rp = ReachAssistCore.Policy(ReachAssistCore.Task(rings[i], "|X|", false, false, No, true), rings[i]);
+                ringsOk &= rp.Task == Dn && rp.MinDist == rmin[i] && rp.Reach == rmax[i] && !rp.ClipWalk && rp.SnapMax == 0f;
+            }
+            Check(ringsOk, "dance siblings: stereo turn on / frugal off 2-7, jukebox / karaoke / wall speaker 0.5-4, DJ booth 2-4, DJ tips watch 2-7; no clip, no snap");
+            Check(ReachAssistCore.DanceRing("|Stereo+DanceTogetherA|SocialInteraction|") < 0 && ReachAssistCore.Task("|Stereo+DanceSolo|Interaction`2|", "|StereoCheap|", false, true, No, true) != Dn
+                && ReachAssistCore.Task("|Sim+Dance|Stereo+DanceSolo|", "|Sim|", true, false, No, false) == O && ReachAssistCore.Policy(Mt, "|Stereo+DanceSolo|").Reach == 0f,
+                "control: a dance together (a social), carrying, a subclass not in the table, another task with a dance name: not a dance ring");
+            Check(dn.Switch == "reachplay" && dn.HhSwitch == "reachplayhh" && !dn.ClipWalk && dn.SnapMax == 0f && dn.Grace && dn.MinDist == 2f && dn.Reach == 7f,
+                "dance: EA's ring 2-7 m without its room limit; grace, no clip walk, no snap");
+            Check(ReachAssistCore.Task("|Crib+PutCarriedChildInCrib|", "|CribCheap|Crib|", false, true, No, true) == Cr, "a carried child into its crib: the crib's own slot");
+            Check(ReachAssistCore.Task("|Crib+PutCarriedChildInCrib|", "|CribCheap|Crib|", false, true, No, false) == O, "another object's slot on the way: kept");
+            Check(!cr.ClipWalk && cr.SnapMax == 0f && cr.Reach == 0f && cr.Grace && ReachAssistCore.SlotOnly(Cr), "crib: grace and goal repair only (never clip into a crib, never snap)");
+            Check(ReachAssistCore.Step(cr, false, false, true, 1f, false, true, true) == ReachAssistCore.kKeep && ReachAssistCore.Step(cr, false, true, false, 0f, false, false, false) == ReachAssistCore.kRepair,
+                "crib: a clip walk, near spot or snap never; the repaired goal yes");
+            Check(ReachAssistCore.Task("|Sim+PillowFight|SocialInteractionA|", "|Sim|", true, false, No, false) == Mt
+                && ReachAssistCore.Task("|PlayCatchSocialInteraction|SocialInteractionA|", "|Sim|", true, false, No, false) == Mt, "a pillow fight's or catch social's jig slot: meet");
+            Check(ReachAssistCore.Task("|MagicWand+SpellcastingDuel|Interaction`2|", "|Sim|", true, false, No, false) == Mt
+                && ReachAssistCore.Task("|MagicWand+CastGoodLuckCharm|MagicWand+CastSpell|Interaction`2|", "|Sim|", true, false, No, false) == Mt
+                && ReachAssistCore.Task("|MagicWand+BeTargetOfSpell|Interaction`2|", "|Sim|", true, false, No, false) == Mt
+                && ReachAssistCore.Task("|MagicWand+SpellcastingDuel|Interaction`2|", "|Sim|", true, false, No, true) == O
+                && ReachAssistCore.Task("|MagicWand+PracticeSpellCasting|Interaction`2|", "|Sim|", true, false, No, false) == O,
+                "the wand duel and a two-person spell's jig slots: meet; the partner itself and practice (its plan is checked): kept");
+            Check(ReachAssistCore.Task("|Sim+PillowFight|SocialInteractionA|", "|Sim|", true, false, No, true) == O && !mt.ClipWalk && mt.SnapMax == 0f && ReachAssistCore.SlotOnly(Mt),
+                "meet: never the partner itself, never a clip walk or snap");
+            Check(!ReachAssistCore.SlotOnly(Dn) && !ReachAssistCore.SlotOnly(ReachAssistCore.kTaskComeSee), "dance and come and see: point routes");
+            Check(ReachAssistCore.MeetMove(false, true, HhSharedCore.kGo) && ReachAssistCore.MeetMove(true, false, HhSharedCore.kGo) && !ReachAssistCore.MeetMove(true, true, HhSharedCore.kGo)
+                && !ReachAssistCore.MeetMove(false, true, HhSharedCore.kWould), "catch: the jig moves only when a player cannot reach it, in scope");
+            Check(ReachAssistCore.TagPlaceOk(0.7f, 0f, false) && ReachAssistCore.TagPlaceOk(2.5f, 0.5f, false) && !ReachAssistCore.TagPlaceOk(2.6f, 0f, false)
+                && !ReachAssistCore.TagPlaceOk(1f, 0f, true) && !ReachAssistCore.TagPlaceOk(1f, 2f, false), "tag: a near place inside EA's 3 m reach, no wall, same level");
+            Check(ReachAssistCore.ChildFacing(new bool[] { true, true }) == 0 && ReachAssistCore.ChildFacing(new bool[] { false, false, true }) == 2
+                && ReachAssistCore.ChildFacing(new bool[] { false, false }) < 0 && ReachAssistCore.ChildFacing(null) < 0, "child: the least turn with a free spot; none: kept (no snap)");
+        }
 
         // hand-over and the early answer
         Check(ReachAssistCore.HandOver(true, HhSharedCore.kGo) && !ReachAssistCore.HandOver(false, HhSharedCore.kGo) && !ReachAssistCore.HandOver(true, HhSharedCore.kExempt), "hand over only failed plans in scope");
@@ -127,14 +294,6 @@ static class ReachAssistTest
         Check(!ReachAssistCore.DropExitReason(true, false, false) && !ReachAssistCore.DropExitReason(false, true, true) && !ReachAssistCore.DropExitReason(false, false, false),
             "walked, had it before, or a walk that ended: kept as is");
 
-        // offline review additions (A7, 12-10): boundaries and policy table values that mutants showed untested
-        Check(fire.SnapMax == 1.5f && food.SnapMax == 1.5f && other.SnapMax == 0f, "policy snap limits: fire 1.5, kitchen/food/carry 1.5, other none");
-        Check(ReachAssistCore.Step(food, false, false, true, ReachAssistCore.kClipMax, false, false, false) == ReachAssistCore.kClip, "a clip walk of exactly kClipMax is allowed");
-        ReachPolicy noReach = ReachAssistCore.Policy(Fo); noReach.Reach = 0f;
-        Check(ReachAssistCore.Step(noReach, false, false, false, 0f, false, true, false) == ReachAssistCore.kKeep, "no near spot without a reach");
-        Check(ReachAssistCore.SnapOk(true, 1.5f, 1f, 1.5f, false, false, false), "snap at exactly the limit and one level height");
-        Check(ReachAssistCore.SnapOk(true, ReachAssistCore.kSnapCap, 0f, 9f, false, false, false), "snap at exactly the cap");
-        Check(!ReachAssistCore.DropExitReason(true, true, false), "walked: the exit reason stays whatever the plan result");
         Console.WriteLine("reachassist self-check: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }

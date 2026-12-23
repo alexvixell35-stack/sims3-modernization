@@ -2,6 +2,9 @@
 // and a report; it never starts a queue or the game.
 //   node tools/harness/queue-merge.ts <in1.json> <in2.json> ... [-o <out.json>] [--budget-min <N>]
 //     without -o only the report is printed. Exit 1 when the estimate is over the budget, 2 on input it cannot merge.
+//   node tools/harness/queue-merge.ts <in1.json> <in2.json> ... --apply [-o <stem or file>] [--budget-min <N>]
+//     --apply: the merged queue goes to a NEW file (<first input>-merged.json, or -merged-2 ... when that exists: an existing or running queue is never
+//     touched), then the queue's own dry-run runs and the path is printed.
 //   node tools/harness/queue-merge.ts --self-check
 // What it does:
 //   - Folds profile jobs with a repro (run.profile.repro / repros) that are equal in everything that decides the game start
@@ -20,6 +23,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
+// mutant: ["merge apply ignored","if (apply) {","if (false) {"]
+// mutant: ["merged suffix dropped",".replace(/-merged$/, '') + '-merged')",".replace(/-merged$/, ''))"]
+import { finish, freshPath, writeNew } from './apply-queue.ts';
 
 const LOAD_MIN = 3; // queue.ts REPRO_LOAD_MIN: load + world ready before a window
 const HH = 'Experimental.HouseholdToo', DEPTH = 'Interp.Depth128';
@@ -201,12 +207,17 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
   if (argv.includes('--self-check')) selfCheck();
   else {
     const opt = (n: string) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; }, out = opt('-o'), budget = opt('--budget-min');
-    const files = argv.filter((a, i) => !a.startsWith('-') && !['-o', '--budget-min'].includes(argv[i - 1]));
-    if (!files.length || (budget !== undefined && !(Number(budget) > 0))) { console.error('usage: node tools/harness/queue-merge.ts <in1.json> <in2.json> ... [-o <out.json>] [--budget-min <N>]'); process.exit(2); }
+    const apply = argv.includes('--apply'), files = argv.filter((a, i) => !a.startsWith('-') && !['-o', '--budget-min'].includes(argv[i - 1]));
+    if (!files.length || (budget !== undefined && !(Number(budget) > 0))) { console.error('usage: node tools/harness/queue-merge.ts <in1.json> <in2.json> ... [-o <out.json>] [--budget-min <N>] [--apply]'); process.exit(2); }
     let r: Merged;
     try { r = merge(files.map(f => ({ name: basename(f), json: JSON.parse(readFileSync(f, 'utf8')) })), budget === undefined ? undefined : Number(budget)); }
     catch (e) { console.error(`queue-merge: ${(e as Error).message}`); process.exit(2); }
     for (const l of r.report) console.log(l);
+    if (apply) {
+      const newFile = freshPath(resolve(out ?? files[0]).replace(/\.json$/, '').replace(/-merged$/, '') + '-merged');
+      writeNew(newFile, JSON.stringify(r.queue, null, 1) + '\n');
+      process.exit(finish(newFile) || (r.over ? 1 : 0));
+    }
     if (out) { writeFileSync(out, JSON.stringify(r.queue, null, 1) + '\n'); console.log(`wrote ${out} (nothing was run); check it: node tools/harness/queue.ts ${out} --dry-run`); }
     else console.log('no -o: nothing written');
     process.exitCode = r.over ? 1 : 0;
