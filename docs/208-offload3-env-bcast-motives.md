@@ -106,6 +106,8 @@ Worker: per motive, run `UpdateMotiveWithDecay` through a closed delegate on a *
 
 Verdict: not built. Revisit after env and bcast go live and the docs/206 window exists; first step would be a Mode R with clones to measure blocker 1 and 2 hit rates.
 
+**Redesign 2026-11-06 (docs/245):** dropped. Unseen Sims are 1.7-3.5% of this path and decay is ~4.8 ms/s, so no off-thread design pays.
+
 ### 4.3 Riders from docs/209 #93 (static, 2026-10-30)
 
 **`Motive.EarlyOutMotiveUpdate` (~2.3 ms/s [inferred: 12 of the 132 pooled `Motive.Update` samples, docs/129 §2.3]).** The first call in `Motive.Update`; it decides whether the motive skips its update this pass. Checks in order: lifetime-reward and trait maxima (Steel Bladder for bladder, Maintenance Master for a bot's maintenance), the static-needs cheat for selectable Sims, `AutonomyRestrictions.IsMotiveDecayEnabled` (static mood-contributor flag, the description's `MotivesDontDecay`, the autonomy level), and for fatigue the Athletic skill's "prevent fatigue" test (current interaction's definition type vs body builder / fitness nut). [verified, decompile]
@@ -195,3 +197,145 @@ With Mode R on, the reference at the cut repeats the worker's work on the sim th
 | Counters 486-490 | bcast: ready, applied, apply_none, apply_stale, dry_order (same Sims and order as the game) |
 | Changed meaning | 465 `autoff_bcast_dry_eq` = same Sims (any order); 455-456 read the ready store |
 | Queue | `tools/harness/queues/offload3-act.json` (smoke + env BP/IP + bcast BP/IP, Satb=2, Mode R + apply + dry; gated on `satb-act.json` and `offload3-moder.json` passing; not run) |
+
+## 9. Tier-2 rows and closest visible lot in Mode R; zombies not built (2026-11-06, audit O7, O13, ledger §428, not run)
+
+Two more items on the batch's cut, Mode R only, behind test switches that are off. No apply, so no sim-thread time moves yet. Queue `tools/harness/queues/offload-ranks.json` (smoke + BP and IP verify, repro `offload-ranks-camera`), pinned to the `feature/mono-offthread` pair as `game-copy/ts3native.asi.mono-offthread` and `game-copy/ts3fixes.package.mono-offthread`; both must be parked with these switches merged before it runs.
+
+### 9.1 The four shared tier-2 rows (docs/219 §2, switch `autofft2`, ini `[AutShadow] Tier2Rows`)
+
+- **Native:** four rows at the end of `kAsDesc`. `World_IsOnRoofImpl`, `Objects_GetHeightAboveFloor` and `Objects_GetForward` are object rows, `World_GetPoolObjectIdForPoolBelowPositionImpl` a position row keyed like `World_IsPositionOutsideImpl`. Filled by the game's body on the sim thread, never called by the worker. `Tier2Rows=0` (default) cuts exactly these four from the guard lookup, so the worker aborts `ic` as before. The extern of `World_IsOnRoofImpl` takes the object id, not a position as docs/219 §2 says [verified, decompiled extern]; layouts otherwise from the externs, the bodies were not read in the disassembly [inferred, I-428-1].
+- **Item:** each batch the actor (no pool row: its position key moves) and up to 15 objects of its lot, a different run each batch. The driver reads `IsOnRoof`, `HeightAboveFloor`, `ForwardVector` and the pool id on both sides at the cut. A0 = all bits equal.
+- **What this does not do:** no definition joins the allow-list. `kDefNames` is still the 12 meta definitions of v0 and `ScoreMeta` scores only meta objects [verified, `AutShadow.cs`], while the 76 definitions of docs/219 are mostly local-phase ones. They need the local-phase driver (docs/124 rank 1b, 14-22 h [inferred]) plus their guard lists. The rows are the Mode R step docs/219 §4 asks for before that, and gain nothing on their own.
+
+### 9.2 Closest visible lot (docs/129 rank 4, switch `autofflot`)
+
+- **Closure** (`tools/offload3-closure.ts`, candidates `lot`, `lot-whole`, rows in `docs/data/offload3-closure.csv`) [verified: tool output]: read part 381 methods, 11 ICs (7 a*, 2 c*, 2 a), 0 yield, 0 event, 0 static write. `lot-whole`'s only static write is `sCurrentFocusedGreetedLot`; the driver leaves it and `LotFocusChanged` to the sim thread. `Lot.Corners` and `WorldToLotTransform` are plain fields, so the pick has no row of its own. The two a ICs are `Query_GetGlobalObjects` (a row since 0.36.10) and `World_GetHouseboatDisplayToWorldPositionImpl` (no row: a houseboat lot aborts `ic`).
+- **Static collections:** `Situation.sAllSituations` is only walked. `GameUtils.WorldNameToType` gets an `Add` on the first `UserCreated` lookup, so the request calls `GetCurrentWorldType` on the sim thread first.
+- **Request** (sim thread): selected household's base lot list, each household Sim's lot, inside flag and level flag, the camera target, the hour, the active and world lots. A Sim's `IsOutside` is a position-keyed row that misses for a walking Sim, so it is read here. At most 32 Sims, else no item.
+- **Driver `LotPick`:** the candidate list, then the closest lot, in the game's order. `ComputeQuadrantAndDistanceFromLot` returns a private enum, so the rule is restated from behaviour in `AutOffloadCore` (`LotCell`, `LotCellDist`, `LotPickStep`, selftest `tools/selftest/autoffload`). A0 = same pick, same focus lot, same distance bits. Both sides run this driver, so A0 alone does not prove it equals the game.
+- **Dry check** (`autoffdry`): a hook on `Camera.GetClosestVisibleLot` compares the kept pick, at most 15 ticks old and once per pick, with the game's result, which it always returns. This is the check against the game's code (I-428-4) and the staleness an apply would see.
+- **Houseboat lot, row not built (2026-11-08, ledger §459):** `World_GetHouseboatDisplayToWorldPositionImpl 0x788A20` is a pure read [verified, disassembly]: no write, lock or refcount, answer from the boat's transform. Two decisions stop the row, not the call: (1) it is a partial out (false answer leaves the caller's out untouched), and the shared row hit path copies `e.out` unconditionally, so it needs an out-only-when-true flag on `AsDesc` (the same "write mask" docs/126 §8 gives for refusing #14-#16, #21, in code another lane is editing); (2) the input is the camera target, so the row misses whenever the camera moves, and the boat's transform changes while it sails (AO_CUT). Until decided, a houseboat lot still aborts `ic`, and a lot owned by the household stays refused by the household rule anyway. Proposal: add the out-only-when-true flag together with #14-#16 and #21 after the tier-2 lane merges, then one row (6 args, out arg 5, 12 B, AO_CUT, switch off by default) and a houseboat arm in `tier2-ic-rows.json`.
+  - **Built (2026-11-08, pair `tier2mask1108`, not run; ledger §460, docs/126 §8 E rows):** `AS_OF_TRUE` row for `0x788A20` (6 args, out arg 5, 12 B, `AO_CUT`), behind `[AutShadow] Tier2HouseboatRow=0` (default) on top of `Tier2IcRows=1`. With it off the houseboat lot still aborts `ic`. A houseboat lot of the active household is refused before the call (`LotPick` aborts on the worker; household rule). Arm: `ip-t2e-houseboat-dry` in `tier2-ic-rows.json` (autofflot + autofft2ic slot 19, gate 0 mismatches). Hit rate with a moving camera (I-459-5) shows only in that run.
+- **Mod check:** NRaas does not touch this method (`NRaasTraveler` only reads `LotManager.FocusLot`); a web search found no fix for it.
+
+### 9.3 Zombies on lot (docs/129 rank 5): not built, fails static safety
+
+Closure candidates `zomb`, `zomb-whole` [verified: tool output, decompiled class]. I-129-5 ("the per-lot counts are pure reads") is refuted:
+
+- `ZombieDanceTimeOut.Instance()` writes the static `mObject` when empty. `HasStereoOnTheLot`, the `get_HasZombieDanceStereo` read, writes `ZombieDanceInfo.mStereoId` when the stereo is gone. `GetTimeOutOnTheLot` adds to `mZombieDanceTimeOutOnLots` on a miss. That is persisted data in a shared dictionary, so the game's getters cannot run on the worker.
+- The yields and class-b ICs are not on the time-out branch as docs/129 §2.5 says: `zomb-whole` (4,564 methods, 8 yields, 79 w ICs) reaches them through `AddZombieDanceStereo`.
+- The largest cost cannot move: `UpdateTimeOutOnTheLots` (11 of 24 samples [measured, docs/129]) writes `mTimeOut` every update. `mSearchForZombieInterval` is a lot field written every update too. `NumZombiesOnLot` runs only every 3 sim-minutes (`kSearchForZombieInterval`), so only the stereo read's 8 of 24 samples could move, about a third of the cost rather than the ~3.5 ms/s of docs/129 [inferred].
+- What the two per-tick calls do is mostly a failed dictionary lookup per lot. A skip on the sim thread while that dictionary has no entry would be exact and needs no worker [inferred, not built, not measured]; docs/129 §2.5 already called the in-place memo a tie.
+
+### 9.4 Counters, switches, gates
+
+| What | Where |
+|---|---|
+| Switches (default off, need `autshadow`) | `autofft2`, `autofflot` (`autoffdry` for the dry check) |
+| Ini | `[AutShadow] Tier2Rows=0`; the log line `autonomy shadow: Tier2Rows=` reads it back |
+| Counters 763-768 | `autoff_t2_items`, `_a0`, `_a2`, `_a4`, `_a5`, `_exc` |
+| Counters 769-776 | `autoff_lot_items`, `_a0`, `_a2`, `_a4`, `_a5`, `_exc`, `_dry`, `_dry_eq` |
+| Abort reasons | `autoff_reasons` is now int[96]: t2 48-71, lot 72-95 |
+| Records | `off-t2`, `off-lot` in `autshadow.jsonl` |
+
+Gates: A0 > 0, A2 = 0, exceptions 0, autonomy A1-A3 still 0. Apply for the lot pick only if `dry_eq / dry` is high with the camera moving, and the docs/129 ~2.7 ms/s needs `kHoursMemo` on (off by default).
+
+### 9.5 `ip-offranks-verify` FAIL on `autoff_lot_a0` (2026-11-08 run, static read 2026-11-12, ledger §479)
+
+**Verdict: the check was wrong for IP, not our bug, plus a repro gap that is still open.**
+
+- **Run** (`docs/data/results/2026-11-08-queue-offload-ranks.md`, pair g2pair1108 = master d1066f14): `bp-offranks-verify` PASS on every gate. `ip-offranks-verify` failed only on `autoff_lot_a0=0`; items, A2 and exc passed, 0 crashes, `houseboats: 10` [verified, `probe-out/agent-logs/offranks-run.log`]. It was the last job, so `stopQueueOnFail` stopped nothing.
+- **Cause** [verified code, count inferred]: `LotPick` puts every `IsOwned` lot on the candidate list. IP has 10 houseboats, 6 owned (Arias, Dregg, Scott, The Angler, The Prince, The Romantic; `...-houseboats.json`). `LotCellOf` calls `World_GetHouseboatDisplayToWorldPositionImpl` for each houseboat, and that function had no row, so the worker aborted `ic` on every IP pick (§9.2). The A4 split could not be read: the run did not save the `autoff_*` counters. Queue.ts records them since 6000dcf2. The gate was dropped for IP in 3cfc6cef.
+- **Gap left on master** [verified code]: d558e359 (after the run) added the household rule at `AutOffload.cs` `LotPick`. A houseboat owned by the active household aborts on the worker before the call. The active household of `Baseline-IP-Spring` is Dregg, who owns the "Atlantis" houseboat. That lot is a candidate in every pick, so every IP pick still aborts, now as `kReasonModType`, even with `Tier2HouseboatRow=1`. `ip-t2e-houseboat-dry` (`tier2-ic-rows.json`) cannot show a lot A0 on that save either. Its autofflot part gives only exc and A2 there.
+- **Fix proposal (not built):** in the sim-thread request, take the household houseboat's `GetHouseboatDisplayToWorldPosition(lotId, cameraTarget)` answer once per pick. The game makes that call itself in `GetClosestVisibleLot`, so this reads, never changes, a household object (household rule kept). Pass the answer in `LotReq`, and have `LotCellOf` use it for that one lot instead of aborting. Then add `autoff_lot_a0>=1` to `ip-t2e-houseboat-dry`. Until then, IP lot A0 is untestable on `Baseline-IP-Spring`. The other route is a save whose active household owns no houseboat. About 30 min build plus one 12-min IP job.
+- **BP timing: no rerun.** The BP verify passed. Its timing column was invalid only from noise ("medium"). Mode R has no apply, so there is no ms/s to time, and `offload-ranks.json` has no timing job. A rerun of `ip-offranks-verify` on the fixed gate (3cfc6cef) would only confirm `autoff_lot_a4` ≈ items with the now-saved counters. Fold it into the next queue that carries this pair; it does not need its own slot.
+
+### 9.6 Household houseboat answer at the cut (2026-11-12, built, run PASS in master1112b-verify ip-m1112b-moder-offranks, autoff_lot_items 1064 [verified 2026-11-15: results 2026-11-12]; design in §9.5 on `analysis/route-misc-1112`)
+
+**Built (ts3fixes `AutOffload.cs`, no new switch: only acts with `autofflot`, which is off by default and Mode R only, no apply).** At the cut, on the sim thread, `LotBoatFill` takes `GetHouseboatDisplayToWorldPosition(lotId, request target)` and the diving-lot pad for each houseboat lot owned by the request's household (at most 4; `LotReq.Hb*`). This happens before the `autoffnoref` return, so the worker gets it either way. On the worker, `LotPick` uses that answer for a household houseboat (`LotCellOf(..., hb)`) and never calls the row or reads the boat object. With no answer (cut skipped by the Mode 2 warm-up cap, a fill exception, a fifth houseboat), it aborts with `kReasonModType` as before (d558e359).
+
+- **Household rule:** the worker still never asks the row for a household houseboat or reads it; it only reads two values. The sim thread makes the call that `Camera.GetClosestVisibleLot` makes itself on every pick, with the same arguments at the same instant. It reads the boat and writes nothing, so no household object or Sim changes. The reference at the cut computes the same answer live, so the A0/A2 compare checks it.
+- **Gate:** `ip-t2e-houseboat-dry` (`tier2-ic-rows.json`) now requires `autoff_lot_exc<1,autoff_lot_a0>=1`. The job is still pinned to tier2mask1108, which predates this build, so it needs a repin to a pair that carries it.
+- Checks: ts3fixes build, `hook-sites --check`, `selftest-all`. No game run.
+
+## 10. Unseen-only gate on the env and bcast apply: `autoffunseen` (2026-11-13, ts3fixes `AutOffload.cs`, built, NOT RUN)
+
+Piece P1 of `docs/handoff/mono-offthread-next-1113.md`. Before this, `autoffenvapply` / `autoffbcastapply` applied the worker's answer for any Sim, household Sims included (no `UfWhy` on either apply path) [verified: grep before the change]. The go-live rule (docs/222, `autunseen`) is: worker answers only for unseen Sims, exact when seen, household untouched.
+
+**Switch:** `autoffunseen` (ts3fixes, default off in source, `Fixes.cs`; acts only with an apply switch on). With it on, a fresh answer (one that passed `EnvFresh` / `BcFresh`) is applied only when the scope rule passes; otherwise the game's own call runs (`EnvOrig` / `RadiusOrig`), exactly as with the switch off for that update. Not a player tunable (no PLAYERS.md row): P2 decides whether it ships, and then it ships together with the apply switches.
+
+**Scope rule** (same check as `autunseen`: `SafeUfWhy` from `AutLive.cs`, 0 = unseen, not household, not selected, not on the camera lot; selected Sims are `IsSelectable`, so household; -1 (threw), not-live and gone = unknown = the game's path). Code: `AutOffloadCore.Scope` / `OtherScope` (game-free, selftest), `AutOffload.cs` `EnvScopeOf` / `BcScopeOf`, checked live on the sim thread at the game's own call (the resume point), not at the cut: a household Sim filtered at the cut would only show as `apply_none` and hide the exemption.
+
+- **Env** (`EnvScopeOf`): the updating Sim must be `UfWhy 0`, and no other Sim in the stored scan sequence may be household or unknown (`EnvApply` runs that Sim's reaction to the actor, `DoSimEnvironmentUpdateInternal`). Seen non-household other Sims are allowed (design choice: only the actor's own reactions run, the same calls the game makes).
+- **Bcast** (`BcScopeOf`): the reactors are what changes, so: no active-household Sim on the broadcaster's lot (non-world lot) or within the game's query radius (pulse radius + buffer + 1 m; a household Sim that walked in after the cut is not among the candidates); the broadcaster's lot not seen (`UfLotSeen`) and its query circle unseen (`UfPosUnseen`, the position test inside `UfWhy`: a seen non-household Sim in range must get the game's set, it may not be a candidate); a Sim broadcaster and every live candidate `UfWhy 0`. No active household (menus, travel) = unknown.
+- Any exception in the check: the hook's existing catch (`autoff_env_exc` / `autoff_bcast_exc`), game's path.
+
+**Counters** (`fixes-957`, docs/registry.md; agent names): 957-959 env `autoff_env_scope_household` / `_seen` / `_unknown`, 960-962 bcast `autoff_bcast_scope_household` / `_seen` / `_unknown`. A scope skip is counted instead of `applied` (482/487), never with `apply_stale`. Apply share per world = applied / (applied + apply_none + apply_stale + the three scope counters).
+
+**Selftest:** `tools/selftest/autoffload` (31 scope cases): UfWhy 0 applies; household, goal-household, -1, not-live, gone never apply; every seen code (active lot, on screen, near viewers, held, social seen) is seen for the actor and allowed as another Sim in the scan; household / unknown other Sims block; no code other than 0 applies.
+
+**Not covered offline** [inferred, P2 reads it]: that household Sims in range really fire `scope_household` (gate `autoff_*_scope_household > 0` on a world with household Sims near unseen broadcasters), and the bcast seen share (the `UfPosUnseen` circle may refuse much of the bcast work near the camera).
+
+Checks: ts3fixes + ts3agent build, `hook-sites --check`, `selftest-all` (223 PASS). No game run.
+
+## 11. Env answer pickup: overdue Sims held the pick (2026-11-14, ts3fixes `AutOffload.cs`, built offpickup1114, run 2026-11-14 see §12)
+
+**Symptom** (`bp-off3u-smoke`, offload-unseen-apply-1113, 4 min BP): `autoff_env_ready` 1213 answers kept, but only 3 reached a Sim's update (`autoff_env_dry` 3: scope_household 1, scope_seen 1, apply_stale 1), `apply_none` 3741, `applied` 0. The P1 scope gate is not the cause: it only sees answers that were picked up.
+
+**Cause** [inferred from the code, confirm with the §11 counters]: `PickDueSims` (§8.1) ranks Sims by the share of their period passed, with no upper bound. `SimUpdate.Simulate` runs `CalculateSimEnvironmentScore` only for high-LOD Sims within the per-tick limit; a low-LOD Sim runs none (docs/144 §1.1 [verified]). A Sim that drops to low LOD keeps its `sEnvDue` row, its share grows without end, and the 8 most overdue Sims take all 8 slots of every request. Their answers wait in the ready store until they age past `kDryTicks` (240) or are evicted, unasked; the Sims that do update get no answer (`apply_none`). The store's round-robin eviction could also drop a fresh unused answer while used or aged slots were free.
+
+**Fix** (exactness and the scope gate untouched: only which Sims are asked and which store slot is reused change; a Sim without a fresh answer runs the game's own call as before):
+- `PickDueSims`: a Sim later than its period by more than `kDryTicks` is skipped (its answer would age out before its next update).
+- `KeepEnv`: reuses an empty, used or aged slot first (as `KeepBc`), the round-robin slot only when none is free.
+- `ReadyEnvFor`: an unused answer found too old is marked used and counted.
+
+**Counters** (`fixes-985`, docs/registry.md; agent names): 985 `autoff_env_pick_overdue` (Sims skipped at the pick, per request), 986 `autoff_env_asked_expired` (the Sim's update came after its answer aged out), 987 `autoff_env_never_asked` (an answer left the store with no update of its Sim). Pickup share = `autoff_env_dry / autoff_env_ready` (with `autoffdry`); loss = 986 + 987.
+
+**Open** [inferred]: unseen Sims are often low LOD and then have no env update at all, so `autoff_env_applied` under `autoffunseen` may stay small even with a good pickup share; the 10-min env jobs gate it, the smoke and household jobs gate `autoff_env_dry` (docs/data/offload-pickup-handoff.md).
+
+## 12. offpickup1114 run and the pick scope (2026-11-15, ts3fixes `AutOffload.cs`, built `ts3fixes.mono-offload-1115`, NOT RUN)
+
+**Run** (offload-unseen-apply-1113, 2026-11-14 03:20 UTC, build e5bcee9f, `ts3fixes.package.offpickup1114`; result md and rows in worktree `run-offpickup-1114`, `docs/data/results/2026-11-14-queue-offload-unseen-apply-1113.md`) [measured]: the 11-14 00:28 smoke FAIL was the old package (`offunseen1113`). On the fixed package `bp-off3u-smoke`, `-env`, `-bcast`, `-household` PASS; `ip-off3u-env` FAIL (`applied=0`, `scope_household=0`), queue stopped (IP bcast/household and both live jobs not run).
+
+| job (10 min unless noted) | env ready | env dry (pickups) | scope household / seen | applied | pick overdue | bcast ready / dry / applied |
+|---|---|---|---|---|---|---|
+| bp-off3u-smoke (4 min) | 113 | 98 | 59 / 38 | 0 | 1493 | 1364 / 0 / 0 |
+| bp-off3u-env | 1852 | 399 | 153 / 243 | 1 | 19107 | - |
+| bp-off3u-bcast | - | - | - | - | - | 3975 / 7 / 1 (scope household 5) |
+| bp-off3u-household | 834 | 299 | 142 / 154 | 0 | 11067 | 2949 / 82 / 0 (scope household 50, seen 12) |
+| ip-off3u-env | 0 | 0 | 0 / 0 | 0 | 269 | - |
+
+Readings:
+1. **The §11 pickup fix works** [measured]: pickups 3 -> 399 per 10 min BP (22% of ready), `pick_overdue` 19107 confirms the cause, `asked_expired` 38 and `never_asked` 45 are small.
+2. **Pickups are spent on Sims the gate refuses** [measured]: 396 of 399 BP pickups were household (153) or seen (243); 1 applied. `PickDueSims` ranks every Sim with env updates, and the Sims that have them are high LOD, i.e. mostly the household and Sims near the camera. Unseen non-household Sims are mostly low LOD and have no env update to answer (§11 Open, now confirmed).
+3. **IP env: every worker item aborted** [measured]: items 1501, A4 1243 (reasons `pos` 546, `ic` 660, `list` 27, `row` 10), A5 258, A0 0, so nothing was kept. BP: 4923 items, 1852 A0 (38%), same reason mix. Not a scope or pickup problem; which icall rows the IP env scan lacks needs the per-item reason split (the native `abortic` line mixes autonomy and offload items). Not fixed here.
+4. **Bcast pickup is the same shape** [measured]: 3975 ready, 7 picked up in 10 min BP. The batch asks the 16 newest pulsing broadcasters; most do not pulse again within `kBcApplyTicks` (15) / `kDryTicks`.
+
+**Change (this section):** with `autoffunseen` and the matching apply switch on, the pick asks only for what the gate can apply:
+- `PickDueSims`: a Sim whose `AutOffloadCore.Scope(SafeUfWhy)` is not apply (household, selected, seen, unknown) is skipped before ranking; counter 1047 `autoff_env_pick_scoped`.
+- Bcast request loop: a broadcaster that `BcScopeOf` with no candidates refuses (household Sim on its lot or in range, lot or circle seen, Sim broadcaster not unseen, no active household) is not asked; counter 1048 `autoff_bcast_pick_scoped`.
+- The gate at the game's call (§10) stays as it was: the pick filter only saves slots, the household / seen / unknown exemption is still checked live at the resume point. Dry-only runs (no apply switch, or `autoffunseen` off) pick as before.
+
+**Expected** [inferred]: `pick_scoped` large; `scope_household` + `scope_seen` at the update fall to near 0 (only Sims whose scope changed between the cut and their update); `applied` rises only as far as unseen non-household high-LOD Sims exist. If BP `applied` stays < ~20 per 10 min with `pick_scoped` large, env offload under `autoffunseen` has too little work to gain from: park env apply (stop rule < 3 ms/s), keep bcast if its applied share grows.
+
+**Gain ceiling** [inferred]: the 8-14 ms/s estimate (handoff §2) assumed every Sim's env scan; under unseen-only it is bounded by the env scans of unseen non-household high-LOD Sims, which reading 2 says are few. The timing queue only makes sense if the correctness queue shows `applied` in the hundreds.
+
+Queues: `tools/harness/queues/mono-offload-correctness-1115.json` (Mode R dry + apply, unseen only, household / seen untouched counters), `mono-offload-timing-1115.json` (ABBA BP + IP, needs a quiet machine; run only after correctness shows applied in the hundreds).
+
+## 13. Env apply parked 2026-11-16 (`[AutOffload]` env apply switch stays default off)
+
+**Evidence.**
+- `bp-offu-apply` (queue `tools/harness/queues/mono-offload-correctness-1116.json`, build set master-1116, build ecbc9c76, 2026-11-16 07:36 UTC / 15:36 PHT, Bridgeport, 10 min) FAILED: `fixes counters: autoff_env_applied=0 (want >=1)`; result `docs/data/results/2026-11-16-queue-mono-offload-correctness-1116.md` [measured]. Same job: `autoff_env_apply_none` 9298, `autoff_env_ready` 101, `autoff_env_pick_overdue` 3434, `autoff_bcast_apply_none` 127399 [measured].
+- Earlier same-shape result: §12 run offpickup1114 (BP `bp-off3u-env` applied 1, `bp-off3u-household` applied 0, IP `ip-off3u-env` applied 0; 396 of 399 pickups were household or seen Sims) [measured, from §12 table]. The 11-15/11-16 mm rerun (`2026-11-16-queue-mono-offload-correctness-1115-mm.md`) stopped at smoke on `autoff_env_dry=0` (rule bug, fixed by dafc8ae3), so it has no apply row in this checkout; the second `applied=0` is the 1116 run above.
+- `bp-offu-dry` PASS in the same queue after the rule fix: `autoff_env_dry_eq` 470, `autoff_env_ready` 1162 [measured].
+
+**Stays.** Dry run and the scoped pick (`autoffenv` dry, `autoffunseen`, §11 pickup fix, §12 pick scope) as built; they pass and are default off. Bcast code stays as built, no new claim.
+
+**Parked.** Env apply (`autoffenv` with apply on): no clean gain, second same failure, throttles park rule (one fix round, no gain = park). Switch stays default off. Timing queue `mono-offload-timing-1115.json` not run. Household and selected Sims untouched, as before.
+
+**Cause** [inferred, not verified]: after the §12 pick scope, unseen non-household Sims with a pickable env update are too few on Bridgeport for the apply to fire (§12 "Expected" stop rule). No per-Sim trace confirms it.
+
+**Reopen when** a design explains why env apply never fires on Bridgeport (a per-Sim trace of ready / picked / refused-by-scope / aborted, or a different source of unseen work), with a prediction of `applied` in the hundreds per 10 min.
+
+**Cause found 2026-11-16 (docs/274 §2):** EA runs the env score only for high-LOD Sims, and high LOD is close to "seen or household"; the unseen share of env calls is BP 0.14-0.24%, IP 0.00% [measured, `unseen_env_unseen`]. Unseen-only env apply is closed (ceiling ~0.03 ms/s BP). Bcast apply fails for other reasons (15-tick answer vs 37.5-tick pulse, 72% `simstale` aborts, batch-rate cap) and the 11-06 apply PASS rows carry no `autoff_*` counters. Redesigns (sim-thread env list memo, sim-thread bcast position table): docs/274 §5.

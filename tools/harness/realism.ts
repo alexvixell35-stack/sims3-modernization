@@ -17,7 +17,8 @@ export type Label = typeof LABELS[number];
 export type Row = { command: string; states: string[]; realism: string; player_action: string; preconditions: string; gate: string };
 const RANK: Record<string, number> = { harness: 0, natural: 0, cas: 0, cheat: 1, stress: 2 };
 // repro steps the harness runs itself (probe and window calls, not agent commands): no game action
-const PROBE = new Set(['native_set', 'native_mark', 'native_check', 'window_restore', 'window_minimize']);
+// mutant: ["value steps count as stress", "'value_mark', 'value_check', ", ""]
+const PROBE = new Set(['native_set', 'native_mark', 'native_check', 'value_mark', 'value_check', 'window_restore', 'window_minimize', 'screenshot']);
 
 // minimal CSV: quoted fields may hold commas
 export function parseCsv(text: string): Record<string, string>[] {
@@ -59,7 +60,7 @@ export const worst = (ls: Label[]): Label => LABELS[Math.max(0, ...ls.map(l => L
 // game mode a step leaves the game in (the agent's mode commands), and steps sent in a mode their row does not allow
 const NEXT: Record<string, (a: any) => string> = {
   build_mode: a => a?.on === false ? 'Live' : 'Build', buy_open: () => 'Buy', buy_close: () => 'Live', cas_open: () => 'CAS',
-  cas_close: () => 'Live', enter_live_mode: () => 'Live', travel_vacation: () => 'Travel', travel_university: () => 'Travel',
+  cas_close: () => 'Live', cas_accept: () => 'Live', enter_live_mode: () => 'Live', travel_vacation: () => 'Travel', travel_university: () => 'Travel',
   travel_future: () => 'Travel', travel_home: () => 'Live', fresh_world: () => 'Live', load_save: () => 'Live', main_menu: () => 'MainMenu',
   // start-of-game paths (StartPathHandlers.cs): the family picker is the map view
   load_world: a => (a?.state === 'PlayFlow' ? 'Map' : a?.state === 'EditTown' ? 'EditTown' : 'Live'), enter_play_flow: () => 'Map',
@@ -74,7 +75,7 @@ export function modeViolations(steps: { cmd: string; args?: any }[], t = table()
     const ok = !r || r.states.includes('Any') || r.states.includes(mode) || (mode === 'Travel' && r.states.includes('Live'));
     if (!ok) out.push(`step ${i} ${s.cmd} in ${mode} (valid: ${r!.states.join('/')})`);
     if (s.cmd === 'picker_cas' || s.cmd === 'cas_open') casBack = s.cmd === 'picker_cas' ? 'Map' : 'Live';
-    if (s.cmd === 'cas_close') mode = casBack;
+    if (s.cmd === 'cas_close' || s.cmd === 'cas_accept') mode = casBack;
     else if (NEXT[s.cmd]) mode = NEXT[s.cmd](s.args);
   }
   return out;
@@ -102,7 +103,7 @@ function registered(): Set<string> {
 }
 
 // the mode gate each command has in the agent: GateHandlers.cs wraps (live | live-or-buy), else a RequireLive / LiveModeState
-// check in the handler's first lines (live), else none
+// check in the handler's first lines (live), else none; kBuyOnly = buy
 export function gates(): Map<string, string> {
   const dir = join(ROOT, 'mods', 'ts3agent', 'src', 'plugin', 'Handlers'), src = readdirSync(dir).filter(f => f.endsWith('.cs')).map(f => readFileSync(join(dir, f), 'utf8')).join('\n');
   const out = new Map<string, string>();
@@ -110,7 +111,7 @@ export function gates(): Map<string, string> {
     const body = new RegExp(`static object ${m[2]}\\(Args a\\)[\\s\\S]{0,400}`).exec(src)?.[0] ?? '';
     if (/RequireLive\(\)|SubState\(\) != "LiveModeState"/.test(body.split('\n').slice(0, 5).join('\n'))) out.set(m[1], 'live');
   }
-  for (const m of src.matchAll(/Dispatcher\.Register\("([a-z_0-9]+)", Gate\((kLiveOnly|kLiveOrBuy),/g)) out.set(m[1], m[2] === 'kLiveOnly' ? 'live' : 'live-or-buy');
+  for (const m of src.matchAll(/Dispatcher\.Register\("([a-z_0-9]+)", Gate\((kLiveOnly|kLiveOrBuy|kBuyOnly),/g)) out.set(m[1], m[2] === 'kLiveOnly' ? 'live' : m[2] === 'kBuyOnly' ? 'buy' : 'live-or-buy');
   return out;
 }
 
@@ -131,6 +132,7 @@ function selfCheck() {
   assert.equal(worst([stepLabel({ cmd: 'go_here' }), stepLabel({ cmd: 'buy_object', args: { free: true } })]), 'cheat');
   assert.equal(stepLabel({ cmd: 'make_household', args: { funds: 30000 } }), 'cheat');
   assert.equal(stepLabel({ cmd: 'make_household', args: {} }), 'natural');
+  assert.equal(stepLabel({ cmd: 'value_check' }), 'natural', 'harness window step');
   assert.equal(labelRepro({ steps: [{ cmd: 'spawn_sims', args: { count: 30 } }, { cmd: 'crowd_go' }] }).label, 'stress');
   // start-of-game paths: menu -> picker -> CAS -> back to the picker -> lot -> Play -> live; a picker step in live mode is not
   const cas = [{ cmd: 'load_world', args: { state: 'PlayFlow' } }, { cmd: 'picker_cas' }, { cmd: 'cas_close' }, { cmd: 'picker_lot' }, { cmd: 'picker_nav' }, { cmd: 'save_game' }];

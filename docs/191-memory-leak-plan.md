@@ -63,7 +63,7 @@ docs/191 step 6 start and the docs/192 / docs/193 §4 reads. Code: `native/ts3na
 - **Forced GC (`mem_gc {rounds: 2}`):** mark `gc-before`, then per round `GC.Collect()` + 2 sim ticks, mark `gc-after`. **No `GC.WaitForPendingFinalizers()`:** in TS3W.exe it returns at once and runs nothing (icall `0xE78F80` waits on `pending_done_event [0x11F4308]`, which no code writes, and `gc_thread [0x11F4310]` is never set) [verified static, ledger §351]; finalizers run only from `MonoScriptHost_Simulate` (`mono_gc_invoke_finalizers 0xE697F0`, docs/130), so each round sleeps two ticks for that drain and the next collection frees what the finalizers released. The report's forced-GC section shows gc-after minus gc-before: a drop = collectable but uncollected (docs/193 L2/L3), a suspect count that stays = rooted (L1).
 - **Suspect counters (`diag: memsus #N <tag> [ev=] k=v ... lag=<ms> t=`):** after every `diag: mem` line native leaves a wanted slot (sample number, tag, event); ts3fixes polls it every 10 ticks over the `[UserDiag]` text channel (ops 3 on / 4 wanted / 5 self-test wanted; one GetOption2 call per poll, task only when `[MemDiag]` is on) and answers on the sim thread; ts3agent `mem_mark` / `mem_gc` call `Fixes.MemSusPoll` right after a mark. N = the `diag: mem` sample answered, so `mem-report.ts` merges the counts into that sample. Fields: `cc` / `ccIcon` (`UIManager.mCustomControlInstanceDict` count / `CustomContentIcon` values, L1), `ppc` (`Route.PostPlanCallback`, #4), `etRef` (ErrorTrap `ScriptCore.ExceptionTrap.OnLoadReference`, #5, `-` without ErrorTrap), `gsc` (`Responder.Instance` `GameStateChanging`, #1), `mapv` (`CameraController.OnCameraMapViewEnabledCallback`, #1), `wq` / `wpl` (`World` world-quit / object-placed-in-lot, #2), `ogs` (`LoadSaveManager` `ObjectGroupSaving`, #2), `smh` (`GameEntryMovingModel.SplitMergeHouseholdsComplete`, #3), `gcCnt` (`GC.CollectionCount(0)`), `rdMs` (read cost).
 - **Validation:** `[MemDiag] SelfTest=1` also asks ts3fixes once per session: each counter must read +1 after one known entry is added through the same field (a delegate list gets its own first entry appended, then the original delegate object is put back; the dictionary gets one entry under an unused key, `ccIcon` an existing icon under a second key, then removed) and the start value after; synchronous on the sim thread, nothing else sees the entry. A counter empty or unreadable at that time (no catalogue opened yet, no ErrorTrap) stays `?` and is retried at each poll. `gcN` (native, `0x11F2F90`) is cross-checked against managed `gcCnt` over each gc pair in the report (`ok` = the native address reads the same counter). Host selftest: wanted slot, relay line, ops, channel routing; `mem-report.ts --self-check`: merge by number, forced-GC deltas, gcN check.
-- **Unvalidated by design:** that `cc` growth is catalogue icons (only `ccIcon` and the repro say so); `gsc` / `mapv` growth per placement (#1 needs an inventory-placement action, not built: `leak-place-object-loop` drives #2 only); Mono class counts (docs/191 step 6 census, not built).
+- **Unvalidated by design:** that `cc` growth is catalogue icons (only `ccIcon` and the repro say so); `gsc` / `mapv` growth per placement (#1: agent `place_cancel_loop` + repro `leak-place-mapview`, built 2026-11-15, not run; `leak-place-object-loop` drives #2); Mono class counts (docs/191 step 6 census, not built).
 - **Verify (not run):** `node tools/harness/queue.ts tools/harness/queues/mem-suspects-verify.json` after `node tools/setup/build-fixes.ts` and `node tools/harness/build-agent.ts` from this branch. Jobs: catalogue loop (self-tests, 3 gc pairs, 5 rounds), 3 loads in one session (etRef / ppc per load), 20 buy + sell rounds of a store object.
 
 ### CC soak (queue `tools/harness/queues/cc-soak.json`, built 2026-10-26, not run)
@@ -83,6 +83,155 @@ Always-on numbers for player logs and the CC soak (docs/188 §7 has the player-f
 - **Cost:** walk ~27-30 ms on the memory worker per sample (0.36.74 runs, ~4,500 regions; now every 5 min), memsus read 0.23-0.45 ms on the sim thread (same runs) [verified, logs]; the alive read (512 weak targets + a type count) and the once-per-load `GetObjects<GameObject>` census print their own `ms=`, first numbers from `bp-memlite-check` [inferred: alive < 1 ms, census ~5-20 ms once per load]. Destroy hook: a bool and an increment per destroy, a weak target set every 32nd.
 - **Not built (design note):** native per-call-site allocation tracking behind an ini switch (off): an `[Alloc]`-style detour of EA `Malloc 0x4E69D0` / `Free` recording the caller return address per block in a side table (sampled 1 in N blocks, by size class), dumped as top sites by live bytes at each `diag: mem` sample; its cost and the S3SS mimalloc / Apex allocator overlap (docs/187) decide whether it stays a correctness-run tool. Also not built: a Mono class census beyond `GameObject` types (step 6).
 
+### ResourceCache census (built 2026-11-05, run on the old save the same day)
+
+In a 60-min old-save run `rcN` grew 100k -> 348k entries while `rc` stayed ~500-600 MB
+(docs/data/results/2026-11-05-alexvixell35-stack-memory-fixes-long-runs.md). Every erase path ends in the node erase
+`0x732130`, so the entries that stay are referenced or never made cold. `[MemDiag] RcCensus=1` (off) answers which.
+
+- **What:** at each `diag: mem` line except exit, the memory worker takes the cache's own lock (`CRITICAL_SECTION` at
+  cache `+0x58`), walks the map and logs one total line and the top 10 types by entry count plus up to 5 more by growth:
+  `n`, `MB` (the resources' size `+0x20`), `cold`, `ref1` / `ref2` / `ref3+` (refs = `[+4] >> 8`; the cache holds one),
+  `ref1held` (only the cache holds it but it is not cold, so a trim never drops it), each with the change since the last census.
+- **Layout [verified disassembly]:** Add `0x732A00`, find `0xAD3F40` (hash = key dword 3 xor dword 0), AddRef `0x731DB0`,
+  cold test `0x731E30`, lock wrapper `0x4E16F0` (enabled byte `+0x7C`, else no lock). Code: `memdiag.cpp` `RcCensus`.
+- **Holders:** `RcCensusHolders=N` (off): once, at the Nth census, 64 entries of the type that grew most are sampled under
+  the lock; after it the memory worker scans every committed readable region for dwords within 0x40 bytes of a sample and
+  names each holder by the nearest TS3W.exe vtable at or below it (no RTTI in the exe: the vtable is an address to read in
+  a disassembly). Lines: `diag: rc holders #n vt 0x... +off delta d n= covers k of 64`. Not a proof: stale dwords can match.
+- **Builders, graph:** `RcCensusBuilders=1` counts the live CAS SimBuilders and the compositors their part maps hold;
+  `RcCensusGraph=1` maps compositor-to-compositor references (child vector `+0x28`). Both off.
+- **Cost:** the game waits for the lock while the walk runs (the line gives `walk` ms). Test runs only.
+- **Selftest:** a 4-bucket fake map (types by count, the refs / cold split, a bad key, changes), a lock owned by another
+  thread (skipped), a cycle (stopped, lock released), nothing at exit.
+
+### Who holds the part compositors (`RcRefCallers`, built 2026-11-05, ledger §941)
+
+The census runs found ~90% of the `rcN` growth in two in-memory TXTC types, `0x033A1435` and `0x0341ACC9`: the part
+compositors that `CAS/SimBuilder/SetPartCompositor` (`0x5E2C10`) makes, each at 2 references (the cache's + one holder)
+and never cold. The live SimBuilders hold only 0-40 of them, so the holder is something else. `[MemDiag] RcRefCallers=1`
+(off; its own switch, not under `RcCensus`) counts who takes and drops the references.
+
+- **Hooks [verified disassembly]:** AddRef / Release are slots 0 / 1 of the two types' vtables `0xFE68D8` / `0xFE68F4`
+  (`0x723130` -> `0x731D00`, `0x5B07A0` -> `0x731D40`); only these two types reach the replacements, so no type filter
+  runs per call. The cache's Find (vtable `0xFFDD94` slot 6, `0x7324E0`) AddRefs what it returns through a direct call to
+  `0x731DB0`, so a find that returns a compositor counts as an AddRef by the find's caller. The only other direct calls to
+  the three are the cache's Find and Add (`0x732542`, `0x732AC5`) [verified: every `E8` / `E9` to them]: the cache's own
+  reference (Add) is the one AddRef not counted.
+- **Per caller:** each `diag: mem` line (but exit) logs `diag: rc ref callers` totals (AddRef, finds, Release, net, since
+  the start and since the last line) and the top 20 callers by net (return address, AddRef, finds, Release, net, net since
+  the last line) plus the 5 most negative (who drops them). `diag: rc find sites` gives the finds' caller chains.
+- **Per object (`RcRefCallersSample=32`):** 1 in 32 new compositors (an AddRef at 0 references) keeps its first 16 events.
+  At each line the live ones are grouped by event list, and those at net +1 in the counted events (with the cache's
+  reference that makes 2) by their last AddRef or find: the reference not dropped since.
+- **Registry:** the CAS texture compositor service (`[0x11CE6A0]`) keeps every new compositor in a hash map at `+0x104`
+  (insert `0x5EECD0`; the node copy `0x5ED870` AddRefs at `0x5ED8B8`; erases: the clear-all `0x5EEA90` and the per-key
+  `0x5EE640`). `diag: rc registry` gives its size and change and how many sampled compositors it holds, so a net +1 group
+  can be checked against it. Node `{ResourceKey, compositor +0x10, next +0x18}` (next: the bucket free loop `0x5ED83F`).
+  Read without the service's lock.
+- **Cost:** the install times our part of a hooked call on a fake key before the hooks go in (selftest: 6 ns; with the
+  sampling path) and a find chain (56 ns); each line reports the estimated ms since the last line and its share of the
+  interval, to subtract from the run's timing. The tables are static (1.4 MB), not growth.
+- **Counters v908:** `rrcOn` (1 hooks, 2 and sampling), `rrcAddRefs`, `rrcReleases`, `rrcFinds`, `rrcCallers`,
+  `rrcSampled`, `rrcRegistry`, `rrcHookNs`; the totals are updated at each line.
+- **Selftest:** a wrong vtable slot refuses; 3 + 1 AddRef, 1 Release and 2 finds by caller, sorted by net; a sampled
+  object at net +1 in a 2-bucket fake registry (next `+0x18`), one freed, one at net +3.
+- **Result (2026-11-05, `old-rrc-35`, docs/data/results/2026-11-05-alexvixell35-stack-rc-ref-callers.md):** the holder is
+  the registry. t = 300 s to 2400 s: `rcN` +100,641, the registry +96,456 (96%), 0 erases; at the end 105,262 of its
+  135,261 entries (78%) have exactly 2 references (the cache's and the registry's). A second, smaller holder outside the
+  registry: 292 of the 1,031 sampled net +1 compositors were last AddRef'd in `0xAD4250` (`Lot/CompositorManager`).
+  Hook cost 0.001% of play.
+- **By type, live count, histogram (`RcRefTypes`, built 2026-11-10 with clang-cl, not run in game):** the follow-up the
+  al-35 census result asked for ("count AddRef / Release on these two types by caller"), for a CAS open/close + world
+  reload torture round where `eaCom` grew ~25 MB a round. `[MemDiag] RcRefTypes=1` installs the same hooks as
+  `RcRefCallers` (either switch installs them; the vtable / slot checks refuse on other bytes) and keeps the caller
+  counts per type: `0xFE68D8` = TXTC `0x033A1435`, `0xFE68F4` = `0x0341ACC9` (one compare of the object's vtable per call).
+  Per type also: AddRefs that found 0 references ("births seen"; the cache's own Add AddRefs directly and is not seen),
+  and Releases that returned 0 ("deaths": `0x731D40` returns 0 only on its 1 -> 0 path, `xor eax, eax` at `0x731DA4`,
+  and the normal path returns the new count, >= 1 [verified disassembly]; the 1 -> 0 path can still skip the delete when
+  vtable slot 5 says so, so a death is "dropped to 0", not "freed" [inferred]). Lines: `diag: rc types #s <tag>[ ev=<ev>]
+  mem=#n: walk ...` then per type `live N (+d) cold C same key type, other class K; refs 0:a 1:b 2:c 3:d 4:e 5-8:f 9-16:g
+  17+:h; births seen B (+d), deaths D (+d); AddRef A, finds F, Release R` and three caller lists (AddRef, Release top 10,
+  find top 5, `0xADDR +since/total`, sorted by the change since the last line). `live` and the histogram come from one
+  walk of the ResourceCache map under its own lock (RcCensus's layout and lock), classed by vtable; objects outside the
+  cache are not in `live`. Written at every `diag: mem` line but exit (so at each ts3agent `mem_mark`, tagged `mark
+  ev=<mark>`) and every `RcRefPeriodSec` (default 60, minimum 5, 0 = none) seconds of play on the memory worker (tag
+  `timer`). Selftest (memdiag-test.h): by-type counts, a birth, a death, the walk's live / cold / histogram / other-class
+  counts, top lists and their deltas, the timer, silent at exit; run on its own under Wine (the full clang selftest stops
+  earlier on the SEH limit, below). Hook cost measured at install: 3.6 ns a call (host, Wine). No counters slot.
+
+### Step 2: trim the compositor registry (`[CasTrim]`, built 2026-11-05, not run in game, ledger §942)
+
+If step 1 names the registry (I-941-2), the leak is a list that never trims: the registry's only erase, `0x5EE640`, runs
+from the service's clear-all, i.e. on a service reset [verified]. Its map is read only by the export code (`Contains`
+`0x5EDAB0` from ExportLot, ExportWorld, Sim outfit export, thumbnails) [verified: callers and their strings; corrected
+2026-11-07: the save `0x5EFD60` and teardown `0x5F0BA0` walk it too, docs/539 §2.3]; in play a
+compositor is reached through the ResourceCache by key, which the insert registered (manager vtable `+0x5C`, flag 1).
+
+- **What:** a detour on the insert `0x5EECD0` walks `Buckets` (16) more buckets after each insert, on the inserting
+  thread (the map has no lock; inserts from a second thread are counted, never walked from). A part compositor (vtables
+  `0xFE68D8` / `0xFE68F4`) is old at exactly 2 references (the cache's and the registry's: a SimBuilder part, a find in
+  progress or any other holder makes 3+) and no insert or find by key for `AgeSec` (1800 s). Mode 1 erases old ones
+  with EA's own `0x5EE640` (find, unregister with flag 0, free the node and its reference), at most `MaxErase` (8) per
+  insert; mode 2 only marks them. Off by default; `--ab castrim` runs mode 1 against off.
+- **The safety evidence:** a detour on the cache's Find `0x7324E0` (vtable `0xFFDD94` slot 6, no direct callers) counts
+  a find of a marked compositor as `ctWouldMiss` (mode 2) and a failed find of an erased key that nothing can build
+  again as `ctMissed` (mode 1, must stay 0), the first 20 events with caller, three more exe frames, age and whether a
+  database holds the key. A find that misses means a Sim wanted that texture back.
+- **Age alone is not safe (al243 / al244, old save, count mode, 2026-11-05):** at `AgeSec=600` compositors were found
+  by key again after any time unused: re-found after 10-30 min 4,627 times and after 30-60 min 2,591 (the 60 min run's
+  limit), 6,293 would-miss in all. Who asks, and what each does on a miss [verified disassembly]:
+  - a parent compositor's texture rebuild: the texture code (`0x6CBF20` / `0x6CCA90` / `0x6CCC50`) calls `0x605CE0`
+    ("handle, or rebuild it" when the handle is -1) -> `0x605C70` -> `0x6057F0` (strings
+    `CAS/TextureCompositorResource/FabricOpKeyList`, `GetTextureBuilder`). Each op of type `0x34210A5` in the parent's
+    list (`+0x5C`, count byte `+0x60`) names a child by key (parameter `0xDCFF6D7B`, key from `0x600850`), fetched
+    through the manager's get `0x7366B0` (all logged would-miss: `0x736718` < `0x605A75`). A failed get returns handle
+    -1: the texture is not built. Parent and child are both part compositors (ctor `0x600560` sets `0xFE68F4`), so a
+    child at 2 references is still named by a live parent;
+  - the get (`0x736718`), the async loader `0x729E10` (`0x729E80`, `ResourceLoad/AsyncLoader`) and the blit `0x5FA670`
+    (`0x5FA6D4`, then a request by key `0x5F8170`): on a cache miss they load the key from a database (manager `+0x44`
+    = `0x4AFDA0` -> `0x4AFFC0` finds which one; the get then creates it through the type's factory and registers it);
+  - the parent's Load `0x607070` (`0x60733E`): a miss rebuilds the child from the parent's own data (new `0x68`, ctor
+    `0x600560`, Load again, register `0x7D9100`).
+- **`NeedDb` (default 0):** a compositor is old only if a database holds its key (manager `+0x44`, the lookup EA itself
+  makes at the start of every get, `0x7D80E0`; asked once per compositor, again after `AgeSec`). Every way back then
+  exists. al246 (old save, count mode, 60 min): 0 of the old ones has a database (384,058 asks, 11.3 s), so it trims
+  nothing. EA's disk caches (`compositorCache.package`, `simCompositorCache.package`) hold finished textures, not the
+  compositors [inferred: strings and handle flow].
+- **`Named` (default 1, 2026-11-05):** a compositor is old only if no other part compositor in the registry, itself not
+  marked old, names its key as a child. The children are read as `0x6057F0` reads them: parameter block `0x602380`,
+  the `0xDCFF6D7B` parameter (name table `[0x1157EB8]`, lower bound `0x600280`), key `0x600850`; both take EA's
+  recursive critical section `0x11CEB38`. The names are collected per full walk of the map (a cycle, restarted when the
+  bucket array changes); a mark needs the last full cycle and the current one, and a new compositor's names count from
+  its insert. A parent marked old stops naming, so a dead outfit's tree is marked top down, one level per two cycles.
+  Only type `0x0341ACC9` (vtable `0xFE68F4`) answers the child cast `0x3420F34` that `0x6057F0` makes. The count run
+  shows whether every would-miss was named.
+  - al249 (count, `Named` on, old save, 60 min, PASS; al248 with the same build crashed at 7.6 min in the render path,
+    the al208 family): would-miss 6 (age alone: 6,293), none from a parent's rebuild. All 6 came from the async loader
+    `0x729E10` (return `0x729E80`), from an outfit's load: `CAS/SimOutfitResource/Load` `0x5E9AA0` -> `0x5E55B0` ->
+    `0x5E53E0` (an async request by key through `[0x11D3C84]` +0x34, callback `0xD4B150`). Each was unused ~50 min and no
+    database has its key [verified disassembly of the chain; the outfit's own key source not traced].
+- **`Async` (default 1, 2026-11-06):** a compositor the async loader has found by key is never marked old. Every find of a
+  known compositor sets a bit for its caller (async loader, get `0x736718`, blit `0x5FA6D4`, parent Load `0x60733E`,
+  other); the would-miss events print the bits from before. If an outfit's parts are found there when the outfit first
+  loads, this keeps them; one built in play and loaded again later without an earlier async find is not covered. The
+  count run shows which.
+- **Not covered:** the export paths read the registry itself (`Contains`): a lot or Sim exported to the library after its
+  compositors were trimmed would miss those textures in the export [inferred]. Mode 2 on an export would show it as no
+  counter; the export check is a manual step of the step 3 checks.
+- **Counters v912 (0x5CF0, built as v909 in #285):** `ctMode` (switch), `ctOn`, `ctInserts`, `ctScanned`, `ctCand`, `ctErased`, `ctWouldMiss`,
+  `ctMissed`, `ctFull`, `ctOtherThread`. Tables: 11 MB, allocated only when installed (14 MB with the pending table; `ctMode` 3 and 4: docs/539 §6).
+- **Selftest:** a fake map (two buckets, four nodes), fake EA erase / insert / Find: an old compositor marked (count) then
+  erased (trim), one at 3 references and one found 11 s before left alone, one without a database kept (`NeedDb`, not
+  asked again before `AgeSec`), a would-miss, a failed find of the erased key loaded again while a fake database holds
+  it and missed once none does, the parent-Load find, `Named` (a child kept while a live compositor names it, marked
+  two cycles after its parent is marked, kept again by a new compositor's insert), `Async` (a compositor the async
+  loader found stays unmarked, and is marked with `Async` off), the second-thread insert, a walk fault (mode off).
+- **Checks before any default (Rodney's step 3):** count mode first on the old save (would-miss near 0 over 60 min with a
+  travel and a save + reload); then off vs on, same seed: `rcN` / `eaRes` flat after minute 15, the largest free block
+  at the end, no missing or wrong textures in CAS, live mode, after a travel and after a save and reload, no new
+  exceptions, stuck Sims or crashes, hitches not worse. Repro `castrim-outfits`, queue `tools/harness/queues/castrim.json`.
+
 ## Step 7 experiment: ResourceCache trim and Boehm heap return (2026-10-26, docs/198)
 
 Static check of giving the Boehm heap back (docs/198 §2-§3: no unmap code; decommit feasible for RAM only, release rejected) and the `[ResourceCache] TrimAfterCleanup` experiment (docs/198 §4, ts3native 0.36.80, off, stands down with Apex; queue `tools/harness/queues/rctrim-exp.json`, not run). Apex's area: nothing is proposed to Apex until a run shows a proven gain (Rodney, 2026-10-26).
@@ -90,6 +239,39 @@ Static check of giving the Boehm heap back (docs/198 §2-§3: no unmap code; dec
 ## Stress in Build/Buy and Edit Town (2026-10-26, docs/200)
 
 Saturation cycles with the same marks every cycle (`<prefix>-full` / `-empty` + forced-GC pair) in live mode (`live-cc-cycle`: town objects, dressed Sims, inventory), Buy/Build mode (`bb_cc_cycle`: placement cursor + sell tool) and Edit Town (`et_lot_cycle`: library lot place + bulldoze on one plot); queue `tools/harness/queues/cc-build-stress.json` (not run), live cycles with `[ResourceCache] TrimAfterCleanup` off and on.
+
+## leak_census (2026-11-10)
+
+Read-only ts3agent command `leak_census {top?: 15}` (`mods/ts3agent/src/plugin/Handlers/LeakCensusHandlers.cs`, run in the hunts below). One call counts the usual script-side leak candidates so a test can diff two calls taken some sim hours apart; each section has its own try/catch and timing (`section_ms`, `elapsed_ms`). "Gone" means a destroyed GameObject or a SimDescription with `IsValidDescription` false (`SimDescription.Dispose` clears it) [verified decompiled]. Sections: `alarms` (every `AlarmManager.mTimers` entry of the global manager and of lots with their own manager; null / gone owners, gone callback targets, top owner types and callback methods), `events` (`EventTracker.mListeners` by event id, owner type, listener class and delegate; owners or targets gone, Sim owners without a household, ownerless listeners that `RemoveSimReferences` never drops), `objects` (all GameObjects by type, in world / out of world / in inventory), `situations` (`Situation.sAllSituations` by type; with no Sims, with only gone or out-of-world Sims, exited but still listed), `relationships` (distinct `Relationship` objects in `sAllRelationships`, those with a disposed or household-less Sim, and the per-relationship social action memory size), `simdescs` (descriptions reachable from households, relationship keys, live Sims, urnstones and the genealogy graph; in household / no household / disposed; MiniSim count), `ui` (`Sims3.UI.UIManager.mCustomControlInstanceDict` by wrapper type plus every other static collection on both UIManager classes), `broadcasters` (each lot's `mReactions`: no global registry exists; broadcasters on gone objects or on an object now on another lot, since `Dispose` only removes it from the object's current lot [verified decompiled]), `socials` (live Conversations, 0-1 member or gone-member ones, per-Sim SocialComponent and ThoughtBalloonManager collection sizes with gone-Sim keys and the top 5 Sims, social interactions in queues and held by situations) and `statics`. The `statics` list came from a scan of the decompiled scripts for static collections with adds but no or rare removes [verified decompiled, growth in play inferred]: `Simulator.mObjHash` (every live script task), `ScreenGrabEntity` name caches (ObjectGuid keys, only added), `HotBeverageMachine.SimDrinkRecipes` (SimDescription keys, cleared only on shutdown), `CollegeOfBusiness.sCooldownDict` (per Sim id, never removed), `MountedFish.sMountedFishReceived`, `SkeeBall.sPlayerToTableMap` and `PicnicSituation.sSimsAtPicnics` (Sim keys), `Computer.ForumPostings`, `ConsignmentRegister` consign tables, `GameObject.sObjectsPickedUpInBuildBuy`, `CASUtils.sClothingSwapDelegates`, `Animation.sPMASleepingTasks`, the two `Route` callback tables (delegates per ObjectGuid), `MetaAutonomyManager.sLotPopularityMapForPlayer`, `Household.sOldIdToNewSimDescriptionMap`, and `ActionData.sData` as a fixed-size control. Not counted: other static UI registries in UI.dll beyond the two UIManager types (UI.dll is not decompiled here), per-lot `AlarmManager` lists for lots that share the global one (they are the same object), and the `BuffManager`/`DreamsAndPromises` per-Sim stores.
+
+### First results (hunts 2026-11-11, Isla Paradiso, household of 8)
+
+Same save loaded again in one session (`load_save reload:true`), forced GC before each `leak_census` [verified, measured]:
+- `UIManager.mTagRegistry` and `mCreateTooltipCallbackRegistry` grew with each load when social rounds ran between loads (SimDescription tags 0 → 8 → 16 → 24 → 44, `RelationshipsPanel.CreateKnownInfoToolTip` +4 per load). Not a leak: every tagged window sits in the live RelationshipsPanel item grid (parent chain read back, none detached) and every SimDescription is the current one; the panel shows more rows because the selected Sim has more relationships. With no socials between loads the count stayed at 8.
+- `InventoryItemWin` custom controls grow by 2 per load (2 → 6 → 8) in every hunt: small, not traced yet.
+- EA's own heap (`eaCom`): with the leak stress on, 590 → 712 MB over 4 save/load cycles and the largest free block from 15.9 to 1-3 MB; with no stress, 593 → 606 MB over 2 loads and the largest block stayed at 15.9 MB. So the growth follows the stress activity, not loading; per-activity split: `phasesoak.sh` (outfit changes, tattoo/makeover rebuilds, social rounds, idle).
+- Not leaks: relationship keys of disposed Sims (0 in later hunts; the 7 of the first were deaths), vehicle orphans (1-4, cleared by the docs/544 fixes).
+- The `exception C0000005` logged at every exit was memdiag's own SEH-guarded walk of EA's core ring after the exe freed its heaps; the exit sample now skips the core and cache walks. Separate: quitting to the desktop can still fault in the exe (0x6E75D2, null +0x7C) and then in S3SS during teardown, after the last save.
+
+### Which activity grows EA's heap (`phasesoak`, 2026-11-11) [measured]
+
+One session per run, 8-minute phases, forced GC + `mem_mark` + `leak_census` after each (MB, after GC):
+
+| Phase | `eaCom` | ResourceCache held `rc` |
+|---|---|---|
+| start | 576 | 215 |
+| townie `outfit_change` (10 Sims every 20 s) | +34 | 446 |
+| `bad_tattoo` + `bad_makeover` | +37 | 522 |
+| `social_round` 40 pairs every 30 s | +12 | 457 |
+| idle (autopilot) | +1 | 460 |
+
+- Three outfit phases in a row: `eaCom` +35, +16, +18. Steady after the first, so not a one-time warm-up.
+- `[CasTrim] Mode=3` save sweep after the churn plus 32 idle minutes: 24112 compositors swept (registry 61610 -> 41334), `eaCom` unchanged (664 -> 679). This matches docs/539 §2.4: the entries are small and freed slots stay inside the core.
+- `[MemDiag] AllocSites=1`, same three outfit phases: the live heap was 778 -> 816 -> 812 MB, flat in the third phase, while new EA cores kept coming (+8 MB a phase from `EAStreamMemory/data` `0x4DEC17`, +4 from `Animation/ClipResource`). `0x4DEC17` allocated 2610 MB and freed 2600 MB in 24 min. So the growth is fragmentation, not live data. Transient stream buffers (resource data read for outfit builds) get mixed in with long-lived CAS geometry (`0x5C7906`, `0x5A2FFF`) and clips. EA's heap then adds cores and never returns them. The lever is the one in docs/201 §12.5: keep the transient big blocks away from the long-lived heap (top-down direct blocks or their own arena). That is the allocator area (Apex) [inferred: the fix itself is not built].
+
+### 32-bit Wine: ts3native's free / largest-free figures are wrong on Linux [verified, /proc maps]
+
+Under 32-bit (`i386-unix`, not WoW64) Wine, `VirtualQuery` reports the upper area that Wine hands back to the Unix side as one reserved block of 2047.9 MB at `0x80000000`. The real map (`/proc/<pid>/maps`, `tools/harness/linux-address-space.py`) at the same moment showed 1357-1385 MB free and a largest gap of 1118-1134 MB at `0x80000000`, while `diag: mem` showed `free` ~50 MB and `big` 16 MB. The game does allocate there (a 32 MB region at `0x80000000` in a hunt). So `big`, `free` and the "low address space" warning are false alarms on this setup. Unix-side use above 2 GB was 797 MB: GPU maps 168 MB, `libLLVM` 168 + `libgallium` 38 (the GL stack that `wined3d` pulls in when Wine's `dxdiagn` asks DirectDraw for the video memory inside `VRAM_DxDiag 0x612640`; the `DDRAW.dll` import alone does not load it, and `[Startup] DxDiagCache=1` with a current sidecar keeps it out: +385 MB free in world, docs/284 §7), PulseAudio 64 MB. Setting Wine's `Direct3D\renderer=vulkan` did not unload the GL stack and dropped the game's detected texture memory from 528 to 192 MB, so it was reverted.
 
 ## Ownership
 
@@ -103,7 +285,7 @@ Researched 2026-10-25 (web, GitHub API, NRaas source clone). URLs and licenses i
 |---|---|---|---|
 | EA forums / Steam threads on Error 12 (moderators) | memory "only rises" over a session; travel keeps part of the previous world; a save adds a spike; save below ~3.4 GB in Task Manager; long CAS / Build-Buy / Edit Town sessions are heaviest; restart after travel | anecdote | steps 3, 4 (the claims we test) |
 | EA Answers, Mac 64-bit build | the 64-bit Mac client keeps growing until physical + page file limits (one case: endless routing of a large dog) | anecdote | without the 4 GB cap growth is still reported: real growth, not only fragmentation [inferred] |
-| Catalogue Lag and Memory Leak Fix (Sonja92yu, Nexus 242) | EA builds ~80 hidden UI windows per catalogue (previews, EP badges); reopening catalogues grows memory by hundreds of MB; LAYO-only fix | claim | the only named EA leak; new repro for steps 3/4 (docs/47 window tree) |
+| Catalogue Lag and Memory Leak Fix (Sonja92yu, Nexus 242) | Replaces EA's `CustomContentIcon` layout (LAYO instance `0x7D10CD00CC56EF3C` = FNV-64 of the name, `Game/Bin/UI/UI.package`): EA's has 80 windows (a hotspot + large/small/tiny groups x 25 pack badges: Local, Download, Free/Paid EA, Store, EP1-11, SP1-9), the mod keeps 8 (hotspot, the three groups, the "Local" badge each). Every Buy/Build catalogue cell loads this layout through `CustomContentIcon.PreInit` (`LoadLayoutAndAddToWindow`), so a Buy session with ~1,100 cells holds ~88,000 native windows with EA's layout vs ~8,800 with the mod; `PreInit`/`set_ContentType`/`ShowEPContentWindow` null-check every `GetChildByID`, so the missing badges are simply not shown (EP badges lost; her optional RestoreEPBadges needs MonoPatcher) | verified 2026-11-11 (package diff + UI.dll IL) | complementary to `buyiconleak`: hers makes each icon ~10x lighter while Buy is open; ours removes the icon wrappers EA's `BuyController.Dispose` leaves registered after Buy closes (measured with her mod installed: +1,122 per Buy phase) |
 | S3PP `StblBucketLayoutTuning` (Nexus 235, its ini) | shrinks STBL bucket arrays, "~290 MB in a large save"; `LocalizedStringCache` capped at 16,384 entries | claim; ours: -71 MB commit, +64 MB largest free (docs/66, docs/17) | fixed cost at load, not growth; docs/190 `stbl` |
 | S3SS issues #42, #60, #63 | "+1 GB since 1.4.0" was the new, more accurate memory monitor (maintainer); one case fixed by redoing GraphicsRules + DXVK; advice: DXVK `d3d9.textureMemory` | anecdote + maintainer | no leak found by S3SS; its features (mimalloc, stack fix, monitor) cut fixed cost |
 | Apex Radiance Room to Save (`MemoryGuard`) | 128 MB reserve released before every save; under 320 MB largest free it calls the game's own shrink of both ResourceSystem caches (idle entries only, `this+0x1E0`/`+0x1E4`, trim `0x732E90`, shrink-both `0x733E70`); partial 16 MiB steps keeping 64 MiB idle | static verified by Apex; RAM gain not established (their 2.14 notes) | step 7 (ResourceCache is a cache, not a leak); reuse their addresses |

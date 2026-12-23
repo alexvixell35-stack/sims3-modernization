@@ -13,7 +13,9 @@ the Node binding is a native npm module. Standard library otherwise.
 serve attaches to a running TS3W.exe (or starts it with --launch), loads tools/probe/agent.js
 (and tools/frida/stutter-profile.js with --profile), serves JSON on 127.0.0.1 only, and appends
 every event (native exceptions, script errors, detach/crash) to probe-out/<timestamp>/events.jsonl.
-Env: TS3_EXE process name (default TS3W.exe); TS3_LAUNCH=ea starts EALauncher.exe (TS3_EA_LAUNCHER, TS3_EA_URI), no game args, and sets LoadOption.ini selectedflags from the launcher's LastRunIProducts & LastRunEProducts (TS3_SELECTED_FLAGS overrides; docs/234); the startup-popup answerer runs only then or with TS3_ANSWER_STARTUP_DIALOG=1.
+Env: TS3_EXE process name (default TS3W.exe); TS3_LAUNCH=ea starts EALauncher.exe (TS3_EA_LAUNCHER, TS3_EA_URI), no game args, and sets LoadOption.ini selectedflags from the launcher's LastRunIProducts & LastRunEProducts (TS3_SELECTED_FLAGS overrides; docs/234); the startup-popup answerer runs only then or with TS3_ANSWER_STARTUP_DIALOG=1. TS3_LAUNCH=steam starts steam://run/<TS3_STEAM_APPID, 47890>//<args>
+(the game arguments and -worldFile percent-encoded, as Apex Radiance's restart host retries) and waits for TS3_EXE by name.
+--world X starts the game with -worldFile:"X.sims3" last (Apex Radiance's launcher form) and, for TS3W.exe without SteamAppId, sets SteamAppId=47890.
 """
 import argparse, bisect, csv, glob, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -25,6 +27,22 @@ frida = None  # imported in serve only, so `get` runs without it
 ROOT = Path(__file__).resolve().parents[2]
 GAME_BIN = Path(os.environ.get('TS3_BIN', r'C:\Program Files (x86)\Steam\steamapps\common\The Sims 3\Game\Bin'))
 GAME_EXE = os.environ.get('TS3_EXE', 'TS3W.exe')
+STEAM_APP_ID = os.environ.get('TS3_STEAM_APPID', '47890')
+
+
+def world_switch(world):
+    """' -worldFile:"<save>.sims3"' (EA's switch: MainMenuState.Startup loads that save without the menu), '' without a save."""
+    if not world:
+        return ''
+    if '"' in world:
+        raise SystemExit(f'[ts3probe] a save name with a quote cannot be passed to the game: {world}')
+    return f' -worldFile:"{world if world.lower().endswith(".sims3") else world + ".sims3"}"'
+
+
+def steam_run_url(extra, world):
+    """TS3_LAUNCH=steam: steam://run/<appid>//<args>, the arguments percent-encoded as UTF-8 (Apex relaunch_rules.h RhSteamUrl)."""
+    from urllib.parse import quote
+    return f'steam://run/{STEAM_APP_ID}//' + quote((subprocess.list2cmdline(extra) + world_switch(world)).strip(), safe='')
 # ts3agent commands that may leave live mode or change the household on purpose. /status reports the last one sent
 # (state_cmd, state_cmd_ago_s), so the harness tells a requested mode exit from one a dialog click caused (docs/236).
 # auto_dialog is not one: it answers a dialog nobody asked for.
@@ -42,6 +60,16 @@ def is_mod_version_dialog(class_name, control_ids):
 
 USER_DIR = Path(os.environ.get('TS3_USER', Path.home() / 'Documents' / 'Electronic Arts' / 'The Sims 3'))
 FUNCTIONS_CSV = ROOT / 'game-copy' / 'analysis' / 'functions.csv'
+
+
+WINDOW_BACK_TICK, WINDOW_BACK_GRACE, WINDOW_BACK_TOTAL = 0.025, 20, 180  # poll s; s after launch the game may be foreground; s the watch lasts
+SHELL_BOTTOM = ('Progman', 'WorkerW')  # desktop windows that legitimately sit below a window sent to the bottom
+
+
+def window_back_wanted(elapsed, at_bottom, foreground):
+    """Send a game window to the bottom? Within the launch grace even a foreground window (the game raises itself at start-up);
+    after it only a background one, so a window Rodney opens on purpose is left alone; never after the watch ends."""
+    return elapsed <= WINDOW_BACK_TOTAL and not at_bottom and (elapsed <= WINDOW_BACK_GRACE or not foreground)
 
 
 def next_misses(misses, present):
@@ -100,6 +128,7 @@ class Probe:
         self.sample_lock = threading.Lock()
         self.script_errors = []
         self.alive = True
+        self.rewind_out = False  # Frida left the game for a rewind op (frida_detach); serving goes on
 
     def log(self, event):
         with self.lock:
@@ -109,6 +138,56 @@ class Probe:
             self.events_file.flush()
         if event.get('kind') != 'note':
             print(f"[ts3probe] {event.get('kind')}: {event.get('type') or event.get('file') or event.get('reason', '')}", flush=True)
+
+    def watch_window_back(self, t0):
+        """From just before the launch, polled every 25 ms and independent of the Frida attach: every visible, unowned, not
+        minimized top-level window of the game (and the EA/Steam launcher) goes to the bottom of the z-order with
+        SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE (about one tick after it exists), again whenever the game raises itself, for
+        WINDOW_BACK_TOTAL s. Never activates, never SetForegroundWindow, never minimizes (a minimized window pauses the sim).
+        Rodney 2026-11-07: the new window sat in front of his other windows for seconds."""
+        if os.name != 'nt':
+            return
+        import ctypes
+        from ctypes import wintypes
+        u, k = ctypes.windll.user32, ctypes.windll.kernel32
+        k.OpenProcess.restype = wintypes.HANDLE
+        u.GetWindow.restype = wintypes.HWND
+        u.GetForegroundWindow.restype = wintypes.HWND
+        names = {n.lower() for n in (GAME_EXE, 'Sims3Launcher.exe', 'TS3.exe')}
+        owner = {}
+        def is_game(pid):
+            if pid not in owner:
+                h, buf, n = k.OpenProcess(0x1000, False, pid), ctypes.create_unicode_buffer(520), wintypes.DWORD(520)
+                owner[pid] = bool(h) and bool(k.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(n))) and Path(buf.value).name.lower() in names
+                if h: k.CloseHandle(h)
+            return owner[pid]
+        def cls(h):
+            b = ctypes.create_unicode_buffer(64)
+            u.GetClassNameW(h, b, 64)
+            return b.value
+        def at_bottom(h):
+            n = u.GetWindow(h, 2)  # GW_HWNDNEXT: every window below this one
+            while n:
+                if u.IsWindowVisible(n) and cls(n) not in SHELL_BOTTOM:
+                    return False
+                n = u.GetWindow(n, 2)
+            return True
+        sent = set()
+        def cb(h, _):
+            p = wintypes.DWORD()
+            u.GetWindowThreadProcessId(h, ctypes.byref(p))
+            if u.IsWindowVisible(h) and not u.IsIconic(h) and not u.GetWindow(h, 4) and is_game(p.value):  # GW_OWNER = 4
+                if window_back_wanted(time.time() - t0, at_bottom(h), u.GetForegroundWindow() == h):
+                    # HWND_BOTTOM = 1; SWP_NOSIZE 1 | NOMOVE 2 | NOACTIVATE 0x10
+                    ok = u.SetWindowPos(h, wintypes.HWND(1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
+                    if h not in sent:
+                        sent.add(h)
+                        print(f'[ts3probe] game window {h:#x} sent to the bottom after {time.time() - t0:.3f}s (ok={bool(ok)})', flush=True)
+            return True
+        proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)(cb)
+        while time.time() - t0 <= WINDOW_BACK_TOTAL:
+            u.EnumWindows(proc, 0)
+            time.sleep(WINDOW_BACK_TICK)
 
     def launch(self):
         ea = os.environ.get('TS3_LAUNCH', 'direct') == 'ea'
@@ -125,15 +204,24 @@ class Probe:
             if self.args.world or self.args.extra:
                 print('[ts3probe] WARN: TS3_LAUNCH=ea cannot pass game arguments; --world and extra arguments are ignored', flush=True)
         else:
-            cmd = [str(GAME_BIN / GAME_EXE)]
-            if self.args.world:
-                cmd.append(f'-worldFile:{self.args.world}')
-            cmd += self.args.extra or []
-        print(f'[ts3probe] launching {cmd}', flush=True)
+            # the switch as Apex Radiance's launcher writes it (Launch.Args: -worldFile:"<save>.sims3", last); a list would
+            # escape the quotes, so the command line is a string
+            cmd = subprocess.list2cmdline([str(GAME_BIN / GAME_EXE), *(self.args.extra or [])]) + world_switch(self.args.world)
         env = dict(os.environ, **dict(e.split('=', 1) for e in self.args.env))
+        if not ea and self.args.world and GAME_EXE.lower() == 'ts3w.exe' and 'SteamAppId' not in env:
+            env['SteamAppId'] = STEAM_APP_ID  # as Apex's launcher: a Steam copy started by its exe runs in place, keeping the switch
+            print(f'[ts3probe] SteamAppId={STEAM_APP_ID} for the -worldFile start', flush=True)
+        if os.environ.get('TS3_LAUNCH') == 'steam':  # through Steam (Apex restart host's retry): the arguments ride in the URL
+            cmd = steam_run_url(self.args.extra or [], self.args.world)
+        print(f'[ts3probe] launching {cmd}', flush=True)
         if self.args.env:
             print(f'[ts3probe] game environment: {self.args.env}', flush=True)
-        self.proc = subprocess.Popen(cmd, cwd=None if ea else GAME_BIN, env=env)
+        threading.Thread(target=self.watch_window_back, args=(time.time(),), daemon=True).start()  # before the launch, not after the attach
+        if os.environ.get('TS3_LAUNCH') == 'steam':
+            os.startfile(cmd)  # ShellExecute: no shell parses the % escapes; Steam starts the game, found by name below
+            self.proc = None
+        else:
+            self.proc = subprocess.Popen(cmd, cwd=None if ea else GAME_BIN, env=env)
         for _ in range(120):  # the exe may hand over to another instance; wait for the process by name
             try:
                 session = frida.attach(GAME_EXE)
@@ -168,6 +256,32 @@ class Probe:
             threading.Thread(target=self.keep_window_place, daemon=True).start()
         print(f'[ts3probe] attached; serving http://127.0.0.1:{self.args.port}; events in {self.out}', flush=True)
 
+    def frida_detach(self):
+        """docs/270 §24: before a snapshot or rewind of the game. A Frida call in flight across a rewind leaves the agent
+        and its session out of step with this host (toy: the session and even a new attach time out), so the agent
+        leaves the game first; the HTTP server and the probe's own threads stay, game calls fail until frida_attach."""
+        with self.agent_lock:
+            self.rewind_out = True
+            try:
+                self.script.unload()
+            finally:
+                self.session.detach()
+        return {'detached': True}
+
+    def frida_attach(self):
+        """After the op: a new session and agent.js (shortcut: the --profile script is not loaded again)."""
+        with self.agent_lock:
+            self.session = frida.attach(getattr(self, 'game_pid', None) or GAME_EXE)
+            self.session.on('detached', self.on_detached)
+            self.script = self.session.create_script((ROOT / 'tools' / 'probe' / 'agent.js').read_text(encoding='utf-8'))
+            self.script.on('message', self.on_message)
+            self.script.load()
+            self.symbols.script = self.script
+            if self.args.exception_stacks:
+                self.script.exports_sync.enable_exceptions()
+            self.rewind_out = False
+        return {'attached': True}
+
     def on_message(self, message, data):
         if message['type'] == 'send' and message['payload'].get('type') == 'event':
             self.log(message['payload']['event'])
@@ -178,6 +292,8 @@ class Probe:
             self.log({'kind': 'agent-error', 'description': message.get('description'), 'stack': []})
 
     def on_detached(self, reason, crash):
+        if self.rewind_out and reason == 'application-requested':
+            return  # our own frida_detach: the probe keeps serving and attaches again
         info = {'kind': 'detached', 'reason': reason, 'time': time.strftime('%Y-%m-%dT%H:%M:%S')}
         if crash is not None:
             info['crash'] = {'summary': crash.summary, 'report': crash.report}
@@ -299,6 +415,87 @@ class Probe:
         acted = w[4] != minimize and bool(ctypes.windll.user32.ShowWindowAsync(wintypes.HWND(w[1]), 7 if minimize else 4))
         return {'ok': True, 'result': {'cmd': cmd, 'was_iconic': w[4], 'acted': acted}}
 
+    def game_hwnds(self):
+        """All visible top-level windows of the game process (launcher, splash, main)."""
+        import ctypes
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+        if not hasattr(self, 'pid'):
+            self.pid = frida.get_local_device().get_process(GAME_EXE).pid
+        found = []
+        def cb(h, _):
+            p = wintypes.DWORD()
+            u.GetWindowThreadProcessId(h, ctypes.byref(p))
+            if p.value == self.pid and u.IsWindowVisible(h):
+                found.append(h)
+            return True
+        u.EnumWindows(ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)(cb), 0)
+        return found
+
+    def stay_behind(self, h):
+        """A new game window goes to the bottom of the z-order (SWP_NOMOVE|NOSIZE|NOACTIVATE, never activated). If the game
+        still holds the foreground, focus goes back to the window recorded before launch (probe-out/foreground.json, written
+        by queue.ts): AllowSetForegroundWindow + AttachThreadInput to the foreground thread + SetForegroundWindow, no
+        synthetic keys. One try per window; if Windows refuses it is logged, never retried. Nothing happens when the user
+        has already focused something else."""
+        import ctypes
+        from ctypes import wintypes
+        u, k = ctypes.windll.user32, ctypes.windll.kernel32
+        u.SetWindowPos(wintypes.HWND(h), wintypes.HWND(1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # HWND_BOTTOM
+        u.GetForegroundWindow.restype = wintypes.HWND
+        fg, p = u.GetForegroundWindow(), wintypes.DWORD()
+        tid = u.GetWindowThreadProcessId(wintypes.HWND(fg), ctypes.byref(p))
+        if p.value != self.pid:
+            return  # the user's own window is in front: leave it alone
+        try:
+            target = json.loads((ROOT / 'probe-out' / 'foreground.json').read_text())['hwnd']
+        except Exception:
+            print('[ts3probe] game window took focus; no recorded foreground window to return to', flush=True)
+            return
+        tp = wintypes.DWORD()
+        if not u.IsWindow(wintypes.HWND(target)) or (u.GetWindowThreadProcessId(wintypes.HWND(target), ctypes.byref(tp)) and tp.value == self.pid):
+            return
+        me = k.GetCurrentThreadId()
+        u.AllowSetForegroundWindow(-1)
+        u.AttachThreadInput(me, tid, True)
+        u.SetForegroundWindow(wintypes.HWND(target))
+        u.AttachThreadInput(me, tid, False)
+        fg2 = u.GetForegroundWindow()
+        u.GetWindowThreadProcessId(wintypes.HWND(fg2), ctypes.byref(p))
+        print('[ts3probe] game window behind; focus ' + ('returned' if p.value != self.pid else 'NOT returned (Windows refused)'), flush=True)
+
+    def screenshot(self, args):
+        """screenshot {name?}: the game's own screenshot key C, posted to the game window (WM_KEYDOWN / WM_KEYUP: never focus,
+        never move; works with the game behind other windows, not minimized). The game writes Screenshots/Screenshot-N.jpg in
+        the user folder; the new file is moved to probe-out/shots/<time>-<name>.jpg (for the texture checks, docs/191 step 3)."""
+        import ctypes, shutil
+        from ctypes import wintypes
+        w = self.game_window()
+        if w is None:
+            return {'ok': False, 'error': 'no visible game window (minimized?)'}
+        d = USER_DIR / 'Screenshots'
+        old = set(d.glob('*.jpg')) if d.exists() else set()
+        u = ctypes.windll.user32
+        u.PostMessageW(wintypes.HWND(w[1]), 0x0100, 0x43, 0x002E0001)
+        time.sleep(0.08)
+        u.PostMessageW(wintypes.HWND(w[1]), 0x0101, 0x43, 0xC02E0001)
+        new, size, t0 = None, -1, time.time()
+        while time.time() - t0 < 15:  # the game writes a ~3 MB jpg; wait until its size holds
+            time.sleep(0.5)
+            got = [f for f in d.glob('*.jpg') if f not in old] if d.exists() else []
+            if got:
+                n = got[0].stat().st_size
+                if new == got[0] and n == size and n > 0:
+                    break
+                new, size = got[0], n
+        if new is None:
+            return {'ok': False, 'error': f'no new screenshot in {d} after 15 s'}
+        name = re.sub(r'[^A-Za-z0-9_-]', '_', str((args or {}).get('name', 'shot')))[:40]
+        out = ROOT / 'probe-out' / 'shots' / f"{time.strftime('%Y%m%d-%H%M%S')}-{name}.jpg"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(new), str(out))
+        return {'ok': True, 'result': {'file': str(out.relative_to(ROOT)).replace('\\', '/'), 'kb': size // 1024}}
+
     def keep_window_place(self):
         """Records where Rodney puts the game window (probe-out/window.json) whenever he moves it, and moves a newly started
         game window there once, without focusing it (Rodney 2026-10-16 evening: runs go unattended; still never focus).
@@ -310,7 +507,13 @@ class Probe:
         game_window = self.game_window
 
         first, t0, iconic = None, None, None
+        t_start, behind = time.time(), set()
         while self.alive:
+            if time.time() - t_start < 300:  # first minutes: every new top-level game window goes behind, bounded to one try each
+                for h in self.game_hwnds():
+                    if h not in behind and len(behind) < 8:
+                        behind.add(h)
+                        self.stay_behind(h)
             any_w = game_window(iconic_ok=True)
             now_iconic = any_w[4] if any_w else None
             if now_iconic is not None and iconic is not None and now_iconic != iconic:
@@ -335,7 +538,7 @@ class Probe:
                     place.parent.mkdir(exist_ok=True)
                     place.write_text(json.dumps(saved))
                     print(f'[ts3probe] remembered game window place {saved}', flush=True)
-            time.sleep(2)
+            time.sleep(0.5 if time.time() - t_start < 300 else 2)
 
     def watch_script_errors(self):
         """The game writes one ScriptError_*.xml per script exception, with the managed stack trace inside."""
@@ -353,6 +556,10 @@ class Probe:
 
     def handle(self, path, query):
         q = {k: v[0] for k, v in parse_qs(query).items()}
+        if path == 'fridadetach':
+            return self.frida_detach()
+        if path == 'fridaattach':
+            return self.frida_attach()
         rpc = self.script.exports_sync
         if path == 'status':
             sc = self.state_cmd
@@ -416,6 +623,16 @@ class Probe:
             return rpc.modules()
         if path == 'read':
             return {'addr': q['addr'], 'hex': rpc.read(q['addr'], int(q.get('len', 64)))}
+        if path == 'squeeze':  # TEST-ONLY address-space reservation to targetMB largest free (docs/51 §635, Atlas docs/040 §8 T1b)
+            if not getattr(self.args, 'test_squeeze', False):
+                raise PermissionError('squeeze is TEST-ONLY: refused unless the probe was started with serve --test-squeeze (queue job key probeTestSqueeze)')
+            r = rpc.squeeze(float(q['targetMB']))
+            self.log({'kind': 'test-squeeze', 'reason': f"TEST-ONLY squeeze to {q['targetMB']} MB: {json.dumps(r)}"})
+            return r
+        if path == 'unsqueeze':  # always allowed; the agent's dispose() also releases on unload / detach / probe exit
+            r = rpc.unsqueeze()
+            self.log({'kind': 'test-squeeze', 'reason': f'unsqueeze: {json.dumps(r)}'})
+            return r
         if path == 'string':
             return {'addr': q['addr'], 'text': rpc.read_string(q['addr'], q.get('kind', 'ascii'))}
         if path == 'symbolize':
@@ -446,6 +663,8 @@ class Probe:
             return rpc.agent_status()
         if path == 'agent' and q['cmd'] in ('window_minimize', 'window_restore'):  # probe-side: the game's Mono has no user32
             return self.window_show(q['cmd'])
+        if path == 'agent' and q['cmd'] == 'screenshot':  # probe-side, as above
+            return self.screenshot(json.loads(q['args']) if 'args' in q else None)
         if path == 'agent':  # in-game ts3agent command, e.g. agent?cmd=list_sims&args={"household":"active"}
             args = json.loads(q['args']) if 'args' in q else None
             if STATE_CMD.match(q['cmd']):
@@ -662,6 +881,7 @@ def main():
     s.add_argument('--exception-stacks', action='store_true',
                    help='also log stacks for native exceptions (JS handler; the game raises thousands per second, which can starve the probe)')
     s.add_argument('--port', type=int, default=47891)
+    s.add_argument('--test-squeeze', action='store_true', help='TEST-ONLY: allow /squeeze (address-space reservation, docs/51 §635); harness jobs with probeTestSqueeze only')
     s.add_argument('--memory-interval', type=float, default=10, help='seconds between address-space samples')
     s.add_argument('extra', nargs='*', help=f'extra {GAME_EXE} arguments after --')
     g = sub.add_parser('get')
@@ -687,7 +907,19 @@ def main():
         assert not any(STATE_CMD.match(c) for c in ('auto_dialog', 'autopilot', 'time', 'game_state', 'pending_dialogs', 'do_interaction'))
         assert [console_holder(*a) for a in ((2, 2), (2, 1), (2, 0xFFFFFFFF))] == ['our session', 'another user', 'nobody']
         assert [session_verdict(*a) for a in ((2, 1, 'Disconnected'), (1, 1, 'Active'), (1, 1, 'Active'), (2, 1, 'Active'), (2, 1, 'Idle'))] == [NO_DISPLAY, None, None, None, NO_DISPLAY]
+        assert [window_back_wanted(*a) for a in ((0.1, False, True), (30, False, True), (30, False, False), (30, True, False), (181, False, False), (20, False, True))] == [True, False, True, False, False, True]
         assert check_session()[0].startswith('console session state:')
+        # -worldFile as Apex's launcher writes it (installer Launch.Args) and the Steam URL as its restart host does (restart_host_test.cpp)
+        assert world_switch('Baseline-SV') == world_switch('Baseline-SV.sims3') == ' -worldFile:"Baseline-SV.sims3"' and world_switch(None) == ''
+        assert subprocess.list2cmdline([r'C:\G\TS3W.exe', '-noupnp']) + world_switch('My Town') == r'C:\G\TS3W.exe -noupnp -worldFile:"My Town.sims3"'
+        assert steam_run_url([], 'My Town.sims3') == f'steam://run/{STEAM_APP_ID}//-worldFile%3A%22My%20Town.sims3%22'
+        assert steam_run_url(['-noupnp'], 'Caf\u00e9') == f'steam://run/{STEAM_APP_ID}//-noupnp%20-worldFile%3A%22Caf%C3%A9.sims3%22'
+        assert steam_run_url(['-noupnp'], None) == f'steam://run/{STEAM_APP_ID}//-noupnp'
+        try:
+            world_switch('a"b')
+            raise AssertionError('a quote in a save name must be refused')
+        except SystemExit:
+            pass
         print('self-check ok')
         return
     if args.cmd == 'session-check':

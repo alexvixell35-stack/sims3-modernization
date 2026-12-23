@@ -1,0 +1,125 @@
+{
+ "note": "#395 DoorFast IP shadow: 128,716 asks, dfMisA/dfMisB 0 (dfMissRec 108 is a miss, not a mismatch) = suggest ON",
+ "queue": "doorfast-shadow-ip-1129",
+ "job": {
+  "id": "ip-doorfast-shadow",
+  "run": {
+   "profile": {
+    "seed": 12345,
+    "minutes": 10,
+    "noSamplers": true,
+    "noProf": true,
+    "fixesOn": "doormirror"
+   }
+  }
+ },
+ "row": {
+  "job": "ip-doorfast-shadow",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "verdict": [
+   "PASS: profile 10 min, seed 12345 (rng-compare.ts)",
+   "ts3fixes activity: doormirror_builds 0->3317, doormirror_invalidations 120->160, owchain_alarms 0->5, owspread_types_run 0->100, stuckcheckasync_queued 0->260, stuckcheckasync_run 0->260, etspread_passes 0->1, stuckcheck_noplan 0->245, stuckcheck_notstuck 0->11, stuckcheck_rearmed 0->4",
+   "PASS: repro events fired",
+   "PASS: no forbidden log lines",
+   "REPORT: ErrorTrap correction lines (not a FAIL, data loss to review): 1 SimDescription Removed, 0 Destroyed: Sims3, 0 Out of World in ScriptError_<host>__11-29-2026__20-06-36__850F6984.xml",
+   "PASS: 0 new script errors (max 0, 1 known EA ignored)"
+  ],
+  "crashed": false,
+  "timedOut": false,
+  "noise": "medium",
+  "na": false,
+  "counters": {
+   "delta": {
+    "dfAsks": 128716,
+    "dfPredA": 66286,
+    "dfPredB": 36478,
+    "dfMatch": 89195,
+    "dfNo_0": 6288,
+    "dfNo_1": 736,
+    "dfNo_2": 435,
+    "dfNo_5": 4341,
+    "dfNo_6": 71,
+    "dfNo_7": 3399,
+    "dfSent": 113446,
+    "dfHouse": 5064,
+    "dfActors": 8261,
+    "dfMissRec": 108,
+    "dfMissHand": 82,
+    "dfLotNo_2": 6288,
+    "dfActNo_0": 736,
+    "dfInvAll_0": 582,
+    "dfInvAll_1": 8,
+    "dfPredD": 769,
+    "dfPredE": 264,
+    "dfPredG": 9649
+   }
+  },
+  "fixActivity": {
+   "counters": {
+    "doormirror_builds": {
+     "before": 0,
+     "after": 3317
+    },
+    "doormirror_refused": {
+     "before": 0,
+     "after": 0
+    },
+    "doormirror_imports": {
+     "before": 0,
+     "after": 0
+    },
+    "doormirror_invalidations": {
+     "before": 120,
+     "after": 160
+    },
+    "owchain_alarms": {
+     "before": 0,
+     "after": 5
+    },
+    "owspread_types_run": {
+     "before": 0,
+     "after": 100
+    },
+    "stuckcheckasync_queued": {
+     "before": 0,
+     "after": 260
+    },
+    "stuckcheckasync_run": {
+     "before": 0,
+     "after": 260
+    },
+    "etspread_passes": {
+     "before": 0,
+     "after": 1
+    },
+    "stuckcheckcap_marked": {
+     "before": 0,
+     "after": 0
+    },
+    "stuckcheck_noplan": {
+     "before": 0,
+     "after": 245
+    },
+    "stuckcheck_notstuck": {
+     "before": 0,
+     "after": 11
+    },
+    "stuckcheck_rearmed": {
+     "before": 0,
+     "after": 4
+    },
+    "stuckcheck_reset": {
+     "before": 0,
+     "after": 0
+    }
+   }
+  }
+ },
+ "expect": {
+  "kind": "PASS",
+  "suggest": "suggest ON",
+  "agent": false
+ }
+}

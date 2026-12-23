@@ -102,7 +102,11 @@ async function leg(name: string, cmd: string, args: object, fromWorld: string) {
     if (Date.now() >= nextTrip) {
       nextTrip = Date.now() + GUARD_MS;
       misses = (await tripQueued()) === false ? misses + 1 : 0;
-      if (misses >= 2) dead = `${name}: trip dropped: no travel interaction in the household queue for ~1 min (still in ${fromWorld}, fail-fast guard)`;
+      // A trip out or home that is dropped (~1 min with no travel interaction) is asked once more through another adult
+      // (the agent's alt), then gets another minute. 2026-11-12: the trip out dropped in 3 runs; with this retry it went.
+      const retry = cmd === 'travel_home' || cmd === 'travel_vacation';
+      if (misses === 2 && retry) log(`${name}: no travel interaction for ~1 min, asking again through another adult: ${JSON.stringify((await agent(cmd, { ...(args as any), alt: 1 })).result ?? null)}`);
+      if (misses >= (retry ? 4 : 2)) dead = `${name}: trip dropped: no travel interaction in the household queue for ~${retry ? 2 : 1} min (still in ${fromWorld}, fail-fast guard)`;
     }
     return false;
   }, 1000, tripGuard(stallGuard(`${name}: boarding`, { port: Number(values.port) })));
@@ -159,6 +163,8 @@ const to = values.to!.toLowerCase();
 const goCmd = to === 'university' ? 'travel_university' : to === 'future' ? 'travel_future' : 'travel_vacation';
 const goArgs: any = to === 'university' ? { days: Number(values.days) } : to === 'future' ? {} : { world: to, days: Number(values.days) };
 if (values.sims && goCmd === 'travel_vacation') goArgs.sims = values.sims.split(',').map(s => s.trim());
+// STRESS shortcut past EA's vacation cooldown (WentToLocation buff): each round trip is a new travel-trip.ts call, so trip 2 needs it (al335 failed)
+if (goCmd === 'travel_vacation') goArgs.clear_recovery = true;
 const prefix = values['save-stats'];
 const saves: string[] = [];
 if (prefix) { await saveAs(`${prefix}-trip0`); saves.push(`${prefix}-trip0`); }
@@ -169,5 +175,5 @@ for (let i = 1; i <= Number(values.trips); i++) {
   await leg(`trip ${i} back`, 'travel_home', {}, away);
   if (prefix) { await saveAs(`${prefix}-trip${i}`); saves.push(`${prefix}-trip${i}`); }
 }
-if (saves.length) log(execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'save-stats.ts'), ...saves]).toString());
+if (saves.length) log(execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'save-stats.ts'), ...saves], { windowsHide: true }).toString());
 log(`done; ${outFile}`);

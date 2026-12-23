@@ -3,13 +3,18 @@
 //   --direct: university / future skip the queued trip interaction (agent `direct: true`; future: out and back); default the real queued trip
 //   --stay: travel case only goes out and stays (no save away, no trip back) and leaves the save fixes as they are; for
 //     profile-world.ts --travel, which runs a repro in the destination world after this exits (docs/117 §2.11)
+//     A vacation trip is then 5 days, not 2: a 2-day trip ended during the 10 min ep-wa-tomb repro at x3 (2026-11-15 fr/cn/eg:
+//     EA's trip-end timer sent the household home to Bridgeport mid-repro and the destination world's Sims, spawn_sims ones too, unloaded)
 //   --trips N: travel case repeats the round trip (out, save away, back, save home) N times (default 1)
+//   --clear-recovery: vacation trip 1 also sends clear_recovery (for callers that run one trip per call after an earlier vacation)
 //   --mem-marks: travel case brackets the trips with [MemDiag] samples (agent mem_mark / mem_gc, docs/191; repro
 //     leak-travel-roundtrip-x3): base + mem_gc before trip 1, then per trip marks away / home and a mem_gc at home; same tags
 //     every trip, so node tools/mem-report.ts report shows per-trip deltas (gc-after = per trip after GC)
 //   node tools/harness/save-matrix.ts --list            cases and what each checks
 //   node tools/harness/save-matrix.ts --reload-check    second half of case `reload`, after loading its ON save (printed commands)
 //   node tools/harness/save-matrix.ts --reload-check --off   same for its OFF save in a second load; the later check compares both
+//   --script-on savestackmap[,name]   turns ts3fixes switches on before the first case and reads them back there and at the end: a
+//     default-off save fix gets its matrix before it ships on. Exit 1 when one does not answer true.
 //   node tools/harness/save-matrix.ts --self-check      log parsing and diff filtering, no game
 //   --fixes shipped: release mode (queue job key "saveMatrix": {"fixes": "shipped"}). The save fixes stay as the shipped ini and
 //     ts3fixes defaults set them (never switched); "fixes" in every case = the shipped routing features [RouteAsync]
@@ -38,7 +43,7 @@ import { vanilla } from './vanilla.ts';
 const { values } = parseArgs({ options: {
   cases: { type: 'string' }, list: { type: 'boolean' }, 'self-check': { type: 'boolean' }, travel: { type: 'boolean' },
   to: { type: 'string', default: 'france' }, direct: { type: 'boolean' }, stay: { type: 'boolean' }, 'reload-check': { type: 'boolean' }, off: { type: 'boolean' }, 'case-timeout': { type: 'string', default: '900' },
-  trips: { type: 'string', default: '1' }, 'mem-marks': { type: 'boolean' }, port: { type: 'string', default: '47891' }, fixes: { type: 'string', default: 'all' },
+  trips: { type: 'string', default: '1' }, 'mem-marks': { type: 'boolean' }, port: { type: 'string', default: '47891' }, 'clear-recovery': { type: 'boolean' }, fixes: { type: 'string', default: 'all' }, 'script-on': { type: 'string', default: '' },
 } });
 if (!['all', 'shipped'].includes(values.fixes!)) { console.error(`--fixes must be all or shipped, not ${values.fixes}`); process.exit(2); }
 const SHIPPED = values.fixes === 'shipped';
@@ -62,6 +67,9 @@ const log = (m: string) => console.log(`${stamp()} ${m}`);
 const SAVE_FIXES = ['fastreftable', 'cachedreflection', 'footprint', 'compress', 'flush'] as const;
 const ROUTE_FIXES = ['routeasync', 'discourage'] as const; // --fixes shipped
 type Fix = typeof SAVE_FIXES[number] | typeof ROUTE_FIXES[number];
+// the --script-on switches that the agent's `patches` answer does not show as on
+export const scriptNotOn = (names: string[], p: any) => names.filter(n => p?.[n] !== true);
+// mutant: ["a switch that stayed off passes","names.filter(n => p?.[n] !== true)","names.filter(n => false)"]
 export function fixSet(shipped: boolean): readonly Fix[] { return shipped ? ROUTE_FIXES : SAVE_FIXES; }
 
 // Why a save fix is not in this game, from ts3native.log (rewritten per game start) and ts3fixes.applied. `broken` = it
@@ -157,6 +165,13 @@ export function judgeDiff(diff: Map<string, string>, unstable: Set<string>) {
   const bad = [...diff.keys()].filter(t => !unstable.has(t)), ignored = [...diff.keys()].filter(t => unstable.has(t));
   return { ok: bad.length === 0, bad: bad.map(t => `${t} (${diff.get(t)})`), ignored };
 }
+// per-fix with a closing off save E (v0.3.3 gate 2026-12-03: an EA image 00b2d882 first written ~2.5 min into live mode sat
+// in every later save, all-off ones too, and failed per-fix): a type counts only if B differs from both off saves A and E
+export function judgeBracket(a: Snap, e: Snap, b: Snap, unstable: Set<string>) {
+  const ja = judgeDiff(differingTypes(a, b), unstable), late = new Set(differingTypes(e, b).keys());
+  const bad = ja.bad.filter(x => late.has(x.split(' ')[0])), drift = ja.bad.filter(x => !late.has(x.split(' ')[0])).map(x => x.split(' ')[0]);
+  return { ok: bad.length === 0, bad, ignored: ja.ignored, drift };
+}
 // [SaveWrite] Enabled=0 (apex-ab-saveprep, docs/148 §10) logs no `save:` line: a save is done when its folder exists and the
 // game says no save in progress (exists = folder changed since the save call), after it was seen saving or after one idle guard period (a save shorter than one poll)
 export function savedWithoutLine(exists: boolean, inProgress: unknown, seenBusy: boolean, idle: number): boolean {
@@ -178,11 +193,27 @@ export type ReloadSide = { save: string; households: string[]; files: string[]; 
 // NRaas ErrorTrap also writes its cleanup report ("-- Correction Logs --": out-of-world or destroyed objects it fixed) as a
 // ScriptError file. What it lists changes from load to load, so one side having it is no new error (2026-11-04 #208 matrix:
 // a CarHatchback out of world after the ON load, compaction not run)
-const CORRECTION_LOG = /--\s*Correction Logs\s*--/;
+// The same report can open with "-- Dereferencing --" (what still holds a destroyed object): also a cleanup report, but only
+// without stack frames (2026-11-06 ip-wf-matrix: a Paparazzi SocialJigOnePerson report on the ON load only, EA chance).
+const CORRECTION_LOG = /--\s*(?:Correction Logs|Dereferencing)\s*--/;
+export const isCorrectionReport = (x: string): boolean => CORRECTION_LOG.test(x) && !/^\s*#\d+:\s*0x[0-9a-f]+/im.test(x);
 export function reloadErrors(xmls: string[]): { sigs: string[]; known: string[] } {
   const sigs: string[] = [], known: string[] = [];
-  for (const x of xmls) { const k = CORRECTION_LOG.test(x) ? { id: 'nraas-errortrap-correction-log' } : matchKnown(x); if (k) known.push(k.id); else sigs.push(errSig(x)); }
+  for (const x of xmls) { const k = isCorrectionReport(x) ? { id: 'nraas-errortrap-correction-log' } : matchKnown(x); if (k) known.push(k.id); else sigs.push(errSig(x)); }
   return { sigs, known };
+}
+// ErrorTrap writes a report some ms to seconds after the row it belongs to (2026-11-06 ip-wf-matrix: the OFF report landed 250 ms after
+// the listing): poll the list until two polls in a row agree (at least minMs, at most maxMs), then use the last list
+export async function settledList(list: () => string[], sleepFn: (ms: number) => Promise<void> = ms => new Promise(r => setTimeout(r, ms)), stepMs = 1000, minMs = 3000, maxMs = 10000): Promise<string[]> {
+  let prev = list(), waited = 0, same = 0;
+  while (waited < maxMs) {
+    await sleepFn(stepMs); waited += stepMs;
+    const cur = list();
+    same = cur.join('|') === prev.join('|') ? same + 1 : 0;
+    prev = cur;
+    if (waited >= minMs && same >= 2) break;
+  }
+  return prev;
 }
 const countIds = (ids: string[]) => [...new Set(ids)].map(id => `${id} x${ids.filter(x => x === id).length}`).join(', ');
 export function compareReload(on: ReloadSide, off: ReloadSide): Check[] {
@@ -196,7 +227,41 @@ export function compareReload(on: ReloadSide, off: ReloadSide): Check[] {
   ];
 }
 
+// reload census (v0.3.6 rc4 matrix): what the world held before the save against what it holds after the load.
+// Lots and objects are the ids on the lot the save was made on; objects that come and go (cars, food, carried items) are left out.
+// Resets (Sims that start over, ObjectStackLoadFailed) are a known limit: counted, never a FAIL; an unarmed counter is a FAIL (a false 0).
+// mutant: ["lost lot not judged","lost.length ? 'fail' : 'pass', why: lost.length ? `${lost.length} lot","false ? 'fail' : 'pass', why: lost.length ? `${lost.length} lot"]
+// mutant: ["unarmed reset count accepted","if (!c?.resets_armed)","if (false)"]
+export type Census = { lots: string[]; objects: string[]; simsHh: string[]; simsOther: string[] };
+export const MOVING_OBJECT = /Sim$|Vehicle|Car|Food|Meal|Plate|Dish|Snack|Drink|Cup|Mug|Bottle|Book|Newspaper|Letter|Bill|Trash|Garbage|Fish|Bug|Insect|Gem|Metal|Fruit|Vegetable|Seed|Pet|Cat|Dog|Horse|Baby|Toddler|Fetus|Coin|Flower|Bouquet|Cake|Pizza|Serving/i;
+export const stableObjects = (rows: { id: string; type: string }[]): string[] => rows.filter(r => !MOVING_OBJECT.test(r.type)).map(r => String(r.id)).sort();
+export function censusChecks(before: Census, after: Census, c: { resets_armed?: boolean; reset_household?: number; reset_other?: number } | null | undefined): Check[] {
+  const miss = (a: string[], b: string[]) => a.filter(x => !b.includes(x)), out: Check[] = [];
+  if (!c?.resets_armed) out.push({ name: 'Sims reset at load', status: 'fail', why: 'save_census gave no armed counter (agentArm sim_gone_load missing or no answer): a 0 would be false' });
+  else out.push({ name: 'Sims reset at load', status: 'info', why: `household ${c.reset_household ?? 0}, others ${c.reset_other ?? 0} (known limit, not a FAIL)` });
+  const hh = miss(before.simsHh, after.simsHh), oth = miss(before.simsOther, after.simsOther);
+  out.push({ name: 'lost household Sims', status: hh.length ? 'fail' : 'pass', why: hh.length ? `gone after load: ${hh.join(', ')}` : `${before.simsHh.length} household Sims all present` });
+  out.push({ name: 'lost other Sims', status: 'info', why: `${oth.length} of ${before.simsOther.length} not in the world after load (NPCs come and go)${oth.length ? ': ' + oth.slice(0, 8).join(', ') : ''}` });
+  const lost = miss(before.lots, after.lots);
+  out.push({ name: 'lost lots', status: lost.length ? 'fail' : 'pass', why: lost.length ? `${lost.length} lot ids gone: ${lost.slice(0, 8).join(', ')}` : `${before.lots.length} lots all present` });
+  const objs = miss(before.objects, after.objects);
+  out.push({ name: 'missing objects', status: objs.length ? 'fail' : 'pass', why: objs.length ? `${objs.length} of ${before.objects.length} stable objects gone: ${objs.slice(0, 8).join(', ')}` : `${before.objects.length} stable objects all present` });
+  return out;
+}
+// reads the census through the agent: list_lots, list_objects on the lot given (or the selected Sim's), sims_activity
+async function takeCensus(agent: (cmd: string, args?: object) => Promise<any>, lot?: string): Promise<Census & { lot: string }> {
+  const lots: any[] = (await agent('list_lots')).result ?? [];
+  const where = lot ?? ''; // '' = the selected Sim's lot, the same Sim at save and after load
+  const objs: any[] = (await agent('list_objects', { ...(where ? { lot: where } : {}), limit: 100000, include_sims: false })).result ?? [];
+  const sims: any[] = (await agent('sims_activity')).result ?? [];
+  return { lot: where, lots: lots.map(l => String(l.id)).sort(), objects: stableObjects(objs.map(o => ({ id: String(o.id), type: String(o.type) }))),
+    simsHh: sims.filter(s => s.active_household).map(s => String(s.name)).sort(), simsOther: sims.filter(s => !s.active_household).map(s => String(s.name)).sort() };
+}
+
+const CORE_NEEDS = ['Hunger', 'Bladder', 'Energy', 'Social', 'Hygiene', 'Fun'];
 if (values['self-check']) {
+  const lw = lowNeeds({ Tiara: { Hygiene: 60.4, Hunger: 95, Mood: 10 } });
+  if (lw.join() !== 'Tiara Hygiene 60.4') throw new Error(`lowNeeds ${lw}`);
   const assert = (await import('node:assert')).strict;
   const text = [
     'OK   footprint index: 0x00666488, 0x0082C940, 0x00AAC320 (Mode=1 Verify=0)',
@@ -224,8 +289,28 @@ if (values['self-check']) {
   const j = judgeDiff(d, new Set(['d84e7fc6', 'raw:thumb.jpg']));
   assert.equal(j.ok, false); assert.deepEqual(j.ignored.sort(), ['d84e7fc6', 'raw:thumb.jpg']); assert.equal(j.bad.length, 2);
   assert.equal(judgeDiff(differingTypes(A, A), new Set()).ok, true);
+  { // per-fix bracket: an image that appears between the off saves (in E and B) is drift; one only in B fails
+    const img = (x: Record<string, string>) => snap({ 'w.nhd': { '0166038c:0:1': 'x', ...x } });
+    const a = img({}), e = img({ '00b2d882:1:7000000000000': 'i' });
+    const jb = judgeBracket(a, e, img({ '00b2d882:1:7000000000000': 'i' }), new Set());
+    assert.equal(jb.ok, true); assert.deepEqual(jb.drift, ['00b2d882']);
+    assert.equal(judgeBracket(a, a, img({ '00b2d882:1:7000000000000': 'i' }), new Set()).ok, false, 'only in the fix save: FAIL');
+    assert.equal(judgeBracket(a, e, img({ '00b2d882:1:7000000000000': 'j' }), new Set()).ok, false, 'differs from both off saves: FAIL');
+  }
   const xe = (t: string) => `<NRaas.ErrorTrap>\n<Content>\n\n${t}\n\nLoaded Assemblies:\n Ts3Fixes\n</Content>`;
   assert.equal(errSig(xe('Destroyed Object Found: Glass 0x1A2B id 42')), errSig(xe('Destroyed Object Found: Glass 0xFFFF id 7')));
+  { const b: Census = { lots: ['1','2','3'], objects: ['10','11'], simsHh: ['A B'], simsOther: ['C D'] }, armed = { resets_armed: true, reset_household: 0, reset_other: 2 };
+    const st = (cs: Check[], n: string) => cs.find(x => x.name === n)?.status;
+    const good = censusChecks(b, { ...b, simsOther: [] }, armed);
+    assert.ok(!good.some(x => x.status === 'fail'), 'good load: no FAIL, resets and NPCs only info');
+    assert.match(good[0].why, /others 2/);
+    assert.equal(st(censusChecks(b, { ...b, lots: ['1','3'] }, armed), 'lost lots'), 'fail', 'lost lot');
+    assert.equal(st(censusChecks(b, { ...b, objects: ['10'] }, armed), 'missing objects'), 'fail', 'missing object');
+    assert.equal(st(censusChecks(b, { ...b, simsHh: [] }, armed), 'lost household Sims'), 'fail', 'lost household Sim');
+    assert.equal(st(censusChecks(b, b, armed), 'Sims reset at load'), 'info', 'a reset is no FAIL');
+    assert.equal(st(censusChecks(b, b, { resets_armed: false }), 'Sims reset at load'), 'fail', 'unarmed counter');
+    assert.equal(st(censusChecks(b, b, null), 'Sims reset at load'), 'fail', 'no answer');
+    assert.deepEqual(stableObjects([{ id: '1', type: 'Sofa' }, { id: '2', type: 'CarHatchback' }, { id: '3', type: 'FoodPlate' }]), ['1'], 'moving types left out'); }
   const side = (sigs: string[], hh = ['A:2']) => ({ save: 's', households: hh, files: sigs.map((_, i) => `f${i}`), sigs });
   const book = errSig(xe('ReadBook: no carry state machine')), ours = errSig(xe('NullReferenceException at Ts3Fixes.X'));
   const v = (c: Check[], n: string) => c.find(x => x.name === n)!.status;
@@ -244,6 +329,17 @@ if (values['self-check']) {
   assert.deepEqual(corr, { sigs: [], known: ['nraas-errortrap-correction-log'] }, 'ErrorTrap correction report: known, not new');
   assert.ok(sameWorld('NewDowntownWorld', 'newdowntownworld')); assert.ok(!sameWorld('NewDowntownWorld', 'University'));
   assert.ok(!sameWorld(undefined, undefined)); assert.ok(!sameWorld('NewDowntownWorld', undefined));
+  { // Dereferencing report without stack frames is a cleanup report, with a stack frame it still counts; a late report is seen
+    const deref = '-- Dereferencing --\nPotential Object Found: Sims3.Gameplay.Core.SocialJigOnePerson (ID=0x38b400f517b0bac0, W=False, I=False)\nReference Continue: Sims3.Gameplay.Roles.RolePaparazzi+FollowCelebrity mJig';
+    assert.deepEqual(reloadErrors([xe(deref)]), { sigs: [], known: ['nraas-errortrap-correction-log'] }, 'Dereferencing without a stack frame: known');
+    assert.equal(reloadErrors([xe(`${deref}\n#0: 0x00031 callvirt   in Ts3Fixes.Ts3Fixes.X:Y () ()`)]).sigs.length, 1, 'Dereferencing with a stack frame still counts');
+    let calls = 0; const slept: number[] = [];
+    const late = await settledList(() => (++calls >= 3 ? ['a.xml', 'late.xml'] : ['a.xml']), async ms => { slept.push(ms); }, 1000, 3000, 10000);
+    assert.deepEqual(late, ['a.xml', 'late.xml'], 'a report landing after the first poll is seen');
+    assert.ok(slept.length >= 3 && slept.length <= 10, 'bounded wait');
+    assert.deepEqual(await settledList(() => ['x.xml'], async () => {}, 1000, 3000, 10000), ['x.xml']);
+    let n = 0; await settledList(() => [`f${n++}`], async () => {}, 1000, 3000, 10000); assert.ok(n <= 12, 'never waits past maxMs on a list that keeps changing');
+  }
   const ts = (o: object) => ({ loaded: true, inTravel: true, saving: false, world: 'NewDowntownWorld', household: 'H', ...o });
   assert.match(tripStall(ts({}), 'NewDowntownWorld'), /still in/); // future 2026-10-16
   assert.equal(tripStall(ts({ saving: true }), 'NewDowntownWorld'), ''); // the travel save runs here
@@ -273,6 +369,11 @@ if (values['self-check']) {
   assert.deepEqual(nl.broken, []); assert.equal(nl.why.compress, 'save compress off (Enabled=0)');
   assert.deepEqual(notLoadedWhy('compat: stood down for Apex FastCacheCompression: [SaveCompress] not installed (x)\nSKIP save flush: needs the [SaveWrite] hooks (Enabled=1)\nSKIP footprint index: bytes differ\n', []).broken, ['footprint']);
   assert.deepEqual(notLoadedWhy('', ['CachedReflection probe 12 objects: bytes differ']).broken, ['footprint', 'compress', 'flush', 'cachedreflection']);
+  { const a = { Tiara: { Hygiene: 68.4, Hunger: 80 }, Bob: { Hunger: 70 } }, b = { Tiara: { Hygiene: 68.4, Hunger: 85 }, Bob: { Hunger: 70 } };
+    assert.deepEqual(frozenNeeds(a, b), ['Tiara Hygiene 68.4', 'Bob Hunger 70']);
+    assert.deepEqual(frozenNeeds({ Bob: { Hunger: 60 } }, { Bob: { Hunger: 70 } }), []);
+    assert.ok(!frozenNeeds(a, { ...b, Tiara: { Hygiene: 70, Hunger: 85 } }).includes('Tiara Hygiene 70')); } // changed value is not frozen
+  assert.deepEqual(scriptNotOn(['a', 'b', 'c'], { a: true, b: false }), ['b', 'c']); assert.deepEqual(scriptNotOn(['a'], undefined), ['a']); assert.deepEqual(scriptNotOn(['a'], { a: true }), []);
   console.log('self-check ok');
   process.exit(0);
 }
@@ -468,11 +569,11 @@ const fileHashes = (dir: string) => existsSync(dir) ? Object.fromEntries(readdir
 let unstable: Set<string> | null = null;
 const snaps = new Map<string, Snap>(); // per-fix compares one off save four times
 const snap = (n: string) => snaps.get(n) ?? snaps.set(n, snapshot(dirOf(n))).get(n)!;
-function diffCheck(a: SaveRec, b: SaveRec, what: string): Check {
-  if (!a.ok || !b.ok) return { name: `${what} identical`, status: 'fail', why: 'a save failed, nothing to compare' };
-  const j = judgeDiff(differingTypes(snap(a.name), snap(b.name)), unstable ?? new Set());
+function diffCheck(a: SaveRec, b: SaveRec, what: string, e?: SaveRec): Check {
+  if (!a.ok || !b.ok || (e && !e.ok)) return { name: `${what} identical`, status: 'fail', why: 'a save failed, nothing to compare' };
+  const j = e ? judgeBracket(snap(a.name), snap(e.name), snap(b.name), unstable ?? new Set()) : { ...judgeDiff(differingTypes(snap(a.name), snap(b.name)), unstable ?? new Set()), drift: [] as string[] };
   return { name: `${what} identical`, status: j.ok ? 'pass' : 'fail',
-    why: `${j.ok ? 'all stable resources identical' : 'differs: ' + j.bad.join('; ')}${j.ignored.length ? `; ignored (unstable in control): ${j.ignored.join(', ')}` : ''}` };
+    why: `${j.ok ? 'all stable resources identical' : 'differs: ' + j.bad.join('; ')}${j.ignored.length ? `; ignored (unstable in control): ${j.ignored.join(', ')}` : ''}${j.drift.length ? `; ignored (same in the closing off save): ${j.drift.join(', ')}` : ''}` };
 }
 function missingCheck(fixes: Record<string, boolean | null>, want: Fix[]): Check[] {
   const miss = want.filter(f => fixes[f] !== true);
@@ -519,7 +620,6 @@ async function tripStatus(): Promise<void> {
 }
 
 // every shown need of every household Sim to max, then check the six core needs (occult/pet motives have other ranges)
-const CORE_NEEDS = ['Hunger', 'Bladder', 'Energy', 'Social', 'Hygiene', 'Fun'];
 // end every household Sim's current and queued actions (wakes a sleeping Sim); set_motive also maxes every need and
 // lists the household's Sims by full name
 async function cancelAll(): Promise<string[]> {
@@ -559,11 +659,32 @@ async function prepTrip(who: string): Promise<void> {
   log(`actions ended: ${sims.join(', ')}; autonomy off: ${au.result.changed.join(', ') || '(already off)'}`);
 }
 
+export function lowNeeds(r: Record<string, Record<string, number>>): string[] {
+  return Object.entries(r).flatMap(([sim, m]) => Object.entries(m).filter(([k, v]) => CORE_NEEDS.includes(k) && v < 90).map(([k, v]) => `${sim} ${k} ${v}`));
+}
+
+// low needs ("sim Motive value", as lowNeeds prints) whose value is identical in both set_motive results: frozen motives (Motive.SetValue ignores writes)
+export function frozenNeeds(a: Record<string, Record<string, number>>, b: Record<string, Record<string, number>>): string[] {
+  return lowNeeds(b).filter(s => { const [sim, k] = s.split(' '); return a[sim]?.[k] === b[sim]?.[k]; });
+}
+
 async function maxNeeds(): Promise<void> {
-  const mo = await ag('set_motive', { sim: 'household' });
-  if (!mo.ok) throw new Error(`set_motive household: ${mo.error}`);
-  const low = Object.entries(mo.result as Record<string, Record<string, number>>)
-    .flatMap(([sim, m]) => Object.entries(m).filter(([k, v]) => CORE_NEEDS.includes(k) && v < 90).map(([k, v]) => `${sim} ${k} ${v}`));
+  const setAll = async () => {
+    const mo = await ag('set_motive', { sim: 'household' });
+    if (!mo.ok) throw new Error(`set_motive household: ${mo.error}`);
+    const r = mo.result as Record<string, Record<string, number>>;
+    return { mo, low: lowNeeds(r) };
+  };
+  let { mo, low } = await setAll();
+  if (low.length) { // a motive frozen by a cancelled interaction (pool Hygiene pause) ignores set_motive while paused: tick once, retry
+    log(`needs low (${low.join(', ')}): one normal-speed tick, then set again`);
+    const first = mo.result as Record<string, Record<string, number>>;
+    await ag('set_speed', { speed: 'normal' }); await sleep(2000); await pause();
+    ({ mo, low } = await setAll());
+    const frozen = frozenNeeds(first, mo.result as Record<string, Record<string, number>>);
+    for (const f of low.filter(l => frozen.includes(l))) log(`WARN need frozen (value unchanged across both set_motive attempts), trip proceeds: ${f}`);
+    low = low.filter(l => !frozen.includes(l));
+  }
   if (low.length) throw new Error(`needs not at max before the trip: ${low.join(', ')}`);
   log(`needs at max: ${Object.keys(mo.result).join(', ')}`);
 }
@@ -752,7 +873,7 @@ const CASES: Case[] = [
     const b = await save('on');
     return { fixes, saves: [a, b], checks: [...availableCheck(fixes), ...ROUTEGATE_NA, ...saveChecks(a), ...saveChecks(b), diffCheck(a, b, 'off vs on')] };
   } },
-  { id: 'per-fix', desc: 'each fix alone on vs all off (one off save), identical check; names the fix that changes a save', run: async () => {
+  { id: 'per-fix', desc: 'each fix alone on vs all off (an off save before and after), identical check: a type fails only if the fix save differs from both off saves; names the fix that changes a save', run: async () => {
     await setFixes({});
     const a = await save('pf-off');
     const saves = [a], checks = [...ROUTEGATE_NA, ...saveChecks(a)], fixes: Record<string, unknown> = {};
@@ -760,9 +881,13 @@ const CASES: Case[] = [
       const got = await setFixes({ [f]: true });
       fixes[f] = got[f];
       if (got[f] !== true) { checks.push({ name: `${f} alone`, status: SHIPPED || ready[f] || broken.has(f) ? 'fail' : 'skip', why: `fix not available or did not switch: ${notReady[f] || 'no reason logged'}` }); continue; }
-      const b = await save(`pf-${f}`);
-      saves.push(b); checks.push(...saveChecks(b), diffCheck(a, b, `${f} alone vs off`));
+      saves.push(await save(`pf-${f}`));
     }
+    await setFixes({});
+    const e = await save('pf-off');  // closing off save: a type that changed in both off saves is the world's drift, not the fix
+    checks.push(...saveChecks(e));
+    for (const b of saves.slice(1)) checks.push(...saveChecks(b), diffCheck(a, b, `${b.name.replace(/^.*-pf-|-\d+$/g, '')} alone vs off`, e));
+    saves.push(e);
     return { fixes, saves, checks };
   } },
   { id: 'overwrite', desc: 'fixes on: new save, then save over it twice; result 0, .backup equals the previous save byte for byte, no mismatches/fails/fallbacks', run: async () => {
@@ -842,7 +967,7 @@ const CASES: Case[] = [
     const fixes = await setFixes(allOn);
     const s = await save('reload-on');
     const exp = await householdsNow();
-    writeFileSync(PENDING, JSON.stringify({ world, save: s.name, t: Date.now(), expected: exp, on: { save: s.name }, off: { save: a.name } }, null, 1));
+    writeFileSync(PENDING, JSON.stringify({ world, save: s.name, t: Date.now(), expected: exp, census: await takeCensus(ag), on: { save: s.name }, off: { save: a.name } }, null, 1));
     printReload(s.name, '');
     return { fixes, saves: [a, s], checks: [...availableCheck(fixes), ...ROUTEGATE_NA, ...saveChecks(a), ...saveChecks(s)], pending: true };
   } },
@@ -862,7 +987,7 @@ const CASES: Case[] = [
     // Default the real queued trip (moving van / portal Travel) after prepTrip; --direct skips the interaction (agent direct: true)
     const uni = values.to === 'university', fut = values.to === 'future', direct = !!values.direct && (uni || fut);
     const trip = uni ? ['travel_university', { days: 2, direct }] as const
-      : fut ? ['travel_future', { prepare: true, direct }] as const : ['travel_vacation', { world: values.to, days: 2 }] as const;
+      : fut ? ['travel_future', { prepare: true, direct }] as const : ['travel_vacation', { world: values.to, days: values.stay ? 5 : 2 }] as const;
     const route = direct ? 'direct (no interaction)' : uni ? 'queued moving van' : fut ? 'queued portal Travel' : 'queued car on the world lot';
     log(`trip route: ${trip[0]} ${route}`);
     checks.push({ name: 'trip route', status: 'info', why: `${trip[0]}: ${route}` });
@@ -888,8 +1013,8 @@ const CASES: Case[] = [
         // autonomy off for the travellers only: University / future take the active Sim alone, a vacation the household
         // trip 2+ to a vacation world: the game refuses Sims back from a vacation ("still recovering", WentToLocation buff);
         // clear_recovery drops that buff (STRESS shortcut, not a player flow; alloc-sites 2026-10-26 trip 2 failed on it)
-        const again = t > 1 && trip[0] === 'travel_vacation';
-        if (again && t === 2) checks.push({ name: 'vacation cooldown', status: 'info', why: 'trips 2+ clear the WentToLocation buff (stress shortcut)' });
+        const again = (t > 1 || values['clear-recovery']) && trip[0] === 'travel_vacation';
+        if (again && (t === 2 || (t === 1 && values['clear-recovery']))) checks.push({ name: 'vacation cooldown', status: 'info', why: 'trips 2+ clear the WentToLocation buff (stress shortcut)' });
         const out = await enterWorld(trip[0], again ? { ...trip[1], clear_recovery: true } : trip[1], home, uni || fut ? 'active' : 'household');
         checks.push(...travelSaveChecks(leg, out.travelEvs));
         if (values.stay) { checks.push({ name: 'stay', status: 'info', why: `staying in ${out.world} (--stay)` }); return { fixes, saves, checks }; }
@@ -925,7 +1050,7 @@ if (values.list) {
 mkdirSync(OUT, { recursive: true }); mkdirSync(RES, { recursive: true });
 const jsonl = join(OUT, `${date}.jsonl`), md = join(RES, `${date}-save-matrix.md`);
 let build = '';
-try { build = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD']).toString().trim() + (execFileSync('git', ['-C', ROOT, 'status', '--porcelain', '-uno']).toString().trim() ? '+dirty' : ''); } catch { build = '?'; }
+try { build = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { windowsHide: true }).toString().trim() + (execFileSync('git', ['-C', ROOT, 'status', '--porcelain', '-uno'], { windowsHide: true }).toString().trim() ? '+dirty' : ''); } catch { build = '?'; }
 const rows: { id: string; pass: boolean; pending?: boolean; failed: string[] }[] = [];
 const mdRows: string[] = [];
 function record(c: { id: string; desc: string }, r: Result | null, err: string | null, before: Counters | null, after: Counters | null) {
@@ -972,6 +1097,8 @@ if (values['reload-check']) {
   const miss = p.expected.households.filter((h: string) => !now.households.includes(h)), extra = now.households.filter((h: string) => !p.expected.households.includes(h));
   checks.push({ name: 'households and members', status: miss.length || extra.length ? 'fail' : 'pass', why: miss.length || extra.length ? `missing ${miss.join(', ') || '-'}; new ${extra.join(', ') || '-'}` : `${now.households.length} households match` });
   checks.push({ name: 'sims in world', status: 'info', why: `${p.expected.sims_in_world} before save, ${now.sims_in_world} after load (NPCs come and go)` });
+  { const c = (await ag('save_census')).result; // right after the load, before the 60 s play
+    if (p.census) checks.push(...censusChecks(p.census, await takeCensus(ag, p.census.lot), c)); else checks.push({ name: 'reload census', status: 'fail', why: 'pending file has no census (saved by an older tool): run case reload again' }); }
   const before = await counters();
   log('running 60 s at speed 3');
   await ag('autopilot', { enabled: true, speed: 'ultra', dialogs: true });
@@ -980,7 +1107,7 @@ if (values['reload-check']) {
   await ag('autopilot', { enabled: false }); await pause();
   checks.push({ name: 'sim clock runs', status: t?.minutes_total ? 'pass' : 'fail', why: t ? `day ${t.day_number} ${t.clock}` : 'time: no answer' });
   // files since the save, minus those the other load already counted (both loads come after the save)
-  const errs = readdirSync(USER_DIR).filter(f => /^ScriptError_.*\.xml$/i.test(f) && statSync(join(USER_DIR, f)).mtimeMs > p.t && !(p[other]?.files ?? []).includes(f));
+  const errs = await settledList(() => readdirSync(USER_DIR).filter(f => /^ScriptError_.*\.xml$/i.test(f) && statSync(join(USER_DIR, f)).mtimeMs > p.t && !(p[other]?.files ?? []).includes(f)).sort());
   checks.push({ name: `ScriptError files (${side.toUpperCase()})`, status: 'info', why: errs.length ? errs.join(', ') : `none since the save at ${new Date(p.t).toISOString().slice(11, 19)}` });
   await alive.check();
   checks.push({ name: 'game alive', status: (await ag('game_state')).ok ? 'pass' : 'fail', why: 'agent answers' });
@@ -1001,6 +1128,14 @@ if (want.some(id => id === 'identical' || id === 'per-fix') && !want.includes('c
 want = CASES.map(c => c.id).filter(id => want.includes(id)); // fixed order: control first, travel last
 
 await probeReady();
+const SCRIPT_ON = values['script-on']!.split(',').filter(Boolean);
+const scriptOn = async (when: string, set: boolean) => {
+  if (!SCRIPT_ON.length) return;
+  const off = scriptNotOn(SCRIPT_ON, (await ag('patches', set ? Object.fromEntries(SCRIPT_ON.map(n => [n, true])) : undefined)).result);
+  log(`script switches ${when}: ${off.length ? `NOT ON: ${off.join(', ')}` : `${SCRIPT_ON.join(', ')} on`}`);
+  if (off.length) process.exit(1);
+};
+await scriptOn('at start', true);
 const ap0 = (await ag('autopilot')).result, speed0 = (await ag('time')).result?.speed, fix0 = await counters();
 if (SHIPPED) log(`release mode (--fixes shipped): save fixes as shipped, not switched: fastreftable ${fix0.fastreftable}, cachedreflection ${fix0.cachedreflection}, footprint mode ${fix0.footprintMode}, compress mode ${fix0.native?.compressMode ?? '-'}, flush mode ${fix0.native?.flushMode ?? '-'}; switched: ${FIXES.join(', ')}; routegate: no runtime switch (on in both sides)`);
 log(`${world}, save ${st.result.save_name}, build ${build}; fixes ${values.fixes}; available: ${FIXES.map(f => `${f} ${ready[f] ? 'yes' : 'NO'}`).join(', ')}; speed ${speed0}`);
@@ -1026,6 +1161,7 @@ for (const id of want) {
   if (err && /case timeout/.test(err)) { log('case timed out: stopping, game state unknown'); break; }
 }
 
+await scriptOn('at the end', false);
 // leave the game as found: fixes, build mode, speed, autopilot
 try {
   if (/Build|Buy/.test((await ag('game_state')).result?.sub_state ?? '')) await ag('build_mode', { on: false });

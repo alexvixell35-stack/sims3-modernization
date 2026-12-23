@@ -17,6 +17,8 @@ const ROOT = process.env.TS3_REPO ?? join(import.meta.dirname, '..', '..');
 export const QUEUE_DIR = join(ROOT, 'probe-out', 'queue');
 
 export const jsonlRows = (f: string): any[] => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } }) : [];
+// rows plus the count of lines that did not parse (a half-written last line): verdict.ts treats a bad line as missing data
+export const jsonlRowsChecked = (f: string): { rows: any[]; bad: number } => { const rows: any[] = []; let bad = 0; if (existsSync(f)) for (const l of readFileSync(f, 'utf8').split('\n').filter(Boolean)) { try { rows.push(JSON.parse(l)); } catch { bad++; } } return { rows, bad }; };
 // newest <queue>-<date>.jsonl of a queue in dir (date sorts as text)
 export function queueFile(name: string, date?: string, dir = QUEUE_DIR): string | null {
   if (date) { const f = join(dir, `${name}-${date}.jsonl`); return existsSync(f) ? f : null; }
@@ -65,7 +67,8 @@ export function timingVerdict(x: { verdict: Verdict; noise?: string | null; inva
   return why.length ? { timing: 'invalid', why: why.join('; ') } : { timing: !x.ab ? 'valid-single' : half ? 'valid-half' : 'valid', why: '' };
 }
 export const timingText = (t: { timing: string; why: string }) => t.timing === 'invalid' ? `invalid (${t.why})` : t.timing;
-const subPass = (rr: any) => ({ ...rr, pass: rr.exitCode === 0 && !(rr.verdict ?? []).some((l: string) => /^FAIL/.test(l)) });
+// docs/236 #21: a window passes only with exit 0, no failed line (queue.ts isFail format, UNKNOWN too), no timeout, and a PASS line of its own
+export const subPass = (rr: any) => { const v: string[] = rr.verdict ?? []; return { ...rr, pass: rr.exitCode === 0 && !rr.timedOut && v.some(l => /^PASS\b/.test(l)) && !v.some(l => /^(FAIL|UNKNOWN): |^[\w.\- ]+: (FAIL|UNKNOWN)\b/.test(l)) }; };
 // a queue row -> its timing verdict (and one per profile.repros window). iniText = the ts3native.ini the job ran with (queue.ts);
 // left out: the repo ini at the row's build plus the row's overrides (hitch-ab.ts toolsOn rule)
 export function rowTiming(row: any, iniText?: string | null, costs: ToolCosts = toolCosts()): Timing & { windows?: Record<string, Timing> } {
@@ -123,11 +126,14 @@ export function verdictTable(file: string, baseline?: string): string {
     add(row.job + tag, row, row.repros?.length ? null : row.profileTag ?? null, row.minutes ?? '-', t);
     for (const rr of row.repros ?? []) add(`${row.job}${tag} / ${rr.id}`, subPass(rr), rr.tag, '', rr.timing ? { timing: rr.timing, why: rr.timingWhy ?? '' } : (t as any).windows?.[rr.id]);
   }
+  for (const row of rows) for (const l of row.verdict ?? []) if (/^REPORT: mem@load:/.test(l)) out.push('', `${row.job}: ${l.slice(8)}`); // memAtLoad jobs (mem-at-load.ts)
   out.push('', `${count.PASS} PASS, ${count.FAIL} FAIL, ${count.VOID} VOID, ${count['N/A']} N/A of ${count.PASS + count.FAIL + count.VOID + count['N/A']}. Timing (docs/168 §10): valid = in-load A/B usable as timing evidence, valid-half = valid once pooled with the opposite-order run (same job, same build), valid-single = one side of a cross-run comparison (hitch-ab.ts --reuse). A/B runs: off / on. p99 '<50' = below the profiler's 50 ms hitch threshold.`);
   return out.join('\n');
 }
 
 function selfCheck() {
+  assert.equal(subPass({ exitCode: 0, verdict: ['PASS: a: profile 10 min'] }).pass, true);
+  for (const rr of [{ exitCode: 0, verdict: [] }, { exitCode: 0, verdict: ['PASS: a', 'a: UNKNOWN: no data'] }, { exitCode: 0, timedOut: true, verdict: ['PASS: a'] }, { exitCode: 1, verdict: ['PASS: a'] }]) assert.equal(subPass(rr).pass, false, JSON.stringify(rr));
   assert.equal(classify({ pass: true, verdict: ['PASS: profile 10 min'] }).v, 'PASS');
   assert.deepEqual(classify({ pass: false, na: true, exitCode: 1, verdict: ['N/A: not triggered: x', 'N/A (vanilla): asi build check'] }), { v: 'N/A', why: 'N/A: not triggered: x' });
   assert.equal(classify({ pass: false, exitCode: 1, verdict: ['FAIL: self check: [RouteAsync] on but 0 async route jobs started (invokeHook 0): async off, run void'] }).v, 'VOID');
