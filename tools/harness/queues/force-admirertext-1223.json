@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro admirertext-force (2026-12-23): admirertext off then on (runtime switch, default on): sets the text up with EA's short Init, reads the picture and the name of the queue entry; off = BROKEN (would 115883), on = FIXED (fixed 115884). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-admirertext",
+      "note": "[est 8 min] admirertext off then on (runtime switch, default on): sets the text up with EA's short Init, reads the picture and the name of the queue entry; off = BROKEN (would 115883), on = FIXED (fixed 115884).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "admirertext-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAdmirertext(, |$)": 1,
+        "^ts3fixes: admirertext result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: admirertext result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: admirertext result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAdmirertext(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAdmirertext, kZzz",
+            "ts3fixes: settings on: kAdmirertext"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAdmirertextX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: admirertext result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: admirertext result (switch off): would 115883=1, fixed 115884=0, errors 115885=0"
+          ],
+          "noMatch": [
+            "ts3fixes: admirertext result (switch off): would 115883=0, fixed 115884=0, errors 115885=0",
+            "ts3fixes: admirertext result (switch on): would 115883=1, fixed 115884=1, errors 115885=0",
+            "admirertext result (switch off): would 115883=1, fixed 115884=0, errors 115885=0"
+          ]
+        },
+        "^ts3fixes: admirertext result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: admirertext result (switch on): would 115883=1, fixed 115884=1, errors 115885=0"
+          ],
+          "noMatch": [
+            "ts3fixes: admirertext result (switch on): would 115883=1, fixed 115884=0, errors 115885=0",
+            "ts3fixes: admirertext result (switch off): would 115883=1, fixed 115884=0, errors 115885=0",
+            "admirertext result (switch on): would 115883=1, fixed 115884=1, errors 115885=0"
+          ]
+        },
+        "^ts3fixes: admirertext result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: admirertext result (switch on): would 115883=1, fixed 115884=1, errors 115885=2"
+          ],
+          "noMatch": [
+            "ts3fixes: admirertext result (switch on): would 115883=1, fixed 115884=1, errors 115885=0",
+            "ts3fixes: admirertext result (switch off): would 115883=1, fixed 115884=0, errors 115885=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

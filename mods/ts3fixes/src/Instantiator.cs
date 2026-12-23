@@ -304,6 +304,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kWerewolfhours = true;  // ON by default (EA bug fix); werewolfhours (docs/12274): the werewolf bar closes at the hour its own sign gives
         [Tunable] public static bool kBribekickedout = true;  // ON by default (EA bug fix); bribekickedout (docs/12274): a Sim who was thrown out gets in after a paid bribe or a yes to asking
         [Tunable] public static bool kJamstereohours = true;  // ON by default (EA bug fix); jamstereohours (docs/12274): playing an instrument at night does not start the speakers outside their hours
+        [Tunable] public static bool kAdmirertext = true;  // ON by default (EA bug fix); admirertext (docs/12275): a secret admirer's text shows EA's secret admirer picture and does not name the sender
+        [Tunable] public static bool kWoohootysent = true;  // ON by default (EA bug fix); woohootysent (docs/12275): a WooHooty text counts as a sent text
+        [Tunable] public static bool kWoohootyout = true;  // ON by default (EA bug fix); woohootyout (docs/12275): the guest of a WooHooty text arrives while the texter is out: his orders stay
+        [Tunable] public static bool kDrawerfootprint = true;  // ON by default (EA bug fix); drawerfootprint (docs/12275): the footprint of an open drawer goes off when the order ends without closing it
+        [Tunable] public static bool kHopscotchfootprint = true;  // ON by default (EA bug fix); hopscotchfootprint (docs/12275): the footprint of a hopscotch court goes off when a turn ends before the jump
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

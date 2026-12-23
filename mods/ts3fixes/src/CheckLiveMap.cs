@@ -12,6 +12,7 @@ namespace Ts3Fixes
             {
                 case "actdelay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AdFglHook), 1), EpLive(typeof(AdInstHook), 2)), EpLive(typeof(AdOutfitHook), 1)), EpLive(typeof(AdQueueHook), 2)), EpLive(typeof(AdRouteHook), 1)), EpLive(typeof(AdSmcHook), 1)), EpLive(typeof(AdStartSyncHook), 1));
                 case "adoptpetarrive": return EpJoin(EpLive(typeof(CmpqPoolHook), 0, "sCmpqService", sCmpqService, null, "sCmpqService", sCmpqService, "static"), EpLive(typeof(CmpqRouteHook), 0));
+                case "admirertext": return EpJoin(EpLive(typeof(TxsdInitHook), 0, "sTxsdOther", sTxsdOther, typeof(string)), EpLive(typeof(TxsdNameHook), 0, "sTxsdOther", sTxsdOther, null));
                 case "ageupabort": return EpLive(typeof(AgeUpAbortHook), 1, "sAuTask", sAuTask, null, "sAuDeferred", sAuDeferred, typeof(bool), "sAuDesc", sAuDesc, null);
                 case "ageupdupinst": return EpLive(typeof(AgeUpDupInstHook), 1);
                 case "ageupkeepoutfits": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AgeUpOutfitHook), 1, "sSbtFailed", sSbtFailed, typeof(bool), "sSbtNew", sSbtNew, null, "sSbtDesc", sSbtDesc, null, "sSbtFailure", sSbtFailure, null), EpLive(typeof(BoatParkGoneHook), 1)), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));
@@ -297,6 +298,7 @@ namespace Ts3Fixes
                 case "doorshare": return EpJoin(EpLive(typeof(DoorShareCbHook), 0), EpLive(typeof(DoorShareLotHook), 2));
                 case "dormantchain": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GrdAskHook), 0), EpLive(typeof(GrdBlessHook), 0)), EpLive(typeof(GrdDormHook), 0)), EpLive(typeof(GrdFertDefHook), 0)), EpLive(typeof(GrdFertTestHook), 0)), EpLive(typeof(GrdMateHook), 0)), EpLive(typeof(GrdNearHook), 0)), EpLive(typeof(GrdQualHook), 0)), EpLive(typeof(GrdRainHook), 0)), EpLive(typeof(GrdReserveHook), 0)), EpLive(typeof(GrdSeedHook), 0)), EpLive(typeof(GrdStationHook), 0)), EpLive(typeof(GrdWaterDefHook), 0)), EpLive(typeof(GrdWaterRunHook), 0)), EpLive(typeof(GrdWetHook), 0));
                 case "dragoncurserun": return EpLive(typeof(WsCurseHook), 1);
+                case "drawerfootprint": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TxsdClothesHook), 0), EpLive(typeof(TxsdPlanHook), 0)), EpLive(typeof(TxsdRobesHook), 0)), EpLive(typeof(TxsdSpecialHook), 0)), EpLive(typeof(TxsdUniformHook), 0));
                 case "dreamcleanup": return EpLive(typeof(DcHook), 1, "sDcRemoval", sDcRemoval, null);
                 case "dreamrootorphan": return EpLive(typeof(WlNode), 0, "sWlListener", sWlListener, null);
                 case "drivertaskasync": return EpLive(typeof(RouteBackoffHook), 4);
@@ -497,6 +499,7 @@ namespace Ts3Fixes
                 case "homeworkwithcount": return EpJoin(EpJoin(EpLive(typeof(SdyHelpHook), 0), EpLive(typeof(SdyMoveHook), 0)), EpLive(typeof(SdyWithHook), 0));
                 case "homingrarest": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ChrHomingHook), 0, "sChrRare", sChrRare, null), EpLive(typeof(ChrMuralHook), 0, "sChrSprayNeed", sChrSprayNeed, typeof(int), "sChrSprayNeed", sChrSprayNeed, "static")), EpLive(typeof(ChrSprayerHook), 0, "sChrSprayNeed", sChrSprayNeed, typeof(int), "sChrSprayNeed", sChrSprayNeed, "static")), EpLive(typeof(ChrWaitHook), 0));
                 case "horsefriendcount": return EpLive(typeof(CntRideHook), 0);
+                case "hopscotchfootprint": return EpLive(typeof(TxsdTurnHook), 0);
                 case "horsejumploop": return EpLive(typeof(HjJumpHook), 1, "sHjClaimed", sHjClaimed, typeof(bool), "sHjRoute", sHjRoute, null);
                 case "horselotentry": return EpLive(typeof(E500LotEntryHook), 0);
                 case "horsemountltr": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
@@ -1369,6 +1372,8 @@ namespace Ts3Fixes
                 case "wishswitchpromises": return EpJoin(EpLive(typeof(WskMgrHook), 1), EpLive(typeof(WskSimHook), 1));
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
                 case "woohoobathboth": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ShcrBathHook), 0), EpLive(typeof(ShcrPhotoHook), 0)), EpLive(typeof(ShcrTesterHook), 0, "sShcrMaster", sShcrMaster, typeof(bool))), EpLive(typeof(ShcrWooHook), 0, "sShcrHooer", sShcrHooer, null));
+                case "woohootyout": return EpLive(typeof(TxsdOutHook), 0);
+                case "woohootysent": return EpLive(typeof(TxsdSentHook), 0);
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);
                 case "workleadclamp": return EpLive(typeof(WlcHook), 1);
                 case "workpushretry": return EpLive(typeof(WprHook), 1);

@@ -325,6 +325,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWerewolfhours value="True" />
     <kBribekickedout value="True" />
     <kJamstereohours value="True" />
+    <kAdmirertext value="True" />
+    <kWoohootysent value="True" />
+    <kWoohootyout value="True" />
+    <kDrawerfootprint value="True" />
+    <kHopscotchfootprint value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

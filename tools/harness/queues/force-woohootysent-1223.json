@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro woohootysent-force (2026-12-23): woohootysent off then on (runtime switch, default on): runs the end of a WooHooty text that was turned down; off = BROKEN (would 115886), on = FIXED (fixed 115887). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-woohootysent",
+      "note": "[est 8 min] woohootysent off then on (runtime switch, default on): runs the end of a WooHooty text that was turned down; off = BROKEN (would 115886), on = FIXED (fixed 115887).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "woohootysent-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWoohootysent(, |$)": 1,
+        "^ts3fixes: woohootysent result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: woohootysent result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: woohootysent result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWoohootysent(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWoohootysent, kZzz",
+            "ts3fixes: settings on: kWoohootysent"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWoohootysentX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: woohootysent result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: woohootysent result (switch off): would 115886=1, fixed 115887=0, errors 115888=0"
+          ],
+          "noMatch": [
+            "ts3fixes: woohootysent result (switch off): would 115886=0, fixed 115887=0, errors 115888=0",
+            "ts3fixes: woohootysent result (switch on): would 115886=1, fixed 115887=1, errors 115888=0",
+            "woohootysent result (switch off): would 115886=1, fixed 115887=0, errors 115888=0"
+          ]
+        },
+        "^ts3fixes: woohootysent result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: woohootysent result (switch on): would 115886=1, fixed 115887=1, errors 115888=0"
+          ],
+          "noMatch": [
+            "ts3fixes: woohootysent result (switch on): would 115886=1, fixed 115887=0, errors 115888=0",
+            "ts3fixes: woohootysent result (switch off): would 115886=1, fixed 115887=0, errors 115888=0",
+            "woohootysent result (switch on): would 115886=1, fixed 115887=1, errors 115888=0"
+          ]
+        },
+        "^ts3fixes: woohootysent result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: woohootysent result (switch on): would 115886=1, fixed 115887=1, errors 115888=2"
+          ],
+          "noMatch": [
+            "ts3fixes: woohootysent result (switch on): would 115886=1, fixed 115887=1, errors 115888=0",
+            "ts3fixes: woohootysent result (switch off): would 115886=1, fixed 115887=0, errors 115888=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
