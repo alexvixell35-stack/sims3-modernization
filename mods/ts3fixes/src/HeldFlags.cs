@@ -47,6 +47,7 @@ namespace Ts3Fixes
         static readonly FieldInfo[] sHflSlotFlag = { typeof(SlotMachine).GetField("mIsHacked", kHflAll), typeof(SlotMachine).GetField("mIsSabotaged", kHflAll) };
         static readonly FieldInfo[] sHflSlotAlarm = { typeof(SlotMachine).GetField("mHackAlarmHandle", kHflAll), typeof(SlotMachine).GetField("mSabotageAlarmHandle", kHflAll) };
         static readonly MethodInfo[] sHflSlotEnd = { typeof(SlotMachine).GetMethod("HackedCallback", kHflAll, null, Type.EmptyTypes, null), typeof(SlotMachine).GetMethod("SabotagedCallback", kHflAll, null, Type.EmptyTypes, null) };
+        static readonly Type sHflPlayDef = HflSlotDef("PlaySlots"), sHflHackDef = HflSlotDef("HackMachine"), sHflSabotageDef = HflSlotDef("SabotageMachine");
         static bool sHflIceOk, sHflSlotOk;
         // ice cream maker -> when it was first seen without order and timer; emptied at every world load
         static readonly Dictionary<ulong, long> sHflSeen = new Dictionary<ulong, long>();
@@ -57,29 +58,28 @@ namespace Ts3Fixes
         {
             // always patched, the switches are read per call
             sHflIceOk = sHflMake != null && sHflNew != null && sHflMade != null && sHflMakeAlarm != null && sHflIceSim != null && sHflIceNext != null && sHflIceOrder != null && sHflIceQuiet != null && sHflIceLook != null;
-            sHflSlotOk = true;
+            sHflSlotOk = sHflPlayDef != null && sHflHackDef != null && sHflSabotageDef != null;
             for (int i = 0; i < 2; i++) if (sHflSlotFlag[i] == null || sHflSlotAlarm[i] == null || sHflSlotEnd[i] == null) sHflSlotOk = false;
-            if (sHflBell != null) Patch(sHflBell, "Cleanup", Type.EmptyTypes, typeof(HflBellHook), "EndHook", "EndOrig");
+            Type[] ask = { typeof(Sim), typeof(SlotMachine), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() };
+            if (sHflBell != null) Patch(typeof(Door).GetNestedType("ChangeDoorbellSound", kHflAll), "Cleanup", Type.EmptyTypes, typeof(HflBellHook), "EndHook", "EndOrig");
             else AppliedLog().Add("doorbellstuck: not found: Door.ChangeDoorbellSound");
             if (sHflIceOk) Patch(typeof(IceCreamMaker), "get_InUse", Type.EmptyTypes, typeof(HflIceHook), "InUseHook", "InUseOrig");
             else AppliedLog().Add("icecreamstuck: not found: a member of IceCreamMaker");
             if (sHflSlotOk)
             {
-                HflSlotPatch("PlaySlots", typeof(HflPlayHook));
-                HflSlotPatch("HackMachine", typeof(HflHackHook));
-                HflSlotPatch("SabotageMachine", typeof(HflSabotageHook));
+                Patch(sHflPlayDef, "Test", ask, typeof(HflPlayHook), "TestHook", "TestOrig");
+                Patch(sHflHackDef, "Test", ask, typeof(HflHackHook), "TestHook", "TestOrig");
+                Patch(sHflSabotageDef, "Test", ask, typeof(HflSabotageHook), "TestHook", "TestOrig");
             }
             else AppliedLog().Add("slothackstuck: not found: a member of SlotMachine");
             World.OnWorldLoadFinishedEventHandler -= HflLoaded;
             World.OnWorldLoadFinishedEventHandler += HflLoaded;
         }
 
-        static void HflSlotPatch(string order, Type hook)
+        static Type HflSlotDef(string order)
         {
             Type t = typeof(SlotMachine).GetNestedType(order, kHflAll);
-            t = t == null ? null : t.GetNestedType("Definition", kHflAll);
-            if (t == null) { AppliedLog().Add("slothackstuck: not found: SlotMachine." + order + ".Definition"); return; }
-            Patch(t, "Test", new Type[] { typeof(Sim), typeof(SlotMachine), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, hook, "TestHook", "TestOrig");
+            return t == null ? null : t.GetNestedType("Definition", kHflAll);
         }
 
         // ---- pure rule (also used by the check) --------------------------------------------------------------------------
