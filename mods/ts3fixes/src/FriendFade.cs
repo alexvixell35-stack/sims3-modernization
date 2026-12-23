@@ -57,22 +57,25 @@ namespace Ts3Fixes
         static readonly FieldInfo sFfdTopicF = sFfdTopicDef == null ? null : sFfdTopicDef.GetField("Rambling", kFfdAll);
         static bool sFfdDecay;  // the midnight fade is at work (no pause inside: one pair, or EA's whole pass)
 
-        static void ApplyFriendFade()
+        // From Apply, not ApplyTuned: at app startup EA builds its delegates for the wishes, and Patch refuses a method that is
+        // compiled by then (seen in game). The hook is always in and reads its switch per call.
+        static void ApplyFriendFadeWish()
         {
             Type dream = typeof(Sims3.Gameplay.Objects.DreamsAndPromises.DreamsAndPromisesDelegateFunctions), chal = typeof(Sims3.Gameplay.Objects.ChallengeDelegates.ChallengeDelegateFunctions);
+            Patch(dream, "BeGoodFriendsWithSimFeedbackFunction", new Type[] { typeof(Event), typeof(ActiveDreamNode) }, typeof(FfdDreamGoodHook), "GoodHook", "GoodOrig");
+            Patch(dream, "InviteBestFriendToWeddingPartyFeedbackFunction", new Type[] { typeof(Event), typeof(ActiveDreamNode) }, typeof(FfdDreamInviteHook), "InviteHook", "InviteOrig");
+            Patch(chal, "BeGoodFriendsWithSimFeedbackFunction", new Type[] { typeof(Event), typeof(ChallengeNode), typeof(Sim) }, typeof(FfdChalGoodHook), "GoodHook", "GoodOrig");
+            Patch(chal, "InviteBestFriendToWeddingPartyFeedbackFunction", new Type[] { typeof(Event), typeof(ChallengeNode), typeof(Sim) }, typeof(FfdChalInviteHook), "InviteHook", "InviteOrig");
+        }
+
+        static void ApplyFriendFade()
+        {
             if (ShortcutOn("lostfriendreal") || ShortcutOn("oldfriendbest"))  // for lostfriendreal, oldfriendbest
                 Patch(typeof(LongTermRelationship), "CalculateLTRState", null, typeof(FfdStateHook), "StateHook", "StateOrig");
             if (ShortcutOn("lostfriendreal") || (ShortcutOn("oldflirtgone") || ShortcutOn("genieloveend")) && FfdHave("genieloveend", sFfdGenieF, "Relationship.mIsGenieWishRelationship"))  // for genieloveend
                 Patch(typeof(Relationship), "DecayAll", Type.EmptyTypes, typeof(FfdPassHook), "PassHook", "PassOrig");
             if (ShortcutOn("coparentkeep") || ShortcutOn("inlawkeep") || ShortcutOn("oldflirtgone"))  // for coparentkeep, inlawkeep, oldflirtgone
                 Patch(typeof(Relationship), "CanRelationshipDecayAway", Type.EmptyTypes, typeof(FfdAwayHook), "AwayHook", "AwayOrig");
-            if (ShortcutOn("bestfriendwish"))
-            {
-                Patch(dream, "BeGoodFriendsWithSimFeedbackFunction", new Type[] { typeof(Event), typeof(ActiveDreamNode) }, typeof(FfdDreamGoodHook), "GoodHook", "GoodOrig");
-                Patch(dream, "InviteBestFriendToWeddingPartyFeedbackFunction", new Type[] { typeof(Event), typeof(ActiveDreamNode) }, typeof(FfdDreamInviteHook), "InviteHook", "InviteOrig");
-                Patch(chal, "BeGoodFriendsWithSimFeedbackFunction", new Type[] { typeof(Event), typeof(ChallengeNode), typeof(Sim) }, typeof(FfdChalGoodHook), "GoodHook", "GoodOrig");
-                Patch(chal, "InviteBestFriendToWeddingPartyFeedbackFunction", new Type[] { typeof(Event), typeof(ChallengeNode), typeof(Sim) }, typeof(FfdChalInviteHook), "InviteHook", "InviteOrig");
-            }
             if (ShortcutOn("oldfriendtopic") && FfdHave("oldfriendtopic", sFfdTopicF, "Sim.ReminiseAbout.Definition.Rambling") && FfdHave("oldfriendtopic", sFfdState, "LongTermRelationship.mCurrentLtr"))
             {
                 Patch(sFfdTopicDef, "Test", new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, typeof(FfdTopicTestHook), "TestHook", "TestOrig");

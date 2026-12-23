@@ -4,6 +4,8 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/FriendFade.c
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
+**The four hooks of the wishes and challenges (12-23, `bestfriendwish`).** Installed from `Fixes.Apply`, always, with the switch read per call. Before that the wish hooks were installed at app startup and refused in game ("already compiled"), because EA builds its delegates for the wishes at app startup [the refusal is verified, the reason inferred]. So this part did nothing. `Check run` now says UNEXPECTED when this hook is missing. Not run in game since.
+
 Shipped values [verified, XML of the game packages]: Distant Friend 20, Friend 40, Good Friend 60, Best Friend 80, Old Friend 40 and 14 days, Romantic Interest 1; `kNumDaysAfterWhichZeroRelationshipIsDropped` 3 ("If a relationship is zero for this many days, it will be removed altogether"); `kNumberOfBestFriendForBBF` 10.
 
 Two passes do the midnight fade: EA's `Relationship.DecayAll` and our copy of its step (`easpreaddecay`, ON since v0.2.0). All fixes hold in both. The copy asks `CanRelationshipDecayAway` through a delegate now, because that method carries a hook. The forced repros run EA's pass for one pair.

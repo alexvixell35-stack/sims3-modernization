@@ -28,7 +28,8 @@ namespace Ts3Fixes
             }
             if (what != "run") return sw + " <run|result>";
             bool rows = FfdRows();
-            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
+            string live = sw == "bestfriendwish" ? EpJoin(EpJoin(EpJoin(EpLive(typeof(FfdDreamGoodHook), 1), EpLive(typeof(FfdDreamInviteHook), 1)), EpLive(typeof(FfdChalGoodHook), 1)), EpLive(typeof(FfdChalInviteHook), 1)) : "";  // a hook that Patch refused shows here
+            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows || live.Length > 0 ? "UNEXPECTED" : on ? "FIXED" : "BROKEN") + (live.Length > 0 ? " (live path: " + live + ")" : "");
         }
     }
 }
