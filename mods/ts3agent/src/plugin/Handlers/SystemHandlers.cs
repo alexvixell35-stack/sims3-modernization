@@ -53,6 +53,7 @@ namespace Ts3Agent
             RegisterForceFamilyGroup(); // ForceFamilyGroupHandlers.cs, repros groupkidsalong-force, lonerfamily-force, rockwithone-force, homeworkall-force (docs/12172)
             RegisterForceGhostNights(); // ForceGhostNightsHandlers.cs, repros ghosthomeagain-force, protectedcoward-force, gnomehauntload-force (docs/12223)
             RegisterForceWishSwitch(); // ForceWishSwitchHandlers.cs, repros wishswitchkeep-force, wishswitchpromises-force (docs/12214)
+            RegisterForceAnyTown(); // ForceAnyTownHandlers.cs, repros simfestwishtown-force, wishplaceexists-force, petgnomedowntown-force (docs/12141)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
