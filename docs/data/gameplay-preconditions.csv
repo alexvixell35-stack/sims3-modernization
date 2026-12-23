@@ -251,6 +251,15 @@ footprint_ghost_op,FootprintGhostHandlers,Any,none (a [Discourage] GhostTest op)
 footprint_ghost_verdict,FootprintGhostHandlers,Any,none (reads the tally),harness,after footprint_ghost_run,handler,none
 footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the slot; EA region sequence with a route job held by a test op; RemovalFirst off and on),cheat,after stove_wall_setup,handler,live
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
+linekeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a Sim waits at a toilet behind another one, whose place at the head of the line is set by hand; his second order for it is cancelled",stress,,handler,live
+sleepkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a Sim sleeps in a double bed; a nap order for the same bed is cancelled",stress,,handler,live
+wfhkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a workaholic resident works from home; a second such order is cancelled",stress,,handler,live
+rockkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a Sim rocks; a second rock order is cancelled",stress,,handler,live
+swingwatchkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): posture of the child and running watch order are set by hand; the waiting watch order of another Sim is cancelled",stress,,handler,live
+dollkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): two Sims play together; the order of a third one is cancelled",stress,,handler,live
+doorpetkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a Sim walks to the other side of a door with the pass a pet gets; a second such order is cancelled",stress,,handler,live
+flirtykeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): the played Sim flirts at a booth; a second order, put in past the test of EA that refuses it while he flirts, is cancelled",stress,,handler,live
+queuekeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a Sim mops one puddle; his waiting order for another puddle is cancelled",stress,,handler,live
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none
 dance_together_floor,DanceFloorHandlers,Live,"none: NPC pairs of a pool of up to 6 put on a club dance floor by setup_sims, then Dance Together pushed on them (one pair or every pair at once) (an NPC chooses it by autonomy in play); short-term context set Friendly when EA would refuse",cheat,"a lot with a dance floor and a dance object (Waylon's Haunt, BP); NPCs only: never the active household, a selectable Sim or a Sim with no household",handler,live
 career_ladder,CareerLadderHandlers,Live,none for townies (promote / demote cheat; joins a job first when the townie has none),cheat,townies only: active household skipped (issue #40 leak stress),handler,live

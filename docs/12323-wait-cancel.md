@@ -38,5 +38,14 @@ would / fixed / errors, three slots per switch. For `sleepkeep`, `wfhkeep`, `roc
 - Why this matters for the dream pod: a dream picked before the Sim fell asleep is ended only by the Cleanup of the sleep order. If the first sleep order is cancelled before it begins, that must still run, else the dream stays in the pod.
 
 ## Not proven
-- Nothing has run in game. The forced repros come next.
+- Nothing has run in game. The forced repros below are built from code.
 - What the car pool does with a Sim at the computer, and whether the engine asks at the door again for a planned route, were not checked.
+
+## Forced repros
+Agent commands `<switch>_force` (`ForceWaitCancelHandlers.cs`), repros `<switch>-force`: a Sim runs the order, a second order is added and cancelled in the same step with the call behind the queue on screen, and the state is read at once. Off = BROKEN, on = FIXED. Control in both arms: the running order is cancelled too and its Cleanup must clear the state.
+- Guards that must read OK with the switch off and on: `linekeep-stale` (a computer's place for an order that never began goes back at once), `sleepkeep-dream` (a dream picked before the sleep order began ends).
+- `linekeep-saveload`: save and load between adding and cancelling the second order.
+- Set by hand, not by play: the Sim at the head of the toilet and shower line; the computer's place in the guard (EA's `PreTransition` called directly); at the kissing booth the second order gets past EA's test, which refuses it while the booth is flirty; at the baby swing the child's posture, the watching mark and the start of the running order. Grown-ups get a hidden trait (Childish, Workaholic) for the dollhouse and the computer.
+- Numbers of our own in the tests: energy -60, a place in line held for 100000 Sim minutes, distances of 3 to 15 m, 5 Sim minutes of watching afterwards.
+- No repro for: pet bed, dream pod while asleep, altar, sofa and other nap places, `ReadWhileRocking`, `GoOutside`, and in `queuekeep` everything except the oil puddle.
+- Queues: `force-waitcancel-line-1223`, `force-waitcancel-rest-1223`, then `force-waitcancel-saveload-1223` last and alone.
