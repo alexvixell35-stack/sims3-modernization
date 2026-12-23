@@ -181,7 +181,7 @@ namespace Ts3Fixes
         }
 
         // The order of a Sim at the dresser has ended: a drawer footprint that is still on is his.
-        static void TxsdShut(object order)
+        static void TxsdShut(object order, bool on)
         {
             try
             {
@@ -192,7 +192,7 @@ namespace Ts3Fixes
                 foreach (Sim s in d.ActorsUsingMe) if (s != i.InstanceActor && (d.PetSurfaceComponent == null || d.PetSurfaceComponent.GetPartSimIsIn(s) == null)) others = true;
                 // StandardEntryCalled: a second order cancelled in the queue must not touch the drawer the first one has open
                 if (!TxsdShuts(i.StandardEntryCalled, TxsdDrawerOpen(d), others)) return;
-                if (!ShortcutOn("drawerfootprint")) { PatchCounters()[kTxsdDrawer]++; return; }
+                if (!on) { PatchCounters()[kTxsdDrawer]++; return; }
                 d.UpdateFootprint(false, i.InstanceActor);
                 PatchCounters()[TxsdDrawerOpen(d) ? kTxsdDrawer + 2 : kTxsdDrawer + 1]++;
             }
@@ -201,31 +201,31 @@ namespace Ts3Fixes
 
         public class TxsdPlanHook
         {
-            public void CleanHook() { CleanOrig(); TxsdShut(this); }
+            public void CleanHook() { CleanOrig(); TxsdShut(this, ShortcutOn("drawerfootprint")); }
             public void CleanOrig() { }
         }
 
         public class TxsdClothesHook
         {
-            public void CleanHook() { CleanOrig(); TxsdShut(this); }
+            public void CleanHook() { CleanOrig(); TxsdShut(this, ShortcutOn("drawerfootprint")); }
             public void CleanOrig() { }
         }
 
         public class TxsdUniformHook
         {
-            public void CleanHook() { CleanOrig(); TxsdShut(this); }
+            public void CleanHook() { CleanOrig(); TxsdShut(this, ShortcutOn("drawerfootprint")); }
             public void CleanOrig() { }
         }
 
         public class TxsdRobesHook
         {
-            public void CleanHook() { CleanOrig(); TxsdShut(this); }
+            public void CleanHook() { CleanOrig(); TxsdShut(this, ShortcutOn("drawerfootprint")); }
             public void CleanOrig() { }
         }
 
         public class TxsdSpecialHook
         {
-            public void CleanHook() { CleanOrig(); TxsdShut(this); }
+            public void CleanHook() { CleanOrig(); TxsdShut(this, ShortcutOn("drawerfootprint")); }
             public void CleanOrig() { }
         }
 
