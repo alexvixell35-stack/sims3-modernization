@@ -4,7 +4,9 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SmallTowns.c
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-Not covered by the repros: the ceremony of a played Sim (the school repro takes a Sim nobody plays), and the swap of `School.ShowGraduationMessageCallback`, the second test for a school on the morning of the graduation. Both are read from the code only.
+The school repro checks two Sims: one nobody plays, on the day after the birthday, who must get the diploma; and a played Sim marked "NoSchool" earlier, who must be planned for the graduation and then get EA's graduation action.
+
+Not covered by the repros: the ceremony itself (the action is cancelled before it starts, so the diploma of the played Sim is not checked), and the new branch in `School.ShowGraduationMessageCallback` for a morning without a school (the test town has one, so EA's own body runs there). Both are read from the code only.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
@@ -29,6 +31,7 @@ Not covered by the repros: the ceremony of a played Sim (the school repro takes 
 
 - simler90's core mod replaces `AgingManager.DayPassedCallback`, but none of the four methods swapped here. The swaps sit below it and work with either body.
 - No open branch of ours swaps these methods, going by the hook list of 12-22.
+- `fix/gradstuck1222` (docs/12301, not merged) swaps `School.GraduateSim`, which `noschoolgraduate` calls for a played Sim. No method is swapped by both. Not tested together.
 
 ## Looked at and left alone
 
