@@ -97,14 +97,10 @@ namespace Ts3Agent
                     if (sFbjBouncer == null && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && s.LotCurrent.IsCommunityLot && !s.LotCurrent.IsWorldLot
                         && Household.ActiveHousehold.RealEstateManager.FindProperty(s.LotCurrent) == null) sFbjBouncer = s;
                 if (sFbjBouncer == null) throw FbjStop("no grown NPC on a community lot");
-                foreach (string n in new string[] { "VelvetRopes", "velvetRopes" })
-                {
-                    GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
-                    sFbjRopes = g as VelvetRopes;
-                    if (sFbjRopes != null) break;
-                    if (g != null) g.Destroy();
-                }
-                if (sFbjRopes == null) throw FbjStop("no velvet ropes (Late Night is not installed)");
+                // by its resource key: the ropes are not found by a name
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98A11C, 0x319E4F1D, 0x28000000)) as GameObject;
+                sFbjRopes = g as VelvetRopes;
+                if (sFbjRopes == null) { if (g != null) g.Destroy(); throw FbjStop("Late Night's velvet ropes could not be made"); }
                 sFbjRopes.SetPosition(sFbjBouncer.Position);
                 sFbjRopes.AddToWorld();
                 return;
