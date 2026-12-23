@@ -50,6 +50,7 @@ namespace Ts3Agent
             RegisterForceFullHouse(); // ForceFullHouseHandlers.cs, repros curfewwarnall-force, dogpaperreader-force, curfewmovebreak-force, petpotionowner-force, gardencredit-force, callpetshome-force (docs/12171)
             RegisterForceSmallTowns(); // ForceSmallTownsHandlers.cs, repros nocityhallreward-force, noschoolgraduate-force (docs/12140)
             RegisterForceOthersOrder(); // ForceOthersOrderHandlers.cs, repros telescopequeued-force, photoboothstay-force, dominoqueued-force, portaluselist-force, pethouseline-force, queuedwork-force (docs/12401)
+            RegisterForceFamilyGroup(); // ForceFamilyGroupHandlers.cs, repros groupkidsalong-force, lonerfamily-force, rockwithone-force, homeworkall-force (docs/12172)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

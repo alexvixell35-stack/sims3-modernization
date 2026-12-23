@@ -106,6 +106,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPortaluselist value="True" />
     <kPethouseline value="True" />
     <kQueuedwork value="True" />
+    <kGroupkidsalong value="True" />
+    <kLonerfamily value="True" />
+    <kRockwithone value="True" />
+    <kHomeworkall value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

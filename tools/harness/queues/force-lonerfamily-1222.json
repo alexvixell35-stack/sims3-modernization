@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro lonerfamily-force (2026-12-23): lonerfamily off then on (runtime switch, default on): a group of the five is made and EA's own check of the group runs once; off = BROKEN (would 113103), on = FIXED (fixed 113104). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lonerfamily",
+      "note": "[est 8 min] lonerfamily off then on (runtime switch, default on): a group of the five is made and EA's own check of the group runs once; off = BROKEN (would 113103), on = FIXED (fixed 113104).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lonerfamily-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLonerfamily(, |$)": 1,
+        "^ts3fixes: lonerfamily result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lonerfamily result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lonerfamily result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLonerfamily(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLonerfamily, kZzz",
+            "ts3fixes: settings on: kLonerfamily"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLonerfamilyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lonerfamily result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lonerfamily result (switch off): would 113103=1, fixed 113104=0, errors 113105=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lonerfamily result (switch off): would 113103=0, fixed 113104=0, errors 113105=0",
+            "ts3fixes: lonerfamily result (switch on): would 113103=1, fixed 113104=1, errors 113105=0",
+            "lonerfamily result (switch off): would 113103=1, fixed 113104=0, errors 113105=0"
+          ]
+        },
+        "^ts3fixes: lonerfamily result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lonerfamily result (switch on): would 113103=1, fixed 113104=1, errors 113105=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lonerfamily result (switch on): would 113103=1, fixed 113104=0, errors 113105=0",
+            "ts3fixes: lonerfamily result (switch off): would 113103=1, fixed 113104=0, errors 113105=0",
+            "lonerfamily result (switch on): would 113103=1, fixed 113104=1, errors 113105=0"
+          ]
+        },
+        "^ts3fixes: lonerfamily result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lonerfamily result (switch on): would 113103=1, fixed 113104=1, errors 113105=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lonerfamily result (switch on): would 113103=1, fixed 113104=1, errors 113105=0",
+            "ts3fixes: lonerfamily result (switch off): would 113103=1, fixed 113104=0, errors 113105=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

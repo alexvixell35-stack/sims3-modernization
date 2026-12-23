@@ -89,6 +89,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kPortaluselist = true;  // ON by default (EA bug fix); portaluselist (docs/12401): a traveller takes only himself off the use list of the portal he arrives at
         [Tunable] public static bool kPethouseline = true;  // ON by default (EA bug fix); pethouseline (docs/12401): pet WooHoo takes only its own two pets out of the line at the pet house
         [Tunable] public static bool kQueuedwork = true;  // ON by default (EA bug fix); queuedwork (docs/12401): the same rule for the bowling lane upgrade, putting out a fire pit and the miner
+        [Tunable] public static bool kGroupkidsalong = true;  // ON by default (EA test missing in other callers); groupkidsalong (docs/12172): after an outing with children or pets no group of the adults alone is made, so the next order can take all of them
+        [Tunable] public static bool kLonerfamily = true;  // ON by default (EA bug fix); lonerfamily (docs/12172): a Loner of the household stays with his own family in a group of five or more
+        [Tunable] public static bool kRockwithone = true;  // ON by default (EA bug fix); rockwithone (docs/12172): "Rock with..." on a rocking chair takes the one little one who is free
+        [Tunable] public static bool kHomeworkall = true;  // ON by default (unfinished EA feature); homeworkall (docs/12172): "Do Homework With..." lets you tick everybody in its list, and all of them come
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
