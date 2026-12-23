@@ -1,0 +1,258 @@
+{
+  "note": "The forced repros of docs/12378 (2026-12-23), each off then on, then the save test alone and last. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mealguestcancel",
+      "note": "[est 3 min] mealguestcancel off then on: two meals with one guest each through EA's step at the door; the first host is called off while his guest is on the way. Controls: EA's lock at 75 % still closes the order, the guest of the second meal goes on. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mealguestcancel-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMealGuestCancel(, |$)": 1,
+        "^ts3fixes: mealguestcancel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: mealguestcancel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMealGuestCancel(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMealGuestCancel, kZzz",
+            "ts3fixes: settings on: kMealGuestCancel"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMealGuestCancelX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mealguestcancel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: mealguestcancel result (switch off): would 118861=1, fixed 118862=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mealguestcancel result (switch off): would 118861=0, fixed 118862=0",
+            "ts3fixes: mealguestcancel result (switch on): would 118861=1, fixed 118862=1",
+            "mealguestcancel result (switch off): would 118861=1, fixed 118862=0"
+          ]
+        },
+        "^ts3fixes: mealguestcancel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: mealguestcancel result (switch on): would 118861=1, fixed 118862=1"
+          ],
+          "noMatch": [
+            "ts3fixes: mealguestcancel result (switch on): would 118861=1, fixed 118862=0",
+            "ts3fixes: mealguestcancel result (switch off): would 118861=1, fixed 118862=1",
+            "mealguestcancel result (switch on): would 118861=1, fixed 118862=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-cakedummy",
+      "note": "[est 3 min] cakedummy off then on: the played Sim celebrates at a cake on a dining table and is reset during the wait. Control: the real cake is still on the table. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cakedummy-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCakeDummy(, |$)": 1,
+        "^ts3fixes: cakedummy result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: cakedummy result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCakeDummy(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCakeDummy, kZzz",
+            "ts3fixes: settings on: kCakeDummy"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCakeDummyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cakedummy result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: cakedummy result (switch off): would 118864=1, fixed 118865=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cakedummy result (switch off): would 118864=0, fixed 118865=0",
+            "ts3fixes: cakedummy result (switch on): would 118864=1, fixed 118865=1",
+            "cakedummy result (switch off): would 118864=1, fixed 118865=0"
+          ]
+        },
+        "^ts3fixes: cakedummy result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: cakedummy result (switch on): would 118864=1, fixed 118865=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cakedummy result (switch on): would 118864=1, fixed 118865=0",
+            "ts3fixes: cakedummy result (switch off): would 118864=1, fixed 118865=1",
+            "cakedummy result (switch on): would 118864=1, fixed 118865=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-cinemafilm",
+      "note": "[est 3 min] cinemafilm off then on: two groups with different films go in one after the other. Control: the guest of the second group gets his film in both arms. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cinemafilm-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCinemaFilm(, |$)": 1,
+        "^ts3fixes: cinemafilm result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: cinemafilm result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCinemaFilm(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCinemaFilm, kZzz",
+            "ts3fixes: settings on: kCinemaFilm"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCinemaFilmX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cinemafilm result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: cinemafilm result (switch off): would 118869=1, fixed 118870=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cinemafilm result (switch off): would 118869=0, fixed 118870=0",
+            "ts3fixes: cinemafilm result (switch on): would 118869=1, fixed 118870=1",
+            "cinemafilm result (switch off): would 118869=1, fixed 118870=0"
+          ]
+        },
+        "^ts3fixes: cinemafilm result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: cinemafilm result (switch on): would 118869=1, fixed 118870=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cinemafilm result (switch on): would 118869=1, fixed 118870=0",
+            "ts3fixes: cinemafilm result (switch off): would 118869=1, fixed 118870=1",
+            "cinemafilm result (switch on): would 118869=1, fixed 118870=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "cakedummy-save",
+      "note": "[est 8 min] the save test of docs/12378, alone and last; its own save is deleted in the clean-up. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cakedummy-save"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCakeDummy(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCakeDummy(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCakeDummy, kZzz",
+            "ts3fixes: settings on: kCakeDummy"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCakeDummyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      },
+      "rewind": false
+    }
+  ]
+}

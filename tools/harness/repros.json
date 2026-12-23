@@ -270679,6 +270679,838 @@
     ]
   },
   {
+    "id": "mealguestcancel-force",
+    "bug": "A guest at a restaurant cannot be called off, and walks in although the host was called off (docs/12378)",
+    "fix": "ts3fixes MealGuest.cs: mealguestcancel (default on, EA bug fix), docs/12378",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: two meals with one guest each through EA's step at the door; the first host is called off while his guest is on the way. Controls: EA's lock at 75 % still closes the order, the guest of the second meal goes on. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118861 up). on: 'verdict: FIXED' (118862 up).",
+    "switches": [
+      "mealguestcancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealGuestCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "mealguestcancel check: hooks 3 of 3; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealguestcancel": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"mealguestcancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mealguest_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "waitS": 6,
+        "note": "off arm: start"
+      },
+      {
+        "cmd": "mealguest_force",
+        "args": {
+          "op": "stop"
+        },
+        "timeoutS": 60,
+        "waitS": 3,
+        "note": "off arm: stop"
+      },
+      {
+        "cmd": "mealguest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "mealguestcancel force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealGuestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "mealguestcancel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mealguest_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealguestcancel": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"mealguestcancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mealguest_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "waitS": 6,
+        "note": "on arm: start"
+      },
+      {
+        "cmd": "mealguest_force",
+        "args": {
+          "op": "stop"
+        },
+        "timeoutS": 60,
+        "waitS": 3,
+        "note": "on arm: stop"
+      },
+      {
+        "cmd": "mealguest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "mealguestcancel force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealGuestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "mealguestcancel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mealguest_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mealguestcancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mealguest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"mealguestcancel\":false": {
+        "match": [
+          "{\"mealguestcancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mealguestcancel\":true}"
+        ]
+      },
+      "\"mealguestcancel\":true": {
+        "match": [
+          "{\"mealguestcancel\":true}"
+        ],
+        "noMatch": [
+          "{\"mealguestcancel\":false}"
+        ]
+      },
+      "mealguestcancel force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mealguestcancel force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mealguestcancel force (switch off): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"mealguestcancel force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "mealguestcancel force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mealguestcancel force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mealguestcancel force (switch on): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"mealguestcancel force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "mealguestcancel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"mealguestcancel result (switch off): would 118861=1, fixed 118862=0, errors 118863=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"mealguestcancel result (switch off): would 118861=0, fixed 118862=0, errors 118863=0\"}",
+          "{\"result\": \"mealguestcancel result (switch on): would 118861=1, fixed 118862=0, errors 118863=0\"}"
+        ]
+      },
+      "mealguestcancel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"mealguestcancel result (switch on): would 118861=0, fixed 118862=1, errors 118863=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"mealguestcancel result (switch on): would 118861=0, fixed 118862=0, errors 118863=0\"}",
+          "{\"result\": \"mealguestcancel result (switch off): would 118861=0, fixed 118862=1, errors 118863=0\"}"
+        ]
+      },
+      "mealguestcancel check: hooks 3 of 3; verdict: OK": {
+        "match": [
+          "{\"result\": \"mealguestcancel check: hooks 3 of 3; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"mealguestcancel check: hooks 0 of 3; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cakedummy-force",
+    "bug": "A birthday broken off at the cake leaves an invisible second cake (docs/12378)",
+    "fix": "ts3fixes CakeDummy.cs: cakedummy (default on, EA bug fix), docs/12378",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the played Sim celebrates at a cake on a dining table and is reset during the wait. Control: the real cake is still on the table. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118864 up). on: 'verdict: FIXED' (118865 up).",
+    "switches": [
+      "cakedummy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeDummyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "cakedummy check: hooks 2 of 2; members True; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakedummy": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cakedummy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cakedummy_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "waitS": 25,
+        "note": "off arm: start"
+      },
+      {
+        "cmd": "cakedummy_force",
+        "args": {
+          "op": "reset"
+        },
+        "timeoutS": 60,
+        "waitS": 5,
+        "note": "off arm: reset"
+      },
+      {
+        "cmd": "cakedummy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cakedummy force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeDummyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cakedummy result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cakedummy_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakedummy": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cakedummy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cakedummy_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "waitS": 25,
+        "note": "on arm: start"
+      },
+      {
+        "cmd": "cakedummy_force",
+        "args": {
+          "op": "reset"
+        },
+        "timeoutS": 60,
+        "waitS": 5,
+        "note": "on arm: reset"
+      },
+      {
+        "cmd": "cakedummy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cakedummy force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeDummyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cakedummy result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cakedummy_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cakedummy": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cakedummy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"cakedummy\":false": {
+        "match": [
+          "{\"cakedummy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cakedummy\":true}"
+        ]
+      },
+      "\"cakedummy\":true": {
+        "match": [
+          "{\"cakedummy\":true}"
+        ],
+        "noMatch": [
+          "{\"cakedummy\":false}"
+        ]
+      },
+      "cakedummy force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cakedummy force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cakedummy force (switch off): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cakedummy force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "cakedummy force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cakedummy force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cakedummy force (switch on): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cakedummy force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "cakedummy result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"cakedummy result (switch off): would 118864=1, fixed 118865=0, errors 118866=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cakedummy result (switch off): would 118864=0, fixed 118865=0, errors 118866=0\"}",
+          "{\"result\": \"cakedummy result (switch on): would 118864=1, fixed 118865=0, errors 118866=0\"}"
+        ]
+      },
+      "cakedummy result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"cakedummy result (switch on): would 118864=0, fixed 118865=1, errors 118866=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cakedummy result (switch on): would 118864=0, fixed 118865=0, errors 118866=0\"}",
+          "{\"result\": \"cakedummy result (switch off): would 118864=0, fixed 118865=1, errors 118866=0\"}"
+        ]
+      },
+      "cakedummy check: hooks 2 of 2; members True; verdict: OK": {
+        "match": [
+          "{\"result\": \"cakedummy check: hooks 2 of 2; members True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cakedummy check: hooks 0 of 2; members True; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cinemafilm-force",
+    "bug": "A cinema guest gets the moodlet of another group's film (docs/12378)",
+    "fix": "ts3fixes CinemaFilm.cs: cinemafilm (default on, EA bug fix), docs/12378",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: two groups with different films go in one after the other. Control: the guest of the second group gets his film in both arms. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118869 up). on: 'verdict: FIXED' (118870 up).",
+    "switches": [
+      "cinemafilm"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CinemaFilmCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "cinemafilm check: hooks 1 of 1; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cinemafilm": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cinemafilm\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cinemafilm_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "cinemafilm force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CinemaFilmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cinemafilm result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cinemafilm_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cinemafilm": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cinemafilm\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cinemafilm_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "cinemafilm force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CinemaFilmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cinemafilm result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cinemafilm_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cinemafilm": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cinemafilm_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"cinemafilm\":false": {
+        "match": [
+          "{\"cinemafilm\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cinemafilm\":true}"
+        ]
+      },
+      "\"cinemafilm\":true": {
+        "match": [
+          "{\"cinemafilm\":true}"
+        ],
+        "noMatch": [
+          "{\"cinemafilm\":false}"
+        ]
+      },
+      "cinemafilm force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cinemafilm force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cinemafilm force (switch off): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cinemafilm force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "cinemafilm force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cinemafilm force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cinemafilm force (switch on): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cinemafilm force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "cinemafilm result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"cinemafilm result (switch off): would 118869=1, fixed 118870=0, errors 118871=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cinemafilm result (switch off): would 118869=0, fixed 118870=0, errors 118871=0\"}",
+          "{\"result\": \"cinemafilm result (switch on): would 118869=1, fixed 118870=0, errors 118871=0\"}"
+        ]
+      },
+      "cinemafilm result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"cinemafilm result (switch on): would 118869=0, fixed 118870=1, errors 118871=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cinemafilm result (switch on): would 118869=0, fixed 118870=0, errors 118871=0\"}",
+          "{\"result\": \"cinemafilm result (switch off): would 118869=0, fixed 118870=1, errors 118871=0\"}"
+        ]
+      },
+      "cinemafilm check: hooks 1 of 1; verdict: OK": {
+        "match": [
+          "{\"result\": \"cinemafilm check: hooks 1 of 1; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cinemafilm check: hooks 0 of 1; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cakedummy-save",
+    "bug": "An invisible birthday cake left in a save goes at load, a visible one and one in the inventory stay (docs/12378)",
+    "fix": "ts3fixes CakeDummy.cs: cakedummy (default on, EA bug fix), docs/12378",
+    "save": "Baseline-BP-Spring",
+    "note": "Writes a save of its own (Repro-mgc1223) and deletes it in the clean-up, also after a failure. Alone and last. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "'verdict: OK' at plant and check.",
+    "switches": [
+      "cakedummy"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeDummyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "cakedummy check: hooks 2 of 2; members True; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakedummy": true
+        },
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "cakedummy_save",
+        "args": {
+          "op": "plant"
+        },
+        "timeoutS": 60,
+        "mustMatch": "cakedummy save \\(plant\\): .*verdict: OK",
+        "note": "an invisible stand-in, a visible cake, a cake in the family inventory"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-mgc1223"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mgc1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-mgc1223.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mgc1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "cakedummy_save",
+        "args": {
+          "op": "check"
+        },
+        "timeoutS": 60,
+        "mustMatch": "cakedummy save \\(check\\): .*verdict: OK",
+        "note": "only the stand-in is gone"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cakedummy": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "cakedummy_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-mgc1223"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
+      }
+    ],
+    "regexCases": {
+      "cakedummy check: hooks 2 of 2; members True; verdict: OK": {
+        "match": [
+          "{\"result\":\"cakedummy check: hooks 2 of 2; members True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"cakedummy check: hooks 0 of 2; members True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "cakedummy save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "{\"line\":\"cakedummy save (plant): hidden 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cakedummy save (plant): hidden 1; verdict: BAD\"}"
+        ]
+      },
+      "cakedummy save \\(check\\): .*verdict: OK": {
+        "match": [
+          "{\"line\":\"cakedummy save (check): hidden 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cakedummy save (check): hidden 1; verdict: BAD\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

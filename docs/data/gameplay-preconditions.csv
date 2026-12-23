@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+mealguest_force,ForceMealGuestHandlers,Live,"none (forced repro, test set-up): lets two Sims follow a host into a restaurant; undo clears up",stress,,handler,live
+cakedummy_force,ForceMealGuestHandlers,Live,"none (forced repro, test set-up): places a cake and resets the played Sim at it; undo clears up",stress,,handler,live
+cinemafilm_force,ForceMealGuestHandlers,Live,"none (forced repro, test set-up): orders for two cinema groups, taken back in the same call; undo clears up",stress,,handler,live
+cakedummy_save,ForceMealGuestHandlers,Live,"none (forced repro, test set-up): places cakes and counts them after a load; undo clears up",stress,,handler,live
