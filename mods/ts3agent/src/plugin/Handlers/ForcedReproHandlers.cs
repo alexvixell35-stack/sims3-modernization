@@ -221,7 +221,7 @@ namespace Ts3Agent
         //   A finished group meal on the floor at that place, made as the game makes one (Recipe.CreateFinishedFood, Group):
         //   the cooking is skipped, Grab a Serving is the player's order. servings: the platter's count is set to N (the
         //   last-serving case). census: every platter of the selected Sim's lot with its servings left and users, and the
-        //   single plates of the lot.
+        //   single plates of the lot (home: true reads the active household's home lot).
         static object AddPlatter(Args a)
         {
             RequireLive();
@@ -260,7 +260,10 @@ namespace Ts3Agent
                 r["servings"] = g.NumServingsLeft;
                 return r;
             }
-            Lot lot = Util.ActiveSim().LotCurrent;
+            // home: true reads the active household's home lot, not where the active Sim stands (a Sim away from home read as no meal)
+            Household home = Household.ActiveHousehold;
+            Lot lot = a.Bool("home", false) && home != null && home.LotHome != null ? home.LotHome : Util.ActiveSim().LotCurrent;
+            r["on_home_lot"] = lot != null && home != null && lot == home.LotHome;
             List<object> rows = new List<object>(), plates = new List<object>();
             if (lot != null)
             {

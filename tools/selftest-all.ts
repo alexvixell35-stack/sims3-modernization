@@ -1,10 +1,14 @@
 // Compile check + self-check of every tool script, so scripts do not regress (CONTRIBUTING.md "Tool scripts").
-//   node tools/selftest-all.ts                 everything (local-only checks run when their data is there)
+//   node tools/selftest-all.ts                 DEFAULT = incremental (2026-12-18): same as `--changed --base <base>`; base = --base, else env TS3_SELFTEST_BASE, else the nearest of master / main / fold/* (pickBase: fewest commits from the merge base to HEAD, ties go to master). The check
+//                                              list comes only from `git diff <merge-base(base, HEAD)> <tree>` (tracked + staged content), so one tree + one base = one list. It is
+//                                              printed with the reason; the stamp <tree>.incremental.json records scope + baseSha. gate-check accepts it on lane gates only.
+//   node tools/selftest-all.ts --full          everything (local-only checks run when their data is there). REFUSED unless TS3_SELFTEST_FULL=1 is in the command's environment or CI is set
+//                                              (GitHub Actions, the CI sandbox). The env is only a signal: the hook .claude/hooks/selftest-scope-guard.ts lets just the ts3-merger agent on fold/*, merge/*, master or release/* send it.
 //   node tools/selftest-all.ts --ci            skip LOCAL_ONLY self-checks (printed as local-only), as CI does
 //   node tools/selftest-all.ts --only '<glob>'  only matching paths (repo-relative, e.g. 'tools/harness/*.ts'); repeatable
 //   node tools/selftest-all.ts --list          print each script's self-check (args, local-only, none) and exit
 //   node tools/selftest-all.ts --self-check    check this runner's own helpers and lists
-//   node tools/selftest-all.ts --changed --base <ref>  only the core set + self-checks whose script or sources/targets changed vs <ref> (default master); full run stays the default for merges/folds
+//   node tools/selftest-all.ts --changed --base <ref>  only the core set + self-checks whose script or sources/targets changed vs <ref> (default master); the explicit form of the default
 //   node tools/selftest-all.ts --failed       rerun only what failed in this worktree's last stamp, plus --changed; a partial stamp (the one full run before handoff stays)
 //   node tools/selftest-all.ts --carry        docs/1015 F1: start from the nearest ancestor commit whose tree has a full green stamp (TIMING run when this
 //                                              run runs TIMING), rerun only what the diff since then reaches (--changed selection + import graph,
@@ -53,6 +57,7 @@ const SKIP_DIRS = new Set(['node_modules', 'bin', 'obj', 'build', 'out']);
 // Self-checks not started with --self-check / --self-test: the args that run them.
 const ARGS: Record<string, string[]> = {
   '.claude/hooks/orchestrator-guard.ts': ['--self-check'],
+  '.claude/hooks/selftest-scope-guard.ts': ['--self-check'],
   '.claude/hooks/log-read-guard.ts': ['--self-check'],
   '.claude/hooks/auto-handoff.ts': ['--self-check'],
   'tools/harness/log-request.ts': ['--self-check'],
@@ -67,14 +72,18 @@ const ARGS: Record<string, string[]> = {
   'tools/dbpf.ts': [],
   'tools/github/create-issues.ts': ['--dry-run'], // validates labels/milestones/issues.json, no gh call
   'tools/harness/fixes-require.ts': [],
+  'tools/harness/fire-round-report.ts': [],    // no args = offline self-check of the result rule
+  'tools/harness/fire-watch.ts': [],           // no args = offline self-check
   'tools/harness/hitch-tasks.ts': [],
   'tools/harness/machine-load.ts': [],         // samples the machine for 15 s (5 s gives no sample)
   'tools/harness/repro-loop.ts': [],           // also validates every loop in repros.json
+  'tools/harness/tiers.ts': ['--self-check'],   // repro step key tiers: run-time pick, hard-coded fallback, else HOLLOW
   'tools/harness/session-reuse.ts': [],
   'tools/harness/story-census.ts': [],
   'tools/harness/story-day.ts': [],
   'tools/harness/story-fuzzer.ts': [],
   'tools/harness/stuck-rule.ts': [],
+  'tools/harness/gen-fire-rounds.ts': ['--check'], // generator selftest, no writes
   'tools/hook-sites.ts': ['--check'],          // own self-check, then every native address must be in docs/68
   'tools/probe/g11-check.mjs': [],
   'tools/probe/vcache-check.mjs': [],
@@ -93,6 +102,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/offload-override-scan.ts': { why: 'game script assemblies + managed call graph index', needs: 'game-copy/analysis/callgraph/index.json' },
   'tools/mod-method-diff.ts': { why: 'game script assemblies', needs: 'game-copy/assemblies/ScriptCore.dll' },
   'tools/selftest/eabugs500/run.ts': CSC,
+  'tools/selftest/waitinglocals/run.ts': { why: 'Windows csc + game script assemblies', needs: 'game-copy/assemblies/ScriptCore.dll' },
   'tools/offload3-closure.ts': { why: 'managed call graph index', needs: 'game-copy/analysis/callgraph/index.json' },
   'tools/uselist-writers.ts': { why: 'managed call graph index', needs: 'game-copy/analysis/callgraph/index.json' },
   'tools/selftest/autlive/run.ts': CSC,
@@ -115,6 +125,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/fireleftover/run.ts': CSC,
   'tools/selftest/aptjobtargets/run.ts': CSC,
   'tools/selftest/firedoorkeep/run.ts': CSC,
+  'tools/selftest/savestackb/run.ts': CSC,
   'tools/selftest/horseshoesolo/run.ts': CSC,
   'tools/selftest/dishpilecap/run.ts': CSC,
   'tools/selftest/npcstallend/run.ts': CSC,
@@ -129,16 +140,38 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/situwatch/run.ts': CSC,
   'tools/selftest/contribfix1210/run.ts': CSC,
   'tools/selftest/ownbugs/run.ts': CSC,
+  'tools/selftest/occultfix/run.ts': CSC,
   'tools/selftest/perfjobmissedlistener/run.ts': CSC,
   'tools/selftest/paparazzicooldown/run.ts': CSC,
+  'tools/selftest/familyfix/run.ts': CSC,
+  'tools/selftest/movefix/run.ts': CSC,
+  'tools/selftest/movehang/run.ts': CSC,
   'tools/selftest/celebrityfans/run.ts': CSC,
   'tools/selftest/picnicexit/run.ts': CSC,
   'tools/selftest/poolfailmemo/run.ts': CSC,
+  'tools/selftest/reactions/run.ts': CSC,
   'tools/selftest/shuffleboardnpccap/run.ts': CSC,
   'tools/selftest/bufffix/run.ts': CSC,
+  'tools/selftest/socialrel/run.ts': CSC,
+  'tools/selftest/ltwfix/run.ts': CSC,
+  'tools/selftest/leftovers/run.ts': CSC,
+  'tools/selftest/lifestagefix/run.ts': CSC,
+  'tools/selftest/careerfix/run.ts': CSC,
+  'tools/selftest/petfix/run.ts': CSC,
+  'tools/selftest/seasonfix1214/run.ts': CSC,
+  'tools/selftest/travelfix1214/run.ts': CSC,
+  'tools/selftest/buffgridtick/run.ts': CSC,
+  'tools/selftest/traitscan/run.ts': CSC,
+  'tools/selftest/foodfix/run.ts': CSC,
+  'tools/selftest/fooddata/run.ts': CSC,
   'tools/selftest/sibhits/run.ts': CSC,
+  'tools/selftest/socialavail/run.ts': CSC,
   'tools/selftest/socialunlinkend/run.ts': CSC,
+  'tools/selftest/socialrules/run.ts': CSC,
+  'tools/selftest/spawnpop/run.ts': CSC,
+  'tools/selftest/straycap/run.ts': CSC,
   'tools/selftest/trashoutsidefallback/run.ts': CSC,
+  'tools/selftest/autonomyfix/run.ts': CSC,
   'tools/selftest/burglarapt/run.ts': CSC,
   'tools/selftest/firenre/run.ts': CSC,
   'tools/selftest/servicefix/run.ts': CSC,
@@ -201,6 +234,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/bookhand/run.ts': CSC,
   'tools/selftest/boxstallwait/run.ts': CSC,
   'tools/selftest/weddingcleanup/run.ts': CSC,
+  'tools/selftest/datingfix/run.ts': CSC,
   'tools/selftest/actdelay/run.ts': CSC,
   'tools/selftest/modsubclass/run.ts': CSC,
   'tools/selftest/ageupabort/run.ts': CSC,
@@ -210,6 +244,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/rhlive/run.ts': CSC,
   'tools/selftest/rhquery/run.ts': CSC,
   'tools/selftest/maptag/run.ts': CSC,
+  'tools/selftest/mathscan/run.ts': CSC,
   'tools/selftest/rhhousehold/run.ts': CSC,
   'tools/selftest/unloaddesim/run.ts': CSC,
   'tools/selftest/cloudedhouseboats/run.ts': CSC,
@@ -225,11 +260,13 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/savenames/run.ts': CSC,
   'tools/selftest/savestackmap/run.ts': CSC,
   'tools/selftest/savestackglue/run.ts': CSC,
+  'tools/selftest/savestacka/run.ts': CSC,
   'tools/selftest/walkhand/run.ts': CSC,
   'tools/selftest/screenfit/run.ts': CSC,
   'tools/selftest/seasonimposter/run.ts': CSC,
   'tools/selftest/compaction/run.ts': CSC,
   'tools/selftest/deadrefs/run.ts': CSC,
+  'tools/selftest/deadtuning/run.ts': CSC,
   'tools/selftest/loopcost/run.ts': CSC,
   'tools/selftest/simdescindex/run.ts': CSC,
   'tools/selftest/outfitwait/run.ts': CSC,
@@ -251,6 +288,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/slicequeue/run.ts': CSC,
   'tools/selftest/menumaven/run.ts': CSC,
   'tools/selftest/minihomelot/run.ts': CSC,
+  'tools/selftest/moneyfix1214/run.ts': CSC,
   'tools/selftest/envlistexact/run.ts': CSC,
   'tools/selftest/epcareer/run.ts': CSC,
   'tools/selftest/compatresolve/run.ts': CSC,
@@ -267,6 +305,8 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/alibiwalk/run.ts': CSC,
   'tools/selftest/termlenguard/run.ts': CSC,
   'tools/selftest/stab1205/run.ts': CSC,
+  'tools/selftest/savehold/run.ts': CSC,
+  'tools/selftest/savestacke/run.ts': CSC,
   'tools/selftest/cartrip/run.ts': CSC,
   'tools/selftest/elevskip/run.ts': CSC,
   'tools/selftest/elevparked/run.ts': CSC,
@@ -300,6 +340,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/partnerpull/run.ts': CSC,
   'tools/selftest/hourly/run.ts': CSC,
   'tools/selftest/alarmquit/run.ts': CSC,
+  'tools/selftest/simbotwater/run.ts': CSC,
   'tools/selftest/privacyshoo/run.ts': CSC,
   'tools/selftest/readwalk/run.ts': CSC,
   'tools/selftest/sinkfree/run.ts': CSC,
@@ -350,6 +391,19 @@ const MTS_EXT = 'Chrome extension script (chrome.* APIs); its parsers run in too
 // Paths kept out of the public repo by .gitattributes export-ignore (maintainer-only tools).
 const INTERNAL = ['tools/mts-helper/', '.claude/hooks/']; // hooks: the maintainer's agent rules are not published, only orchestrator-guard.ts is
 const NO_SELF_CHECK: Record<string, string> = {
+  'tools/claude-handoff-lab/del.ts': 'live handoff lab helper: needs a real claude session, not run offline',
+  'tools/claude-handoff-lab/facts.ts': 'live handoff lab helper: needs a real claude session, not run offline',
+  'tools/claude-handoff-lab/lab.ts': 'live handoff lab helper: needs a real claude session, not run offline',
+  'tools/claude-handoff-lab/pid.ts': 'live handoff lab helper: needs a real claude session, not run offline',
+  'tools/claude-handoff-lab/probe-hook.cjs': 'live handoff lab helper: needs a real claude session, not run offline',
+  'tools/claude-handoff-lab/probe-hook2.cjs': 'live handoff lab helper: needs a real claude session, not run offline',
+  'tools/claude-handoff-lab/smoke.ts': 'live handoff lab helper: needs a real claude session, not run offline',
+  'tools/claude-handoff-lab/sum.cjs': 'live handoff lab helper: needs a real claude session, not run offline',
+  'tools/claude-handoff-lab/tr.cjs': 'live handoff lab helper: needs a real claude session, not run offline',
+  'tools/claude-clear-probe/driver/drive.ts': 'live driver of the auto-clear mod: needs a real claude session in a pseudo-console',
+  'tools/claude-clear-probe/driver/hard.ts': 'live driver of the auto-clear hard limit: needs a real claude session',
+  'tools/claude-clear-probe/mod/hooks/probe.ts': 'probe mod hook, loaded only inside claude; the mod tests exercise the real mod',
+  'tools/claude-handoff-lab/live.ts': 'live handoff lab: needs a real claude session',
   'tools/selftest-clock-trap.mjs': 'preload module of the pure self-checks; tools/selftest-lock.ts --self-check exercises it',
   'tools/selftest-trace-hook.mjs': 'preload module of tools/selftest-trace.ts; its --self-check exercises it',
   'tools/local-re/validate.ts': 'library; run.ts --selftest exercises it',
@@ -361,10 +415,15 @@ const NO_SELF_CHECK: Record<string, string> = {
   'tools/local-re/prep.ts': 'one-off pilot data prep (docs/871); needs game copy + packets',
   'tools/local-re/buildB.ts': 'one-off pilot arm B builder (docs/871); needs graph.json from Ghidra',
   'tools/selftest/csc-shim.ts': 'library imported by the C# self-check runners (they exercise it); no entry point',
+  'tools/selftest/src-extract.ts': 'library imported by the C# self-check runners that compile live source (they exercise it); no entry point',
   'tools/il-checksum.ts': 'library (the game IL checksum); tools/selftest/savedlanding and tools/selftest/ssremap exercise it',
   'tools/probe/ep-gate-probe.js': 'Frida script injected into the game; no self-check possible',
   'tools/imposter-count.ts': 'read-only report over the installed game .world files (docs/382); needs the game install',
+  'tools/harness/v036-make-queues.cjs': 'one-off v0.3.6 release script; writes the release queues from their models and queue.ts --dry-run (regexCases) checks its output; needs the built sets',
+  'tools/harness/v036-verify.cjs': 'one-off v0.3.6 release script; read-back of a built set in game-copy (needs the staged files)',
   'tools/ai-usage.ts': 'appends the local Claude usage file to docs/ai-usage.md; no logic to test',
+  'tools/waiting-hook-callees.ts': 'report-only CLI over a built Ts3Fixes.dll; tools/selftest/waitinglocals/run.ts runs it on the real dll',
+  'tools/waiting-hook-sleep.ts': 'analysis library plus CLI over a built Ts3Fixes.dll; tools/selftest/waitinglocals/run.ts covers it',
   'tools/autonomy-virtual-closure.ts': ONE_OFF,
   'tools/autshadow-cha-lists.ts': ONE_OFF,
   'tools/autshadow-guard-lists.ts': ONE_OFF,
@@ -442,6 +501,7 @@ const TIMEOUT_S: Record<string, number> = {
   'tools/worktree-clean.ts': 120, // ~5 s alone: temp repo + junctions
   'tools/harness/propagate.ts': 240, // temp git repos: 73 s alone with chains running
   'tools/selftest/cloudedcensus/run.ts': 240, // csc build + 69 mutations: 76 s alone with chains running
+  'tools/selftest/waitinglocals/run.ts': 300, // call graph of the real Ts3Fixes.dll + csc fixture: 81 s alone 2026-12-20 (TIMEOUT twice at the 60 s default, retry alone included), x3
   'tools/selftest/deadrefs/run.ts': 360, // csc of DeadRefs + the LC-5..7 cores: ~50 s alone, over 60 s with 4 in parallel
 };
 
@@ -568,6 +628,15 @@ async function selfCheck() {
   ok(verdict(true, false, null, '') === 'RETRY' && verdict(true, true, null, '') === 'TIMEOUT' && verdict(false, true, 0, 'ok') === 'PASS' && verdict(false, false, 0, 'Assertion failed: x') === 'FAIL' && verdict(false, false, 1, '') === 'FAIL', 'first timeout retries, a retry timeout counts, assert text fails');
   ok(stampFile('t', true) === 't.partial.json' && stampFile('t', false) === 't.json', 'a partial run never writes the gate stamp of its tree');
   ok(stampName('t', { carriedFrom: 'a' }, { pass: 9, fail: 0 }) === 't.carried.json' && stampName('t', { carriedFrom: 'a' }, { fail: 1 }) === 't.json' && stampName('t', { carriedFrom: 'a' }) === 't.json' && stampName('t', { pass: 9 }, { pass: 9 }) === 't.json' && stampName('t', { carriedFrom: 'a' }, { carriedFrom: 'b' }) === 't.json', 'a carried run never replaces a fresh green stamp of its tree');
+  { const d = (o: Parameters<typeof scopeDecision>[0], e: NodeJS.ProcessEnv) => scopeDecision(o, e);
+    ok(pickBase([{ ref: 'master', ahead: 9 }, { ref: 'fold/a', ahead: 3 }, { ref: 'fold/b', ahead: 3 }]) === 'fold/a' && pickBase([{ ref: 'master', ahead: 3 }, { ref: 'fold/a', ahead: 3 }]) === 'master' && pickBase([]) === undefined, 'pickBase: nearest wins, tie goes to master (first)');
+    ok(d({}, {}).mode === 'incremental' && !d({}, {}).refuse, 'no flags = incremental');
+    ok(!!d({ full: true }, {}).refuse && /TS3_SELFTEST_FULL=1/.test(d({ full: true }, {}).refuse!) && !!d({ full: true }, { TS3_SELFTEST_FULL: '0' }).refuse, '--full without the env gate is refused');
+    ok(d({ full: true }, { TS3_SELFTEST_FULL: '1' }).mode === 'full' && !d({ full: true }, { TS3_SELFTEST_FULL: '1' }).refuse && !d({ full: true }, { CI: 'true' }).refuse, '--full with TS3_SELFTEST_FULL=1 or CI runs');
+    ok(!!d({ full: true, only: ['x'] }, { TS3_SELFTEST_FULL: '1' }).refuse && !!d({ full: true, failed: true }, { TS3_SELFTEST_FULL: '1' }).refuse, '--full does not combine with a scope flag');
+    ok(d({ failed: true }, {}).mode === 'explicit' && d({ only: ['a'] }, {}).mode === 'explicit' && d({ list: true }, {}).mode === 'explicit', 'explicit flags keep their meaning');
+    ok(d({}, { CI: 'true' }).mode === 'full' && d({}, { TS3_SELFTEST_FULL: '1' }).mode === 'incremental', 'CI keeps its full run; the env gate alone does not widen the default');
+    ok(stampName('t', { scope: 'incremental', partial: true }) === 't.incremental.json' && stampName('t', { partial: true }) === 't.partial.json', 'incremental stamp has its own file, never the tree gate stamp'); }
   ok(overMargin(37_000, 60) && !overMargin(36_000, 60) && !overMargin(5_000, 60), 'margin: above 60% of the limit only');
   ok(isTrapped(true, false, 'PURE') && isTrapped(false, true, 'SLOW') && !isTrapped(false, false, 'SLOW') && !isTrapped(false, true, 'TIMING'), 'trap applies to PURE and -TRAP SLOW checks only');
   ok(mkLockOpts(ROOT, undefined, { TS3_SELFTEST_PRIORITY: '1' }).priority && !mkLockOpts(ROOT, '5', {}).priority && !mkLockOpts(ROOT, '5', { TS3_SELFTEST_PRIORITY: '0' }).priority && mkLockOpts(ROOT, '5', {}).timeoutMs === 300000, 'TS3_SELFTEST_PRIORITY=1 passes through to the lock options, unset/0 does not');
@@ -696,9 +765,43 @@ async function selfCheck() {
   console.log('selftest-all self-check ok');
 }
 
+// the default base: the nearest of master / main / fold/* to HEAD (fewest commits from its merge base to HEAD; a tie goes to the first candidate, master first)
+// mutant: ["nearest base not picked", "c.ahead < best.ahead", "c.ahead <= best.ahead"]
+export function pickBase(cands: { ref: string; ahead: number }[]): string | undefined {
+  let best: { ref: string; ahead: number } | undefined;
+  for (const c of cands) if (!best || c.ahead < best.ahead) best = c;
+  return best?.ref;
+}
+function defaultBase(root: string, branch: string): string {
+  const g = (...a: string[]) => { try { return execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
+  const refs = ['master', 'main', ...g('for-each-ref', '--format=%(refname:short)', 'refs/heads/fold').split(/\r?\n/).filter(r => r && r !== branch).sort()];
+  const cands = refs.flatMap(ref => { const mb = g('merge-base', ref, 'HEAD'); const n = mb ? Number(g('rev-list', '--count', `${mb}..HEAD`)) : NaN; return Number.isFinite(n) ? [{ ref, ahead: n }] : []; });
+  return pickBase(cands) ?? 'master';
+}
+
+// 2026-12-18 scope guard: what a run selects comes from flags, the env gate and CI only; the default is the incremental run.
+// mutant: ["full needs the env gate", "env.TS3_SELFTEST_FULL === '1' || !!env.CI", "true"]
+// mutant: ["default is not incremental", "return { mode: 'incremental', reason: 'default", "return { mode: 'full', reason: 'default"]
+export function scopeDecision(o: { full?: boolean; changed?: boolean; failed?: boolean; carry?: boolean; only?: string[]; list?: boolean }, env: NodeJS.ProcessEnv): { mode: 'full' | 'incremental' | 'explicit'; reason: string; refuse?: string } {
+  const gate = env.TS3_SELFTEST_FULL === '1' || !!env.CI, scoped = !!(o.changed || o.failed || o.carry || o.only?.length);
+  if (o.full) {
+    if (!gate) return { mode: 'full', reason: '--full', refuse: 'REFUSED: --full (full selftest) needs TS3_SELFTEST_FULL=1, which only the ts3-merger agent sends, on fold/*, merge/*, master or release/* (hook-enforced). Run `node tools/selftest-all.ts` (incremental: only what your diff reaches) or add --failed.' };
+    if (scoped) return { mode: 'full', reason: '--full', refuse: 'REFUSED: --full does not combine with --changed / --failed / --carry / --only' };
+    return { mode: 'full', reason: env.TS3_SELFTEST_FULL === '1' ? '--full with TS3_SELFTEST_FULL=1' : '--full in CI' };
+  }
+  if (scoped || o.list) return { mode: 'explicit', reason: 'explicit flags' };
+  if (env.CI) return { mode: 'full', reason: 'CI: full run' };
+  return { mode: 'incremental', reason: 'default (no --full): only what the diff against the merge base reaches' };
+}
+
+const branchNow0 = () => { try { return execFileSync('git', ['-C', ROOT, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', windowsHide: true }).trim(); } catch { return 'HEAD'; } };
 async function main() {
-  const { values } = parseArgs({ options: { ci: { type: 'boolean' }, only: { type: 'string', multiple: true }, list: { type: 'boolean' }, 'self-check': { type: 'boolean' }, timing: { type: 'boolean' }, 'defer-timing': { type: 'boolean' }, changed: { type: 'boolean' }, base: { type: 'string' }, 'no-lock': { type: 'boolean' }, 'max-hours': { type: 'string' }, 'lock-timeout': { type: 'string' }, 'no-pure': { type: 'boolean' }, failed: { type: 'boolean' }, carry: { type: 'boolean' }, 'full-timing': { type: 'boolean' } } });
+  const { values } = parseArgs({ options: { ci: { type: 'boolean' }, only: { type: 'string', multiple: true }, list: { type: 'boolean' }, 'self-check': { type: 'boolean' }, timing: { type: 'boolean' }, 'defer-timing': { type: 'boolean' }, changed: { type: 'boolean' }, base: { type: 'string' }, 'no-lock': { type: 'boolean' }, 'max-hours': { type: 'string' }, 'lock-timeout': { type: 'string' }, 'no-pure': { type: 'boolean' }, failed: { type: 'boolean' }, carry: { type: 'boolean' }, 'full-timing': { type: 'boolean' }, full: { type: 'boolean' } } });
   if (values['self-check']) return selfCheck();
+  const scope = scopeDecision(values, process.env);
+  if (scope.refuse) { console.log(`${scope.refuse} Nothing ran, no stamp.`); process.exit(2); }
+  if (scope.mode === 'incremental') values.changed = true;
+  const incremental = scope.mode === 'incremental' || (!!values.changed && !values.failed && !values.only?.length && !values.carry && !values.ci);
   armMaxHours('selftest-all', parseMaxHours(values['max-hours']));   // default 3 h wall clock, 0 = off
   const foreign = foreignCheckout(ROOT);
   if (foreign) { console.log(`FAIL ${ROOT} is not its own git checkout (git resolves to ${foreign}): worktree removed or not registered; nothing run, no stamp`); process.exit(1); }
@@ -708,7 +811,7 @@ async function main() {
   for (const d of SCAN) walk(join(ROOT, d), files);
   files.sort();
   let sel = values.only?.length ? files.filter(f => values.only!.some(g => matchesGlob(f, g))) : files;
-  const base = values.base ?? 'master';
+  const base = values.base ?? process.env.TS3_SELFTEST_BASE ?? ((values.changed || values.failed) ? defaultBase(ROOT, branchNow0()) : 'master');
   const cache = new Map<string, string>();
   // a selftest dir's text is all its files (run.ts + C# / data it checks)
   const src = (f: string) => {
@@ -734,8 +837,14 @@ async function main() {
     console.log(`--carry from ${anc.sha.slice(0, 10)} (tree ${anc.tree.slice(0, 10)}, ${anc.stamp.timing === 'run' ? 'TIMING run' : 'TIMING deferred'}): ${ch.length} changed files -> rerun ${pick.size} of ${sel.length} scripts, carry ${carry.carried.length}`);
     sel = sel.filter(f => pick.has(f));
   }
+  let scopeInfo: { baseSha: string; baseRef: string; reason: string; changedFiles: number; selected: number; total: number; checks: string[] } | undefined;
   if (values.changed || values.failed) {
-    const ch = changedFiles(ROOT, base);
+    let baseSha = '';
+    try { baseSha = execFileSync('git', ['-C', ROOT, 'merge-base', base, 'HEAD'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { /* reported below */ }
+    if (!baseSha) { console.log(`FAIL no merge base of ${base} and HEAD (give --base <ref> or TS3_SELFTEST_BASE); nothing ran`); process.exit(2); }
+    // incremental: the diff of the tree under test against the merge base, nothing else (untracked files are not in the tree: git add them)
+    const ch = incremental && startTree ? execFileSync('git', ['-C', ROOT, 'diff', '--name-only', baseSha, startTree], { encoding: 'utf8', windowsHide: true, maxBuffer: 64 << 20 }).split(/\r?\n/).filter(Boolean) : changedFiles(ROOT, base);
+    if (incremental) { const un = workTree(ROOT).untracked; if (un.length) console.log(`note: ${un.length} untracked file(s) are not in the scope (git add them to test them): ${un.slice(0, 5).join(', ')}${un.length > 5 ? ', ...' : ''}`); }
     const pick = new Set(selectChanged(sel, ch, src));
     if (values.failed) {   // docs/1011 rule 52: the checks that failed in this worktree's last stamp, plus what changed; the stamp is partial
       const lf = lastFailed(sharedDir(ROOT), ROOT.replaceAll('\\', '/').split('/').pop()!);
@@ -744,6 +853,9 @@ async function main() {
     }
     console.log(`--${values.failed ? 'failed' : 'changed'} vs ${base}: ${ch.length} changed files -> ${pick.size} of ${sel.length} scripts`);
     sel = sel.filter(f => pick.has(f));
+    scopeInfo = { baseSha, baseRef: base, reason: scope.reason, changedFiles: ch.length, selected: sel.length, total: files.length, checks: [...sel] };
+    console.log(`base: ${base}${values.base ? ' (--base)' : process.env.TS3_SELFTEST_BASE ? ' (TS3_SELFTEST_BASE)' : ' (nearest of master / main / fold/*)'}`);
+    console.log(`scope: ${incremental ? 'incremental' : 'changed+failed'}, ${scope.reason}; base ${base} merge-base ${baseSha.slice(0, 10)}; ${sel.length} checks: ${sel.join(' ')}`);
   }
   const args = new Map(sel.map(f => [f, selfCheckArgs(f, readFileSync(join(ROOT, f), 'utf8'))]));
   const unlisted = sel.filter(f => !args.get(f) && !NO_SELF_CHECK[f]);
@@ -881,7 +993,7 @@ async function main() {
   console.log(`total ${((Date.now() - t0) / 1000).toFixed(1)} s (own run ${((Date.now() - t1) / 1000).toFixed(1)} s)`);
   try {
     const git = (...a: string[]) => execFileSync('git', ['-C', ROOT, ...a], { encoding: 'utf8' }).trim();
-    writeStamp(sharedDir(ROOT), { sha: git('rev-parse', 'HEAD'), branch: git('rev-parse', '--abbrev-ref', 'HEAD'), worktree: ROOT.replaceAll('\\', '/').split('/').pop()!, mode: values.changed || values.failed ? 'changed' : values.only?.length ? 'only' : carry ? 'carried' : 'full', carriedFrom: carry?.from, base: values.changed || values.failed ? base : undefined, dirty: git('status', '--porcelain', '--untracked-files=no') !== '', ci: !!values.ci, pass: counts.PASS, fail: counts.FAIL + bad.length, timeout: counts.TIMEOUT, skip: counts.SKIP, failed: notPass, durationS: Math.round((Date.now() - t1) / 1000), pureViolations: clockUse, pureN: nPure, slowN: nSlow, timingN: checks.length - nPure - nSlow, timing: deferred.length ? 'deferred' : 'run', deferred, at: new Date().toISOString(), selected: sel.length });
+    writeStamp(sharedDir(ROOT), { sha: git('rev-parse', 'HEAD'), branch: git('rev-parse', '--abbrev-ref', 'HEAD'), worktree: ROOT.replaceAll('\\', '/').split('/').pop()!, mode: values.changed || values.failed ? 'changed' : values.only?.length ? 'only' : carry ? 'carried' : 'full', ...(incremental ? { scope: 'incremental' as const, baseSha: scopeInfo?.baseSha } : {}), carriedFrom: carry?.from, base: values.changed || values.failed ? base : undefined, dirty: git('status', '--porcelain', '--untracked-files=no') !== '', ci: !!values.ci, pass: counts.PASS, fail: counts.FAIL + bad.length, timeout: counts.TIMEOUT, skip: counts.SKIP, failed: notPass, durationS: Math.round((Date.now() - t1) / 1000), pureViolations: clockUse, pureN: nPure, slowN: nSlow, timingN: checks.length - nPure - nSlow, timing: deferred.length ? 'deferred' : 'run', deferred, at: new Date().toISOString(), selected: sel.length });
   } catch { /* no git: no stamp */ }
   // a carried stamp counts the carried checks as PASS (each passed on the ancestor tree, none can see the diff) and lists the reruns
   const carriedArgs = carry ? carry.carried.filter(f => selfCheckArgs(f, readFileSync(join(ROOT, f), 'utf8'))) : [];
@@ -889,6 +1001,7 @@ async function main() {
   // a carry on a lane defers TIMING for the carried checks too (a deferred ancestor never ran them)
   const deferredAll = carry && deferT ? [...deferred, ...carriedArgs.filter(f => cls(f) === 'TIMING')].sort() : deferred;
   stampResult(startTree, { pass: counts.PASS + carried + (tcarry?.carried.length ?? 0), fail: counts.FAIL + bad.length, timeout: counts.TIMEOUT, unlisted: unlisted.length, partial: carry ? values.ci === true : isPartial(values, sel.length, files.length),
+    ...(incremental && scopeInfo ? { scope: 'incremental', baseSha: scopeInfo.baseSha, baseRef: scopeInfo.baseRef, scopeReason: scopeInfo.reason, changedN: scopeInfo.changedFiles, selectedN: scopeInfo.selected, totalN: scopeInfo.total, checks: scopeInfo.checks } : {}),
     ...(carry ? { carriedFrom: carry.from, carriedTree: carry.tree, carryDepth: carry.depth, carried, rerun: sel, changedFiles: carry.changed } : {}), ...(tcarry ? { timingCarriedFrom: tcarry.from, timingCarried: tcarry.carried, carryDepth: tcarry.depth } : {}), pureViolations: clockUse, pure: nPure, slow: nSlow, timingN: checks.length - nPure - nSlow, timing: deferredAll.length ? 'deferred' : 'run', deferred: deferredAll });
   if (bad.length || counts.FAIL || counts.TIMEOUT || unlisted.length || clockUse) process.exit(1);
 }
@@ -901,8 +1014,10 @@ async function main() {
 export const stampFile = (tree: string, partial: boolean) => partial ? `${tree}.partial.json` : `${tree}.json`;
 // a --carry run never replaces a fresh green full stamp of the same tree (the master gate needs the fresh one): it writes <tree>.carried.json
 // mutant: ["carry overwrites a fresh stamp", "r.carriedFrom && old && !old.carriedFrom", "false && old"]
+// an incremental run (selftest-all default, 2026-12-18) writes <tree>.incremental.json: lane gates accept it, fold / master / release gates never read it
+// mutant: ["incremental overwrites the full stamp", "r.scope === 'incremental' ? `${tree}.incremental.json` : ", ""]
 export const stampName = (tree: string, r: Record<string, unknown>, old?: Record<string, unknown>) =>
-  !r.partial && r.carriedFrom && old && !old.carriedFrom && !old.partial && !old.fail && !old.timeout ? `${tree}.carried.json` : stampFile(tree, !!r.partial);
+  r.scope === 'incremental' ? `${tree}.incremental.json` : !r.partial && r.carriedFrom && old && !old.carriedFrom && !old.partial && !old.fail && !old.timeout ? `${tree}.carried.json` : stampFile(tree, !!r.partial);
 function stampResult(startTree: string, r: Record<string, unknown>) {
   try {
     const { tree, main, untracked } = workTree(ROOT);
