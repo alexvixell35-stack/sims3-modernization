@@ -539,6 +539,7 @@ tools/selftest/npcpop/run.ts PURE
 tools/selftest/oldsib1205/run.ts PURE
 tools/selftest/owidlehome/run.ts PURE
 tools/selftest/portalask/run.ts PURE
+tools/selftest/postureseat/run.ts PURE
 tools/selftest/reachassist/run.ts PURE
 tools/selftest/routefailflagfix/run.ts PURE
 tools/selftest/sib1205/run.ts PURE

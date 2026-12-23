@@ -270679,6 +270679,1164 @@
     ]
   },
   {
+    "id": "cancelkeepseat-force",
+    "bug": "A Sim whose seated posture transition is cancelled gets EA's hidden Stand even when the next action is satisfied by the seat or the queue is empty: it stands up and sits straight back down (docs/991 §3)",
+    "fix": "ts3fixes CancelKeepSeat.cs / CancelKeepSeatCore.cs: cancelkeepseat (NPCs) / cancelkeepseathh (household, selected) default off, in the InteractionQueue.AddNext swap (installed at every load): the push is dropped only in the case shown",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace (decompiled InteractionQueue.ProcessOneInteraction): when a posture transition of the head ends with ExitReason.CancelExternal, EA takes mActor.Posture.GetStandingTransition(), sets it Hidden and AddNext's it (head locked, not yet running, no transition running), whatever is queued behind; there is no other branch that keeps the Sim seated. The force step seats the Sim with EA's Sit on a fresh dining chair (plain SittingPosture), then makes exactly that call: head fields set as EA has them in that branch, CancelExternal added, EA's own hidden Stand pushed through the hooked InteractionQueue.AddNext, fields and exit reason restored right after. Nothing is queued behind (the empty-queue case). Arms: NPC off (Stand queued, would), NPC on (dropped), household with cancelkeepseathh off (queued, would), household with it on (dropped). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. cancelkeepseat_would >= 2 (NPC off + household with cancelkeepseathh off), cancelkeepseat_fixed >= 2 (NPC + household)",
+    "switches": [
+      "cancelkeepseat",
+      "cancelkeepseathh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "daytime; the force step picks idle Sims itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelkeepseat": false,
+          "cancelkeepseathh": false
+        },
+        "mustMatch": "\"cancelkeepseat\":false",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "let the previous arm settle"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 15,
+        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "fails the job when the Sim did not settle on the seat"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\): hh off, .*\\(npc\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "clean"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cancelkeepseat result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelkeepseat": true
+        },
+        "mustMatch": "\"cancelkeepseat\":true"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "let the previous arm settle"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 15,
+        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "fails the job when the Sim did not settle on the seat"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "clean"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cancelkeepseat result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "let the previous arm settle"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 15,
+        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "fails the job when the Sim did not settle on the seat"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "clean"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cancelkeepseat result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelkeepseathh": true
+        },
+        "mustMatch": "\"cancelkeepseathh\":true"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "let the previous arm settle"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 15,
+        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "fails the job when the Sim did not settle on the seat"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "clean"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cancelkeepseat result \\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b[^;]*; hh on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelkeepseat": false,
+          "cancelkeepseathh": false
+        },
+        "mustMatch": "\"cancelkeepseat\":false"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelkeepseat": false,
+          "cancelkeepseathh": false
+        }
+      },
+      {
+        "cmd": "cancelkeepseat_force",
+        "args": {
+          "op": "clean"
+        },
+        "optional": true
+      }
+    ],
+    "regexCases": {
+      "\"cancelkeepseat\":false": {
+        "match": [
+          "{\"applied\":1,\"cancelkeepseat\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"cancelkeepseat\":true}"
+        ]
+      },
+      "\"cancelkeepseat\":true": {
+        "match": [
+          "{\"applied\":1,\"cancelkeepseat\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"cancelkeepseat\":false}"
+        ]
+      },
+      "\"cancelkeepseathh\":true": {
+        "match": [
+          "{\"applied\":1,\"cancelkeepseathh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"cancelkeepseathh\":false}"
+        ]
+      },
+      "\\(switch off\\): hh off, .*\\(npc\\).*verdict: BROKEN": {
+        "match": [
+          "cancelkeepseat force (switch off): hh off, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand queued (stands up), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "cancelkeepseat force (switch on): hh off, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand dropped (stays seated), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED",
+          "cancelkeepseat force (switch off): hh off, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand queued (stands up), counters would +1 fixed +0 errors +0 seen +1; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "cancelkeepseat force (switch on): hh off, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand dropped (stays seated), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "cancelkeepseat force (switch off): hh off, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand queued (stands up), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN",
+          "cancelkeepseat force (switch on): hh off, Bella Bachelor (household) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand dropped (stays seated), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
+        "match": [
+          "cancelkeepseat force (switch on): hh off, Bella Bachelor (household) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand queued (stands up), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "cancelkeepseat force (switch on): hh on, Bella Bachelor (household) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand dropped (stays seated), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED",
+          "cancelkeepseat force (switch on): hh off, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand queued (stands up), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "cancelkeepseat force (switch on): hh on, Bella Bachelor (household) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand dropped (stays seated), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "cancelkeepseat force (switch on): hh off, Bella Bachelor (household) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand queued (stands up), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN",
+          "cancelkeepseat force (switch on): hh on, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand dropped (stays seated), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
+        ]
+      },
+      "cancelkeepseat result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cancelkeepseat result (switch off): would 6722=1, fixed 6721=0, errors 6726=0, seen 6720=1, needs other 6723=0, empty queue 6724=1, loose 6725=0; hh off",
+          "\"cancelkeepseat result (switch off): would 6722=1, fixed 6721=0, errors 6726=0, seen 6720=1, needs other 6723=0, empty queue 6724=1, loose 6725=0; hh off\\nrockkeep result (switch off): would 6733=0, fixed 6732=0, errors 6726=0, seen 6731=0, kept 6734=0; hh off\""
+        ],
+        "noMatch": [
+          "cancelkeepseat result (switch off): would 6722=0, fixed 6721=0, errors 6726=0, seen 6720=0, needs other 6723=0, empty queue 6724=0, loose 6725=0; hh off",
+          "cancelkeepseat result (switch on): would 6722=1, fixed 6721=0, errors 6726=0, seen 6720=1, needs other 6723=0, empty queue 6724=1, loose 6725=0; hh off",
+          "rockkeep result (switch off): would 6733=1, fixed 6732=0, errors 6726=0, seen 6731=1, kept 6734=0; hh off"
+        ]
+      },
+      "cancelkeepseat result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "cancelkeepseat result (switch on): would 6722=1, fixed 6721=1, errors 6726=0, seen 6720=2, needs other 6723=0, empty queue 6724=2, loose 6725=0; hh off"
+        ],
+        "noMatch": [
+          "cancelkeepseat result (switch on): would 6722=1, fixed 6721=0, errors 6726=0, seen 6720=1, needs other 6723=0, empty queue 6724=1, loose 6725=0; hh off",
+          "cancelkeepseat result (switch on): would 6722=1, fixed 6721=1, errors 6726=1, seen 6720=2, needs other 6723=0, empty queue 6724=2, loose 6725=0; hh off"
+        ]
+      },
+      "cancelkeepseat result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)": {
+        "match": [
+          "cancelkeepseat result (switch on): would 6722=2, fixed 6721=1, errors 6726=0, seen 6720=3, needs other 6723=0, empty queue 6724=3, loose 6725=0; hh off"
+        ],
+        "noMatch": [
+          "cancelkeepseat result (switch on): would 6722=1, fixed 6721=1, errors 6726=0, seen 6720=2, needs other 6723=0, empty queue 6724=2, loose 6725=0; hh off"
+        ]
+      },
+      "cancelkeepseat result \\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b[^;]*; hh on": {
+        "match": [
+          "cancelkeepseat result (switch on): would 6722=2, fixed 6721=2, errors 6726=0, seen 6720=4, needs other 6723=0, empty queue 6724=4, loose 6725=0; hh on"
+        ],
+        "noMatch": [
+          "cancelkeepseat result (switch on): would 6722=2, fixed 6721=1, errors 6726=0, seen 6720=3, needs other 6723=0, empty queue 6724=3, loose 6725=0; hh on",
+          "cancelkeepseat result (switch on): would 6722=2, fixed 6721=2, errors 6726=0, seen 6720=4, needs other 6723=0, empty queue 6724=4, loose 6725=0; hh off",
+          "cancelkeepseat result (switch on): would 6722=2, fixed 6721=2, errors 6726=2, seen 6720=4, needs other 6723=0, empty queue 6724=4, loose 6725=0; hh on"
+        ]
+      }
+    }
+  },
+  {
+    "id": "standdedupe-force",
+    "bug": "The TV horror channel pushes the seat's Stand once per matching trait (no break), so a Sim gets duplicate Stands of the same seat (docs/991 §5)",
+    "fix": "ts3fixes CancelKeepSeat.cs / CancelKeepSeatCore.cs: standdedupe (NPCs) / standdedupehh (household, selected) default off, in the InteractionQueue.AddNext swap (installed at every load): the push is dropped only in the case shown",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace (decompiled TV.WatchTV.ChannelSpecificGameplayEffectsAndAnimations): on the horror channel EA loops over the channel's prerequisite traits and, for every one the Sim has, AddNext's Actor.Posture.GetStandingTransition() with no break, so a Sim with two matching traits gets two Stands of the same seat; EA's queue does not dedupe AddNext (AddInteraction ForceNext inserts without DoesQueueContainDuplicateInteraction). The force step seats the Sim with EA's Sit on a fresh dining chair and pushes EA's own Stand twice through the hooked AddNext, as that loop does (the TV itself, the buff and the CanceledByScript exit are left out: they do not touch the push). Arms: NPC off (2 Stands, would), NPC on (1), household with standdedupehh off (2, would), household with it on (1). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. standdedupe_would >= 2 (NPC off + household with standdedupehh off), standdedupe_fixed >= 2 (NPC + household)",
+    "switches": [
+      "standdedupe",
+      "standdedupehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "daytime; the force step picks idle Sims itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standdedupe": false,
+          "standdedupehh": false
+        },
+        "mustMatch": "\"standdedupe\":false",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "let the previous arm settle"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 15,
+        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "fails the job when the Sim did not settle on the seat"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\): hh off, .*\\(npc\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "clean"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "standdedupe result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standdedupe": true
+        },
+        "mustMatch": "\"standdedupe\":true"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "let the previous arm settle"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 15,
+        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "fails the job when the Sim did not settle on the seat"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "clean"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "standdedupe result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "let the previous arm settle"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 15,
+        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "fails the job when the Sim did not settle on the seat"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "clean"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "standdedupe result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standdedupehh": true
+        },
+        "mustMatch": "\"standdedupehh\":true"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "let the previous arm settle"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 15,
+        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "fails the job when the Sim did not settle on the seat"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "clean"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "standdedupe result \\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b[^;]*; hh on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standdedupe": false,
+          "standdedupehh": false
+        },
+        "mustMatch": "\"standdedupe\":false"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "standdedupe": false,
+          "standdedupehh": false
+        }
+      },
+      {
+        "cmd": "standdedupe_force",
+        "args": {
+          "op": "clean"
+        },
+        "optional": true
+      }
+    ],
+    "regexCases": {
+      "\"standdedupe\":false": {
+        "match": [
+          "{\"applied\":1,\"standdedupe\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"standdedupe\":true}"
+        ]
+      },
+      "\"standdedupe\":true": {
+        "match": [
+          "{\"applied\":1,\"standdedupe\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"standdedupe\":false}"
+        ]
+      },
+      "\"standdedupehh\":true": {
+        "match": [
+          "{\"applied\":1,\"standdedupehh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"standdedupehh\":false}"
+        ]
+      },
+      "\\(switch off\\): hh off, .*\\(npc\\).*verdict: BROKEN": {
+        "match": [
+          "standdedupe force (switch off): hh off, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 2 Stand(s) queued, counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "standdedupe force (switch on): hh off, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 1 Stand(s) queued, counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED",
+          "standdedupe force (switch off): hh off, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 2 Stand(s) queued, counters would +1 fixed +0 errors +0 seen +1; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "standdedupe force (switch on): hh off, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 1 Stand(s) queued, counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "standdedupe force (switch off): hh off, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 2 Stand(s) queued, counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN",
+          "standdedupe force (switch on): hh off, Bella Bachelor (household) seated on ChairDiningModern, horror-channel Stand pushed twice: 1 Stand(s) queued, counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
+        "match": [
+          "standdedupe force (switch on): hh off, Bella Bachelor (household) seated on ChairDiningModern, horror-channel Stand pushed twice: 2 Stand(s) queued, counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "standdedupe force (switch on): hh on, Bella Bachelor (household) seated on ChairDiningModern, horror-channel Stand pushed twice: 1 Stand(s) queued, counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED",
+          "standdedupe force (switch on): hh off, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 2 Stand(s) queued, counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "standdedupe force (switch on): hh on, Bella Bachelor (household) seated on ChairDiningModern, horror-channel Stand pushed twice: 1 Stand(s) queued, counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "standdedupe force (switch on): hh off, Bella Bachelor (household) seated on ChairDiningModern, horror-channel Stand pushed twice: 2 Stand(s) queued, counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN",
+          "standdedupe force (switch on): hh on, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 1 Stand(s) queued, counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
+        ]
+      },
+      "standdedupe result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "standdedupe result (switch off): would 6730=1, fixed 6729=0, errors 6726=0, seen 6728=1; hh off",
+          "\"standdedupe result (switch off): would 6730=1, fixed 6729=0, errors 6726=0, seen 6728=1; hh off\\nrockkeep result (switch off): would 6733=0, fixed 6732=0, errors 6726=0, seen 6731=0, kept 6734=0; hh off\""
+        ],
+        "noMatch": [
+          "standdedupe result (switch off): would 6730=0, fixed 6729=0, errors 6726=0, seen 6728=0; hh off",
+          "standdedupe result (switch on): would 6730=1, fixed 6729=0, errors 6726=0, seen 6728=1; hh off",
+          "rockkeep result (switch off): would 6733=1, fixed 6732=0, errors 6726=0, seen 6731=1, kept 6734=0; hh off"
+        ]
+      },
+      "standdedupe result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "standdedupe result (switch on): would 6730=1, fixed 6729=1, errors 6726=0, seen 6728=2; hh off"
+        ],
+        "noMatch": [
+          "standdedupe result (switch on): would 6730=1, fixed 6729=0, errors 6726=0, seen 6728=1; hh off",
+          "standdedupe result (switch on): would 6730=1, fixed 6729=1, errors 6726=1, seen 6728=2; hh off"
+        ]
+      },
+      "standdedupe result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)": {
+        "match": [
+          "standdedupe result (switch on): would 6730=2, fixed 6729=1, errors 6726=0, seen 6728=3; hh off"
+        ],
+        "noMatch": [
+          "standdedupe result (switch on): would 6730=1, fixed 6729=1, errors 6726=0, seen 6728=2; hh off"
+        ]
+      },
+      "standdedupe result \\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b[^;]*; hh on": {
+        "match": [
+          "standdedupe result (switch on): would 6730=2, fixed 6729=2, errors 6726=0, seen 6728=4; hh on"
+        ],
+        "noMatch": [
+          "standdedupe result (switch on): would 6730=2, fixed 6729=1, errors 6726=0, seen 6728=3; hh on",
+          "standdedupe result (switch on): would 6730=2, fixed 6729=2, errors 6726=0, seen 6728=4; hh off",
+          "standdedupe result (switch on): would 6730=2, fixed 6729=2, errors 6726=2, seen 6728=4; hh on"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rockkeep-force",
+    "bug": "When Rock ends EA pushes GetOutOfChair unless Nap or ReadWhileRocking is queued; a Sim whose next action rocks on gets out and climbs back in (docs/991 §6)",
+    "fix": "ts3fixes CancelKeepSeat.cs / CancelKeepSeatCore.cs: rockkeep (NPCs) / rockkeephh (household, selected) default off, in the InteractionQueue.AddNext swap (installed at every load): the push is dropped only in the case shown",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace (decompiled RockingChair.Rock.Run): when the rock loop ends EA AddNext's Actor.Posture.GetStandingTransition() (RockingPosture: GetOutOfChair) at High priority unless Nap or ReadWhileRocking is queued; a queued Rock is not among the exceptions, so the Sim gets out and StartRocking puts it back. The force step pushes EA's Rock on a fresh rocking chair (Generations content), waits until Rock runs in RockingPosture, queues a second Rock, then makes Run's tail call: EA's own get-up at High priority through the hooked AddNext while the first Rock is the running head. Arms: NPC off (get-up queued, would), NPC on (dropped), household with rockkeephh off (queued, would), household with it on (dropped). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. rockkeep_would >= 2 (NPC off + household with rockkeephh off), rockkeep_fixed >= 2 (NPC + household)",
+    "switches": [
+      "rockkeep",
+      "rockkeephh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "daytime; the force step picks idle Sims itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockkeep": false,
+          "rockkeephh": false
+        },
+        "mustMatch": "\"rockkeep\":false",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "let the previous arm settle"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 20,
+        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "fails the job when the Sim did not settle on the seat"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\): hh off, .*\\(npc\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "clean"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rockkeep result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockkeep": true
+        },
+        "mustMatch": "\"rockkeep\":true"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "let the previous arm settle"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 20,
+        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "fails the job when the Sim did not settle on the seat"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "clean"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "let the previous arm settle"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 20,
+        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "fails the job when the Sim did not settle on the seat"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "clean"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rockkeep result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockkeephh": true
+        },
+        "mustMatch": "\"rockkeephh\":true"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "let the previous arm settle"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 20,
+        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "fails the job when the Sim did not settle on the seat"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "clean"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b[^;]*; hh on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockkeep": false,
+          "rockkeephh": false
+        },
+        "mustMatch": "\"rockkeep\":false"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rockkeep": false,
+          "rockkeephh": false
+        }
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "clean"
+        },
+        "optional": true
+      }
+    ],
+    "regexCases": {
+      "\"rockkeep\":false": {
+        "match": [
+          "{\"applied\":1,\"rockkeep\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"rockkeep\":true}"
+        ]
+      },
+      "\"rockkeep\":true": {
+        "match": [
+          "{\"applied\":1,\"rockkeep\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"rockkeep\":false}"
+        ]
+      },
+      "\"rockkeephh\":true": {
+        "match": [
+          "{\"applied\":1,\"rockkeephh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"rockkeephh\":false}"
+        ]
+      },
+      "\\(switch off\\): hh off, .*\\(npc\\).*verdict: BROKEN": {
+        "match": [
+          "rockkeep force (switch off): hh off, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: GetOutOfChair queued (gets out and back in), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "rockkeep force (switch on): hh off, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: get-up dropped (rocks on), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED",
+          "rockkeep force (switch off): hh off, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: GetOutOfChair queued (gets out and back in), counters would +1 fixed +0 errors +0 seen +1; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "rockkeep force (switch on): hh off, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: get-up dropped (rocks on), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rockkeep force (switch off): hh off, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: GetOutOfChair queued (gets out and back in), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN",
+          "rockkeep force (switch on): hh off, Bella Bachelor (household) rocking with a second Rock queued, Rock's get-up pushed: get-up dropped (rocks on), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
+        "match": [
+          "rockkeep force (switch on): hh off, Bella Bachelor (household) rocking with a second Rock queued, Rock's get-up pushed: GetOutOfChair queued (gets out and back in), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "rockkeep force (switch on): hh on, Bella Bachelor (household) rocking with a second Rock queued, Rock's get-up pushed: get-up dropped (rocks on), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED",
+          "rockkeep force (switch on): hh off, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: GetOutOfChair queued (gets out and back in), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "rockkeep force (switch on): hh on, Bella Bachelor (household) rocking with a second Rock queued, Rock's get-up pushed: get-up dropped (rocks on), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rockkeep force (switch on): hh off, Bella Bachelor (household) rocking with a second Rock queued, Rock's get-up pushed: GetOutOfChair queued (gets out and back in), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN",
+          "rockkeep force (switch on): hh on, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: get-up dropped (rocks on), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
+        ]
+      },
+      "rockkeep result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rockkeep result (switch off): would 6733=1, fixed 6732=0, errors 6726=0, seen 6731=1, kept 6734=0; hh off",
+          "\"rockkeep result (switch off): would 6733=1, fixed 6732=0, errors 6726=0, seen 6731=1, kept 6734=0; hh off\\nstanddedupe result (switch off): would 6730=0, fixed 6729=0, errors 6726=0, seen 6728=0; hh off\""
+        ],
+        "noMatch": [
+          "rockkeep result (switch off): would 6733=0, fixed 6732=0, errors 6726=0, seen 6731=0, kept 6734=0; hh off",
+          "rockkeep result (switch on): would 6733=1, fixed 6732=0, errors 6726=0, seen 6731=1, kept 6734=0; hh off",
+          "standdedupe result (switch off): would 6730=1, fixed 6729=0, errors 6726=0, seen 6728=1; hh off"
+        ]
+      },
+      "rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "rockkeep result (switch on): would 6733=1, fixed 6732=1, errors 6726=0, seen 6731=2, kept 6734=0; hh off"
+        ],
+        "noMatch": [
+          "rockkeep result (switch on): would 6733=1, fixed 6732=0, errors 6726=0, seen 6731=1, kept 6734=0; hh off",
+          "rockkeep result (switch on): would 6733=1, fixed 6732=1, errors 6726=1, seen 6731=2, kept 6734=0; hh off"
+        ]
+      },
+      "rockkeep result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)": {
+        "match": [
+          "rockkeep result (switch on): would 6733=2, fixed 6732=1, errors 6726=0, seen 6731=3, kept 6734=0; hh off"
+        ],
+        "noMatch": [
+          "rockkeep result (switch on): would 6733=1, fixed 6732=1, errors 6726=0, seen 6731=2, kept 6734=0; hh off"
+        ]
+      },
+      "rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b[^;]*; hh on": {
+        "match": [
+          "rockkeep result (switch on): would 6733=2, fixed 6732=2, errors 6726=0, seen 6731=4, kept 6734=0; hh on"
+        ],
+        "noMatch": [
+          "rockkeep result (switch on): would 6733=2, fixed 6732=1, errors 6726=0, seen 6731=3, kept 6734=0; hh on",
+          "rockkeep result (switch on): would 6733=2, fixed 6732=2, errors 6726=0, seen 6731=4, kept 6734=0; hh off",
+          "rockkeep result (switch on): would 6733=2, fixed 6732=2, errors 6726=2, seen 6731=4, kept 6734=0; hh on"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1163 +275021,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "cancelkeepseat-force",
-    "bug": "A Sim whose seated posture transition is cancelled gets EA's hidden Stand even when the next action is satisfied by the seat or the queue is empty: it stands up and sits straight back down (docs/991 §3)",
-    "fix": "ts3fixes CancelKeepSeat.cs / CancelKeepSeatCore.cs: cancelkeepseat (NPCs) / cancelkeepseathh (household, selected) default off, in the InteractionQueue.AddNext swap (installed at every load): the push is dropped only in the case shown",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace (decompiled InteractionQueue.ProcessOneInteraction): when a posture transition of the head ends with ExitReason.CancelExternal, EA takes mActor.Posture.GetStandingTransition(), sets it Hidden and AddNext's it (head locked, not yet running, no transition running), whatever is queued behind; there is no other branch that keeps the Sim seated. The force step seats the Sim with EA's Sit on a fresh dining chair (plain SittingPosture), then makes exactly that call: head fields set as EA has them in that branch, CancelExternal added, EA's own hidden Stand pushed through the hooked InteractionQueue.AddNext, fields and exit reason restored right after. Nothing is queued behind (the empty-queue case). Arms: NPC off (Stand queued, would), NPC on (dropped), household with cancelkeepseathh off (queued, would), household with it on (dropped). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. cancelkeepseat_would >= 2 (NPC off + household with cancelkeepseathh off), cancelkeepseat_fixed >= 2 (NPC + household)",
-    "switches": [
-      "cancelkeepseat",
-      "cancelkeepseathh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 3,
-        "note": "daytime; the force step picks idle Sims itself"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cancelkeepseat": false,
-          "cancelkeepseathh": false
-        },
-        "mustMatch": "\"cancelkeepseat\":false",
-        "note": "off arm: EA path"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "let the previous arm settle"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 15,
-        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "fails the job when the Sim did not settle on the seat"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\): hh off, .*\\(npc\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "clean"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "clean"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "cancelkeepseat result \\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cancelkeepseat": true
-        },
-        "mustMatch": "\"cancelkeepseat\":true"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "let the previous arm settle"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 15,
-        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "fails the job when the Sim did not settle on the seat"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "clean"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "clean"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "cancelkeepseat result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "let the previous arm settle"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 15,
-        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "fails the job when the Sim did not settle on the seat"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "clean"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "clean"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "cancelkeepseat result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cancelkeepseathh": true
-        },
-        "mustMatch": "\"cancelkeepseathh\":true"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "let the previous arm settle"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 15,
-        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "fails the job when the Sim did not settle on the seat"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "clean"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "clean"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "cancelkeepseat result \\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b[^;]*; hh on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cancelkeepseat": false,
-          "cancelkeepseathh": false
-        },
-        "mustMatch": "\"cancelkeepseat\":false"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cancelkeepseat": false,
-          "cancelkeepseathh": false
-        }
-      },
-      {
-        "cmd": "cancelkeepseat_force",
-        "args": {
-          "op": "clean"
-        },
-        "optional": true
-      }
-    ],
-    "regexCases": {
-      "\"cancelkeepseat\":false": {
-        "match": [
-          "{\"applied\":1,\"cancelkeepseat\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"cancelkeepseat\":true}"
-        ]
-      },
-      "\"cancelkeepseat\":true": {
-        "match": [
-          "{\"applied\":1,\"cancelkeepseat\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"cancelkeepseat\":false}"
-        ]
-      },
-      "\"cancelkeepseathh\":true": {
-        "match": [
-          "{\"applied\":1,\"cancelkeepseathh\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"cancelkeepseathh\":false}"
-        ]
-      },
-      "\\(switch off\\): hh off, .*\\(npc\\).*verdict: BROKEN": {
-        "match": [
-          "cancelkeepseat force (switch off): hh off, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand queued (stands up), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "cancelkeepseat force (switch on): hh off, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand dropped (stays seated), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED",
-          "cancelkeepseat force (switch off): hh off, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand queued (stands up), counters would +1 fixed +0 errors +0 seen +1; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
-        "match": [
-          "cancelkeepseat force (switch on): hh off, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand dropped (stays seated), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
-        ],
-        "noMatch": [
-          "cancelkeepseat force (switch off): hh off, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand queued (stands up), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN",
-          "cancelkeepseat force (switch on): hh off, Bella Bachelor (household) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand dropped (stays seated), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
-        ]
-      },
-      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
-        "match": [
-          "cancelkeepseat force (switch on): hh off, Bella Bachelor (household) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand queued (stands up), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "cancelkeepseat force (switch on): hh on, Bella Bachelor (household) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand dropped (stays seated), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED",
-          "cancelkeepseat force (switch on): hh off, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand queued (stands up), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
-        ]
-      },
-      "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
-        "match": [
-          "cancelkeepseat force (switch on): hh on, Bella Bachelor (household) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand dropped (stays seated), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
-        ],
-        "noMatch": [
-          "cancelkeepseat force (switch on): hh off, Bella Bachelor (household) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand queued (stands up), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN",
-          "cancelkeepseat force (switch on): hh on, Bella Bachelor (npc) seated on ChairDiningModern, cancel-branch Stand with nothing queued behind: Stand dropped (stays seated), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
-        ]
-      },
-      "cancelkeepseat result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "cancelkeepseat result (switch off): would 6722=1, fixed 6721=0, errors 6726=0, seen 6720=1, needs other 6723=0, empty queue 6724=1, loose 6725=0; hh off",
-          "\"cancelkeepseat result (switch off): would 6722=1, fixed 6721=0, errors 6726=0, seen 6720=1, needs other 6723=0, empty queue 6724=1, loose 6725=0; hh off\\nrockkeep result (switch off): would 6733=0, fixed 6732=0, errors 6726=0, seen 6731=0, kept 6734=0; hh off\""
-        ],
-        "noMatch": [
-          "cancelkeepseat result (switch off): would 6722=0, fixed 6721=0, errors 6726=0, seen 6720=0, needs other 6723=0, empty queue 6724=0, loose 6725=0; hh off",
-          "cancelkeepseat result (switch on): would 6722=1, fixed 6721=0, errors 6726=0, seen 6720=1, needs other 6723=0, empty queue 6724=1, loose 6725=0; hh off",
-          "rockkeep result (switch off): would 6733=1, fixed 6732=0, errors 6726=0, seen 6731=1, kept 6734=0; hh off"
-        ]
-      },
-      "cancelkeepseat result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "cancelkeepseat result (switch on): would 6722=1, fixed 6721=1, errors 6726=0, seen 6720=2, needs other 6723=0, empty queue 6724=2, loose 6725=0; hh off"
-        ],
-        "noMatch": [
-          "cancelkeepseat result (switch on): would 6722=1, fixed 6721=0, errors 6726=0, seen 6720=1, needs other 6723=0, empty queue 6724=1, loose 6725=0; hh off",
-          "cancelkeepseat result (switch on): would 6722=1, fixed 6721=1, errors 6726=1, seen 6720=2, needs other 6723=0, empty queue 6724=2, loose 6725=0; hh off"
-        ]
-      },
-      "cancelkeepseat result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)": {
-        "match": [
-          "cancelkeepseat result (switch on): would 6722=2, fixed 6721=1, errors 6726=0, seen 6720=3, needs other 6723=0, empty queue 6724=3, loose 6725=0; hh off"
-        ],
-        "noMatch": [
-          "cancelkeepseat result (switch on): would 6722=1, fixed 6721=1, errors 6726=0, seen 6720=2, needs other 6723=0, empty queue 6724=2, loose 6725=0; hh off"
-        ]
-      },
-      "cancelkeepseat result \\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b[^;]*; hh on": {
-        "match": [
-          "cancelkeepseat result (switch on): would 6722=2, fixed 6721=2, errors 6726=0, seen 6720=4, needs other 6723=0, empty queue 6724=4, loose 6725=0; hh on"
-        ],
-        "noMatch": [
-          "cancelkeepseat result (switch on): would 6722=2, fixed 6721=1, errors 6726=0, seen 6720=3, needs other 6723=0, empty queue 6724=3, loose 6725=0; hh on",
-          "cancelkeepseat result (switch on): would 6722=2, fixed 6721=2, errors 6726=0, seen 6720=4, needs other 6723=0, empty queue 6724=4, loose 6725=0; hh off",
-          "cancelkeepseat result (switch on): would 6722=2, fixed 6721=2, errors 6726=2, seen 6720=4, needs other 6723=0, empty queue 6724=4, loose 6725=0; hh on"
-        ]
-      }
-    }
-  },
-  {
-    "id": "standdedupe-force",
-    "bug": "The TV horror channel pushes the seat's Stand once per matching trait (no break), so a Sim gets duplicate Stands of the same seat (docs/991 §5)",
-    "fix": "ts3fixes CancelKeepSeat.cs / CancelKeepSeatCore.cs: standdedupe (NPCs) / standdedupehh (household, selected) default off, in the InteractionQueue.AddNext swap (installed at every load): the push is dropped only in the case shown",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace (decompiled TV.WatchTV.ChannelSpecificGameplayEffectsAndAnimations): on the horror channel EA loops over the channel's prerequisite traits and, for every one the Sim has, AddNext's Actor.Posture.GetStandingTransition() with no break, so a Sim with two matching traits gets two Stands of the same seat; EA's queue does not dedupe AddNext (AddInteraction ForceNext inserts without DoesQueueContainDuplicateInteraction). The force step seats the Sim with EA's Sit on a fresh dining chair and pushes EA's own Stand twice through the hooked AddNext, as that loop does (the TV itself, the buff and the CanceledByScript exit are left out: they do not touch the push). Arms: NPC off (2 Stands, would), NPC on (1), household with standdedupehh off (2, would), household with it on (1). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. standdedupe_would >= 2 (NPC off + household with standdedupehh off), standdedupe_fixed >= 2 (NPC + household)",
-    "switches": [
-      "standdedupe",
-      "standdedupehh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 3,
-        "note": "daytime; the force step picks idle Sims itself"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "standdedupe": false,
-          "standdedupehh": false
-        },
-        "mustMatch": "\"standdedupe\":false",
-        "note": "off arm: EA path"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "let the previous arm settle"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 15,
-        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "fails the job when the Sim did not settle on the seat"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\): hh off, .*\\(npc\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "clean"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "clean"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "standdedupe result \\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "standdedupe": true
-        },
-        "mustMatch": "\"standdedupe\":true"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "let the previous arm settle"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 15,
-        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "fails the job when the Sim did not settle on the seat"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "clean"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "clean"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "standdedupe result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "let the previous arm settle"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 15,
-        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "fails the job when the Sim did not settle on the seat"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "clean"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "clean"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "standdedupe result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "standdedupehh": true
-        },
-        "mustMatch": "\"standdedupehh\":true"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "let the previous arm settle"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 15,
-        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "fails the job when the Sim did not settle on the seat"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "clean"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "clean"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "standdedupe result \\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b[^;]*; hh on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "standdedupe": false,
-          "standdedupehh": false
-        },
-        "mustMatch": "\"standdedupe\":false"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "standdedupe": false,
-          "standdedupehh": false
-        }
-      },
-      {
-        "cmd": "standdedupe_force",
-        "args": {
-          "op": "clean"
-        },
-        "optional": true
-      }
-    ],
-    "regexCases": {
-      "\"standdedupe\":false": {
-        "match": [
-          "{\"applied\":1,\"standdedupe\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"standdedupe\":true}"
-        ]
-      },
-      "\"standdedupe\":true": {
-        "match": [
-          "{\"applied\":1,\"standdedupe\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"standdedupe\":false}"
-        ]
-      },
-      "\"standdedupehh\":true": {
-        "match": [
-          "{\"applied\":1,\"standdedupehh\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"standdedupehh\":false}"
-        ]
-      },
-      "\\(switch off\\): hh off, .*\\(npc\\).*verdict: BROKEN": {
-        "match": [
-          "standdedupe force (switch off): hh off, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 2 Stand(s) queued, counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "standdedupe force (switch on): hh off, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 1 Stand(s) queued, counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED",
-          "standdedupe force (switch off): hh off, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 2 Stand(s) queued, counters would +1 fixed +0 errors +0 seen +1; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
-        "match": [
-          "standdedupe force (switch on): hh off, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 1 Stand(s) queued, counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
-        ],
-        "noMatch": [
-          "standdedupe force (switch off): hh off, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 2 Stand(s) queued, counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN",
-          "standdedupe force (switch on): hh off, Bella Bachelor (household) seated on ChairDiningModern, horror-channel Stand pushed twice: 1 Stand(s) queued, counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
-        ]
-      },
-      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
-        "match": [
-          "standdedupe force (switch on): hh off, Bella Bachelor (household) seated on ChairDiningModern, horror-channel Stand pushed twice: 2 Stand(s) queued, counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "standdedupe force (switch on): hh on, Bella Bachelor (household) seated on ChairDiningModern, horror-channel Stand pushed twice: 1 Stand(s) queued, counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED",
-          "standdedupe force (switch on): hh off, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 2 Stand(s) queued, counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
-        ]
-      },
-      "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
-        "match": [
-          "standdedupe force (switch on): hh on, Bella Bachelor (household) seated on ChairDiningModern, horror-channel Stand pushed twice: 1 Stand(s) queued, counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
-        ],
-        "noMatch": [
-          "standdedupe force (switch on): hh off, Bella Bachelor (household) seated on ChairDiningModern, horror-channel Stand pushed twice: 2 Stand(s) queued, counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN",
-          "standdedupe force (switch on): hh on, Bella Bachelor (npc) seated on ChairDiningModern, horror-channel Stand pushed twice: 1 Stand(s) queued, counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
-        ]
-      },
-      "standdedupe result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "standdedupe result (switch off): would 6730=1, fixed 6729=0, errors 6726=0, seen 6728=1; hh off",
-          "\"standdedupe result (switch off): would 6730=1, fixed 6729=0, errors 6726=0, seen 6728=1; hh off\\nrockkeep result (switch off): would 6733=0, fixed 6732=0, errors 6726=0, seen 6731=0, kept 6734=0; hh off\""
-        ],
-        "noMatch": [
-          "standdedupe result (switch off): would 6730=0, fixed 6729=0, errors 6726=0, seen 6728=0; hh off",
-          "standdedupe result (switch on): would 6730=1, fixed 6729=0, errors 6726=0, seen 6728=1; hh off",
-          "rockkeep result (switch off): would 6733=1, fixed 6732=0, errors 6726=0, seen 6731=1, kept 6734=0; hh off"
-        ]
-      },
-      "standdedupe result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "standdedupe result (switch on): would 6730=1, fixed 6729=1, errors 6726=0, seen 6728=2; hh off"
-        ],
-        "noMatch": [
-          "standdedupe result (switch on): would 6730=1, fixed 6729=0, errors 6726=0, seen 6728=1; hh off",
-          "standdedupe result (switch on): would 6730=1, fixed 6729=1, errors 6726=1, seen 6728=2; hh off"
-        ]
-      },
-      "standdedupe result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)": {
-        "match": [
-          "standdedupe result (switch on): would 6730=2, fixed 6729=1, errors 6726=0, seen 6728=3; hh off"
-        ],
-        "noMatch": [
-          "standdedupe result (switch on): would 6730=1, fixed 6729=1, errors 6726=0, seen 6728=2; hh off"
-        ]
-      },
-      "standdedupe result \\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b[^;]*; hh on": {
-        "match": [
-          "standdedupe result (switch on): would 6730=2, fixed 6729=2, errors 6726=0, seen 6728=4; hh on"
-        ],
-        "noMatch": [
-          "standdedupe result (switch on): would 6730=2, fixed 6729=1, errors 6726=0, seen 6728=3; hh on",
-          "standdedupe result (switch on): would 6730=2, fixed 6729=2, errors 6726=0, seen 6728=4; hh off",
-          "standdedupe result (switch on): would 6730=2, fixed 6729=2, errors 6726=2, seen 6728=4; hh on"
-        ]
-      }
-    }
-  },
-  {
-    "id": "rockkeep-force",
-    "bug": "When Rock ends EA pushes GetOutOfChair unless Nap or ReadWhileRocking is queued; a Sim whose next action rocks on gets out and climbs back in (docs/991 §6)",
-    "fix": "ts3fixes CancelKeepSeat.cs / CancelKeepSeatCore.cs: rockkeep (NPCs) / rockkeephh (household, selected) default off, in the InteractionQueue.AddNext swap (installed at every load): the push is dropped only in the case shown",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace (decompiled RockingChair.Rock.Run): when the rock loop ends EA AddNext's Actor.Posture.GetStandingTransition() (RockingPosture: GetOutOfChair) at High priority unless Nap or ReadWhileRocking is queued; a queued Rock is not among the exceptions, so the Sim gets out and StartRocking puts it back. The force step pushes EA's Rock on a fresh rocking chair (Generations content), waits until Rock runs in RockingPosture, queues a second Rock, then makes Run's tail call: EA's own get-up at High priority through the hooked AddNext while the first Rock is the running head. Arms: NPC off (get-up queued, would), NPC on (dropped), household with rockkeephh off (queued, would), household with it on (dropped). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. rockkeep_would >= 2 (NPC off + household with rockkeephh off), rockkeep_fixed >= 2 (NPC + household)",
-    "switches": [
-      "rockkeep",
-      "rockkeephh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 3,
-        "note": "daytime; the force step picks idle Sims itself"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rockkeep": false,
-          "rockkeephh": false
-        },
-        "mustMatch": "\"rockkeep\":false",
-        "note": "off arm: EA path"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "let the previous arm settle"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 20,
-        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "fails the job when the Sim did not settle on the seat"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\): hh off, .*\\(npc\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "clean"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "clean"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "rockkeep result \\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rockkeep": true
-        },
-        "mustMatch": "\"rockkeep\":true"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "let the previous arm settle"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 20,
-        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "fails the job when the Sim did not settle on the seat"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "clean"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "clean"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "let the previous arm settle"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 20,
-        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "fails the job when the Sim did not settle on the seat"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "clean"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "clean"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "rockkeep result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rockkeephh": true
-        },
-        "mustMatch": "\"rockkeephh\":true"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "let the previous arm settle"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 20,
-        "note": "fresh seat 2 m in front of the Sim, EA push to sit; wait for the route and the sit"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "fails the job when the Sim did not settle on the seat"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "clean"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "clean"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelKeepSeatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b[^;]*; hh on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rockkeep": false,
-          "rockkeephh": false
-        },
-        "mustMatch": "\"rockkeep\":false"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "rockkeep": false,
-          "rockkeephh": false
-        }
-      },
-      {
-        "cmd": "rockkeep_force",
-        "args": {
-          "op": "clean"
-        },
-        "optional": true
-      }
-    ],
-    "regexCases": {
-      "\"rockkeep\":false": {
-        "match": [
-          "{\"applied\":1,\"rockkeep\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"rockkeep\":true}"
-        ]
-      },
-      "\"rockkeep\":true": {
-        "match": [
-          "{\"applied\":1,\"rockkeep\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"rockkeep\":false}"
-        ]
-      },
-      "\"rockkeephh\":true": {
-        "match": [
-          "{\"applied\":1,\"rockkeephh\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"rockkeephh\":false}"
-        ]
-      },
-      "\\(switch off\\): hh off, .*\\(npc\\).*verdict: BROKEN": {
-        "match": [
-          "rockkeep force (switch off): hh off, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: GetOutOfChair queued (gets out and back in), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "rockkeep force (switch on): hh off, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: get-up dropped (rocks on), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED",
-          "rockkeep force (switch off): hh off, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: GetOutOfChair queued (gets out and back in), counters would +1 fixed +0 errors +0 seen +1; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
-        "match": [
-          "rockkeep force (switch on): hh off, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: get-up dropped (rocks on), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
-        ],
-        "noMatch": [
-          "rockkeep force (switch off): hh off, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: GetOutOfChair queued (gets out and back in), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN",
-          "rockkeep force (switch on): hh off, Bella Bachelor (household) rocking with a second Rock queued, Rock's get-up pushed: get-up dropped (rocks on), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
-        ]
-      },
-      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
-        "match": [
-          "rockkeep force (switch on): hh off, Bella Bachelor (household) rocking with a second Rock queued, Rock's get-up pushed: GetOutOfChair queued (gets out and back in), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "rockkeep force (switch on): hh on, Bella Bachelor (household) rocking with a second Rock queued, Rock's get-up pushed: get-up dropped (rocks on), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED",
-          "rockkeep force (switch on): hh off, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: GetOutOfChair queued (gets out and back in), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN"
-        ]
-      },
-      "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
-        "match": [
-          "rockkeep force (switch on): hh on, Bella Bachelor (household) rocking with a second Rock queued, Rock's get-up pushed: get-up dropped (rocks on), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
-        ],
-        "noMatch": [
-          "rockkeep force (switch on): hh off, Bella Bachelor (household) rocking with a second Rock queued, Rock's get-up pushed: GetOutOfChair queued (gets out and back in), counters would +1 fixed +0 errors +0 seen +1; verdict: BROKEN",
-          "rockkeep force (switch on): hh on, Bella Bachelor (npc) rocking with a second Rock queued, Rock's get-up pushed: get-up dropped (rocks on), counters would +0 fixed +1 errors +0 seen +1; verdict: FIXED"
-        ]
-      },
-      "rockkeep result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "rockkeep result (switch off): would 6733=1, fixed 6732=0, errors 6726=0, seen 6731=1, kept 6734=0; hh off",
-          "\"rockkeep result (switch off): would 6733=1, fixed 6732=0, errors 6726=0, seen 6731=1, kept 6734=0; hh off\\nstanddedupe result (switch off): would 6730=0, fixed 6729=0, errors 6726=0, seen 6728=0; hh off\""
-        ],
-        "noMatch": [
-          "rockkeep result (switch off): would 6733=0, fixed 6732=0, errors 6726=0, seen 6731=0, kept 6734=0; hh off",
-          "rockkeep result (switch on): would 6733=1, fixed 6732=0, errors 6726=0, seen 6731=1, kept 6734=0; hh off",
-          "standdedupe result (switch off): would 6730=1, fixed 6729=0, errors 6726=0, seen 6728=1; hh off"
-        ]
-      },
-      "rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "rockkeep result (switch on): would 6733=1, fixed 6732=1, errors 6726=0, seen 6731=2, kept 6734=0; hh off"
-        ],
-        "noMatch": [
-          "rockkeep result (switch on): would 6733=1, fixed 6732=0, errors 6726=0, seen 6731=1, kept 6734=0; hh off",
-          "rockkeep result (switch on): would 6733=1, fixed 6732=1, errors 6726=1, seen 6731=2, kept 6734=0; hh off"
-        ]
-      },
-      "rockkeep result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)": {
-        "match": [
-          "rockkeep result (switch on): would 6733=2, fixed 6732=1, errors 6726=0, seen 6731=3, kept 6734=0; hh off"
-        ],
-        "noMatch": [
-          "rockkeep result (switch on): would 6733=1, fixed 6732=1, errors 6726=0, seen 6731=2, kept 6734=0; hh off"
-        ]
-      },
-      "rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b[^;]*; hh on": {
-        "match": [
-          "rockkeep result (switch on): would 6733=2, fixed 6732=2, errors 6726=0, seen 6731=4, kept 6734=0; hh on"
-        ],
-        "noMatch": [
-          "rockkeep result (switch on): would 6733=2, fixed 6732=1, errors 6726=0, seen 6731=3, kept 6734=0; hh on",
-          "rockkeep result (switch on): would 6733=2, fixed 6732=2, errors 6726=0, seen 6731=4, kept 6734=0; hh off",
-          "rockkeep result (switch on): would 6733=2, fixed 6732=2, errors 6726=2, seen 6731=4, kept 6734=0; hh on"
-        ]
-      }
-    }
   }
 ]
