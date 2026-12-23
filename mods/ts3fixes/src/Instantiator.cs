@@ -1692,6 +1692,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kSecondHomeClean = true;  // ON by default; secondhomeclean (docs/12372): Sims tidy up by themselves in their own second home, as at home
+        [Tunable] public static bool kSecondHomeCurfew = true;  // ON by default; secondhomecurfew (docs/12372): a teen in the family's own second home is not out after curfew
+        [Tunable] public static bool kSecondHomePizza = true;  // ON by default; secondhomepizza (docs/12372): somebody of the family opens to the pizza delivery in an owned second home
+        [Tunable] public static bool kSecondHomePets = true;  // ON by default; secondhomepets (docs/12372): pet bowls and box stalls are looked after by free will in an owned second home, the trough only when it is low
+        [Tunable] public static bool kSecondHomeButler = true;  // ON by default; secondhomebutler (docs/12372): no butler can be hired for an owned second home, where he would neither cook nor be paid
 
         public const string Version = "0.1.1";
 
