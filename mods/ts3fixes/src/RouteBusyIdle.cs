@@ -210,18 +210,18 @@ namespace Ts3Fixes
             if (what != "result") return "routebusyidle <result>";
             int[] c = PatchCounters();
             if (c.Length <= kRbi + 62) return "routebusyidle result: counters missing";
-            string a = "idlebusydefer result (switch " + OnOff("idlebusydefer") + ", hh " + OnOff("idlebusydeferhh") + "): would " + (kRbi + 8) + "=" + c[kRbi + 8]
+            string a = "idlebusydefer result (switch " + OnOff1038("idlebusydefer") + ", hh " + OnOff1038("idlebusydeferhh") + "): would " + (kRbi + 8) + "=" + c[kRbi + 8]
                 + ", fixed " + kRbi + "=" + c[kRbi] + ", errors " + (kRbi + 7) + "=" + c[kRbi + 7] + ", cap " + (kRbi + 1) + "=" + c[kRbi + 1]
                 + ", hhskipped " + (kRbi + 2) + "=" + c[kRbi + 2];
-            string b = "carpoolbusydefer result (switch " + OnOff("carpoolbusydefer") + ", hh " + OnOff("carpoolbusydeferhh") + "): would " + (kRbi + 9) + "=" + c[kRbi + 9]
+            string b = "carpoolbusydefer result (switch " + OnOff1038("carpoolbusydefer") + ", hh " + OnOff1038("carpoolbusydeferhh") + "): would " + (kRbi + 9) + "=" + c[kRbi + 9]
                 + ", fixed " + (kRbi + 3) + "=" + c[kRbi + 3] + ", errors " + (kRbi + 7) + "=" + c[kRbi + 7] + ", ticks " + (kRbi + 4) + "=" + c[kRbi + 4]
                 + ", cap " + (kRbi + 5) + "=" + c[kRbi + 5] + ", hhskipped " + (kRbi + 6) + "=" + c[kRbi + 6];
-            string n = "carpoolactornull result (switch " + OnOff("carpoolactornull") + "): would " + (kRbi + 62) + "=" + c[kRbi + 62]
+            string n = "carpoolactornull result (switch " + OnOff1038("carpoolactornull") + "): would " + (kRbi + 62) + "=" + c[kRbi + 62]
                 + ", fixed " + (kRbi + 60) + "=" + c[kRbi + 60] + ", errors " + (kRbi + 61) + "=" + c[kRbi + 61];
             DiagLine(a); DiagLine(b); DiagLine(n);
             return a + "\n" + b + "\n" + n;
         }
 
-        static string OnOff(string sw) { return ShortcutOn(sw) ? "on" : "off"; }
+        static string OnOff1038(string sw) { return ShortcutOn(sw) ? "on" : "off"; }
     }
 }
