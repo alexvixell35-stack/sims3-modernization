@@ -150,7 +150,7 @@ namespace Ts3Agent
                         Vector3 centre = lot.GetCenterPosition();
                         CameraController.SetPositionAndTarget(new Vector3(centre.x, centre.y + 25f, centre.z - 20f), centre);
                         Ticks(30);
-                        sHomography = null;
+                        ResetCalib();
                         if (presets.Count > 0)
                         {
                             BuildBuyPreset bp = presets[(c - 1) % presets.Count];
