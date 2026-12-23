@@ -1,6 +1,6 @@
 # 11800. Outfits in Create a Sim, on the pedestal and from the time machine (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/CasOutfits.cs`, checks in `CasOutfitsChecks.cs`. A swap is installed, with an
+Status: `casdeletefirst` and `pedestaloutfits` proven in game 2026-12-23 (off BROKEN, on FIXED, errors 0) and on by default since then; they were off because the faults were only read in the code. The results of the other switches are in the PR. Source `mods/ts3fixes/src/CasOutfits.cs`, checks in `CasOutfitsChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -8,8 +8,8 @@ otherwise.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
-| `casdeletefirst` | off | 105000 / 105001 / 105002 | the first of several outfits can be deleted at the dresser |
-| `pedestaloutfits` | off | 105003 / 105004 / 105005 | an outfit that a clothing pedestal goes on using is not released |
+| `casdeletefirst` | on | 105000 / 105001 / 105002 | the first of several outfits can be deleted at the dresser |
+| `pedestaloutfits` | on | 105003 / 105004 / 105005 | an outfit that a clothing pedestal goes on using is not released |
 | `timeoutfitcap` | on | 105006 / 105007 / 105008 | a costume from the time machine goes to the wardrobe when all three places at the dresser are taken |
 | `randomundo` | on | 105009 / 105010 / 105011 | undo of a random name or a random unicorn shows and restores what was there before |
 | `breedlistkeep` | on | 105012 / 105013 / 105014 | a random pet does not take a breed off the list |
@@ -19,13 +19,13 @@ otherwise.
 ## casdeletefirst
 
 - Cause: to delete the shown outfit the game first selects the one before it. For the first outfit that is number -1: there is no such outfit, the next line reads it and fails with a script error before anything is deleted.
-- When: A Sim with two or three outfits of a kind, the first one shown (the dresser always opens on it), its delete button: nothing is deleted (read in the code, not yet seen in play). A second press does delete it, but the number stays -1, so the next change or "accept" finds no old outfit and puts the deleted one back in front.
+- When: A Sim with two or three outfits of a kind, the first one shown (the dresser always opens on it), its delete button: nothing is deleted (seen in the game 2026-12-23: 2 outfits before, 2 after; with the switch 1, and undo brings it back). A second press does delete it, but the number stays -1, so the next change or "accept" finds no old outfit and puts the deleted one back in front.
 - Fix: the second outfit is shown first, then the first one is deleted, and the shown one gets number 0. Undo needs its own correction: EA puts the outfit back and then stores the shown one under its old number, which is the place of the one just put back, so that would be lost. The shown outfit's number moves up by one before EA's last line runs. While a Sim wears pregnancy clothes the game answers number -1 correctly, so EA's step runs.
 
 ## pedestaloutfits
 
 - Cause: the pedestal hands its own outfit objects to the Sim in Create a Sim. Afterwards it releases every outfit it holds and then takes the outfits of that Sim. After a cancel they are the same ones, just released. A copy made with the clone tool shares them too.
-- When: Plan an outfit, open the planner again and cancel; or copy the pedestal and plan on one of the two. What the release does to an outfit still in use is native code and not known: EA itself checks for other users before it releases (SafeUncacheOutfit).
+- When: Plan an outfit, open the planner again and cancel; or copy the pedestal and plan on one of the two. The game no longer has the outfit after the cancel, although the pedestal still lists it (seen in the game 2026-12-23); how the release works inside is native code: EA itself checks for other users before it releases (SafeUncacheOutfit).
 - Fix: outfits that the pedestal takes back, or that another pedestal shows as well, leave the list before EA releases the rest. Read back: the game still has each of them. A copied pedestal needs no copies of its own then.
 
 ## timeoutfitcap

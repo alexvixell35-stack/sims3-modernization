@@ -27,8 +27,8 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
-    <kCasdeletefirst value="False" />
-    <kPedestaloutfits value="False" />
+    <kCasdeletefirst value="True" />
+    <kPedestaloutfits value="True" />
     <kTimeoutfitcap value="True" />
     <kRandomundo value="True" />
     <kBreedlistkeep value="True" />

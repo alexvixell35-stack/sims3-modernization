@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro casdeletefirst-force (2026-12-22): casdeletefirst off then on (runtime switch, default off, turned on at load for the job): Create a Sim opens on a copy of the Sim, the first outfit is deleted and put back with undo, and it closes without saving; off = BROKEN (would 105000), on = FIXED (fixed 105001). Built from code, not yet run in game.",
+  "note": "Forced repro casdeletefirst-force (2026-12-22): casdeletefirst off then on (runtime switch, default on): Create a Sim opens on a copy of the Sim, the first outfit is deleted and put back with undo, and it closes without saving; off = BROKEN (would 105000), on = FIXED (fixed 105001). Run in the game 2026-12-23: off BROKEN, on FIXED, errors 0.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-casdeletefirst",
-      "note": "[est 8 min] casdeletefirst off then on (runtime switch, default off, turned on at load for the job): Create a Sim opens on a copy of the Sim, the first outfit is deleted and put back with undo, and it closes without saving; off = BROKEN (would 105000), on = FIXED (fixed 105001).",
+      "note": "[est 8 min] casdeletefirst off then on (runtime switch, default on): Create a Sim opens on a copy of the Sim, the first outfit is deleted and put back with undo, and it closes without saving; off = BROKEN (would 105000), on = FIXED (fixed 105001).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -75,9 +75,7 @@
             "SKIP uaf check: x"
           ]
         }
-      },
-      "fixesPackage": "game-copy/ts3fixes.package.casdeletefirst",
-      "pinReason": "casdeletefirst is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kCasdeletefirst"
+      }
     }
   ]
 }

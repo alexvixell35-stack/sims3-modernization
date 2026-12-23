@@ -270681,9 +270681,9 @@
   {
     "id": "casdeletefirst-force",
     "bug": "to delete the shown outfit the game first selects the one before it. For the first outfit that is number -1: there is no such outfit, the next line reads it and fails with a script error before anything is deleted (docs/11800)",
-    "fix": "ts3fixes CasOutfits.cs: casdeletefirst (default off), docs/11800",
+    "fix": "ts3fixes CasOutfits.cs: casdeletefirst (default on), docs/11800",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with two or three outfits of a kind, the first one shown (the dresser always opens on it), its delete button: nothing is deleted (read in the code, not yet seen in play). A second press does delete it, but the number stays -1, so the next change or \"accept\" finds no old outfit and puts the deleted one back in front. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A Sim with two or three outfits of a kind, the first one shown (the dresser always opens on it), its delete button: nothing is deleted (read in the code, not yet seen in play). A second press does delete it, but the number stays -1, so the next change or \"accept\" finds no old outfit and puts the deleted one back in front. Built 2026-12-22 from code, run in the game 2026-12-23: off BROKEN, on FIXED.",
     "expect": "off: 'verdict: BROKEN' (would 105000 up). on: 'verdict: FIXED' (fixed 105001 up). errors 105002 = 0.",
     "switches": [
       "casdeletefirst"
@@ -270902,9 +270902,9 @@
   {
     "id": "pedestaloutfits-force",
     "bug": "the pedestal hands its own outfit objects to the Sim in Create a Sim. Afterwards it releases every outfit it holds and then takes the outfits of that Sim. After a cancel they are the same ones, just released. A copy made with the clone tool shares them too (docs/11800)",
-    "fix": "ts3fixes CasOutfits.cs: pedestaloutfits (default off), docs/11800",
+    "fix": "ts3fixes CasOutfits.cs: pedestaloutfits (default on), docs/11800",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Plan an outfit, open the planner again and cancel; or copy the pedestal and plan on one of the two. What the release does to an outfit still in use is native code and not known: EA itself checks for other users before it releases (SafeUncacheOutfit). Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Plan an outfit, open the planner again and cancel; or copy the pedestal and plan on one of the two. What the release does to an outfit still in use is native code and not known: EA itself checks for other users before it releases (SafeUncacheOutfit). Built 2026-12-22 from code, run in the game 2026-12-23: off BROKEN, on FIXED.",
     "expect": "off: 'verdict: BROKEN' (would 105003 up). on: 'verdict: FIXED' (fixed 105004 up). errors 105005 = 0.",
     "switches": [
       "pedestaloutfits"

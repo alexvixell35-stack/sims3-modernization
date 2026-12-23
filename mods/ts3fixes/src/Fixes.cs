@@ -2775,8 +2775,8 @@ namespace Ts3Fixes
                 case "aptgasleak": return Instantiator.kAptGasLeak;
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
-                case "casdeletefirst": return Instantiator.kCasdeletefirst;  // CasOutfits.cs (docs/11800): the first of several outfits can be deleted at the dresser, off
-                case "pedestaloutfits": return Instantiator.kPedestaloutfits;  // CasOutfits.cs (docs/11800): an outfit that a clothing pedestal goes on using is not released, off
+                case "casdeletefirst": return Instantiator.kCasdeletefirst;  // CasOutfits.cs (docs/11800): the first of several outfits can be deleted at the dresser, on
+                case "pedestaloutfits": return Instantiator.kPedestaloutfits;  // CasOutfits.cs (docs/11800): an outfit that a clothing pedestal goes on using is not released, on
                 case "timeoutfitcap": return Instantiator.kTimeoutfitcap;  // CasOutfits.cs (docs/11800): a costume from the time machine goes to the wardrobe when all three places at the dresser are taken, ON (EA bug fix)
                 case "randomundo": return Instantiator.kRandomundo;  // CasOutfits.cs (docs/11800): undo of a random name or a random unicorn shows and restores what was there before, ON (EA bug fix)
                 case "breedlistkeep": return Instantiator.kBreedlistkeep;  // CasOutfits.cs (docs/11800): a random pet does not take a breed off the list, ON (EA bug fix)

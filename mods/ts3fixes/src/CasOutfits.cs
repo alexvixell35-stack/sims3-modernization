@@ -19,8 +19,8 @@ namespace Ts3Fixes
     // Outfits in Create a Sim, on the clothing pedestal and from the time machine (docs/11800). No tuning value changes. [verified, decompiled].
     // Two switches are OFF until their repro has run (they touch the outfits of the player's Sims), three are ON. Counters are would / fixed / errors.
     //
-    //   casdeletefirst   [105000-105002] OFF: the first of several outfits can be deleted at the dresser
-    //   pedestaloutfits  [105003-105005] OFF: an outfit that a clothing pedestal goes on using is not released
+    //   casdeletefirst   [105000-105002] the first of several outfits can be deleted at the dresser
+    //   pedestaloutfits  [105003-105005] an outfit that a clothing pedestal goes on using is not released
     //   timeoutfitcap    [105006-105008] a costume from the time machine goes to the wardrobe when all three places at the dresser are taken
     //   randomundo       [105009-105011] undo of a random name or a random unicorn shows and restores what was there before
     //   breedlistkeep    [105012-105014] a random pet does not take a breed off the list
