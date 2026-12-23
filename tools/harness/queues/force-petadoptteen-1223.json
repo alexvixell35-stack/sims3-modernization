@@ -1,0 +1,91 @@
+{
+  "note": "Forced repro petadoptteen-force (2026-12-23): petadoptteen off then on (runtime switch, default on): a pet adoption visit to a family with no grown-up and every teen away; off = BROKEN (would 116713, an error in EA's step), on = FIXED (fixed 116714), then the same with a teen without a body (nobody named 116716) and a control with a grown-up. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-petadoptteen",
+      "note": "[est 20 min] petadoptteen off then on (runtime switch, default on): visit with no grown-up and every teen away; off = BROKEN (would 116713), on = FIXED (fixed 116714); on with a teen without a body: FIXED (nobody named 116716); control with a grown-up: CONTROL.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "petadoptteen-force"
+      },
+      "timeoutMin": 40,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetadoptteen(, |$)": 1,
+        "^ts3fixes: petadoptteen result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: petadoptteen result \\(switch on\\): .*fixed \\d+=[1-9]": 3,
+        "^ts3fixes: petadoptteen result \\(switch on\\): .*nobody named \\d+=[1-9]": 2
+      },
+      "logForbid": {
+        "^ts3fixes: petadoptteen result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetadoptteen(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetadoptteen, kZzz",
+            "ts3fixes: settings on: kPetadoptteen"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPetadoptteenX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: petadoptteen result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petadoptteen result (switch off): would 116713=1, fixed 116714=0, errors 116715=0, nobody named 116716=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petadoptteen result (switch off): would 116713=0, fixed 116714=0, errors 116715=0, nobody named 116716=0",
+            "ts3fixes: petadoptteen result (switch on): would 116713=1, fixed 116714=1, errors 116715=0, nobody named 116716=0",
+            "petadoptteen result (switch off): would 116713=1, fixed 116714=0, errors 116715=0, nobody named 116716=0"
+          ]
+        },
+        "^ts3fixes: petadoptteen result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petadoptteen result (switch on): would 116713=1, fixed 116714=1, errors 116715=0, nobody named 116716=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petadoptteen result (switch on): would 116713=1, fixed 116714=0, errors 116715=0, nobody named 116716=0",
+            "ts3fixes: petadoptteen result (switch off): would 116713=1, fixed 116714=0, errors 116715=0, nobody named 116716=0",
+            "petadoptteen result (switch on): would 116713=1, fixed 116714=1, errors 116715=0, nobody named 116716=0"
+          ]
+        },
+        "^ts3fixes: petadoptteen result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petadoptteen result (switch on): would 116713=1, fixed 116714=1, errors 116715=2, nobody named 116716=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petadoptteen result (switch on): would 116713=1, fixed 116714=1, errors 116715=0, nobody named 116716=0",
+            "ts3fixes: petadoptteen result (switch off): would 116713=1, fixed 116714=0, errors 116715=0, nobody named 116716=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: petadoptteen result \\(switch on\\): .*nobody named \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petadoptteen result (switch on): would 116713=1, fixed 116714=2, errors 116715=0, nobody named 116716=1"
+          ],
+          "noMatch": [
+            "ts3fixes: petadoptteen result (switch on): would 116713=1, fixed 116714=2, errors 116715=0, nobody named 116716=0",
+            "petadoptteen result (switch on): would 116713=1, fixed 116714=2, errors 116715=0, nobody named 116716=1"
+          ]
+        }
+      }
+    }
+  ]
+}

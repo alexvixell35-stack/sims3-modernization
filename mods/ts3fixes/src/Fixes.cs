@@ -63,6 +63,7 @@ namespace Ts3Fixes
             PatchCounters();
             ApplyTaskCountHook();  // first: the setter must not have run yet
             ApplyAutShadowLocHooks();  // next: any localized string before ApplyAutShadow compiles them (inert while autshadow is off)
+            ApplyPetAdoptTeen();  // PetAdoptTeen.cs (docs/12313): petadoptteen, always patched, switch read per call
             Patch(typeof(GoHome), "Run", typeof(GoHomeHook), "RunHook", "RunOrig");
             // RabbitHole.RouteNearEntranceAndEnterRabbitHole: one hook, RheEnterHook (ApplyRhEntryRelax), runs RabbitHoleHook.EnterPre first
             // rhoutside (RabbitHoleDirect.cs, docs/806): the 7-argument overload every RouteOutside call ends in
@@ -2345,6 +2346,7 @@ namespace Ts3Fixes
         // [116733-116741] loungenapsleep, rocknapdone (NapSleep.cs, docs/12314; block 116733-116752).
         // [116523-116552] petputupitems, petputupfree, showerwoohoowait, showerwoohoofail (PetShower.cs, docs/12304)
         // [116663-116668] eggcancelkeep / egghuntlate (EggHunt1223.cs, docs/12311; block 116663-116682): would / fixed / errors each
+        // [116713-116716] petadoptteen (PetAdoptTeen.cs, docs/12313; block 116713-116732): would / fixed / errors / fixed with nobody named.
         const int kCounterSlots = 116753;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3664,6 +3666,7 @@ namespace Ts3Fixes
                 case "degreeage": return Instantiator.kDegreeage;  // TermFixes.cs (docs/8500): only Sims from young adult up get degrees from story progression, ON (EA bug fix)
                 case "classtoolate": return Instantiator.kClasstoolate;  // TermFixes.cs (docs/8500): a Sim still on the way when the class or exam ends turns back, and the class counts as missed, ON (EA bug fix)
                 case "examskipped": return Instantiator.kExamskipped;  // TermFixes.cs (docs/8500): an exam a Sim sits does not count as a skipped class, ON (EA bug fix)
+                case "petadoptteen": return Instantiator.kPetadoptteen;  // PetAdoptTeen.cs (docs/12313): a pet adoption ends normally when no grown-up belongs to the family and every teen is away, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

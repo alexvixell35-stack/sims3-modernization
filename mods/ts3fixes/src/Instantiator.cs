@@ -95,6 +95,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kChewcancel = true;  // ON by default (EA bug fix); chewcancel (docs/12292): a pet that stops chewing early does not swallow the toy
         [Tunable] public static bool kDigsitelast = false;  // OFF by default (takes a small gain from the player, EA's intent is open); digsitelast (docs/12292): two Sims at one dig site do not both get the last find
         [Tunable] public static bool kRaccoonwish = true;  // ON by default (EA bug fix); raccoonwish (docs/12292): Play with a Raccoon also counts when the raccoon began the chase
+        [Tunable] public static bool kPetadoptteen = true;  // ON by default (EA bug fix); petadoptteen (docs/12313): a pet adoption ends normally when no grown-up belongs to the family and every teen is away
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

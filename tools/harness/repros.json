@@ -428327,5 +428327,422 @@
         ]
       }
     }
+  },
+  {
+    "id": "petadoptteen-force",
+    "bug": "a pet adoption visit where the family has no grown-up and every teen is away throws an error in EA's step, the visit never ends and the next adoption is blocked (docs/12313)",
+    "fix": "ts3fixes PetAdoptTeen.cs: petadoptteen (default on, EA bug fix), docs/12313",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a family made for the test (a teen and a child; case grownup also a young adult) gets a free furnished house, everybody is on another lot, the child is made the selected Sim for the one call because EA charges only the played family. EA's service makes the worker and the visit, the worker is put on the lot, the drive there is left out. Our own numbers: 10,000 starting funds, 300 s wait. The fee is the service's cost at run time. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, teen: 'verdict: BROKEN' (an ArgumentException in EA's step, no payment, the next adoption stays blocked). on, teen: 'verdict: FIXED' (no error, fixed +1, the fee paid once, one notice, the kitten in the family, the worker gone). on, nobody (teen without a body): FIXED with 'nobody named' +1. on, grownup: CONTROL (would and fixed stay 0). errors 116715 = 0.",
+    "switches": [
+      "petadoptteen"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petadoptteen": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"petadoptteen\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "setup",
+          "case": "teen"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, teen: family made for the test, everybody away, EA's visit and worker"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "petadoptteen_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "left",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, teen: EA's next step for a worker who is there"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "petadoptteen force teen \\(switch off\\).*verdict: BROKEN",
+        "note": "off, teen verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetadoptteenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "petadoptteen result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off, teen counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off, teen: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petadoptteen": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"petadoptteen\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "setup",
+          "case": "teen"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, teen: family made for the test, everybody away, EA's visit and worker"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "petadoptteen_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "left",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, teen: EA's next step for a worker who is there"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "petadoptteen force teen \\(switch on\\).*verdict: FIXED",
+        "note": "on, teen verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetadoptteenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "petadoptteen result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on, teen counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, teen: undo the setup"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "setup",
+          "case": "nobody"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, teen without a body: family made for the test, everybody away, EA's visit and worker"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "petadoptteen_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "left",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, teen without a body: EA's next step for a worker who is there"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "petadoptteen force nobody \\(switch on\\).*verdict: FIXED",
+        "note": "on, teen without a body verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetadoptteenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "petadoptteen result \\(switch on\\):.*nobody named \\d+=[1-9]",
+        "note": "on, teen without a body counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, teen without a body: undo the setup"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "setup",
+          "case": "grownup"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, control with a grown-up: family made for the test, everybody away, EA's visit and worker"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "petadoptteen_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "left",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, control with a grown-up: EA's next step for a worker who is there"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "petadoptteen force grownup \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control with a grown-up verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetadoptteenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "petadoptteen result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "on, control with a grown-up counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, control with a grown-up: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petadoptteen": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"petadoptteen\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petadoptteen": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petadoptteen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"petadoptteen\":false": {
+        "match": [
+          "{\"petadoptteen\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petadoptteen\":true}"
+        ]
+      },
+      "\"petadoptteen\":true": {
+        "match": [
+          "{\"petadoptteen\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petadoptteen\":false}"
+        ]
+      },
+      "petadoptteen force teen \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petadoptteen force teen (switch off): error ArgumentException The list is empty., fee 50, paid at the hand-over 0, paid by now 0, notices 0, kitten in the family yes, worker gone no, next adoption possible no; would 1, fixed 0, errors 0, nobody named 0; verdict: BROKEN\", \"left\": false}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petadoptteen force teen (switch on): error none, fee 50, paid at the hand-over 50, paid by now 50, notices 1, kitten in the family yes, worker gone yes, next adoption possible yes; would 0, fixed 1, errors 0, nobody named 0; verdict: FIXED\", \"left\": true}",
+          "{\"line\": \"petadoptteen force teen (switch off): error ArgumentException The list is empty., fee 50, paid at the hand-over 0, paid by now 0, notices 0, kitten in the family yes, worker gone no, next adoption possible no; would 1, fixed 0, errors 0, nobody named 0; verdict: NOBUG\", \"left\": false}"
+        ]
+      },
+      "petadoptteen result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petadoptteen result (switch off): would 116713=1, fixed 116714=0, errors 116715=0, nobody named 116716=0"
+        ],
+        "noMatch": [
+          "petadoptteen result (switch on): would 116713=0, fixed 116714=1, errors 116715=0, nobody named 116716=0",
+          "petadoptteen result (switch off): would 116713=0, fixed 116714=0, errors 116715=0, nobody named 116716=0"
+        ]
+      },
+      "petadoptteen force teen \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petadoptteen force teen (switch on): error none, fee 50, paid at the hand-over 50, paid by now 50, notices 1, kitten in the family yes, worker gone yes, next adoption possible yes; would 0, fixed 1, errors 0, nobody named 0; verdict: FIXED\", \"left\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petadoptteen force teen (switch off): error ArgumentException The list is empty., fee 50, paid at the hand-over 0, paid by now 0, notices 0, kitten in the family yes, worker gone no, next adoption possible no; would 1, fixed 0, errors 0, nobody named 0; verdict: BROKEN\", \"left\": false}",
+          "{\"line\": \"petadoptteen force teen (switch on): error none, fee 50, paid at the hand-over 50, paid by now 50, notices 1, kitten in the family yes, worker gone yes, next adoption possible yes; would 0, fixed 1, errors 0, nobody named 0; verdict: NOBUG\", \"left\": true}",
+          "{\"line\": \"petadoptteen force nobody (switch on): error none, fee 50, paid at the hand-over 50, paid by now 50, notices 1, kitten in the family yes, worker gone yes, next adoption possible yes; would 0, fixed 1, errors 0, nobody named 1; verdict: FIXED\", \"left\": true}"
+        ]
+      },
+      "petadoptteen result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "petadoptteen result (switch on): would 116713=1, fixed 116714=1, errors 116715=0, nobody named 116716=0"
+        ],
+        "noMatch": [
+          "petadoptteen result (switch on): would 116713=1, fixed 116714=0, errors 116715=0, nobody named 116716=0",
+          "petadoptteen result (switch on): would 116713=1, fixed 116714=1, errors 116715=2, nobody named 116716=0"
+        ]
+      },
+      "petadoptteen force nobody \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petadoptteen force nobody (switch on): error none, fee 50, paid at the hand-over 50, paid by now 50, notices 1, kitten in the family yes, worker gone yes, next adoption possible yes; would 0, fixed 1, errors 0, nobody named 1; verdict: FIXED\", \"left\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petadoptteen force teen (switch on): error none, fee 50, paid at the hand-over 50, paid by now 50, notices 1, kitten in the family yes, worker gone yes, next adoption possible yes; would 0, fixed 1, errors 0, nobody named 0; verdict: FIXED\", \"left\": true}",
+          "{\"line\": \"petadoptteen force nobody (switch on): error none, fee 50, paid at the hand-over 50, paid by now 50, notices 1, kitten in the family yes, worker gone yes, next adoption possible yes; would 0, fixed 1, errors 0, nobody named 1; verdict: NOBUG\", \"left\": true}"
+        ]
+      },
+      "petadoptteen result \\(switch on\\):.*nobody named \\d+=[1-9]": {
+        "match": [
+          "petadoptteen result (switch on): would 116713=1, fixed 116714=2, errors 116715=0, nobody named 116716=1"
+        ],
+        "noMatch": [
+          "petadoptteen result (switch on): would 116713=1, fixed 116714=2, errors 116715=0, nobody named 116716=0"
+        ]
+      },
+      "petadoptteen force grownup \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"petadoptteen force grownup (switch on): error none, fee 50, paid at the hand-over 50, paid by now 50, notices 1, kitten in the family yes, worker gone yes, next adoption possible yes; would 0, fixed 0, errors 0, nobody named 0; verdict: CONTROL\", \"left\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petadoptteen force teen (switch on): error none, fee 50, paid at the hand-over 50, paid by now 50, notices 1, kitten in the family yes, worker gone yes, next adoption possible yes; would 0, fixed 1, errors 0, nobody named 0; verdict: FIXED\", \"left\": true}",
+          "{\"line\": \"petadoptteen force grownup (switch on): error none, fee 50, paid at the hand-over 50, paid by now 50, notices 1, kitten in the family yes, worker gone yes, next adoption possible yes; would 0, fixed 0, errors 0, nobody named 0; verdict: NOBUG\", \"left\": true}"
+        ]
+      },
+      "petadoptteen result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "petadoptteen result (switch on): would 116713=1, fixed 116714=2, errors 116715=0, nobody named 116716=1"
+        ],
+        "noMatch": [
+          "petadoptteen result (switch on): would 116713=1, fixed 116714=2, errors 116715=1, nobody named 116716=1"
+        ]
+      }
+    }
   }
 ]
