@@ -215,8 +215,11 @@ namespace Ts3Fixes
                 if (adultSide)
                 {
                     played = false;
-                    foreach (Sim s in toy.ActorsUsingMe) if (s != toddler && s != i.InstanceActor) played = true;
+                    foreach (Sim s in toy.ActorsUsingMe) if (s != toddler) played = true;
                 }
+                // A second order that is cancelled while it waits is cleaned up too: the same Sim's running order keeps its floor.
+                InteractionInstance now = i.InstanceActor == null ? null : i.InstanceActor.CurrentInteraction;
+                if (now != null && now != i && now.Target == toy) played = true;
                 uint side = adultSide ? ToyPegBox.kAdultFootprintName : ToyPegBox.kToddlerFootprintName;
                 bool stuck = YrdStuck(false, toy.IsFootprintEnabled(side), played);
                 GameObject lost = pegs == null ? null : pegs.GetValue(order) as GameObject;

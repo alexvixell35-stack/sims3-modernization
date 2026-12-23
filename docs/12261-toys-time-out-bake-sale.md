@@ -38,7 +38,8 @@ All five are on by default (EA bug fixes). No tuning value changes. One number i
   same two names; its own data was not found and not checked. The floor is freed by the next play that works, or when the toy is reset.
 - **Not proven.** How often a push fails, and whether the toddler can still reach his place on the blocked side.
 - **Fix.** Before EA's `Cleanup`: when the order never began, the side is blocked and nobody plays there, the floor is freed; the lost pegs are
-  destroyed. A side that another Sim uses is left alone.
+  destroyed. A side that is in use is left alone, also when the user is the same Sim: the queue cleans up a second order that is cancelled while
+  it waits, and his running order keeps its floor.
 
 ## 5. `bakesalereturn` (115505-115507): the winner goes back to the table
 
@@ -63,6 +64,7 @@ Same call without freeing the floor, seen but not read to the end: `Treehouse`, 
 
 `<switch>-force`, queue `force-<switch>-1223`, agent step `<switch>_force`. Expected: off `BROKEN`, on `FIXED`, errors 0.
 
-- `toyfootprint-force` sets the state of the failed start itself (floor blocked, pegs made, order not begun) and runs EA's clean-up.
+- `toyfootprint-force` sets the state of the failed start itself (floor blocked, pegs made, order not begun) and runs EA's clean-up. At the
+  adult's side it also cleans up a second order of a Sim who plays there; that must leave the floor blocked in both arms.
 - `bakesalereturn-force` sets the chances of fighting and winning to 1 and puts them back.
 - `timeoutneeds-force` puts a child into the player's household first.
