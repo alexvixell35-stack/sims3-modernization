@@ -270679,6 +270679,1026 @@
     ]
   },
   {
+    "id": "fullmoonresume-force",
+    "bug": "LunarCycleManager.CreateLunarCycle only adds alarms for the next sunset, so the rest of a loaded full-moon night has no zombies and no moon light (docs/6702)",
+    "fix": "ts3fixes FullMoonNight.cs: fullmoonresume (default on, EA bug fix), docs/6702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The spawn alarm is NeverPersisted and only TriggerLunarEvents (sunset) adds it; SetLightingValues runs only from the sunset + 1 h alarm. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56040 up). on: 'verdict: FIXED' (fixed 56041 up). errors 56042 = 0.",
+    "switches": [
+      "fullmoonresume"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fullmoonresume": false
+        },
+        "mustMatch": "\"fullmoonresume\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: 22:00 with the moon fixed on full"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends and creates the lunar cycle as a world load does"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FullMoonResumeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fullmoonresume": true
+        },
+        "mustMatch": "\"fullmoonresume\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: 22:00 with the moon fixed on full"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends and creates the lunar cycle as a world load does"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FullMoonResumeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fullmoonresume": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fullmoonresume": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fullmoonresume force (switch off): full-moon night after a load, no zombie spawn alarm true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fullmoonresume force (switch on): full-moon night after a load, no zombie spawn alarm true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fullmoonresume force (switch off): full-moon night after a load, no zombie spawn alarm true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fullmoonresume force (switch on): full-moon night after a load, no zombie spawn alarm true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fullmoonresume force (switch off): full-moon night after a load, no zombie spawn alarm true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fullmoonresume force (switch on): full-moon night after a load, no zombie spawn alarm true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fullmoonresume\":false": {
+        "match": [
+          "{\"fullmoonresume\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fullmoonresume\":true}"
+        ]
+      },
+      "\"fullmoonresume\":true": {
+        "match": [
+          "{\"fullmoonresume\":true}"
+        ],
+        "noMatch": [
+          "{\"fullmoonresume\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fullmoonresume result (switch off): would 56040=1, fixed 56041=0, errors 56042=0"
+        ],
+        "noMatch": [
+          "fullmoonresume result (switch on): would 56040=1, fixed 56041=1, errors 56042=0",
+          "fullmoonresume result (switch off): would 56040=0, fixed 56041=0, errors 56042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fullmoonresume result (switch on): would 56040=1, fixed 56041=1, errors 56042=0"
+        ],
+        "noMatch": [
+          "fullmoonresume result (switch off): would 56040=1, fixed 56041=0, errors 56042=0",
+          "fullmoonresume result (switch on): would 56040=1, fixed 56041=1, errors 56042=2",
+          "fullmoonresume result (switch on): would 56040=1, fixed 56041=0, errors 56042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moonendclean-force",
+    "bug": "LunarCycleManager.EndLunarCycle removes three of its four alarms and keeps the static list sFullMoonZombies (docs/6702)",
+    "fix": "ts3fixes FullMoonNight.cs: moonendclean (default on, EA bug fix), docs/6702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Only CreateSolarEvent (sunrise) removes the spawn alarm and clears the list; a world left during the night never gets there. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56043 up). on: 'verdict: FIXED' (fixed 56044 up). errors 56045 = 0.",
+    "switches": [
+      "moonendclean"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonendclean": false
+        },
+        "mustMatch": "\"moonendclean\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moonendclean_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: picks an NPC"
+      },
+      {
+        "cmd": "moonendclean_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends the lunar cycle with a spawn alarm set and one name on the list"
+      },
+      {
+        "cmd": "moonendclean_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonEndCleanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moonendclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonendclean": true
+        },
+        "mustMatch": "\"moonendclean\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moonendclean_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: picks an NPC"
+      },
+      {
+        "cmd": "moonendclean_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends the lunar cycle with a spawn alarm set and one name on the list"
+      },
+      {
+        "cmd": "moonendclean_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonEndCleanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moonendclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonendclean": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moonendclean": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moonendclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moonendclean force (switch off): spawn alarm or zombie list left after the world's end true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moonendclean force (switch on): spawn alarm or zombie list left after the world's end true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"moonendclean force (switch off): spawn alarm or zombie list left after the world's end true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moonendclean force (switch on): spawn alarm or zombie list left after the world's end true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moonendclean force (switch off): spawn alarm or zombie list left after the world's end true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"moonendclean force (switch on): spawn alarm or zombie list left after the world's end true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"moonendclean\":false": {
+        "match": [
+          "{\"moonendclean\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moonendclean\":true}"
+        ]
+      },
+      "\"moonendclean\":true": {
+        "match": [
+          "{\"moonendclean\":true}"
+        ],
+        "noMatch": [
+          "{\"moonendclean\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moonendclean result (switch off): would 56043=1, fixed 56044=0, errors 56045=0"
+        ],
+        "noMatch": [
+          "moonendclean result (switch on): would 56043=1, fixed 56044=1, errors 56045=0",
+          "moonendclean result (switch off): would 56043=0, fixed 56044=0, errors 56045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moonendclean result (switch on): would 56043=1, fixed 56044=1, errors 56045=0"
+        ],
+        "noMatch": [
+          "moonendclean result (switch off): would 56043=1, fixed 56044=0, errors 56045=0",
+          "moonendclean result (switch on): would 56043=1, fixed 56044=1, errors 56045=2",
+          "moonendclean result (switch on): would 56043=1, fixed 56044=0, errors 56045=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "zombiepickfit-force",
+    "bug": "LunarCycleManager.IsZombifiable does not ask whether the Zombie moodlet would be taken, and its callers ignore the refusal (docs/6702)",
+    "fix": "ts3fixes FullMoonNight.cs: zombiepickfit (default on, EA bug fix), docs/6702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BuffTransformation.ShouldAdd refuses a pregnant Sim; TriggerLunarEvents still counts the pick (num--) and lists the Sim. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56046 up). on: 'verdict: FIXED' (fixed 56047 up). errors 56048 = 0.",
+    "switches": [
+      "zombiepickfit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiepickfit": false
+        },
+        "mustMatch": "\"zombiepickfit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "zombiepickfit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC that EA would pick"
+      },
+      {
+        "cmd": "zombiepickfit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's pick test while the NPC has a Pregnancy object"
+      },
+      {
+        "cmd": "zombiepickfit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZombiePickFitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "zombiepickfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiepickfit": true
+        },
+        "mustMatch": "\"zombiepickfit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "zombiepickfit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC that EA would pick"
+      },
+      {
+        "cmd": "zombiepickfit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's pick test while the NPC has a Pregnancy object"
+      },
+      {
+        "cmd": "zombiepickfit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZombiePickFitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "zombiepickfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiepickfit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiepickfit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "zombiepickfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"zombiepickfit force (switch off): pregnant Sim accepted as a full-moon zombie true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"zombiepickfit force (switch on): pregnant Sim accepted as a full-moon zombie true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"zombiepickfit force (switch off): pregnant Sim accepted as a full-moon zombie true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"zombiepickfit force (switch on): pregnant Sim accepted as a full-moon zombie true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"zombiepickfit force (switch off): pregnant Sim accepted as a full-moon zombie true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"zombiepickfit force (switch on): pregnant Sim accepted as a full-moon zombie true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"zombiepickfit\":false": {
+        "match": [
+          "{\"zombiepickfit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"zombiepickfit\":true}"
+        ]
+      },
+      "\"zombiepickfit\":true": {
+        "match": [
+          "{\"zombiepickfit\":true}"
+        ],
+        "noMatch": [
+          "{\"zombiepickfit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "zombiepickfit result (switch off): would 56046=1, fixed 56047=0, errors 56048=0"
+        ],
+        "noMatch": [
+          "zombiepickfit result (switch on): would 56046=1, fixed 56047=1, errors 56048=0",
+          "zombiepickfit result (switch off): would 56046=0, fixed 56047=0, errors 56048=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "zombiepickfit result (switch on): would 56046=1, fixed 56047=1, errors 56048=0"
+        ],
+        "noMatch": [
+          "zombiepickfit result (switch off): would 56046=1, fixed 56047=0, errors 56048=0",
+          "zombiepickfit result (switch on): would 56046=1, fixed 56047=1, errors 56048=2",
+          "zombiepickfit result (switch on): would 56046=1, fixed 56047=0, errors 56048=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "zombiebiteagain-force",
+    "bug": "Sim.ApplyZombieEffect.Run waits for an outfit that a renewed Zombie moodlet never makes (docs/6702)",
+    "fix": "ts3fixes FullMoonNight.cs: zombiebiteagain (default on, EA bug fix), docs/6702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AddTransformationElement takes the re-addition path and returns true; OnReAddition starts no outfit task, so mOutfitReady stays false and DoLoop has no other end. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56049 up). on: 'verdict: FIXED' (fixed 56050 up). errors 56051 = 0.",
+    "switches": [
+      "zombiebiteagain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiebiteagain": false
+        },
+        "mustMatch": "\"zombiebiteagain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "zombiebiteagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 15,
+        "note": "off arm: an NPC turned into a zombie"
+      },
+      {
+        "cmd": "zombiebiteagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 10,
+        "note": "off arm: queues the effect of a second bite"
+      },
+      {
+        "cmd": "zombiebiteagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZombieBiteAgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "zombiebiteagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiebiteagain": true
+        },
+        "mustMatch": "\"zombiebiteagain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "zombiebiteagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 15,
+        "note": "on arm: an NPC turned into a zombie"
+      },
+      {
+        "cmd": "zombiebiteagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 10,
+        "note": "on arm: queues the effect of a second bite"
+      },
+      {
+        "cmd": "zombiebiteagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZombieBiteAgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "zombiebiteagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiebiteagain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiebiteagain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "zombiebiteagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"zombiebiteagain force (switch off): second bite still waits for an outfit true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"zombiebiteagain force (switch on): second bite still waits for an outfit true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"zombiebiteagain force (switch off): second bite still waits for an outfit true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"zombiebiteagain force (switch on): second bite still waits for an outfit true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"zombiebiteagain force (switch off): second bite still waits for an outfit true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"zombiebiteagain force (switch on): second bite still waits for an outfit true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"zombiebiteagain\":false": {
+        "match": [
+          "{\"zombiebiteagain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"zombiebiteagain\":true}"
+        ]
+      },
+      "\"zombiebiteagain\":true": {
+        "match": [
+          "{\"zombiebiteagain\":true}"
+        ],
+        "noMatch": [
+          "{\"zombiebiteagain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "zombiebiteagain result (switch off): would 56049=1, fixed 56050=0, errors 56051=0"
+        ],
+        "noMatch": [
+          "zombiebiteagain result (switch on): would 56049=1, fixed 56050=1, errors 56051=0",
+          "zombiebiteagain result (switch off): would 56049=0, fixed 56050=0, errors 56051=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "zombiebiteagain result (switch on): would 56049=1, fixed 56050=1, errors 56051=0"
+        ],
+        "noMatch": [
+          "zombiebiteagain result (switch off): would 56049=1, fixed 56050=0, errors 56051=0",
+          "zombiebiteagain result (switch on): would 56049=1, fixed 56050=1, errors 56051=2",
+          "zombiebiteagain result (switch on): would 56049=1, fixed 56050=0, errors 56051=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "zombiedeathsocials-force",
+    "bug": "Urnstone.KillSim.Run sets ShowSocialsOnSim to false before it removes the moodlets, and BuffTransformation.RemoveEffects sets it back to true for a zombie (docs/6702)",
+    "fix": "ts3fixes FullMoonNight.cs: zombiedeathsocials (default on, EA bug fix), docs/6702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BlockExistingInteractions is True for Zombie and PermaZombie in EA's BuffTransform data; nothing sets the flag to false again until the reaper is done. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56052 up). on: 'verdict: FIXED' (fixed 56053 up). errors 56054 = 0.",
+    "switches": [
+      "zombiedeathsocials"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiedeathsocials": false
+        },
+        "mustMatch": "\"zombiedeathsocials\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "zombiedeathsocials_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 15,
+        "note": "off arm: an NPC turned into a zombie"
+      },
+      {
+        "cmd": "zombiedeathsocials_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sets a death style and hides its socials as KillSim does, then removes the moodlet"
+      },
+      {
+        "cmd": "zombiedeathsocials_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZombieDeathSocialsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "zombiedeathsocials_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiedeathsocials": true
+        },
+        "mustMatch": "\"zombiedeathsocials\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "zombiedeathsocials_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 15,
+        "note": "on arm: an NPC turned into a zombie"
+      },
+      {
+        "cmd": "zombiedeathsocials_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sets a death style and hides its socials as KillSim does, then removes the moodlet"
+      },
+      {
+        "cmd": "zombiedeathsocials_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZombieDeathSocialsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "zombiedeathsocials_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiedeathsocials": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiedeathsocials": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "zombiedeathsocials_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"zombiedeathsocials force (switch off): socials shown on the dying Sim true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"zombiedeathsocials force (switch on): socials shown on the dying Sim true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"zombiedeathsocials force (switch off): socials shown on the dying Sim true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"zombiedeathsocials force (switch on): socials shown on the dying Sim true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"zombiedeathsocials force (switch off): socials shown on the dying Sim true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"zombiedeathsocials force (switch on): socials shown on the dying Sim true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"zombiedeathsocials\":false": {
+        "match": [
+          "{\"zombiedeathsocials\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"zombiedeathsocials\":true}"
+        ]
+      },
+      "\"zombiedeathsocials\":true": {
+        "match": [
+          "{\"zombiedeathsocials\":true}"
+        ],
+        "noMatch": [
+          "{\"zombiedeathsocials\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "zombiedeathsocials result (switch off): would 56052=1, fixed 56053=0, errors 56054=0"
+        ],
+        "noMatch": [
+          "zombiedeathsocials result (switch on): would 56052=1, fixed 56053=1, errors 56054=0",
+          "zombiedeathsocials result (switch off): would 56052=0, fixed 56053=0, errors 56054=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "zombiedeathsocials result (switch on): would 56052=1, fixed 56053=1, errors 56054=0"
+        ],
+        "noMatch": [
+          "zombiedeathsocials result (switch off): would 56052=1, fixed 56053=0, errors 56054=0",
+          "zombiedeathsocials result (switch on): would 56052=1, fixed 56053=1, errors 56054=2",
+          "zombiedeathsocials result (switch on): would 56052=1, fixed 56053=0, errors 56054=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1025 +274883,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "fullmoonresume-force",
-    "bug": "LunarCycleManager.CreateLunarCycle only adds alarms for the next sunset, so the rest of a loaded full-moon night has no zombies and no moon light (docs/6702)",
-    "fix": "ts3fixes FullMoonNight.cs: fullmoonresume (default on, EA bug fix), docs/6702",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The spawn alarm is NeverPersisted and only TriggerLunarEvents (sunset) adds it; SetLightingValues runs only from the sunset + 1 h alarm. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 56040 up). on: 'verdict: FIXED' (fixed 56041 up). errors 56042 = 0.",
-    "switches": [
-      "fullmoonresume"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fullmoonresume": false
-        },
-        "mustMatch": "\"fullmoonresume\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "fullmoonresume_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: 22:00 with the moon fixed on full"
-      },
-      {
-        "cmd": "fullmoonresume_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends and creates the lunar cycle as a world load does"
-      },
-      {
-        "cmd": "fullmoonresume_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FullMoonResumeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fullmoonresume_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fullmoonresume": true
-        },
-        "mustMatch": "\"fullmoonresume\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "fullmoonresume_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: 22:00 with the moon fixed on full"
-      },
-      {
-        "cmd": "fullmoonresume_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends and creates the lunar cycle as a world load does"
-      },
-      {
-        "cmd": "fullmoonresume_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FullMoonResumeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fullmoonresume_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fullmoonresume": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fullmoonresume": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "fullmoonresume_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"fullmoonresume force (switch off): full-moon night after a load, no zombie spawn alarm true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fullmoonresume force (switch on): full-moon night after a load, no zombie spawn alarm true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"fullmoonresume force (switch off): full-moon night after a load, no zombie spawn alarm true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"fullmoonresume force (switch on): full-moon night after a load, no zombie spawn alarm true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fullmoonresume force (switch off): full-moon night after a load, no zombie spawn alarm true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"fullmoonresume force (switch on): full-moon night after a load, no zombie spawn alarm true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"fullmoonresume\":false": {
-        "match": [
-          "{\"fullmoonresume\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"fullmoonresume\":true}"
-        ]
-      },
-      "\"fullmoonresume\":true": {
-        "match": [
-          "{\"fullmoonresume\":true}"
-        ],
-        "noMatch": [
-          "{\"fullmoonresume\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "fullmoonresume result (switch off): would 56040=1, fixed 56041=0, errors 56042=0"
-        ],
-        "noMatch": [
-          "fullmoonresume result (switch on): would 56040=1, fixed 56041=1, errors 56042=0",
-          "fullmoonresume result (switch off): would 56040=0, fixed 56041=0, errors 56042=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "fullmoonresume result (switch on): would 56040=1, fixed 56041=1, errors 56042=0"
-        ],
-        "noMatch": [
-          "fullmoonresume result (switch off): would 56040=1, fixed 56041=0, errors 56042=0",
-          "fullmoonresume result (switch on): would 56040=1, fixed 56041=1, errors 56042=2",
-          "fullmoonresume result (switch on): would 56040=1, fixed 56041=0, errors 56042=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "moonendclean-force",
-    "bug": "LunarCycleManager.EndLunarCycle removes three of its four alarms and keeps the static list sFullMoonZombies (docs/6702)",
-    "fix": "ts3fixes FullMoonNight.cs: moonendclean (default on, EA bug fix), docs/6702",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Only CreateSolarEvent (sunrise) removes the spawn alarm and clears the list; a world left during the night never gets there. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 56043 up). on: 'verdict: FIXED' (fixed 56044 up). errors 56045 = 0.",
-    "switches": [
-      "moonendclean"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moonendclean": false
-        },
-        "mustMatch": "\"moonendclean\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "moonendclean_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: picks an NPC"
-      },
-      {
-        "cmd": "moonendclean_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends the lunar cycle with a spawn alarm set and one name on the list"
-      },
-      {
-        "cmd": "moonendclean_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoonEndCleanCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "moonendclean_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moonendclean": true
-        },
-        "mustMatch": "\"moonendclean\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "moonendclean_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: picks an NPC"
-      },
-      {
-        "cmd": "moonendclean_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends the lunar cycle with a spawn alarm set and one name on the list"
-      },
-      {
-        "cmd": "moonendclean_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoonEndCleanCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "moonendclean_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moonendclean": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "moonendclean": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "moonendclean_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"moonendclean force (switch off): spawn alarm or zombie list left after the world's end true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"moonendclean force (switch on): spawn alarm or zombie list left after the world's end true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"moonendclean force (switch off): spawn alarm or zombie list left after the world's end true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"moonendclean force (switch on): spawn alarm or zombie list left after the world's end true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"moonendclean force (switch off): spawn alarm or zombie list left after the world's end true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"moonendclean force (switch on): spawn alarm or zombie list left after the world's end true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"moonendclean\":false": {
-        "match": [
-          "{\"moonendclean\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"moonendclean\":true}"
-        ]
-      },
-      "\"moonendclean\":true": {
-        "match": [
-          "{\"moonendclean\":true}"
-        ],
-        "noMatch": [
-          "{\"moonendclean\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "moonendclean result (switch off): would 56043=1, fixed 56044=0, errors 56045=0"
-        ],
-        "noMatch": [
-          "moonendclean result (switch on): would 56043=1, fixed 56044=1, errors 56045=0",
-          "moonendclean result (switch off): would 56043=0, fixed 56044=0, errors 56045=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "moonendclean result (switch on): would 56043=1, fixed 56044=1, errors 56045=0"
-        ],
-        "noMatch": [
-          "moonendclean result (switch off): would 56043=1, fixed 56044=0, errors 56045=0",
-          "moonendclean result (switch on): would 56043=1, fixed 56044=1, errors 56045=2",
-          "moonendclean result (switch on): would 56043=1, fixed 56044=0, errors 56045=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "zombiepickfit-force",
-    "bug": "LunarCycleManager.IsZombifiable does not ask whether the Zombie moodlet would be taken, and its callers ignore the refusal (docs/6702)",
-    "fix": "ts3fixes FullMoonNight.cs: zombiepickfit (default on, EA bug fix), docs/6702",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: BuffTransformation.ShouldAdd refuses a pregnant Sim; TriggerLunarEvents still counts the pick (num--) and lists the Sim. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 56046 up). on: 'verdict: FIXED' (fixed 56047 up). errors 56048 = 0.",
-    "switches": [
-      "zombiepickfit"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "zombiepickfit": false
-        },
-        "mustMatch": "\"zombiepickfit\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "zombiepickfit_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC that EA would pick"
-      },
-      {
-        "cmd": "zombiepickfit_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks EA's pick test while the NPC has a Pregnancy object"
-      },
-      {
-        "cmd": "zombiepickfit_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ZombiePickFitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "zombiepickfit_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "zombiepickfit": true
-        },
-        "mustMatch": "\"zombiepickfit\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "zombiepickfit_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC that EA would pick"
-      },
-      {
-        "cmd": "zombiepickfit_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks EA's pick test while the NPC has a Pregnancy object"
-      },
-      {
-        "cmd": "zombiepickfit_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ZombiePickFitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "zombiepickfit_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "zombiepickfit": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "zombiepickfit": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "zombiepickfit_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"zombiepickfit force (switch off): pregnant Sim accepted as a full-moon zombie true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"zombiepickfit force (switch on): pregnant Sim accepted as a full-moon zombie true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"zombiepickfit force (switch off): pregnant Sim accepted as a full-moon zombie true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"zombiepickfit force (switch on): pregnant Sim accepted as a full-moon zombie true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"zombiepickfit force (switch off): pregnant Sim accepted as a full-moon zombie true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"zombiepickfit force (switch on): pregnant Sim accepted as a full-moon zombie true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"zombiepickfit\":false": {
-        "match": [
-          "{\"zombiepickfit\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"zombiepickfit\":true}"
-        ]
-      },
-      "\"zombiepickfit\":true": {
-        "match": [
-          "{\"zombiepickfit\":true}"
-        ],
-        "noMatch": [
-          "{\"zombiepickfit\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "zombiepickfit result (switch off): would 56046=1, fixed 56047=0, errors 56048=0"
-        ],
-        "noMatch": [
-          "zombiepickfit result (switch on): would 56046=1, fixed 56047=1, errors 56048=0",
-          "zombiepickfit result (switch off): would 56046=0, fixed 56047=0, errors 56048=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "zombiepickfit result (switch on): would 56046=1, fixed 56047=1, errors 56048=0"
-        ],
-        "noMatch": [
-          "zombiepickfit result (switch off): would 56046=1, fixed 56047=0, errors 56048=0",
-          "zombiepickfit result (switch on): would 56046=1, fixed 56047=1, errors 56048=2",
-          "zombiepickfit result (switch on): would 56046=1, fixed 56047=0, errors 56048=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "zombiebiteagain-force",
-    "bug": "Sim.ApplyZombieEffect.Run waits for an outfit that a renewed Zombie moodlet never makes (docs/6702)",
-    "fix": "ts3fixes FullMoonNight.cs: zombiebiteagain (default on, EA bug fix), docs/6702",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: AddTransformationElement takes the re-addition path and returns true; OnReAddition starts no outfit task, so mOutfitReady stays false and DoLoop has no other end. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 56049 up). on: 'verdict: FIXED' (fixed 56050 up). errors 56051 = 0.",
-    "switches": [
-      "zombiebiteagain"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "zombiebiteagain": false
-        },
-        "mustMatch": "\"zombiebiteagain\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "zombiebiteagain_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 15,
-        "note": "off arm: an NPC turned into a zombie"
-      },
-      {
-        "cmd": "zombiebiteagain_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 10,
-        "note": "off arm: queues the effect of a second bite"
-      },
-      {
-        "cmd": "zombiebiteagain_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ZombieBiteAgainCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "zombiebiteagain_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "zombiebiteagain": true
-        },
-        "mustMatch": "\"zombiebiteagain\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "zombiebiteagain_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 15,
-        "note": "on arm: an NPC turned into a zombie"
-      },
-      {
-        "cmd": "zombiebiteagain_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 10,
-        "note": "on arm: queues the effect of a second bite"
-      },
-      {
-        "cmd": "zombiebiteagain_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ZombieBiteAgainCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "zombiebiteagain_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "zombiebiteagain": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "zombiebiteagain": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "zombiebiteagain_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"zombiebiteagain force (switch off): second bite still waits for an outfit true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"zombiebiteagain force (switch on): second bite still waits for an outfit true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"zombiebiteagain force (switch off): second bite still waits for an outfit true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"zombiebiteagain force (switch on): second bite still waits for an outfit true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"zombiebiteagain force (switch off): second bite still waits for an outfit true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"zombiebiteagain force (switch on): second bite still waits for an outfit true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"zombiebiteagain\":false": {
-        "match": [
-          "{\"zombiebiteagain\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"zombiebiteagain\":true}"
-        ]
-      },
-      "\"zombiebiteagain\":true": {
-        "match": [
-          "{\"zombiebiteagain\":true}"
-        ],
-        "noMatch": [
-          "{\"zombiebiteagain\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "zombiebiteagain result (switch off): would 56049=1, fixed 56050=0, errors 56051=0"
-        ],
-        "noMatch": [
-          "zombiebiteagain result (switch on): would 56049=1, fixed 56050=1, errors 56051=0",
-          "zombiebiteagain result (switch off): would 56049=0, fixed 56050=0, errors 56051=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "zombiebiteagain result (switch on): would 56049=1, fixed 56050=1, errors 56051=0"
-        ],
-        "noMatch": [
-          "zombiebiteagain result (switch off): would 56049=1, fixed 56050=0, errors 56051=0",
-          "zombiebiteagain result (switch on): would 56049=1, fixed 56050=1, errors 56051=2",
-          "zombiebiteagain result (switch on): would 56049=1, fixed 56050=0, errors 56051=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "zombiedeathsocials-force",
-    "bug": "Urnstone.KillSim.Run sets ShowSocialsOnSim to false before it removes the moodlets, and BuffTransformation.RemoveEffects sets it back to true for a zombie (docs/6702)",
-    "fix": "ts3fixes FullMoonNight.cs: zombiedeathsocials (default on, EA bug fix), docs/6702",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: BlockExistingInteractions is True for Zombie and PermaZombie in EA's BuffTransform data; nothing sets the flag to false again until the reaper is done. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 56052 up). on: 'verdict: FIXED' (fixed 56053 up). errors 56054 = 0.",
-    "switches": [
-      "zombiedeathsocials"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "zombiedeathsocials": false
-        },
-        "mustMatch": "\"zombiedeathsocials\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "zombiedeathsocials_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 15,
-        "note": "off arm: an NPC turned into a zombie"
-      },
-      {
-        "cmd": "zombiedeathsocials_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: sets a death style and hides its socials as KillSim does, then removes the moodlet"
-      },
-      {
-        "cmd": "zombiedeathsocials_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ZombieDeathSocialsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "zombiedeathsocials_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "zombiedeathsocials": true
-        },
-        "mustMatch": "\"zombiedeathsocials\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "zombiedeathsocials_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 15,
-        "note": "on arm: an NPC turned into a zombie"
-      },
-      {
-        "cmd": "zombiedeathsocials_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: sets a death style and hides its socials as KillSim does, then removes the moodlet"
-      },
-      {
-        "cmd": "zombiedeathsocials_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ZombieDeathSocialsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "zombiedeathsocials_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "zombiedeathsocials": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "zombiedeathsocials": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "zombiedeathsocials_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"zombiedeathsocials force (switch off): socials shown on the dying Sim true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"zombiedeathsocials force (switch on): socials shown on the dying Sim true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"zombiedeathsocials force (switch off): socials shown on the dying Sim true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"zombiedeathsocials force (switch on): socials shown on the dying Sim true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"zombiedeathsocials force (switch off): socials shown on the dying Sim true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"zombiedeathsocials force (switch on): socials shown on the dying Sim true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"zombiedeathsocials\":false": {
-        "match": [
-          "{\"zombiedeathsocials\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"zombiedeathsocials\":true}"
-        ]
-      },
-      "\"zombiedeathsocials\":true": {
-        "match": [
-          "{\"zombiedeathsocials\":true}"
-        ],
-        "noMatch": [
-          "{\"zombiedeathsocials\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "zombiedeathsocials result (switch off): would 56052=1, fixed 56053=0, errors 56054=0"
-        ],
-        "noMatch": [
-          "zombiedeathsocials result (switch on): would 56052=1, fixed 56053=1, errors 56054=0",
-          "zombiedeathsocials result (switch off): would 56052=0, fixed 56053=0, errors 56054=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "zombiedeathsocials result (switch on): would 56052=1, fixed 56053=1, errors 56054=0"
-        ],
-        "noMatch": [
-          "zombiedeathsocials result (switch off): would 56052=1, fixed 56053=0, errors 56054=0",
-          "zombiedeathsocials result (switch on): would 56052=1, fixed 56053=1, errors 56054=2",
-          "zombiedeathsocials result (switch on): would 56052=1, fixed 56053=0, errors 56054=0"
-        ]
-      }
-    }
   }
 ]
