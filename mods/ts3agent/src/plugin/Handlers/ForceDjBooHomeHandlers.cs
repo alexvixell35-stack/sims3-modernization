@@ -20,6 +20,7 @@ namespace Ts3Agent
     // interactions in the Sim's queue, the boo entry and the counter deltas since setup.
     public static partial class Handlers
     {
+        delegate bool DjbfRunFn();
         static void RegisterForceDjBooHome() { Dispatcher.Register("djboohome_force", ForceDjBooHome); }
 
         static ulong sDjbfSim;
@@ -96,7 +97,7 @@ namespace Ts3Agent
                 if (inst == null || run == null) throw new McpException("djboohome_force: BooDJ instance or its Run not found");
                 float chance = DJTurntable.BooDJ.kChanceBooingSimWillLeave;
                 DJTurntable.BooDJ.kChanceBooingSimWillLeave = 1f;
-                try { run.Invoke(inst, null); }
+                try { ((DjbfRunFn)Delegate.CreateDelegate(typeof(DjbfRunFn), inst, run))(); }  // bind-ok: concrete; hooked, so Invoke would throw
                 finally { DJTurntable.BooDJ.kChanceBooingSimWillLeave = chance; }
                 sDjbfRan = true;
                 r["line"] = "djboohome force trigger: BooDJ.Run on " + sim.FullName + ", boo entry left " + dj.SimBooWaitTime.ContainsKey(id);
