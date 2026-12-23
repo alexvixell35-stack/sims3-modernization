@@ -375503,5 +375503,1433 @@
         ]
       }
     }
+  },
+  {
+    "id": "rowboatseat-force",
+    "bug": "BoatRowBoat picks the seat by the head count and gives none when that one seat is taken; the base class tries the old seat, then any free one, and takes the Sim off the swimmers list; the rowboat does neither (docs/8300)",
+    "fix": "ts3fixes BoatFixes.cs: rowboatseat (default on, EA bug fix), docs/8300",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Two passengers sit left and right. The left one dives in and comes back: the head count is two again, so EA asks for the right seat, which is taken. The Sim stays invisible or stands inside another passenger. He also stays on the swimmers list and is called back aboard at later starts. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70000 up). on: 'verdict: FIXED' (fixed 70001 up). errors 70002 = 0.",
+    "switches": [
+      "rowboatseat"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rowboatseat": false
+        },
+        "mustMatch": "\"rowboatseat\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rowboatseat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a rowboat and two adult NPCs"
+      },
+      {
+        "cmd": "rowboatseat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a swimmer climb back into a rowboat whose left seat is free and whose right seat is taken"
+      },
+      {
+        "cmd": "rowboatseat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RowboatseatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rowboatseat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rowboatseat": true
+        },
+        "mustMatch": "\"rowboatseat\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rowboatseat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a rowboat and two adult NPCs"
+      },
+      {
+        "cmd": "rowboatseat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a swimmer climb back into a rowboat whose left seat is free and whose right seat is taken"
+      },
+      {
+        "cmd": "rowboatseat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RowboatseatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rowboatseat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rowboatseat": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rowboatseat": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rowboatseat_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rowboatseat force (switch off): a swimmer climbs back in, seat None, still listed as swimming True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rowboatseat force (switch on): a swimmer climbs back in, seat None, still listed as swimming True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"rowboatseat force (switch off): a swimmer climbs back in, seat None, still listed as swimming True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rowboatseat force (switch on): a swimmer climbs back in, seat None, still listed as swimming True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rowboatseat force (switch off): a swimmer climbs back in, seat None, still listed as swimming True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"rowboatseat force (switch on): a swimmer climbs back in, seat None, still listed as swimming True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"rowboatseat\":false": {
+        "match": [
+          "{\"rowboatseat\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rowboatseat\":true}"
+        ]
+      },
+      "\"rowboatseat\":true": {
+        "match": [
+          "{\"rowboatseat\":true}"
+        ],
+        "noMatch": [
+          "{\"rowboatseat\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rowboatseat result (switch off): would 70000=1, fixed 70001=0, errors 70002=0"
+        ],
+        "noMatch": [
+          "rowboatseat result (switch on): would 70000=1, fixed 70001=1, errors 70002=0",
+          "rowboatseat result (switch off): would 70000=0, fixed 70001=0, errors 70002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rowboatseat result (switch on): would 70000=1, fixed 70001=1, errors 70002=0"
+        ],
+        "noMatch": [
+          "rowboatseat result (switch off): would 70000=1, fixed 70001=0, errors 70002=0",
+          "rowboatseat result (switch on): would 70000=1, fixed 70001=1, errors 70002=2",
+          "rowboatseat result (switch on): would 70000=1, fixed 70001=0, errors 70002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boatgetinflag-force",
+    "bug": "Boat.SimIsGettingIn is set before a boarding and cleared after it without a finally, and it is saved (docs/8300)",
+    "fix": "ts3fixes BoatFixes.cs: boatgetinflag (default on, EA bug fix, only when no Sim is on his way into the boat), docs/8300",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: A boarding that ends in an error or a reset leaves the mark. From then on every Sim waits at the boat and the boarding fails. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70003 up). on: 'verdict: FIXED' (fixed 70004 up). errors 70005 = 0.",
+    "switches": [
+      "boatgetinflag"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatgetinflag": false
+        },
+        "mustMatch": "\"boatgetinflag\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boatgetinflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a rowboat and an adult NPC"
+      },
+      {
+        "cmd": "boatgetinflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: asks for the wait before boarding on a boat whose mark nobody clears any more"
+      },
+      {
+        "cmd": "boatgetinflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatgetinflagCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatgetinflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatgetinflag": true
+        },
+        "mustMatch": "\"boatgetinflag\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boatgetinflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a rowboat and an adult NPC"
+      },
+      {
+        "cmd": "boatgetinflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: asks for the wait before boarding on a boat whose mark nobody clears any more"
+      },
+      {
+        "cmd": "boatgetinflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatgetinflagCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatgetinflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatgetinflag": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boatgetinflag": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boatgetinflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boatgetinflag force (switch off): the boat can be boarded False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boatgetinflag force (switch on): the boat can be boarded False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boatgetinflag force (switch off): the boat can be boarded False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boatgetinflag force (switch on): the boat can be boarded False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boatgetinflag force (switch off): the boat can be boarded False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boatgetinflag force (switch on): the boat can be boarded False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boatgetinflag\":false": {
+        "match": [
+          "{\"boatgetinflag\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boatgetinflag\":true}"
+        ]
+      },
+      "\"boatgetinflag\":true": {
+        "match": [
+          "{\"boatgetinflag\":true}"
+        ],
+        "noMatch": [
+          "{\"boatgetinflag\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boatgetinflag result (switch off): would 70003=1, fixed 70004=0, errors 70005=0"
+        ],
+        "noMatch": [
+          "boatgetinflag result (switch on): would 70003=1, fixed 70004=1, errors 70005=0",
+          "boatgetinflag result (switch off): would 70003=0, fixed 70004=0, errors 70005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boatgetinflag result (switch on): would 70003=1, fixed 70004=1, errors 70005=0"
+        ],
+        "noMatch": [
+          "boatgetinflag result (switch off): would 70003=1, fixed 70004=0, errors 70005=0",
+          "boatgetinflag result (switch on): would 70003=1, fixed 70004=1, errors 70005=2",
+          "boatgetinflag result (switch on): would 70003=1, fixed 70004=0, errors 70005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boatstowfree-force",
+    "bug": "the search for a boat marks it as taken (PendingUse); only parking takes the mark off, and a boarding that ends in the wait at the shore never parks (docs/8300)",
+    "fix": "ts3fixes BoatFixes.cs: boatstowfree (default on, EA bug fix), docs/8300",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The player cancels, or a new plan goes on foot. The boat on its post or in the pocket is then refused to the whole family, cannot be picked up, and they take the water taxi. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70006 up). on: 'verdict: FIXED' (fixed 70007 up). errors 70008 = 0.",
+    "switches": [
+      "boatstowfree"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatstowfree": false
+        },
+        "mustMatch": "\"boatstowfree\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boatstowfree_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a rowboat in the inventory of an adult NPC"
+      },
+      {
+        "cmd": "boatstowfree_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a boarding at the shore before the boat is taken out"
+      },
+      {
+        "cmd": "boatstowfree_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatstowfreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatstowfree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatstowfree": true
+        },
+        "mustMatch": "\"boatstowfree\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boatstowfree_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a rowboat in the inventory of an adult NPC"
+      },
+      {
+        "cmd": "boatstowfree_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a boarding at the shore before the boat is taken out"
+      },
+      {
+        "cmd": "boatstowfree_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatstowfreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatstowfree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatstowfree": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boatstowfree": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boatstowfree_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boatstowfree force (switch off): boarding ended with Terminate, the pocketed boat is still marked as taken True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boatstowfree force (switch on): boarding ended with Terminate, the pocketed boat is still marked as taken True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boatstowfree force (switch off): boarding ended with Terminate, the pocketed boat is still marked as taken True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boatstowfree force (switch on): boarding ended with Terminate, the pocketed boat is still marked as taken True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boatstowfree force (switch off): boarding ended with Terminate, the pocketed boat is still marked as taken True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boatstowfree force (switch on): boarding ended with Terminate, the pocketed boat is still marked as taken True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boatstowfree\":false": {
+        "match": [
+          "{\"boatstowfree\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boatstowfree\":true}"
+        ]
+      },
+      "\"boatstowfree\":true": {
+        "match": [
+          "{\"boatstowfree\":true}"
+        ],
+        "noMatch": [
+          "{\"boatstowfree\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boatstowfree result (switch off): would 70006=1, fixed 70007=0, errors 70008=0"
+        ],
+        "noMatch": [
+          "boatstowfree result (switch on): would 70006=1, fixed 70007=1, errors 70008=0",
+          "boatstowfree result (switch off): would 70006=0, fixed 70007=0, errors 70008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boatstowfree result (switch on): would 70006=1, fixed 70007=1, errors 70008=0"
+        ],
+        "noMatch": [
+          "boatstowfree result (switch off): would 70006=1, fixed 70007=0, errors 70008=0",
+          "boatstowfree result (switch on): would 70006=1, fixed 70007=1, errors 70008=2",
+          "boatstowfree result (switch on): would 70006=1, fixed 70007=0, errors 70008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "waterskiqueued-force",
+    "bug": "WaterskiSki.Cleanup never asks whether the skiing began (docs/8300)",
+    "fix": "ts3fixes BoatFixes.cs: waterskiqueued (default on, EA bug fix), docs/8300",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Cancel \"Waterski\" while it waits in the queue: the Sim is in swimwear at once, and the boat forgets the Sim who is skiing behind it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70009 up). on: 'verdict: FIXED' (fixed 70010 up). errors 70011 = 0.",
+    "switches": [
+      "waterskiqueued"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waterskiqueued": false
+        },
+        "mustMatch": "\"waterskiqueued\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "waterskiqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a speedboat and two adult NPCs"
+      },
+      {
+        "cmd": "waterskiqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cancels a Waterski order that never began, while another Sim skis"
+      },
+      {
+        "cmd": "waterskiqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaterskiqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "waterskiqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waterskiqueued": true
+        },
+        "mustMatch": "\"waterskiqueued\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "waterskiqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a speedboat and two adult NPCs"
+      },
+      {
+        "cmd": "waterskiqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cancels a Waterski order that never began, while another Sim skis"
+      },
+      {
+        "cmd": "waterskiqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaterskiqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "waterskiqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waterskiqueued": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "waterskiqueued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "waterskiqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"waterskiqueued force (switch off): after the cancel: own clothes False, the other skier kept False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"waterskiqueued force (switch on): after the cancel: own clothes False, the other skier kept False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"waterskiqueued force (switch off): after the cancel: own clothes False, the other skier kept False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"waterskiqueued force (switch on): after the cancel: own clothes False, the other skier kept False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"waterskiqueued force (switch off): after the cancel: own clothes False, the other skier kept False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"waterskiqueued force (switch on): after the cancel: own clothes False, the other skier kept False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"waterskiqueued\":false": {
+        "match": [
+          "{\"waterskiqueued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"waterskiqueued\":true}"
+        ]
+      },
+      "\"waterskiqueued\":true": {
+        "match": [
+          "{\"waterskiqueued\":true}"
+        ],
+        "noMatch": [
+          "{\"waterskiqueued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "waterskiqueued result (switch off): would 70009=1, fixed 70010=0, errors 70011=0"
+        ],
+        "noMatch": [
+          "waterskiqueued result (switch on): would 70009=1, fixed 70010=1, errors 70011=0",
+          "waterskiqueued result (switch off): would 70009=0, fixed 70010=0, errors 70011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "waterskiqueued result (switch on): would 70009=1, fixed 70010=1, errors 70011=0"
+        ],
+        "noMatch": [
+          "waterskiqueued result (switch off): would 70009=1, fixed 70010=0, errors 70011=0",
+          "waterskiqueued result (switch on): would 70009=1, fixed 70010=1, errors 70011=2",
+          "waterskiqueued result (switch on): would 70009=1, fixed 70010=0, errors 70011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "waterskistandin-force",
+    "bug": "the wait for the passenger ends one action and then looks for a moment without any for 15 minutes (docs/8300)",
+    "fix": "ts3fixes BoatFixes.cs: waterskistandin (default on, improvement: only actions the passenger chose himself are dropped, never an order of the player), docs/8300",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: A passenger with a few autonomous actions in the queue goes from one to the next, so the order of the driver ends without a sign. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70012 up). on: 'verdict: FIXED' (fixed 70013 up). errors 70014 = 0.",
+    "switches": [
+      "waterskistandin"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waterskistandin": false
+        },
+        "mustMatch": "\"waterskistandin\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "waterskistandin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: a speedboat and a townie with four actions of his own"
+      },
+      {
+        "cmd": "waterskistandin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: asks the passenger for the helm as the order of the driver does"
+      },
+      {
+        "cmd": "waterskistandin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaterskistandinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "waterskistandin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waterskistandin": true
+        },
+        "mustMatch": "\"waterskistandin\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "waterskistandin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: a speedboat and a townie with four actions of his own"
+      },
+      {
+        "cmd": "waterskistandin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: asks the passenger for the helm as the order of the driver does"
+      },
+      {
+        "cmd": "waterskistandin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaterskistandinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "waterskistandin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waterskistandin": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "waterskistandin": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "waterskistandin_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"waterskistandin force (switch off): a passenger with four actions of his own is free for the helm False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"waterskistandin force (switch on): a passenger with four actions of his own is free for the helm False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"waterskistandin force (switch off): a passenger with four actions of his own is free for the helm False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"waterskistandin force (switch on): a passenger with four actions of his own is free for the helm False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"waterskistandin force (switch off): a passenger with four actions of his own is free for the helm False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"waterskistandin force (switch on): a passenger with four actions of his own is free for the helm False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"waterskistandin\":false": {
+        "match": [
+          "{\"waterskistandin\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"waterskistandin\":true}"
+        ]
+      },
+      "\"waterskistandin\":true": {
+        "match": [
+          "{\"waterskistandin\":true}"
+        ],
+        "noMatch": [
+          "{\"waterskistandin\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "waterskistandin result (switch off): would 70012=1, fixed 70013=0, errors 70014=0"
+        ],
+        "noMatch": [
+          "waterskistandin result (switch on): would 70012=1, fixed 70013=1, errors 70014=0",
+          "waterskistandin result (switch off): would 70012=0, fixed 70013=0, errors 70014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "waterskistandin result (switch on): would 70012=1, fixed 70013=1, errors 70014=0"
+        ],
+        "noMatch": [
+          "waterskistandin result (switch off): would 70012=1, fixed 70013=0, errors 70014=0",
+          "waterskistandin result (switch on): would 70012=1, fixed 70013=1, errors 70014=2",
+          "waterskistandin result (switch on): would 70012=1, fixed 70013=0, errors 70014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hbentryplace-force",
+    "bug": "Houseboat.PlaceSimAtEntrance gives up when the search finds no spot, and neither of its two callers in the boat code reads that (docs/8300)",
+    "fix": "ts3fixes BoatFixes.cs: hbentryplace (default on, EA bug fix; Sims may overlap for a moment at the entrance), docs/8300",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: A crowded deck: the Sim leaves the boat where it is, beside the houseboat, and his walk from there fails. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70015 up). on: 'verdict: FIXED' (fixed 70016 up). errors 70017 = 0.",
+    "switches": [
+      "hbentryplace"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbentryplace": false
+        },
+        "mustMatch": "\"hbentryplace\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hbentryplace_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and a houseboat of another household"
+      },
+      {
+        "cmd": "hbentryplace_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts a Sim aboard while the search for a free spot fails (failure injected once)"
+      },
+      {
+        "cmd": "hbentryplace_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HbentryplaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hbentryplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbentryplace": true
+        },
+        "mustMatch": "\"hbentryplace\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hbentryplace_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and a houseboat of another household"
+      },
+      {
+        "cmd": "hbentryplace_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts a Sim aboard while the search for a free spot fails (failure injected once)"
+      },
+      {
+        "cmd": "hbentryplace_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HbentryplaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hbentryplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbentryplace": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hbentryplace": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hbentryplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hbentryplace force (switch off): no free spot at the entrance: the Sim ends 250 m from it; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hbentryplace force (switch on): no free spot at the entrance: the Sim ends 250 m from it; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hbentryplace force (switch off): no free spot at the entrance: the Sim ends 250 m from it; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hbentryplace force (switch on): no free spot at the entrance: the Sim ends 250 m from it; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hbentryplace force (switch off): no free spot at the entrance: the Sim ends 250 m from it; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hbentryplace force (switch on): no free spot at the entrance: the Sim ends 250 m from it; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hbentryplace\":false": {
+        "match": [
+          "{\"hbentryplace\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hbentryplace\":true}"
+        ]
+      },
+      "\"hbentryplace\":true": {
+        "match": [
+          "{\"hbentryplace\":true}"
+        ],
+        "noMatch": [
+          "{\"hbentryplace\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hbentryplace result (switch off): would 70015=1, fixed 70016=0, errors 70017=0"
+        ],
+        "noMatch": [
+          "hbentryplace result (switch on): would 70015=1, fixed 70016=1, errors 70017=0",
+          "hbentryplace result (switch off): would 70015=0, fixed 70016=0, errors 70017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hbentryplace result (switch on): would 70015=1, fixed 70016=1, errors 70017=0"
+        ],
+        "noMatch": [
+          "hbentryplace result (switch off): would 70015=1, fixed 70016=0, errors 70017=0",
+          "hbentryplace result (switch on): would 70015=1, fixed 70016=1, errors 70017=2",
+          "hbentryplace result (switch on): would 70015=1, fixed 70016=0, errors 70017=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hbautopilotload-force",
+    "bug": "the list of autopilot goals and the current route are saved with the boat; the worker that sails them is a saved task, and the game drops a saved task when one of its methods changed (a game or mod update); nothing starts it again (docs/8300)",
+    "fix": "ts3fixes BoatFixes.cs: hbautopilotload (default on, EA bug fix, acts only after 20 sim-minutes without any movement), docs/8300",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Save in mid-cruise, update a mod, load: the boat stands still, every new autopilot order and \"Return to Port\" only queues behind the dead goal, and a Sim at the helm waits for ever. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70018 up). on: 'verdict: FIXED' (fixed 70019 up). errors 70020 = 0.",
+    "switches": [
+      "hbautopilotload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbautopilotload": false
+        },
+        "mustMatch": "\"hbautopilotload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hbautopilotload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a houseboat of another household with a port"
+      },
+      {
+        "cmd": "hbautopilotload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: leaves the boat as a load does that refuses the saved worker, then runs the look after a load"
+      },
+      {
+        "cmd": "hbautopilotload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HbautopilotloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hbautopilotload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbautopilotload": true
+        },
+        "mustMatch": "\"hbautopilotload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hbautopilotload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a houseboat of another household with a port"
+      },
+      {
+        "cmd": "hbautopilotload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: leaves the boat as a load does that refuses the saved worker, then runs the look after a load"
+      },
+      {
+        "cmd": "hbautopilotload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HbautopilotloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hbautopilotload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbautopilotload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hbautopilotload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hbautopilotload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hbautopilotload force (switch off): half an hour after the load the same autopilot goals wait without a worker True, boat Routing; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hbautopilotload force (switch on): half an hour after the load the same autopilot goals wait without a worker True, boat Routing; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hbautopilotload force (switch off): half an hour after the load the same autopilot goals wait without a worker True, boat Routing; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hbautopilotload force (switch on): half an hour after the load the same autopilot goals wait without a worker True, boat Routing; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hbautopilotload force (switch off): half an hour after the load the same autopilot goals wait without a worker True, boat Routing; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hbautopilotload force (switch on): half an hour after the load the same autopilot goals wait without a worker True, boat Routing; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hbautopilotload\":false": {
+        "match": [
+          "{\"hbautopilotload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hbautopilotload\":true}"
+        ]
+      },
+      "\"hbautopilotload\":true": {
+        "match": [
+          "{\"hbautopilotload\":true}"
+        ],
+        "noMatch": [
+          "{\"hbautopilotload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hbautopilotload result (switch off): would 70018=1, fixed 70019=0, errors 70020=0"
+        ],
+        "noMatch": [
+          "hbautopilotload result (switch on): would 70018=1, fixed 70019=1, errors 70020=0",
+          "hbautopilotload result (switch off): would 70018=0, fixed 70019=0, errors 70020=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hbautopilotload result (switch on): would 70018=1, fixed 70019=1, errors 70020=0"
+        ],
+        "noMatch": [
+          "hbautopilotload result (switch off): would 70018=1, fixed 70019=0, errors 70020=0",
+          "hbautopilotload result (switch on): would 70018=1, fixed 70019=1, errors 70020=2",
+          "hbautopilotload result (switch on): would 70018=1, fixed 70019=0, errors 70020=0"
+        ]
+      }
+    }
   }
 ]

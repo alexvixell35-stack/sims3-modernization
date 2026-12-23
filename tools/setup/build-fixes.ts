@@ -438,6 +438,13 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMasterAlchBook value="True" />
     <kAlchSpawnerFail value="True" />
     <kAlchCandleKeep value="True" />
+    <kRowboatseat value="True" />
+    <kBoatgetinflag value="True" />
+    <kBoatstowfree value="True" />
+    <kWaterskiqueued value="True" />
+    <kWaterskistandin value="True" />
+    <kHbentryplace value="True" />
+    <kHbautopilotload value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

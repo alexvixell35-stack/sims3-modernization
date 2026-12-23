@@ -16647,6 +16647,26 @@
       "what": "potionreset 58000-58002, elixirwhy 58003-58005, spikecredit 58006-58008, alchsharexp 58009-58011, cloneopposite 58012-58014, masteralchbook 58015-58017, alchspawnerfail 58018-58020, alchcandlekeep 58021-58023, the rest spare",
       "at": "2026-12-22T11:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-8300",
+      "kind": "doc",
+      "from": 8300,
+      "to": 8300,
+      "by": "island-build-1222",
+      "what": "rowboatseat, boatgetinflag, boatstowfree, waterskiqueued, waterskistandin, hbentryplace, hbautopilotload",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-70000",
+      "kind": "fixes",
+      "from": 70000,
+      "to": 70029,
+      "by": "island-build-1222",
+      "what": "rowboatseat 70000-70002, boatgetinflag 70003-70005, boatstowfree 70006-70008, waterskiqueued 70009-70011, waterskistandin 70012-70014, hbentryplace 70015-70017, hbautopilotload 70018-70020, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

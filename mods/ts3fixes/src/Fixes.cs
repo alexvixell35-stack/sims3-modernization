@@ -836,6 +836,7 @@ namespace Ts3Fixes
             ApplyPetStall();           // PetStall.cs (docs/11001): stallsleeper, stallcleanfirst, foalstallhungry; hooks only when on at load
             ApplySnFollowups();        // SnFollowups.cs (docs/6903): motivefillswap, unbreakablemore, graffitiqueue; hooks only when on at load
             ApplySnAlchemy();          // SnAlchemy.cs (docs/6900): potionreset, elixirwhy, spikecredit, alchsharexp, cloneopposite, masteralchbook, alchspawnerfail, alchcandlekeep; hooks only when on at load
+            ApplyBoatFixes();          // BoatFixes.cs (docs/8300): rowboatseat, boatgetinflag, boatstowfree, waterskiqueued, waterskistandin, hbentryplace, hbautopilotload; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2235,6 +2236,7 @@ namespace Ts3Fixes
         // [97030-97038] stallsleeper / stallcleanfirst / foalstallhungry (PetStall.cs, docs/11001; block 97030-97059): would / fixed / errors each, in that order.
         // [58080-58088] motivefillswap / unbreakablemore / graffitiqueue (SnFollowups.cs, docs/6903; block 58080-58099): would / fixed / errors each, in that order.
         // [58000-58023] potionreset / elixirwhy / spikecredit / alchsharexp / cloneopposite / masteralchbook / alchspawnerfail / alchcandlekeep (SnAlchemy.cs, docs/6900; block 58000-58029): would / fixed / errors each, in that order.
+        // [70000-70020] rowboatseat / boatgetinflag / boatstowfree / waterskiqueued / waterskistandin / hbentryplace / hbautopilotload (BoatFixes.cs, docs/8300; block 70000-70029): would / fixed / errors each, in that order.
         const int kCounterSlots = 116223;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3374,6 +3376,13 @@ namespace Ts3Fixes
                 case "masteralchbook": return Instantiator.kMasterAlchBook;  // SnAlchemy.cs (docs/6900): the last recipe from a book announces Master Alchemist, ON (EA bug fix)
                 case "alchspawnerfail": return Instantiator.kAlchSpawnerFail;  // SnAlchemy.cs (docs/6900): a station's spawner that finds no place is destroyed, ON (EA bug fix)
                 case "alchcandlekeep": return Instantiator.kAlchCandleKeep;  // SnAlchemy.cs (docs/6900): a Sim that never got to the station leaves its candles and bubbles alone, ON (EA bug fix)
+                case "rowboatseat": return Instantiator.kRowboatseat;  // BoatFixes.cs (docs/8300): a Sim who climbs back into a rowboat gets a free seat, ON (EA bug fix)
+                case "boatgetinflag": return Instantiator.kBoatgetinflag;  // BoatFixes.cs (docs/8300): a boat whose "somebody is getting in" mark was left behind can be boarded again, ON (EA bug fix, only when no Sim is on his way into the boat)
+                case "boatstowfree": return Instantiator.kBoatstowfree;  // BoatFixes.cs (docs/8300): a boat nobody took out in the end is free again at once, ON (EA bug fix)
+                case "waterskiqueued": return Instantiator.kWaterskiqueued;  // BoatFixes.cs (docs/8300): cancelling a waiting Waterski order changes no clothes and drops no other skier, ON (EA bug fix)
+                case "waterskistandin": return Instantiator.kWaterskistandin;  // BoatFixes.cs (docs/8300): the passenger who takes the helm for "Waterski" of the driver is freed of actions he chose himself, ON (improvement: only actions the passenger chose himself are dropped, never an order of the player)
+                case "hbentryplace": return Instantiator.kHbentryplace;  // BoatFixes.cs (docs/8300): with no free spot at the houseboat entrance the Sim goes aboard at the entrance itself, ON (EA bug fix; Sims may overlap for a moment at the entrance)
+                case "hbautopilotload": return Instantiator.kHbautopilotload;  // BoatFixes.cs (docs/8300): a houseboat on autopilot that lost its worker at a load goes on to its goals, ON (EA bug fix, acts only after 20 sim-minutes without any movement)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

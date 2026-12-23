@@ -417,6 +417,13 @@ namespace Ts3Fixes
         [Tunable] public static bool kMasterAlchBook = true;  // ON by default (EA bug fix); masteralchbook (docs/6900): the last recipe from a book announces Master Alchemist
         [Tunable] public static bool kAlchSpawnerFail = true;  // ON by default (EA bug fix); alchspawnerfail (docs/6900): a station's spawner that finds no place is destroyed
         [Tunable] public static bool kAlchCandleKeep = true;  // ON by default (EA bug fix); alchcandlekeep (docs/6900): a Sim that never got to the station leaves its candles and bubbles alone
+        [Tunable] public static bool kRowboatseat = true;  // ON by default (EA bug fix); rowboatseat (docs/8300): a Sim who climbs back into a rowboat gets a free seat
+        [Tunable] public static bool kBoatgetinflag = true;  // ON by default (EA bug fix, only when no Sim is on his way into the boat); boatgetinflag (docs/8300): a boat whose "somebody is getting in" mark was left behind can be boarded again
+        [Tunable] public static bool kBoatstowfree = true;  // ON by default (EA bug fix); boatstowfree (docs/8300): a boat nobody took out in the end is free again at once
+        [Tunable] public static bool kWaterskiqueued = true;  // ON by default (EA bug fix); waterskiqueued (docs/8300): cancelling a waiting Waterski order changes no clothes and drops no other skier
+        [Tunable] public static bool kWaterskistandin = true;  // ON by default (improvement: only actions the passenger chose himself are dropped, never an order of the player); waterskistandin (docs/8300): the passenger who takes the helm for "Waterski" of the driver is freed of actions he chose himself
+        [Tunable] public static bool kHbentryplace = true;  // ON by default (EA bug fix; Sims may overlap for a moment at the entrance); hbentryplace (docs/8300): with no free spot at the houseboat entrance the Sim goes aboard at the entrance itself
+        [Tunable] public static bool kHbautopilotload = true;  // ON by default (EA bug fix, acts only after 20 sim-minutes without any movement); hbautopilotload (docs/8300): a houseboat on autopilot that lost its worker at a load goes on to its goals
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
