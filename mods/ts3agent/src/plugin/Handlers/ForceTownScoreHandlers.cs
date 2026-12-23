@@ -73,7 +73,7 @@ namespace Ts3Agent
         {
             foreach (string n in names)
             {
-                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n, ProductVersion.EP2) as GameObject;
                 T t = g as T;
                 if (t != null) { sFtsqMade.Add(t); return t; }
                 if (g != null) g.Destroy();
@@ -128,7 +128,7 @@ namespace Ts3Agent
                     Lot at = null;
                     foreach (Lot l in LotManager.AllLots) if (at == null && l != null && l.IsCommunityLot && !l.IsWorldLot && !Household.ActiveHousehold.AllActors.Exists(delegate (Sim m) { return m.LotCurrent == l; }) && l.IsOpenVenue()) at = l;
                     if (at == null) throw new McpException("no open community lot without the household");
-                    WashingMachine w = FtsqObj<WashingMachine>("WashingMachineCheap", "WashingMachineExpensive");
+                    WashingMachine w = FtsqObj<WashingMachine>("washerCheap", "washerExpensive");
                     sFtsqWasher = w;
                     w.SetPosition(at.GetCenterPosition());
                     w.AddToWorld();
