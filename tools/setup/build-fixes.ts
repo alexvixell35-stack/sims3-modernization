@@ -1674,7 +1674,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSarcMummyNpc value="True" />
     <kPlannerWatchJig value="True" />
     <kWormholeJig value="True" />
-    <kStormJig value="True" />
   </Current_Tuning>
 </base>
 `;

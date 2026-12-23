@@ -19,19 +19,17 @@ namespace Ts3Fixes
     //
     //   plannerwatchjig [117751-117753] each watcher of a business plan presentation, and once after a load the old ones of idle Sims
     //   wormholejig     [117754-117756] each wormhole jump out of the Store stasis chamber
-    //   stormjig        [117757-117759] each lightning bolt of a meteor shower
     //
     // Nothing of ours is kept in a static over a yield: the helper object itself names its Sim (SocialJig.SimA, saved with it).
     public static partial class Fixes
     {
-        const int kHdnWatch = 117751, kHdnWorm = 117754, kHdnBolt = 117757;
+        const int kHdnWatch = 117751, kHdnWorm = 117754;
         const BindingFlags kHdnAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
         static readonly Type sHdnWatchOrder = typeof(AcademicBusinessPlanner).GetNestedType("WatchPresentation", kHdnAll);
         static readonly FieldInfo sHdnSimA = typeof(SocialJig).GetField("SimA", kHdnAll), sHdnSimB = typeof(SocialJig).GetField("SimB", kHdnAll);
         static readonly FieldInfo sHdnPartner = typeof(SocialJigOnePerson).GetField("mSimBJig", kHdnAll);
         static ResourceKey sHdnKey;
-        static MeteorShower sHdnShower;  // set and cleared within one tick
 
         static bool HdnCase(string sw, int slot)
         {
@@ -56,8 +54,6 @@ namespace Ts3Fixes
                 Patch(typeof(SocialJigOnePerson), "RouteToJigA", new Type[] { typeof(Sim) }, typeof(HdnRouteHook), "Hook", "Orig");
                 World.OnWorldLoadFinishedEventHandler += delegate { HdnHeal(); };
             }
-            Patch(typeof(MeteorShower), "MeteorShowerLightningCallback", Type.EmptyTypes, typeof(HdnBoltHook), "Hook", "Orig");
-            Patch(typeof(MeteorShower), "GetRandomPositionInBlastZone", new Type[] { typeof(GameObject) }, typeof(HdnSpotHook), "Hook", "Orig");
         }
 
         // The one-person helpers of this Sim that no other helper owns. EA makes them all from the same object, so class and key must fit.
@@ -82,13 +78,22 @@ namespace Ts3Fixes
         // The planner hides the model once the spot is found. Without a spot EA itself has just destroyed the helper; it goes at the end of the tick.
         static bool HdnPlaced(SocialJigOnePerson j) { return (j.GetHiddenFlags() & HiddenFlags.Model) != 0; }
 
-        // The end of the Sim's order, also by a cancel or a reset. Never throws anything but a reset.
+        // One helper, EA's own Destroy. An error with one never keeps the others.
+        static void HdnRemove(string sw, int slot, SocialJigOnePerson j)
+        {
+            try { if (HdnCase(sw, slot)) j.Destroy(); }
+            catch (ResetException) { throw; }
+            catch (Exception e) { HdnError(sw, slot, e); }
+        }
+
+        // The end of the Sim's order, also by a cancel or a reset. The planner's helper has a hidden model, the wormhole's only no opacity:
+        // the other kind belongs to somebody else. Never throws anything but a reset.
         static void HdnEnd(string sw, int slot, Sim s, bool planner)
         {
             try
             {
                 if (s == null) return;
-                foreach (SocialJigOnePerson j in HdnOf(s)) if ((!planner || HdnPlaced(j)) && HdnCase(sw, slot)) j.Destroy();
+                foreach (SocialJigOnePerson j in HdnOf(s)) if (HdnPlaced(j) == planner && !j.InUse) HdnRemove(sw, slot, j);
             }
             catch (ResetException) { throw; }
             catch (Exception e) { HdnError(sw, slot, e); }
@@ -119,10 +124,10 @@ namespace Ts3Fixes
                 foreach (SocialJigOnePerson j in HdnOf(null))
                 {
                     Sim s = sHdnSimA.GetValue(j) as Sim;
-                    if (s.HasBeenDestroyed || s.InteractionQueue == null || !HdnUnused(s.InteractionQueue.Count, s.Posture != null && object.ReferenceEquals(s.Posture, s.Standing))) continue;
-                    if (!HdnPlaced(j)) continue;
+                    if (s.HasBeenDestroyed || s.InteractionQueue == null || s.InteractionQueue.RunningInteraction != null || !HdnUnused(s.InteractionQueue.Count, s.Posture != null && object.ReferenceEquals(s.Posture, s.Standing))) continue;
+                    if (!HdnPlaced(j) || j.InUse) continue;
                     n++;
-                    if (HdnCase("plannerwatchjig", kHdnWatch)) j.Destroy();
+                    HdnRemove("plannerwatchjig", kHdnWatch, j);
                 }
             }
             catch (ResetException) { throw; }
@@ -139,9 +144,11 @@ namespace Ts3Fixes
             {
                 try
                 {
-                    if (actorA != null && actorA.CurrentInteraction is StasisChamber.WormholeSelf && sHdnSimA.GetValue(this) == null && ShortcutOn("wormholejig"))
-                        ((SocialJig)(object)this).RegisterParticipants(actorA, null);
-                    else if (actorA != null && actorA.CurrentInteraction is StasisChamber.WormholeSelf) HdnCase("wormholejig", kHdnWorm);
+                    if (actorA != null && actorA.CurrentInteraction is StasisChamber.WormholeSelf && sHdnSimA.GetValue(this) == null)
+                    {
+                        if (ShortcutOn("wormholejig")) ((SocialJig)(object)this).RegisterParticipants(actorA, null);  // counted when it is removed
+                        else HdnCase("wormholejig", kHdnWorm);
+                    }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { HdnError("wormholejig", kHdnWorm, e); }
@@ -160,43 +167,14 @@ namespace Ts3Fixes
             protected bool Orig() { return false; }
         }
 
-        // ---- stormjig
-
-        // EA's callback makes a helper, asks for a spot with it and never uses it again. The two other callers of the search remove theirs.
-        // From the callback's start to the search nothing yields, so the static can't meet another shower.
-        public class HdnBoltHook  // `this` is the shower
-        {
-            public void Hook()
-            {
-                sHdnShower = (MeteorShower)(object)this;
-                Orig();
-            }
-            public void Orig() { }
-        }
-
-        public class HdnSpotHook  // `this` is the shower
-        {
-            Vector3 Hook(GameObject placeObj)
-            {
-                bool bolt = object.ReferenceEquals(sHdnShower, this);
-                sHdnShower = null;
-                Vector3 spot = Orig(placeObj);
-                try { if (bolt && placeObj is SocialJigOnePerson && HdnCase("stormjig", kHdnBolt)) placeObj.Destroy(); }
-                catch (ResetException) { throw; }
-                catch (Exception e) { HdnError("stormjig", kHdnBolt, e); }
-                return spot;
-            }
-            Vector3 Orig(GameObject placeObj) { return Vector3.Invalid; }
-        }
-
         // ---- harness check: "run" and "result" change nothing, "heal" does what a load does
         public static object HiddenHelpersCheck(string what)
         {
-            if (what == "result") return HdnLine("plannerwatchjig", kHdnWatch) + "\n" + HdnLine("wormholejig", kHdnWorm) + "\n" + HdnLine("stormjig", kHdnBolt);
+            if (what == "result") return HdnLine("plannerwatchjig", kHdnWatch) + "\n" + HdnLine("wormholejig", kHdnWorm);
             if (what == "heal") return "hiddenhelpers heal: " + HdnHeal();
             if (what != "run") return "hiddenhelpers <run|result|heal>";
             string gone = "";
-            foreach (Type t in new Type[] { typeof(HdnWatchHook), typeof(HdnWormHook), typeof(HdnRouteHook), typeof(HdnBoltHook), typeof(HdnSpotHook) })
+            foreach (Type t in new Type[] { typeof(HdnWatchHook), typeof(HdnWormHook), typeof(HdnRouteHook) })
                 if (EpSwapCount(t) == 0) gone += " " + t.Name;
             bool rules = HdnUnused(0, true) && !HdnUnused(1, true) && !HdnUnused(0, false);
             return "hiddenhelpers check: hooks missing:" + (gone.Length == 0 ? " none" : gone) + "; rules " + (rules ? "right" : "wrong") + "; verdict: " + (gone.Length == 0 && rules ? "OK" : "UNEXPECTED");

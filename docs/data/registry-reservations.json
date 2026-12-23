@@ -14168,7 +14168,7 @@
       "from": 12343,
       "to": 12343,
       "by": "hidden1223",
-      "what": "plannerwatchjig, wormholejig, stormjig",
+      "what": "plannerwatchjig, wormholejig",
       "at": "2026-12-23T18:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 117751,
       "to": 117790,
       "by": "hidden1223",
-      "what": "plannerwatchjig 117751-117753, wormholejig 117754-117756, stormjig 117757-117759, the rest spare",
+      "what": "plannerwatchjig 117751-117753, wormholejig 117754-117756, the rest spare",
       "at": "2026-12-23T18:00:00.000Z",
       "worktree": "<worktree>"
     }

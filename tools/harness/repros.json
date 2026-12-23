@@ -270683,7 +270683,7 @@
     "bug": "every watcher of a business plan presentation leaves an invisible helper object on the lot (docs/12343)",
     "fix": "ts3fixes HiddenHelpers.cs: plannerwatchjig (default on, EA bug fix), docs/12343",
     "save": "Baseline-BP-Spring",
-    "note": "A resident nobody plays watches a business plan presentation (planner in its presenting state, EA's own watch order) to its end. The helper objects in the world are counted before and two steps after. Control: the look after a load while he still watches leaves his helper. Needs University Life. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "A resident nobody plays watches a business plan presentation (planner in its presenting state, EA's own watch order) to its end. Only his own helper objects are counted, two steps after the end. Controls: the look after a load while he still watches leaves his helper; a visible helper of his in other use and both helpers of a social stay to the end. Needs University Life. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117751 up). on: 'verdict: FIXED' (117752 up).",
     "switches": [
       "plannerwatchjig"
@@ -270883,20 +270883,20 @@
       },
       "plannerwatchjig force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"plannerwatchjig force (switch off): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 400, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"plannerwatchjig force (switch off): helper objects of the watcher left after the presentation 1, others' in use kept 3; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"plannerwatchjig force (switch off): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"plannerwatchjig force (switch on): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 58; controls ok; would 0, fixed 400; verdict: FIXED\"}"
+          "{\"line\": \"plannerwatchjig force (switch off): helper objects of the watcher left after the presentation 1, others' in use kept 3; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"plannerwatchjig force (switch on): helper objects of the watcher left after the presentation 0, others' in use kept 3; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
       "plannerwatchjig force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"plannerwatchjig force (switch on): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 58; controls ok; would 0, fixed 400; verdict: FIXED\"}"
+          "{\"line\": \"plannerwatchjig force (switch on): helper objects of the watcher left after the presentation 0, others' in use kept 3; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"plannerwatchjig force (switch on): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"plannerwatchjig force (switch off): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 400, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"plannerwatchjig force (switch on): helper objects of the watcher left after the presentation 1, others' in use kept 3; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"plannerwatchjig force (switch off): helper objects of the watcher left after the presentation 1, others' in use kept 3; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "plannerwatchjig result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
@@ -271124,20 +271124,20 @@
       },
       "wormholejig force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"wormholejig force (switch off): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 400, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"wormholejig force (switch off): helper objects seen during the jump 1, left after it 1, others' in use kept 3; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"wormholejig force (switch off): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"wormholejig force (switch on): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 58; controls ok; would 0, fixed 400; verdict: FIXED\"}"
+          "{\"line\": \"wormholejig force (switch off): helper objects seen during the jump 1, left after it 1, others' in use kept 3; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"wormholejig force (switch on): helper objects seen during the jump 1, left after it 0, others' in use kept 3; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
       "wormholejig force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"wormholejig force (switch on): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 58; controls ok; would 0, fixed 400; verdict: FIXED\"}"
+          "{\"line\": \"wormholejig force (switch on): helper objects seen during the jump 1, left after it 0, others' in use kept 3; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"wormholejig force (switch on): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"wormholejig force (switch off): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 400, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"wormholejig force (switch on): helper objects seen during the jump 1, left after it 1, others' in use kept 3; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"wormholejig force (switch off): helper objects seen during the jump 1, left after it 1, others' in use kept 3; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "wormholejig result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
@@ -271156,247 +271156,6 @@
         "noMatch": [
           "{\"result\": \"wormholejig result (switch on): would 117754=0, fixed 117755=0, errors 117756=0\"}",
           "{\"result\": \"wormholejig result (switch off): would 117754=0, fixed 117755=1, errors 117756=0\"}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "stormjig-force",
-    "bug": "every lightning bolt of a meteor shower leaves an invisible helper object (docs/12343)",
-    "fix": "ts3fixes HiddenHelpers.cs: stormjig (default on, EA bug fix), docs/12343",
-    "save": "Baseline-BP-Spring",
-    "note": "EA's meteor shower object without its alarms, one call of EA's lightning callback. Control: the helper of a search that is not for a bolt stays. One bolt may leave a burn mark. Needs Into the Future. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
-    "expect": "off: 'verdict: BROKEN' (would 117757 up). on: 'verdict: FIXED' (117758 up).",
-    "switches": [
-      "stormjig"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HiddenHelpersCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "hooks missing: none; rules right; verdict: OK",
-        "note": "every hook is in"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stormjig": false
-        },
-        "timeoutS": 60,
-        "mustMatch": "\"stormjig\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "stormjig_force",
-        "args": {
-          "op": "start"
-        },
-        "timeoutS": 60,
-        "until": {
-          "cmd": "stormjig_force",
-          "args": {
-            "op": "step"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 900,
-          "failOn": "error"
-        },
-        "note": "off arm: one bolt of a meteor shower"
-      },
-      {
-        "cmd": "stormjig_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "stormjig force \\(switch off\\): .*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HiddenHelpersCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "stormjig result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stormjig_force",
-        "args": {
-          "op": "undo"
-        },
-        "timeoutS": 60,
-        "waitS": 1,
-        "note": "off arm: undo"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stormjig": true
-        },
-        "timeoutS": 60,
-        "mustMatch": "\"stormjig\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "stormjig_force",
-        "args": {
-          "op": "start"
-        },
-        "timeoutS": 60,
-        "until": {
-          "cmd": "stormjig_force",
-          "args": {
-            "op": "step"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 900,
-          "failOn": "error"
-        },
-        "note": "on arm: one bolt of a meteor shower"
-      },
-      {
-        "cmd": "stormjig_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "stormjig force \\(switch on\\): .*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HiddenHelpersCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "stormjig result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stormjig_force",
-        "args": {
-          "op": "undo"
-        },
-        "timeoutS": 60,
-        "waitS": 1,
-        "note": "on arm: undo"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "stormjig": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "stormjig_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "hooks missing: none; rules right; verdict: OK": {
-        "match": [
-          "hiddenhelpers check: hooks missing: none; rules right; verdict: OK"
-        ],
-        "noMatch": [
-          "hiddenhelpers check: hooks missing: HdnWatchHook; rules right; verdict: UNEXPECTED"
-        ]
-      },
-      "\"stormjig\":false": {
-        "match": [
-          "{\"stormjig\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"stormjig\":true}"
-        ]
-      },
-      "\"stormjig\":true": {
-        "match": [
-          "{\"stormjig\":true}"
-        ],
-        "noMatch": [
-          "{\"stormjig\":false}"
-        ]
-      },
-      "stormjig force \\(switch off\\): .*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"stormjig force (switch off): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 400, fixed 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stormjig force (switch off): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"stormjig force (switch on): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 58; controls ok; would 0, fixed 400; verdict: FIXED\"}"
-        ]
-      },
-      "stormjig force \\(switch on\\): .*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"stormjig force (switch on): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 58; controls ok; would 0, fixed 400; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stormjig force (switch on): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"stormjig force (switch off): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 400, fixed 0; verdict: BROKEN\"}"
-        ]
-      },
-      "stormjig result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
-        "match": [
-          "{\"result\": \"stormjig result (switch off): would 117757=1, fixed 117758=0, errors 117759=0\"}"
-        ],
-        "noMatch": [
-          "{\"result\": \"stormjig result (switch off): would 117757=0, fixed 117758=0, errors 117759=0\"}",
-          "{\"result\": \"stormjig result (switch on): would 117757=1, fixed 117758=0, errors 117759=0\"}"
-        ]
-      },
-      "stormjig result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
-        "match": [
-          "{\"result\": \"stormjig result (switch on): would 117757=0, fixed 117758=1, errors 117759=0\"}"
-        ],
-        "noMatch": [
-          "{\"result\": \"stormjig result (switch on): would 117757=0, fixed 117758=0, errors 117759=0\"}",
-          "{\"result\": \"stormjig result (switch off): would 117757=0, fixed 117758=1, errors 117759=0\"}"
         ]
       }
     }
@@ -271555,10 +271314,10 @@
       },
       "after the load: .*verdict: HEALED": {
         "match": [
-          "after the load: helpers of the idle Sim 0, of the watcher 1 (orders 1); verdict: HEALED"
+          "after the load: helpers of the idle Sim 0, of the watcher 1 (watches True, orders 1); verdict: HEALED"
         ],
         "noMatch": [
-          "after the load: helpers of the idle Sim 1, of the watcher 1 (orders 1); verdict: NOT HEALED"
+          "after the load: helpers of the idle Sim 1, of the watcher 1 (watches True, orders 1); verdict: NOT HEALED"
         ]
       },
       "\"plannerwatchjig\":true": {

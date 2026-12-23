@@ -29,7 +29,6 @@ namespace Ts3Agent
         {
             Dispatcher.Register("plannerwatchjig_force", HdnfWatchCmd);
             Dispatcher.Register("wormholejig_force", HdnfWormCmd);
-            Dispatcher.Register("stormjig_force", HdnfStormCmd);
             Dispatcher.Register("hiddenhelpers_saved", HdnfSaved);
         }
 
@@ -57,12 +56,6 @@ namespace Ts3Agent
         {
             RequireLive();
             return HdnfOp(a, "wormholejig");
-        }
-
-        static object HdnfStormCmd(Args a)
-        {
-            RequireLive();
-            return HdnfOp(a, "stormjig");
         }
 
         static object HdnfOp(Args a, string sw)
@@ -105,8 +98,7 @@ namespace Ts3Agent
             switch (sw)
             {
                 case "plannerwatchjig": return HdnfWatchRun();
-                case "wormholejig": return HdnfWormRun();
-                default: return HdnfStormRun();
+                default: return HdnfWormRun();
             }
         }
 
@@ -127,7 +119,7 @@ namespace Ts3Agent
         static int[] HdnfCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 117759) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 117756) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
@@ -136,7 +128,7 @@ namespace Ts3Agent
         static int HdnfMoved(int which)
         {
             string sw = sHdnfSwitch;
-            int slot = (sw == "plannerwatchjig" ? 117751 : sw == "wormholejig" ? 117754 : 117757) + which;
+            int slot = (sw == "plannerwatchjig" ? 117751 : 117754) + which;
             return HdnfCounters()[slot] - sHdnfBase[slot];
         }
 
@@ -249,6 +241,30 @@ namespace Ts3Agent
             return n;
         }
 
+        // The helpers made since "had" that fit: only the run's own ones, whatever other Sims in the world do meanwhile.
+        delegate bool HdnfFits(SocialJigOnePerson j);
+        static List<SocialJigOnePerson> HdnfNew(List<SocialJigOnePerson> had, HdnfFits fits)
+        {
+            List<SocialJigOnePerson> found = new List<SocialJigOnePerson>();
+            foreach (SocialJigOnePerson j in Sims3.Gameplay.Queries.GetObjects<SocialJigOnePerson>())
+                if (j != null && !j.HasBeenDestroyed && !had.Contains(j) && fits(j)) found.Add(j);
+            return found;
+        }
+
+        static List<SocialJigOnePerson> HdnfAll() { return new List<SocialJigOnePerson>(Sims3.Gameplay.Queries.GetObjects<SocialJigOnePerson>()); }
+
+        // A helper in the hands of somebody else, for the controls: registered with the Sim; hidden as EA's PlaceJig does it, or not.
+        static SocialJigOnePerson HdnfForeign(Sim s, bool hidden)
+        {
+            SocialJigOnePerson j = SocialJigOnePerson.CreateOutOfWorld();
+            sHdnfBack.Add(delegate { HdnfDestroy(j); });
+            j.RegisterParticipants(s, null);
+            j.SetPosition(s.Position);
+            j.AddToWorld();
+            j.SetHiddenFlags(hidden ? HiddenFlags.Model | HiddenFlags.Footprint : HiddenFlags.Footprint);  // no footprint: it must not be in the Sim's way
+            return j;
+        }
+
         // The helpers of a run go at the end, whoever left them.
         static void HdnfSweepLater()
         {
@@ -294,23 +310,30 @@ namespace Ts3Agent
             AcademicBusinessPlanner p = HdnfPlanner(presenter, presenter);
             HdnfStand(s, p, 9f);
             yield return "the presentation is set up";
-            int all = HdnfCount(null), mine = HdnfCount(s);
-            if (mine != 0) throw new McpException("setup: the watcher has a helper object already");
+            if (HdnfCount(s) != 0) throw new McpException("setup: the watcher has a helper object already");
+            if (!HdnfHeal().EndsWith(": 0")) throw new McpException("setup: old leftovers in this save");
+            // Controls that must outlive the whole run: the second place of a social (another helper owns it) of a Sim with nothing to do,
+            // and a helper of the watcher himself that some other user made (a dance floor's stays visible).
+            SocialJigOnePerson owner = HdnfForeign(presenter, false), second = HdnfForeign(presenter, true), dance = HdnfForeign(s, false);
+            typeof(SocialJigOnePerson).GetField("mSimBJig", kHdnfAll).SetValue(owner, second);
             HdnfMark();
             InteractionInstance watch = HdnfWatch(p, s);
-            foreach (string w in HdnfUntil("he walks to his place", 60f, delegate { return HdnfCount(s) > 0 && !s.IsRouting || !HdnfQueued(s, watch); })) yield return w;
+            foreach (string w in HdnfUntil("he walks to his place", 60f, delegate { return HdnfCount(s) > 1 && !s.IsRouting || !HdnfQueued(s, watch); })) yield return w;
             foreach (string w in HdnfRest("he watches", 5)) yield return w;
-            if (!HdnfQueued(s, watch) || HdnfCount(s) != 1) throw new McpException("setup: he does not watch, helpers " + HdnfCount(s));
+            if (!HdnfQueued(s, watch) || HdnfCount(s) != 2) throw new McpException("setup: he does not watch, helpers " + (HdnfCount(s) - 1));
             HdnfHeal();
-            yield return "the look after a load, while he watches";
-            HdnfControl("the helper of a Sim who still watches stays", HdnfCount(s) == 1);
+            foreach (string w in HdnfRest("the look after a load, while he watches", 2)) yield return w;
+            HdnfControl("the helper of a Sim who still watches stays", HdnfCount(s) == 2);
+            if (presenter.InteractionQueue.Count != 0) throw new McpException("setup: the Sim of the control got an order meanwhile");
+            HdnfControl("the second place of a social stays", !second.HasBeenDestroyed && !owner.HasBeenDestroyed);
             p.RemoveFromUseList(presenter);  // the presentation is over
             foreach (string w in HdnfUntil("he stops watching", 60f, delegate { return s.InteractionQueue.Count == 0; })) yield return w;
             foreach (string w in HdnfRest("the end of the order", 2)) yield return w;
             HdnfTake();
-            int left = HdnfCount(s);
+            if (dance.HasBeenDestroyed || second.HasBeenDestroyed || owner.HasBeenDestroyed) throw new McpException("control failed: a helper of somebody else went with the order");
+            int left = HdnfCount(s) - 1;
             sHdnfBug = left == 1; sHdnfGood = left == 0;
-            sHdnfWhat = "helper objects before " + all + ", after one watcher " + HdnfCount(null) + ", his own left " + left;
+            sHdnfWhat = "helper objects of the watcher left after the presentation " + left + ", others' in use kept 3";
         }
 
         // ---- wormholejig
@@ -345,7 +368,6 @@ namespace Ts3Agent
             HdnfSweepLater();
             sHdnfJumper = s;
             sHdnfBack.Add(delegate { sHdnfJumper = null; });
-            int all = HdnfCount(null);
             HdnfMark();
             // Control: the same kind of helper of another order (none is running) is not touched by the hook on its route.
             SocialJigOnePerson other = SocialJigOnePerson.CreateOutOfWorld();
@@ -356,43 +378,26 @@ namespace Ts3Agent
             HdnfControl("a helper of another order stays", !other.HasBeenDestroyed && HdnfCount(s) == 0);
             HdnfDestroy(other);
             foreach (string w in HdnfRest("the control's helper goes", 2)) yield return w;
+            // Two helpers of the jumping Sim that other users made: one as EA's PlaceJig leaves it, one the second place of a social.
+            SocialJigOnePerson hidden = HdnfForeign(s, true), owner = HdnfForeign(s, true), second = HdnfForeign(s, false);
+            typeof(SocialJigOnePerson).GetField("mSimBJig", kHdnfAll).SetValue(owner, second);
+            List<SocialJigOnePerson> had = HdnfAll(), seen = new List<SocialJigOnePerson>();
+            Vector3 from = s.Position;
+            // EA's helper names nobody (switch off) or him (on) and stands where he stands.
+            HdnfFits own = delegate (SocialJigOnePerson j)
+            {
+                object a = HdnfGet(j, typeof(SocialJig), "SimA");
+                return (a == null || object.ReferenceEquals(a, s)) && !seen.Contains(j) && (j.Position - from).Length() < 8f;
+            };
             InteractionInstance jump = HdnfOrder((InteractionDefinition)StasisChamber.WormholeSelf.Singleton, s, s);
-            foreach (string w in HdnfUntil("the jump", 90f, delegate { return !HdnfQueued(s, jump); })) yield return w;
+            foreach (string w in HdnfUntil("the jump", 90f, delegate { seen.AddRange(HdnfNew(had, own)); return !HdnfQueued(s, jump); })) yield return w;
             foreach (string w in HdnfRest("the end of the order", 2)) yield return w;
             HdnfTake();
-            int left = HdnfCount(null) - all;
+            if (hidden.HasBeenDestroyed || owner.HasBeenDestroyed || second.HasBeenDestroyed) throw new McpException("control failed: a helper of somebody else went with the order");
+            int left = 0;
+            foreach (SocialJigOnePerson j in seen) if (!j.HasBeenDestroyed) left++;
             sHdnfBug = left == 1; sHdnfGood = left == 0;
-            sHdnfWhat = "helper objects before " + all + ", after one jump " + (all + left);
-        }
-
-        // ---- stormjig
-
-        delegate Vector3 HdnfSpot(GameObject placeObj);
-
-        static IEnumerable<string> HdnfStormRun()
-        {
-            Sim s = HdnfPick(null);
-            HdnfSweepLater();
-            // EA's own object, without the alarms that bring stones and fire (MeteorShower.StartAlarm is not called).
-            MeteorShower m = HdnfPut(GlobalFunctions.CreateObject("MeteorImpactShadowEP11", ProductVersion.EP11, Vector3.OutOfWorld, 0, Vector3.UnitZ, "Sims3.Gameplay.Objects.Miscellaneous.MeteorShower", null), s) as MeteorShower;
-            if (m == null) throw new McpException("setup: no meteor shower (Into the Future missing?)");
-            yield return "the shower is there";
-            HdnfMark();
-            // Control: the search for the stones of the shower, whose callers remove their helper themselves.
-            SocialJigOnePerson stone = SocialJigOnePerson.CreateOutOfWorld();
-            sHdnfBack.Add(delegate { HdnfDestroy(stone); });
-            ((HdnfSpot)Delegate.CreateDelegate(typeof(HdnfSpot), m, typeof(MeteorShower).GetMethod("GetRandomPositionInBlastZone", kHdnfAll)))(stone);  // bind-ok
-            yield return "a search that is not for a bolt";
-            HdnfControl("the helper of another search stays", !stone.HasBeenDestroyed);
-            HdnfDestroy(stone);
-            foreach (string w in HdnfRest("the control's helper goes", 2)) yield return w;
-            int all = HdnfCount(null);
-            Simulator.AddObject(new OneShotFunctionTask(new Sims3.Gameplay.Function(m.MeteorShowerLightningCallback)));
-            foreach (string w in HdnfRest("the bolt", 4)) yield return w;
-            HdnfTake();
-            int left = HdnfCount(null) - all;
-            sHdnfBug = left == 1; sHdnfGood = left == 0;
-            sHdnfWhat = "helper objects before " + all + ", after one bolt " + (all + left);
+            sHdnfWhat = "helper objects seen during the jump " + seen.Count + ", left after it " + left + ", others' in use kept 3";
         }
 
         // ---- a real save and load: an old leftover of an idle Sim and a watcher in the middle of a presentation
@@ -429,8 +434,12 @@ namespace Ts3Agent
             if (a.Str("op", "") != "loaded") throw new McpException("hiddenhelpers_saved: op setup|ready|loaded");
             Sim was = HdnfById(sHdnfIdle), watcher = HdnfById(sHdnfBusy);
             int left = HdnfCount(was), his = HdnfCount(watcher), orders = watcher.InteractionQueue.Count;
-            // The load may end his order; then his helper has to be gone too, else it has to be there.
-            r["line"] = "after the load: helpers of the idle Sim " + left + ", of the watcher " + his + " (orders " + orders + "); verdict: " + (left == 0 && (orders > 0 || his == 0) ? "HEALED" : "NOT HEALED");
+            bool watches = false;
+            foreach (InteractionInstance i in watcher.InteractionQueue.InteractionList) if (i.GetType().Name == "WatchPresentation") watches = true;
+            // Still watching: his helper has to be there. The load may end his order: with nothing else to do it has to be gone. Busy with
+            // another order it may stay (by design), which proves nothing.
+            string verdict = left != 0 || (watches ? his != 1 : orders == 0 && his != 0) ? "NOT HEALED" : !watches && orders > 0 ? "UNCLEAR" : "HEALED";
+            r["line"] = "after the load: helpers of the idle Sim " + left + ", of the watcher " + his + " (watches " + watches + ", orders " + orders + "); verdict: " + verdict;
             return r;
         }
     }

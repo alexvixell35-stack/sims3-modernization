@@ -1788,10 +1788,3 @@ BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::
 HdnWatchHook.Hook,sHdnWatchOrder,Run,HiddenHelpers.cs,Orig,yes,AcademicBusinessPlanner+WatchPresentation::Run > Sim::DoRoute (read in code),HiddenHelpers,"keep, stub remap (SavedStacks.cs)"
 HdnWormHook.Hook,StasisChamber.WormholeSelf,Run,HiddenHelpers.cs,Orig,yes,StasisChamber+WormholeSelf::Run > Sim::DoRoute (read in code),HiddenHelpers,"keep, stub remap (SavedStacks.cs)"
 HdnRouteHook.Hook,SocialJigOnePerson,RouteToJigA,HiddenHelpers.cs,Orig,no,no path to a yield in 1 overload(s),HiddenHelpers,keep
-HdnBoltHook.Hook,MeteorShower,MeteorShowerLightningCallback,HiddenHelpers.cs,Orig,yes,MeteorShower::MeteorShowerLightningCallback > Simulator::Sleep (read in code),HiddenHelpers,"keep, stub remap (SavedStacks.cs)"
-HdnSpotHook.Hook,MeteorShower,GetRandomPositionInBlastZone,HiddenHelpers.cs,Orig,no,no path to a yield in 1 overload(s),HiddenHelpers,keep
-HdnWatchHook.Hook,sHdnWatchOrder,Run,HiddenHelpers.cs,Orig,yes,AcademicBusinessPlanner+WatchPresentation::Run > Sim::DoRoute (read in code),HiddenHelpers,"keep, stub remap (SavedStacks.cs)"
-HdnWormHook.Hook,StasisChamber.WormholeSelf,Run,HiddenHelpers.cs,Orig,yes,StasisChamber+WormholeSelf::Run > Sim::DoRoute (read in code),HiddenHelpers,"keep, stub remap (SavedStacks.cs)"
-HdnRouteHook.Hook,SocialJigOnePerson,RouteToJigA,HiddenHelpers.cs,Orig,no,no path to a yield in 1 overload(s),HiddenHelpers,keep
-HdnBoltHook.Hook,MeteorShower,MeteorShowerLightningCallback,HiddenHelpers.cs,Orig,yes,MeteorShower::MeteorShowerLightningCallback > Simulator::Sleep (read in code),HiddenHelpers,"keep, stub remap (SavedStacks.cs)"
-HdnSpotHook.Hook,MeteorShower,GetRandomPositionInBlastZone,HiddenHelpers.cs,Orig,no,no path to a yield in 1 overload(s),HiddenHelpers,keep
