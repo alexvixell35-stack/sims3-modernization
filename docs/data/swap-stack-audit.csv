@@ -1785,3 +1785,9 @@ RabbitHoleHook.OutsideHook,RabbitHole,RouteOutside,Fixes.cs,OutsideOrig,yes,"Rab
 RpCatchHook.JigHook,PlayCatchObject.PlayCatchInteraction,CreateJig,ReachPlay.cs,JigOrig,yes,PlayCatchObject+PlayCatchInteraction::CreateJig > PlayCatchObject+PlayCatchInteraction::TryCreateJig > .. 2 .. > Simulator::Sleep,reachplay catch meeting place (docs/733),"keep, stub remap (SavedStacks.cs)"
 FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOrig,no,not recomputed (no call graph here),frontroomonce (docs/737; swapped only when on at load),keep
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
+NvreLeaveHook.Hook,ImprovedProtestSituation.BaseProtest,OnSimLotChanged,NeverEnds.cs,Orig,no,read from code: list and motive only,NeverEnds,keep
+NvreDropHook.Hook,ImprovedProtestSituation.BaseProtest,OnFailedProtestInteraction,NeverEnds.cs,Orig,no,read from code: list and role only,NeverEnds,keep
+NvreEndHook.Hook,ImprovedProtestSituation.BaseProtest,CleanUp,NeverEnds.cs,Orig,no,read from code: motives only,NeverEnds,keep
+NvreWakeHook.Hook,Sim,SetIsSleeping,NeverEnds.cs,Orig,no,read from code: flag, events and moodlets,NeverEnds,keep
+NvreResetHook.Hook,Sim,DoReset,NeverEnds.cs,Orig,no,read from code: a reset does not wait,NeverEnds,keep
+NvreEngineHook.Hook,sNvreEngineOrder,Run,NeverEnds.cs,Orig,yes,read from code: the order walks and animates,NeverEnds,"keep, stub remap (SavedStacks.cs)"

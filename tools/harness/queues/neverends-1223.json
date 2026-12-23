@@ -1,0 +1,347 @@
+{
+  "note": "The five forced repros of docs/12338 in one game session (2026-12-23), each off then on (runtime switches, all on by default). The protests need University Life, the fire engine Ambitions. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-cleansheetsstay",
+      "note": "[est 4 min] cleansheetsstay off then on (runtime switch, default on): waking up without the moodlet (control), then EA's sleep steps on a lot with fresh laundry; off = BROKEN (would 117547), on = FIXED (117548). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cleansheetsstay-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCleanSheetsStay(, |$)": 1,
+        "^ts3fixes: cleansheetsstay result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: cleansheetsstay result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCleanSheetsStay(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCleanSheetsStay, kZzz",
+            "ts3fixes: settings on: kCleanSheetsStay"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCleanSheetsStayX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cleansheetsstay result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: cleansheetsstay result (switch off): would 117547=1, fixed 117548=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cleansheetsstay result (switch off): would 117547=0, fixed 117548=0",
+            "ts3fixes: cleansheetsstay result (switch on): would 117547=1, fixed 117548=1",
+            "cleansheetsstay result (switch off): would 117547=1, fixed 117548=0"
+          ]
+        },
+        "^ts3fixes: cleansheetsstay result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: cleansheetsstay result (switch on): would 117547=1, fixed 117548=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cleansheetsstay result (switch on): would 117547=1, fixed 117548=0",
+            "ts3fixes: cleansheetsstay result (switch off): would 117547=1, fixed 117548=1",
+            "cleansheetsstay result (switch on): would 117547=1, fixed 117548=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-doingmoodlets",
+      "note": "[est 4 min] doingmoodlets off then on (runtime switch, default on): a reset with another moodlet (control), then a reset with the six moodlets; off = BROKEN (would 117550), on = FIXED (117551). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "doingmoodlets-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDoingMoodlets(, |$)": 1,
+        "^ts3fixes: doingmoodlets result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: doingmoodlets result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDoingMoodlets(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDoingMoodlets, kZzz",
+            "ts3fixes: settings on: kDoingMoodlets"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDoingMoodletsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: doingmoodlets result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: doingmoodlets result (switch off): would 117550=1, fixed 117551=0"
+          ],
+          "noMatch": [
+            "ts3fixes: doingmoodlets result (switch off): would 117550=0, fixed 117551=0",
+            "ts3fixes: doingmoodlets result (switch on): would 117550=1, fixed 117551=1",
+            "doingmoodlets result (switch off): would 117550=1, fixed 117551=0"
+          ]
+        },
+        "^ts3fixes: doingmoodlets result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: doingmoodlets result (switch on): would 117550=1, fixed 117551=1"
+          ],
+          "noMatch": [
+            "ts3fixes: doingmoodlets result (switch on): would 117550=1, fixed 117551=0",
+            "ts3fixes: doingmoodlets result (switch off): would 117550=1, fixed 117551=1",
+            "doingmoodlets result (switch on): would 117550=1, fixed 117551=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-hungerstrikeleft",
+      "note": "[est 5 min] hungerstrikeleft off then on (runtime switch, default on): two residents on a hunger strike (control), then one goes home and the other stays; off = BROKEN (would 117541), on = FIXED (117542). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "hungerstrikeleft-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHungerStrikeLeft(, |$)": 1,
+        "^ts3fixes: hungerstrikeleft result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: hungerstrikeleft result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHungerStrikeLeft(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHungerStrikeLeft, kZzz",
+            "ts3fixes: settings on: kHungerStrikeLeft"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHungerStrikeLeftX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hungerstrikeleft result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: hungerstrikeleft result (switch off): would 117541=1, fixed 117542=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hungerstrikeleft result (switch off): would 117541=0, fixed 117542=0",
+            "ts3fixes: hungerstrikeleft result (switch on): would 117541=1, fixed 117542=1",
+            "hungerstrikeleft result (switch off): would 117541=1, fixed 117542=0"
+          ]
+        },
+        "^ts3fixes: hungerstrikeleft result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: hungerstrikeleft result (switch on): would 117541=1, fixed 117542=1"
+          ],
+          "noMatch": [
+            "ts3fixes: hungerstrikeleft result (switch on): would 117541=1, fixed 117542=0",
+            "ts3fixes: hungerstrikeleft result (switch off): would 117541=1, fixed 117542=1",
+            "hungerstrikeleft result (switch on): would 117541=1, fixed 117542=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-protestfrozen",
+      "note": "[est 7 min] protestfrozen off then on (runtime switch, default on): a protester's picket order is cancelled while he stays on the lot, then the protest ends; a second Sim whose needs something else stopped (control); off = BROKEN (would 117544), on = FIXED (117545). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "protestfrozen-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kProtestFrozen(, |$)": 1,
+        "^ts3fixes: protestfrozen result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: protestfrozen result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kProtestFrozen(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kProtestFrozen, kZzz",
+            "ts3fixes: settings on: kProtestFrozen"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kProtestFrozenX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: protestfrozen result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: protestfrozen result (switch off): would 117544=1, fixed 117545=0"
+          ],
+          "noMatch": [
+            "ts3fixes: protestfrozen result (switch off): would 117544=0, fixed 117545=0",
+            "ts3fixes: protestfrozen result (switch on): would 117544=1, fixed 117545=1",
+            "protestfrozen result (switch off): would 117544=1, fixed 117545=0"
+          ]
+        },
+        "^ts3fixes: protestfrozen result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: protestfrozen result (switch on): would 117544=1, fixed 117545=1"
+          ],
+          "noMatch": [
+            "ts3fixes: protestfrozen result (switch on): would 117544=1, fixed 117545=0",
+            "ts3fixes: protestfrozen result (switch off): would 117544=1, fixed 117545=1",
+            "protestfrozen result (switch on): would 117544=1, fixed 117545=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-fireenginewish",
+      "note": "[est 9 min] fireenginewish off then on (runtime switch, default on): an improvement ended by the level's own clock (control), then one ended by the stage clock; off = BROKEN (would 117553), on = FIXED (117554). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fireenginewish-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFireEngineWish(, |$)": 1,
+        "^ts3fixes: fireenginewish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: fireenginewish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFireEngineWish(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFireEngineWish, kZzz",
+            "ts3fixes: settings on: kFireEngineWish"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFireEngineWishX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fireenginewish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: fireenginewish result (switch off): would 117553=1, fixed 117554=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireenginewish result (switch off): would 117553=0, fixed 117554=0",
+            "ts3fixes: fireenginewish result (switch on): would 117553=1, fixed 117554=1",
+            "fireenginewish result (switch off): would 117553=1, fixed 117554=0"
+          ]
+        },
+        "^ts3fixes: fireenginewish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: fireenginewish result (switch on): would 117553=1, fixed 117554=1"
+          ],
+          "noMatch": [
+            "ts3fixes: fireenginewish result (switch on): would 117553=1, fixed 117554=0",
+            "ts3fixes: fireenginewish result (switch off): would 117553=1, fixed 117554=1",
+            "fireenginewish result (switch on): would 117553=1, fixed 117554=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

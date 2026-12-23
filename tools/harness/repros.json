@@ -270679,6 +270679,1370 @@
     ]
   },
   {
+    "id": "hungerstrikeleft-force",
+    "bug": "a Sim who leaves a hunger strike early keeps its moodlet for good (docs/12338)",
+    "fix": "ts3fixes NeverEnds.cs: hungerstrikeleft (default on, EA bug fix), docs/12338",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: two residents on a hunger strike (control), then one goes home and the other stays. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117541 up). on: 'verdict: FIXED' (117542 up).",
+    "switches": [
+      "hungerstrikeleft"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "neverends check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hungerstrikeleft": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"hungerstrikeleft\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hungerstrikeleft_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "hungerstrikeleft_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: two residents on a hunger strike (control), then one goes home and the other stays"
+      },
+      {
+        "cmd": "hungerstrikeleft_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "hungerstrikeleft force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "hungerstrikeleft result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hungerstrikeleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hungerstrikeleft": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"hungerstrikeleft\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hungerstrikeleft_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "hungerstrikeleft_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: two residents on a hunger strike (control), then one goes home and the other stays"
+      },
+      {
+        "cmd": "hungerstrikeleft_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "hungerstrikeleft force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "hungerstrikeleft result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hungerstrikeleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hungerstrikeleft": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hungerstrikeleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"hungerstrikeleft\":false": {
+        "match": [
+          "{\"hungerstrikeleft\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hungerstrikeleft\":true}"
+        ]
+      },
+      "\"hungerstrikeleft\":true": {
+        "match": [
+          "{\"hungerstrikeleft\":true}"
+        ],
+        "noMatch": [
+          "{\"hungerstrikeleft\":false}"
+        ]
+      },
+      "hungerstrikeleft force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hungerstrikeleft force (switch off): after leaving the hunger strike early: moodlet still there, the one who stayed keeps it; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hungerstrikeleft force (switch off): after leaving the hunger strike early: moodlet still there, the one who stayed keeps it; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"hungerstrikeleft force (switch on): after leaving the hunger strike early: moodlet gone, the one who stayed keeps it; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "hungerstrikeleft force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hungerstrikeleft force (switch on): after leaving the hunger strike early: moodlet gone, the one who stayed keeps it; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hungerstrikeleft force (switch on): after leaving the hunger strike early: moodlet still there, the one who stayed keeps it; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"hungerstrikeleft force (switch off): after leaving the hunger strike early: moodlet still there, the one who stayed keeps it; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "hungerstrikeleft result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"hungerstrikeleft result (switch off): would 117541=1, fixed 117542=0, errors 117543=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"hungerstrikeleft result (switch off): would 117541=0, fixed 117542=0, errors 117543=0\"}",
+          "{\"result\": \"hungerstrikeleft result (switch on): would 117541=1, fixed 117542=0, errors 117543=0\"}"
+        ]
+      },
+      "hungerstrikeleft result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"hungerstrikeleft result (switch on): would 117541=0, fixed 117542=1, errors 117543=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"hungerstrikeleft result (switch on): would 117541=0, fixed 117542=0, errors 117543=0\"}",
+          "{\"result\": \"hungerstrikeleft result (switch off): would 117541=0, fixed 117542=1, errors 117543=0\"}"
+        ]
+      },
+      "neverends check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"neverends check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"neverends check: hooks missing: NvreEndHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "protestfrozen-force",
+    "bug": "a townie whose picketing is broken off keeps frozen needs after the protest (docs/12338)",
+    "fix": "ts3fixes NeverEnds.cs: protestfrozen (default on, EA bug fix), docs/12338",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a protester's picket order is cancelled while he stays on the lot, then the protest ends; a second Sim whose needs something else stopped (control). A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117544 up). on: 'verdict: FIXED' (117545 up).",
+    "switches": [
+      "protestfrozen"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "neverends check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestfrozen": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"protestfrozen\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "protestfrozen_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "protestfrozen_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a protester's picket order is cancelled while he stays on the lot, then the protest ends; a second Sim whose needs something else stopped (control)"
+      },
+      {
+        "cmd": "protestfrozen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "protestfrozen force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "protestfrozen result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "protestfrozen_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestfrozen": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"protestfrozen\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "protestfrozen_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "protestfrozen_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a protester's picket order is cancelled while he stays on the lot, then the protest ends; a second Sim whose needs something else stopped (control)"
+      },
+      {
+        "cmd": "protestfrozen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "protestfrozen force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "protestfrozen result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "protestfrozen_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "protestfrozen": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "protestfrozen_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"protestfrozen\":false": {
+        "match": [
+          "{\"protestfrozen\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"protestfrozen\":true}"
+        ]
+      },
+      "\"protestfrozen\":true": {
+        "match": [
+          "{\"protestfrozen\":true}"
+        ],
+        "noMatch": [
+          "{\"protestfrozen\":false}"
+        ]
+      },
+      "protestfrozen force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"protestfrozen force (switch off): needs of the townie who dropped out, after the protest: stand still, needs stopped by something else stay stopped; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"protestfrozen force (switch off): needs of the townie who dropped out, after the protest: stand still, needs stopped by something else stay stopped; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"protestfrozen force (switch on): needs of the townie who dropped out, after the protest: fall again, needs stopped by something else stay stopped; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "protestfrozen force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"protestfrozen force (switch on): needs of the townie who dropped out, after the protest: fall again, needs stopped by something else stay stopped; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"protestfrozen force (switch on): needs of the townie who dropped out, after the protest: stand still, needs stopped by something else stay stopped; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"protestfrozen force (switch off): needs of the townie who dropped out, after the protest: stand still, needs stopped by something else stay stopped; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "protestfrozen result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"protestfrozen result (switch off): would 117544=1, fixed 117545=0, errors 117546=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"protestfrozen result (switch off): would 117544=0, fixed 117545=0, errors 117546=0\"}",
+          "{\"result\": \"protestfrozen result (switch on): would 117544=1, fixed 117545=0, errors 117546=0\"}"
+        ]
+      },
+      "protestfrozen result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"protestfrozen result (switch on): would 117544=0, fixed 117545=1, errors 117546=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"protestfrozen result (switch on): would 117544=0, fixed 117545=0, errors 117546=0\"}",
+          "{\"result\": \"protestfrozen result (switch off): would 117544=0, fixed 117545=1, errors 117546=0\"}"
+        ]
+      },
+      "neverends check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"neverends check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"neverends check: hooks missing: NvreEndHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cleansheetsstay-force",
+    "bug": "Clean Sheets stays all day after a sleep outside a normal bed (docs/12338)",
+    "fix": "ts3fixes NeverEnds.cs: cleansheetsstay (default on, EA bug fix), docs/12338",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: waking up without the moodlet (control), then EA's sleep steps on a lot with fresh laundry. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117547 up). on: 'verdict: FIXED' (117548 up).",
+    "switches": [
+      "cleansheetsstay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "neverends check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleansheetsstay": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cleansheetsstay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cleansheetsstay_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "cleansheetsstay_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: waking up without the moodlet (control), then EA's sleep steps on a lot with fresh laundry"
+      },
+      {
+        "cmd": "cleansheetsstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cleansheetsstay force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cleansheetsstay result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleansheetsstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleansheetsstay": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cleansheetsstay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cleansheetsstay_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "cleansheetsstay_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: waking up without the moodlet (control), then EA's sleep steps on a lot with fresh laundry"
+      },
+      {
+        "cmd": "cleansheetsstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cleansheetsstay force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cleansheetsstay result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleansheetsstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cleansheetsstay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cleansheetsstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"cleansheetsstay\":false": {
+        "match": [
+          "{\"cleansheetsstay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cleansheetsstay\":true}"
+        ]
+      },
+      "\"cleansheetsstay\":true": {
+        "match": [
+          "{\"cleansheetsstay\":true}"
+        ],
+        "noMatch": [
+          "{\"cleansheetsstay\":false}"
+        ]
+      },
+      "cleansheetsstay force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cleansheetsstay force (switch off): Clean Sheets after waking up outside a normal bed: still there; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleansheetsstay force (switch off): Clean Sheets after waking up outside a normal bed: still there; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cleansheetsstay force (switch on): Clean Sheets after waking up outside a normal bed: gone; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "cleansheetsstay force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cleansheetsstay force (switch on): Clean Sheets after waking up outside a normal bed: gone; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleansheetsstay force (switch on): Clean Sheets after waking up outside a normal bed: still there; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cleansheetsstay force (switch off): Clean Sheets after waking up outside a normal bed: still there; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "cleansheetsstay result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"cleansheetsstay result (switch off): would 117547=1, fixed 117548=0, errors 117549=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cleansheetsstay result (switch off): would 117547=0, fixed 117548=0, errors 117549=0\"}",
+          "{\"result\": \"cleansheetsstay result (switch on): would 117547=1, fixed 117548=0, errors 117549=0\"}"
+        ]
+      },
+      "cleansheetsstay result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"cleansheetsstay result (switch on): would 117547=0, fixed 117548=1, errors 117549=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cleansheetsstay result (switch on): would 117547=0, fixed 117548=0, errors 117549=0\"}",
+          "{\"result\": \"cleansheetsstay result (switch off): would 117547=0, fixed 117548=1, errors 117549=0\"}"
+        ]
+      },
+      "neverends check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"neverends check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"neverends check: hooks missing: NvreEndHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "doingmoodlets-force",
+    "bug": "Streaker, Attention Frenzy and the TV moodlets stay after a reset (docs/12338)",
+    "fix": "ts3fixes NeverEnds.cs: doingmoodlets (default on, EA bug fix), docs/12338",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a reset with another moodlet (control), then a reset with the six moodlets. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117550 up). on: 'verdict: FIXED' (117551 up).",
+    "switches": [
+      "doingmoodlets"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "neverends check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doingmoodlets": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"doingmoodlets\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "doingmoodlets_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "doingmoodlets_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a reset with another moodlet (control), then a reset with the six moodlets"
+      },
+      {
+        "cmd": "doingmoodlets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "doingmoodlets force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "doingmoodlets result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "doingmoodlets_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doingmoodlets": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"doingmoodlets\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "doingmoodlets_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "doingmoodlets_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a reset with another moodlet (control), then a reset with the six moodlets"
+      },
+      {
+        "cmd": "doingmoodlets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "doingmoodlets force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "doingmoodlets result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "doingmoodlets_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "doingmoodlets": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "doingmoodlets_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"doingmoodlets\":false": {
+        "match": [
+          "{\"doingmoodlets\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"doingmoodlets\":true}"
+        ]
+      },
+      "\"doingmoodlets\":true": {
+        "match": [
+          "{\"doingmoodlets\":true}"
+        ],
+        "noMatch": [
+          "{\"doingmoodlets\":false}"
+        ]
+      },
+      "doingmoodlets force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"doingmoodlets force (switch off): after a reset 4 of 4 moodlets are left; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"doingmoodlets force (switch off): after a reset 4 of 4 moodlets are left; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"doingmoodlets force (switch on): after a reset 0 of 4 moodlets are left; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "doingmoodlets force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"doingmoodlets force (switch on): after a reset 0 of 4 moodlets are left; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"doingmoodlets force (switch on): after a reset 4 of 4 moodlets are left; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"doingmoodlets force (switch off): after a reset 4 of 4 moodlets are left; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "doingmoodlets result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"doingmoodlets result (switch off): would 117550=1, fixed 117551=0, errors 117552=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"doingmoodlets result (switch off): would 117550=0, fixed 117551=0, errors 117552=0\"}",
+          "{\"result\": \"doingmoodlets result (switch on): would 117550=1, fixed 117551=0, errors 117552=0\"}"
+        ]
+      },
+      "doingmoodlets result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"doingmoodlets result (switch on): would 117550=0, fixed 117551=1, errors 117552=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"doingmoodlets result (switch on): would 117550=0, fixed 117551=0, errors 117552=0\"}",
+          "{\"result\": \"doingmoodlets result (switch off): would 117550=0, fixed 117551=1, errors 117552=0\"}"
+        ]
+      },
+      "neverends check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"neverends check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"neverends check: hooks missing: NvreEndHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fireenginewish-force",
+    "bug": "a finished fire engine improvement does not count for the wish (docs/12338)",
+    "fix": "ts3fixes NeverEnds.cs: fireenginewish (default on, EA bug fix), docs/12338",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: an improvement ended by the level's own clock (control), then one ended by the stage clock. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117553 up). on: 'verdict: FIXED' (117554 up).",
+    "switches": [
+      "fireenginewish"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "neverends check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireenginewish": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"fireenginewish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fireenginewish_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "fireenginewish_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: an improvement ended by the level's own clock (control), then one ended by the stage clock"
+      },
+      {
+        "cmd": "fireenginewish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "fireenginewish force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "fireenginewish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireenginewish_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireenginewish": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"fireenginewish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fireenginewish_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "fireenginewish_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: an improvement ended by the level's own clock (control), then one ended by the stage clock"
+      },
+      {
+        "cmd": "fireenginewish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "fireenginewish force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "fireenginewish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireenginewish_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireenginewish": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fireenginewish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"fireenginewish\":false": {
+        "match": [
+          "{\"fireenginewish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fireenginewish\":true}"
+        ]
+      },
+      "\"fireenginewish\":true": {
+        "match": [
+          "{\"fireenginewish\":true}"
+        ],
+        "noMatch": [
+          "{\"fireenginewish\":false}"
+        ]
+      },
+      "fireenginewish force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fireenginewish force (switch off): engine one level better, ended by the stage clock: EA's event sent 0 times; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireenginewish force (switch off): engine one level better, ended by the stage clock: EA's event sent 0 times; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"fireenginewish force (switch on): engine one level better, ended by the stage clock: EA's event sent 1 times; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "fireenginewish force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fireenginewish force (switch on): engine one level better, ended by the stage clock: EA's event sent 1 times; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireenginewish force (switch on): engine one level better, ended by the stage clock: EA's event sent 0 times; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"fireenginewish force (switch off): engine one level better, ended by the stage clock: EA's event sent 0 times; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "fireenginewish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"fireenginewish result (switch off): would 117553=1, fixed 117554=0, errors 117555=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"fireenginewish result (switch off): would 117553=0, fixed 117554=0, errors 117555=0\"}",
+          "{\"result\": \"fireenginewish result (switch on): would 117553=1, fixed 117554=0, errors 117555=0\"}"
+        ]
+      },
+      "fireenginewish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"fireenginewish result (switch on): would 117553=0, fixed 117554=1, errors 117555=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"fireenginewish result (switch on): would 117553=0, fixed 117554=0, errors 117555=0\"}",
+          "{\"result\": \"fireenginewish result (switch off): would 117553=0, fixed 117554=1, errors 117555=0\"}"
+        ]
+      },
+      "neverends check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"neverends check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"neverends check: hooks missing: NvreEndHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "neverends-saveload",
+    "bug": "saved leftovers: the Hunger Striking and Clean Sheets moodlets (docs/12338)",
+    "fix": "ts3fixes NeverEnds.cs: hungerstrikeleft, cleansheetsstay (default on, EA bug fixes), docs/12338",
+    "save": "Baseline-BP-Spring",
+    "note": "One real save and one load: a leftover strike moodlet, a striker of a running hunger strike (control) and a leftover Clean Sheets are saved; after the load the leftovers are gone and the striker keeps the moodlet. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "after the load: verdict HEALED.",
+    "switches": [
+      "hungerstrikeleft",
+      "cleansheetsstay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hungerstrikeleft": true,
+          "cleansheetsstay": true
+        },
+        "mustMatch": "\"hungerstrikeleft\":true",
+        "waitS": 1,
+        "note": "both switches on"
+      },
+      {
+        "cmd": "neverends_saved",
+        "args": {
+          "op": "setup"
+        },
+        "timeoutS": 60,
+        "mustMatch": "before the save: leftover strike moodlet, running strike and leftover Clean Sheets are set",
+        "waitS": 2,
+        "note": "three residents and a planned protest put into its running state"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-nev1223"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-nev1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-nev1223.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-nev1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "neverends_saved",
+        "args": {
+          "op": "loaded"
+        },
+        "timeoutS": 60,
+        "mustMatch": "after the load: .*verdict: HEALED",
+        "note": "leftovers gone, running strike untouched"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-nev1223"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hungerstrikeleft": true,
+          "cleansheetsstay": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"hungerstrikeleft\":true": {
+        "match": [
+          "{\"hungerstrikeleft\":true}"
+        ],
+        "noMatch": [
+          "{\"hungerstrikeleft\":false}"
+        ]
+      },
+      "before the save: leftover strike moodlet, running strike and leftover Clean Sheets are set": {
+        "match": [
+          "{\"line\": \"before the save: leftover strike moodlet, running strike and leftover Clean Sheets are set\"}"
+        ],
+        "noMatch": [
+          "{\"error\": \"setup: EA refused a moodlet\"}"
+        ]
+      },
+      "after the load: .*verdict: HEALED": {
+        "match": [
+          "{\"line\": \"after the load: leftover strike moodlet gone, striker of the running strike keeps it, leftover Clean Sheets gone; verdict: HEALED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"after the load: leftover strike moodlet still there, striker of the running strike keeps it, leftover Clean Sheets gone; verdict: NOT HEALED\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
