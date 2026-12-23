@@ -1,0 +1,167 @@
+{
+  "note": "docs/12388 bossrank, datingfit, welcomefit and occultreason, off then on (runtime switches). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "bossrank",
+      "note": "[est 3 min] bossrank off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bossrank-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: bossrank result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bossrank result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: bossrank result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bossrank result (switch on): would 119211=1, fixed 119212=1, errors 119213=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bossrank result (switch off): would 119211=1, fixed 119212=0, errors 119213=0",
+            "ts3fixes: bossrank result (switch on): would 119211=1, fixed 119212=0, errors 119213=0"
+          ]
+        },
+        "^ts3fixes: bossrank result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bossrank result (switch on): would 119211=1, fixed 119212=1, errors 119213=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bossrank result (switch on): would 119211=1, fixed 119212=1, errors 119213=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "datingfit",
+      "note": "[est 3 min] datingfit off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "datingfit-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: datingfit result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: datingfit result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: datingfit result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datingfit result (switch on): would 119214=1, fixed 119215=1, errors 119216=0"
+          ],
+          "noMatch": [
+            "ts3fixes: datingfit result (switch off): would 119214=1, fixed 119215=0, errors 119216=0",
+            "ts3fixes: datingfit result (switch on): would 119214=1, fixed 119215=0, errors 119216=0"
+          ]
+        },
+        "^ts3fixes: datingfit result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datingfit result (switch on): would 119214=1, fixed 119215=1, errors 119216=2"
+          ],
+          "noMatch": [
+            "ts3fixes: datingfit result (switch on): would 119214=1, fixed 119215=1, errors 119216=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "welcomefit",
+      "note": "[est 3 min] welcomefit off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "welcomefit-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: welcomefit result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: welcomefit result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: welcomefit result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: welcomefit result (switch on): would 119217=1, fixed 119218=1, errors 119219=0"
+          ],
+          "noMatch": [
+            "ts3fixes: welcomefit result (switch off): would 119217=1, fixed 119218=0, errors 119219=0",
+            "ts3fixes: welcomefit result (switch on): would 119217=1, fixed 119218=0, errors 119219=0"
+          ]
+        },
+        "^ts3fixes: welcomefit result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: welcomefit result (switch on): would 119217=1, fixed 119218=1, errors 119219=2"
+          ],
+          "noMatch": [
+            "ts3fixes: welcomefit result (switch on): would 119217=1, fixed 119218=1, errors 119219=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "occultreason",
+      "note": "[est 3 min] occultreason off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "occultreason-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: occultreason result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: occultreason result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: occultreason result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: occultreason result (switch on): would 119220=1, fixed 119221=1, errors 119222=0"
+          ],
+          "noMatch": [
+            "ts3fixes: occultreason result (switch off): would 119220=1, fixed 119221=0, errors 119222=0",
+            "ts3fixes: occultreason result (switch on): would 119220=1, fixed 119221=0, errors 119222=0"
+          ]
+        },
+        "^ts3fixes: occultreason result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: occultreason result (switch on): would 119220=1, fixed 119221=1, errors 119222=2"
+          ],
+          "noMatch": [
+            "ts3fixes: occultreason result (switch on): would 119220=1, fixed 119221=1, errors 119222=0"
+          ]
+        }
+      }
+    }
+  ]
+}

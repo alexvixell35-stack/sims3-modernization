@@ -866,6 +866,10 @@ namespace Ts3Fixes
         [Tunable] public static float kWildLotSkipWalkHours = 8f;      // wildlotskip: sim-hours one GoToLot may run before the guard cancels it
         [Tunable] public static bool kMakeBedBothHousehold = false;  // makebedbothhh: makebedboth for household and selected Sims (stands alone)
         [Tunable] public static bool kMakeBedBothLog = false;  // makebedbothlog: one ts3native.log line per act
+        [Tunable] public static bool kBossRank = true;  // bossrank (docs/12388): a new boss is a colleague of higher level than the Sim, if there is one, ON
+        [Tunable] public static bool kDatingFit = true;  // datingfit (docs/12388): online dating shows singles first and those who fit by EA's attraction score more often, ON
+        [Tunable] public static bool kWelcomeFit = true;  // welcomefit (docs/12388): friendly neighbours come with the welcome wagon, grumpy ones, loners and those who dislike the family last, ON
+        [Tunable] public static bool kOccultReason = true;  // occultreason (docs/12388): story progression turns fans of the supernatural and friends of the kind first, skeptics last, ON
         [Tunable] public static bool kBunkMakeBed = true;  // ON in the v0.3.5 RC (Rodney 2026-12-12);  bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots (the container's floor slots), Sims the player does not control; the hook goes in only when this or bunkmakebedhh is on at load
         [Tunable] public static bool kBunkMakeBedHousehold = true;  // ON in the v0.3.5 RC (Rodney 2026-12-12);  bunkmakebedhh: bunkmakebed for household and selected Sims (stands alone)
         [Tunable] public static bool kClipWait = false;  // clipwait (docs/686 §9): a Sim that has stood kClipGraceMinutes in the game's obstacle or destination stand-and-wait with only Sims or pets in its way walks through them (the game's ignore-obstacles timer); never through objects, never into a Sim using the object it goes to, not for socials, not at the end of a player's Go Here

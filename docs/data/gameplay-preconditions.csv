@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+bossrank_force,ForceTownRolesHandlers,Live,"none (forced repro, test set-up): a workplace with a worker above and one below another worker; neighbours get to know each other",stress,,handler,none
+datingfit_force,ForceTownRolesHandlers,Live,"none (forced repro, test set-up): a grown-up in the played family, a town with single and taken grown-ups",stress,,handler,none
+welcomefit_force,ForceTownRolesHandlers,Live,"none (forced repro, test set-up): neighbours at home, some grumpy or loners; sends neighbours off and calls them back",stress,,handler,none
+occultreason_force,ForceTownRolesHandlers,Live,"none (forced repro, test set-up): story progression service and Supernatural; adds a trait to one resident and takes it away again",stress,,handler,none

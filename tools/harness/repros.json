@@ -270679,6 +270679,710 @@
     ]
   },
   {
+    "id": "bossrank-force",
+    "bug": "the boss of a Sim can be a newcomer far below his level (docs/12388)",
+    "fix": "ts3fixes TownRoles.cs: bossrank (default on, beyond an EA fault), docs/12388",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12388, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119211 up). on: 'verdict: FIXED' (fixed 119212 up). errors 119213 = 0.",
+    "switches": [
+      "bossrank"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BossrankCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bossrank": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"bossrank\":false"
+      },
+      {
+        "cmd": "bossrank_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BossrankCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bossrank": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"bossrank\":true"
+      },
+      {
+        "cmd": "bossrank_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BossrankCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "bossrank_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bossrank": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bossrank_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bossrank force (switch off): may tip over the trash can: old enemy False, enemy True, friend False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bossrank force (switch on): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"bossrank force (switch off): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bossrank force (switch on): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bossrank force (switch off): may tip over the trash can: old enemy False, enemy True, friend False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"bossrank force (switch off): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bossrank result (switch off): would 119211=1, fixed 119212=0, errors 119213=0"
+        ],
+        "noMatch": [
+          "bossrank result (switch on): would 119211=1, fixed 119212=1, errors 119213=0",
+          "bossrank result (switch off): would 119211=0, fixed 119212=0, errors 119213=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bossrank result (switch on): would 119211=1, fixed 119212=1, errors 119213=0"
+        ],
+        "noMatch": [
+          "bossrank result (switch off): would 119211=1, fixed 119212=0, errors 119213=0",
+          "bossrank result (switch on): would 119211=1, fixed 119212=1, errors 119213=2",
+          "bossrank result (switch on): would 119211=1, fixed 119212=0, errors 119213=0"
+        ]
+      },
+      "\"bossrank\":false": {
+        "match": [
+          "{\"bossrank\":false}"
+        ],
+        "noMatch": [
+          "{\"bossrank\":true}"
+        ]
+      },
+      "\"bossrank\":true": {
+        "match": [
+          "{\"bossrank\":true}"
+        ],
+        "noMatch": [
+          "{\"bossrank\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "bossrank check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "bossrank check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "datingfit-force",
+    "bug": "online dating shows married Sims and singles alike (docs/12388)",
+    "fix": "ts3fixes TownRoles.cs: datingfit (default on, beyond an EA fault), docs/12388",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12388, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119214 up). on: 'verdict: FIXED' (fixed 119215 up). errors 119216 = 0.",
+    "switches": [
+      "datingfit"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatingfitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datingfit": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"datingfit\":false"
+      },
+      {
+        "cmd": "datingfit_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatingfitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datingfit": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"datingfit\":true"
+      },
+      {
+        "cmd": "datingfit_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatingfitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "datingfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "datingfit": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "datingfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"datingfit force (switch off): may tip over the trash can: old enemy False, enemy True, friend False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datingfit force (switch on): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"datingfit force (switch off): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"datingfit force (switch on): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datingfit force (switch off): may tip over the trash can: old enemy False, enemy True, friend False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"datingfit force (switch off): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "datingfit result (switch off): would 119214=1, fixed 119215=0, errors 119216=0"
+        ],
+        "noMatch": [
+          "datingfit result (switch on): would 119214=1, fixed 119215=1, errors 119216=0",
+          "datingfit result (switch off): would 119214=0, fixed 119215=0, errors 119216=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "datingfit result (switch on): would 119214=1, fixed 119215=1, errors 119216=0"
+        ],
+        "noMatch": [
+          "datingfit result (switch off): would 119214=1, fixed 119215=0, errors 119216=0",
+          "datingfit result (switch on): would 119214=1, fixed 119215=1, errors 119216=2",
+          "datingfit result (switch on): would 119214=1, fixed 119215=0, errors 119216=0"
+        ]
+      },
+      "\"datingfit\":false": {
+        "match": [
+          "{\"datingfit\":false}"
+        ],
+        "noMatch": [
+          "{\"datingfit\":true}"
+        ]
+      },
+      "\"datingfit\":true": {
+        "match": [
+          "{\"datingfit\":true}"
+        ],
+        "noMatch": [
+          "{\"datingfit\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "datingfit check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "datingfit check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "welcomefit-force",
+    "bug": "grumpy neighbours and loners come with the welcome wagon as gladly as friendly ones (docs/12388)",
+    "fix": "ts3fixes TownRoles.cs: welcomefit (default on, beyond an EA fault), docs/12388",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12388, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119217 up). on: 'verdict: FIXED' (fixed 119218 up). errors 119219 = 0.",
+    "switches": [
+      "welcomefit"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WelcomefitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "welcomefit": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"welcomefit\":false"
+      },
+      {
+        "cmd": "welcomefit_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WelcomefitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "welcomefit": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"welcomefit\":true"
+      },
+      {
+        "cmd": "welcomefit_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WelcomefitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "welcomefit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "welcomefit": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "welcomefit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"welcomefit force (switch off): may tip over the trash can: old enemy False, enemy True, friend False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"welcomefit force (switch on): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"welcomefit force (switch off): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"welcomefit force (switch on): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"welcomefit force (switch off): may tip over the trash can: old enemy False, enemy True, friend False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"welcomefit force (switch off): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "welcomefit result (switch off): would 119217=1, fixed 119218=0, errors 119219=0"
+        ],
+        "noMatch": [
+          "welcomefit result (switch on): would 119217=1, fixed 119218=1, errors 119219=0",
+          "welcomefit result (switch off): would 119217=0, fixed 119218=0, errors 119219=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "welcomefit result (switch on): would 119217=1, fixed 119218=1, errors 119219=0"
+        ],
+        "noMatch": [
+          "welcomefit result (switch off): would 119217=1, fixed 119218=0, errors 119219=0",
+          "welcomefit result (switch on): would 119217=1, fixed 119218=1, errors 119219=2",
+          "welcomefit result (switch on): would 119217=1, fixed 119218=0, errors 119219=0"
+        ]
+      },
+      "\"welcomefit\":false": {
+        "match": [
+          "{\"welcomefit\":false}"
+        ],
+        "noMatch": [
+          "{\"welcomefit\":true}"
+        ]
+      },
+      "\"welcomefit\":true": {
+        "match": [
+          "{\"welcomefit\":true}"
+        ],
+        "noMatch": [
+          "{\"welcomefit\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "welcomefit check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "welcomefit check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "occultreason-force",
+    "bug": "anybody turns into a vampire or fairy overnight, even a skeptic (docs/12388)",
+    "fix": "ts3fixes TownRoles.cs: occultreason (default on, beyond an EA fault), docs/12388",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12388, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119220 up). on: 'verdict: FIXED' (fixed 119221 up). errors 119222 = 0.",
+    "switches": [
+      "occultreason"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultreasonCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultreason": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"occultreason\":false"
+      },
+      {
+        "cmd": "occultreason_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultreasonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultreason": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"occultreason\":true"
+      },
+      {
+        "cmd": "occultreason_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultreasonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "occultreason_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occultreason": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "occultreason_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"occultreason force (switch off): may tip over the trash can: old enemy False, enemy True, friend False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultreason force (switch on): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"occultreason force (switch off): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"occultreason force (switch on): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultreason force (switch off): may tip over the trash can: old enemy False, enemy True, friend False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"occultreason force (switch off): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "occultreason result (switch off): would 119220=1, fixed 119221=0, errors 119222=0"
+        ],
+        "noMatch": [
+          "occultreason result (switch on): would 119220=1, fixed 119221=1, errors 119222=0",
+          "occultreason result (switch off): would 119220=0, fixed 119221=0, errors 119222=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "occultreason result (switch on): would 119220=1, fixed 119221=1, errors 119222=0"
+        ],
+        "noMatch": [
+          "occultreason result (switch off): would 119220=1, fixed 119221=0, errors 119222=0",
+          "occultreason result (switch on): would 119220=1, fixed 119221=1, errors 119222=2",
+          "occultreason result (switch on): would 119220=1, fixed 119221=0, errors 119222=0"
+        ]
+      },
+      "\"occultreason\":false": {
+        "match": [
+          "{\"occultreason\":false}"
+        ],
+        "noMatch": [
+          "{\"occultreason\":true}"
+        ]
+      },
+      "\"occultreason\":true": {
+        "match": [
+          "{\"occultreason\":true}"
+        ],
+        "noMatch": [
+          "{\"occultreason\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "occultreason check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "occultreason check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
