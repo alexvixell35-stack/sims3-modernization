@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTeddylimit = true;  // ON by default (EA bug fix); teddylimit (docs/12302): the Transfigurator works again after the last mummy teddy bear
+        [Tunable] public static bool kUnicornfoalkeep = true;  // ON by default (EA bug fix); unicornfoalkeep (docs/12302): a mare that is packed or moves to another town keeps the chance of a unicorn foal
+        [Tunable] public static bool kElderoffworld = false;  // off by default; elderoffworld (docs/12302): aliens and mermaids of the hidden households die of old age
+        [Tunable] public static bool kElderservice = false;  // off by default; elderservice (docs/12302): retired service Sims die of old age
+        [Tunable] public static bool kNomausoleumdead = false;  // off by default; nomausoleumdead (docs/12302): dead Sims without a grave that nobody of the family is tied to leave the save
+        [Tunable] public static bool kMinisimhome = false;  // off by default; minisimhome (docs/12302): records of gone Sims of the home world that nobody is tied to leave the save
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

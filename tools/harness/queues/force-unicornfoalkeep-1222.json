@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro unicornfoalkeep-force (2026-12-22): unicornfoalkeep off then on (runtime switch, default on): a mare in foal by him is packed and unpacked, then 60 foals are drawn; off = BROKEN (would 110063), on = FIXED (fixed 110064). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-unicornfoalkeep",
+      "note": "[est 8 min] unicornfoalkeep off then on (runtime switch, default on): a mare in foal by him is packed and unpacked, then 60 foals are drawn; off = BROKEN (would 110063), on = FIXED (fixed 110064).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "unicornfoalkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kUnicornfoalkeep(, |$)": 1,
+        "^ts3fixes: unicornfoalkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: unicornfoalkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: unicornfoalkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kUnicornfoalkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kUnicornfoalkeep, kZzz",
+            "ts3fixes: settings on: kUnicornfoalkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kUnicornfoalkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: unicornfoalkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unicornfoalkeep result (switch off): would 110063=1, fixed 110064=0, errors 110065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: unicornfoalkeep result (switch off): would 110063=0, fixed 110064=0, errors 110065=0",
+            "ts3fixes: unicornfoalkeep result (switch on): would 110063=1, fixed 110064=1, errors 110065=0",
+            "unicornfoalkeep result (switch off): would 110063=1, fixed 110064=0, errors 110065=0"
+          ]
+        },
+        "^ts3fixes: unicornfoalkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unicornfoalkeep result (switch on): would 110063=1, fixed 110064=1, errors 110065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: unicornfoalkeep result (switch on): would 110063=1, fixed 110064=0, errors 110065=0",
+            "ts3fixes: unicornfoalkeep result (switch off): would 110063=1, fixed 110064=0, errors 110065=0",
+            "unicornfoalkeep result (switch on): would 110063=1, fixed 110064=1, errors 110065=0"
+          ]
+        },
+        "^ts3fixes: unicornfoalkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unicornfoalkeep result (switch on): would 110063=1, fixed 110064=1, errors 110065=2"
+          ],
+          "noMatch": [
+            "ts3fixes: unicornfoalkeep result (switch on): would 110063=1, fixed 110064=1, errors 110065=0",
+            "ts3fixes: unicornfoalkeep result (switch off): would 110063=1, fixed 110064=0, errors 110065=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
