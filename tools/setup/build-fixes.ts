@@ -1672,6 +1672,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kEnumCmpNoBox value="True" />
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
+    <kSkillsport value="True" />
+    <kSkillcontest value="True" />
+    <kSkillcampus value="True" />
+    <kSkillfood value="True" />
+    <kSkillopen value="False" />
   </Current_Tuning>
 </base>
 `;

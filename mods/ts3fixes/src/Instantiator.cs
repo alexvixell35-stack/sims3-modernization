@@ -1692,6 +1692,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kSkillsport = true;  // ON by default (EA bug fix); skillsport (docs/12328): door kicked in, flying disc, collegiate sport and surfing give a Sim without the Athletic skill that skill first
+        [Tunable] public static bool kSkillcontest = true;  // ON by default (EA bug fix); skillcontest (docs/12328): the gardening and the trivia competition give a Sim without their skills those skills first
+        [Tunable] public static bool kSkillcampus = true;  // ON by default (EA bug fix); skillcampus (docs/12328): radio station, presentation, whiteboard and group science lever give a Sim without their skill that skill first
+        [Tunable] public static bool kSkillfood = true;  // ON by default (EA bug fix); skillfood (docs/12328): futuristic bar and ice cream maker give a Sim without their skill that skill first
+        [Tunable] public static bool kSkillopen = false;  // OFF by default (intent open); skillopen (docs/12328): meditating at the aroma machine and watching a show give a Sim without the skill that skill first
 
         public const string Version = "0.1.1";
 
