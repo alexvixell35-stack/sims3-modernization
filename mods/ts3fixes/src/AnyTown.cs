@@ -35,6 +35,7 @@ namespace Ts3Fixes
 
         static FieldInfo sAtwShown, sAtwPromised;
         static AlarmHandle sAtwCat = AlarmHandle.kInvalidHandle, sAtwDog = AlarmHandle.kInvalidHandle;
+        static AlarmManager sAtwOwner;  // the manager both belong to: after the load of another save the same handle can be an alarm of EA's
 
         static void ApplyAnyTown()
         {
@@ -190,8 +191,12 @@ namespace Ts3Fixes
             {
                 AlarmManager a = AlarmManager.Global;
                 if (a == null) return;
-                a.RemoveAlarm(sAtwCat);
-                a.RemoveAlarm(sAtwDog);
+                if (ReferenceEquals(sAtwOwner, a))
+                {
+                    a.RemoveAlarm(sAtwCat);
+                    a.RemoveAlarm(sAtwDog);
+                }
+                sAtwOwner = a;
                 sAtwCat = sAtwDog = AlarmHandle.kInvalidHandle;
                 if (!GameUtils.IsInstalled(ProductVersion.EP5) || !AtwGnomeTown(GameUtils.GetCurrentWorldType())) return;
                 if (!ShortcutOn("petgnomedowntown")) { PatchCounters()[kAtwGnome]++; return; }
