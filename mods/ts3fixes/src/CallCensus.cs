@@ -202,6 +202,14 @@ namespace Ts3Fixes
                 CcCount(13); uint t = CcT0();
                 try { return SavTestAfter(this, actor, other, checksToSkip, TestOrig(actor, other, isAutonomous, topic, ref greyedOutTooltipCallback, checksToSkip, needsCustomTest)); } finally { CcTime(13, t); }
             }
+
+            // TestHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public InteractionTestResult TestHook_v035(Sim actor, Sim other, bool isAutonomous, ActiveTopic topic, ref GreyedOutTooltipCallback greyedOutTooltipCallback, ChecksToSkip checksToSkip, bool needsCustomTest)
+            {
+                if (!CcOn()) return TestOrig(actor, other, isAutonomous, topic, ref greyedOutTooltipCallback, checksToSkip, needsCustomTest);
+                CcCount(13); uint t = CcT0();
+                try { return TestOrig(actor, other, isAutonomous, topic, ref greyedOutTooltipCallback, checksToSkip, needsCustomTest); } finally { CcTime(13, t); }
+            }
             public InteractionTestResult TestOrig(Sim actor, Sim other, bool isAutonomous, ActiveTopic topic, ref GreyedOutTooltipCallback greyedOutTooltipCallback, ChecksToSkip checksToSkip, bool needsCustomTest) { return InteractionTestResult.Pass; } // receives ActionData.Test's original header
         }
         public class CcQueue : InteractionQueue

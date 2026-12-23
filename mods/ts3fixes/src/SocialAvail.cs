@@ -39,6 +39,7 @@ namespace Ts3Fixes
     // ActionData.Test is swapped once, by CallCensus's CcActionData (CallCensus.cs); fixes 2 and 4 ride on that hook.
     public static partial class Fixes
     {
+        static int sSavErrors;  // of v0.3.6, used only by the kept released bodies
         static readonly FieldInfo sSavStcField = typeof(ActionAvailabilityData).GetField("sStcInteractions", kStaticAll);
         static readonly FieldInfo sSavTopicField = typeof(ActionAvailabilityData).GetField("sActiveTopicInteractions", kStaticAll);
         static Dictionary<object, ulong> sSavAllOnly;  // EA's group table (one STC or topic) -> its All-only groups, bit (int)group
@@ -172,6 +173,15 @@ namespace Ts3Fixes
                 catch (Exception) { SavInc(kSavAll + 2); }
                 return ea;
             }
+
+            // GetHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static List<SocialInteractionCandidate> GetHook_v036(Sim actor, Sim target, LongTermRelationshipTypes group, bool isActive, ActiveTopic topic, bool isAutonomous,
+                Dictionary<LongTermRelationshipTypes, Dictionary<bool, List<string>>> interactionCategories)
+            {
+                List<SocialInteractionCandidate> ea = GetOrig(actor, target, group, isActive, topic, isAutonomous, interactionCategories);
+                try { SavMerge(actor, target, group, isActive, topic, isAutonomous, interactionCategories, ea); } catch (Exception) { sSavErrors++; }
+                return ea;
+            }
             public static List<SocialInteractionCandidate> GetOrig(Sim actor, Sim target, LongTermRelationshipTypes group, bool isActive, ActiveTopic topic, bool isAutonomous,
                 Dictionary<LongTermRelationshipTypes, Dictionary<bool, List<string>>> interactionCategories) { return null; } // receives ActionAvailabilityData.GetInternal's original body
         }
@@ -244,6 +254,13 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { SavInc(kSavJuiced + 2); return ea; }
             }
+
+            // KissHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static bool KissHook_v036(Sim actor, Sim target, ActiveTopic topic, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
+            {
+                bool ea = KissOrig(actor, target, topic, isAutonomous, ref greyedOutTooltipCallback);
+                try { return SavJuiced(actor, target, ea); } catch (Exception) { sSavErrors++; return ea; }
+            }
             public static bool KissOrig(Sim actor, Sim target, ActiveTopic topic, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // receives SocialTest.TestJuicedKiss's original body
 
             public static bool MakeOutHook(Sim actor, Sim target, ActiveTopic topic, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
@@ -252,6 +269,13 @@ namespace Ts3Fixes
                 try { return SavJuiced(actor, target, ea); }
                 catch (ResetException) { throw; }
                 catch (Exception) { SavInc(kSavJuiced + 2); return ea; }
+            }
+
+            // MakeOutHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static bool MakeOutHook_v036(Sim actor, Sim target, ActiveTopic topic, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
+            {
+                bool ea = MakeOutOrig(actor, target, topic, isAutonomous, ref greyedOutTooltipCallback);
+                try { return SavJuiced(actor, target, ea); } catch (Exception) { sSavErrors++; return ea; }
             }
             public static bool MakeOutOrig(Sim actor, Sim target, ActiveTopic topic, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // receives SocialTest.TestJuicedMakeOut's original body
         }

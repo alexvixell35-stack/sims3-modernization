@@ -249,3 +249,64 @@ A clean budget result is therefore not evidence that a chain fits the night. Not
 
 Pre-mortem: the save check trusts names in a job's run block (`writes`), so a job that only mentions a save counts as its writer (miss, never a
 false refusal). `PROMOTE_AT` (2026-12-15 12:00 PHT) turns rule 86 into a violation: a chain with a missing save then refuses to start.
+
+## 11. Scoped TIMING on full-timing runs (2026-12-17, branch `bugfix/scoped-timing-1217`, harness tooling only, no game run)
+
+Problem [verified, read in code]: `needsFullTiming` (master/main/HEAD/release/*/fold*/merge*) made every fold, merge and release run
+all TIMING checks, one at a time under the machine-wide exclusive lock, so lane gates queued behind them for hours.
+
+Fix: a full-set `selftest-all.ts` run that runs TIMING (full-timing branch, or `--timing`) now reruns only the TIMING checks the diff
+reaches; the rest carry their PASS (`selftest-lock.ts timingCarry`).
+- Base: the nearest ancestor of HEAD whose tree has a green full stamp with TIMING run (`findCarryBase(..., true)`). A lane stamp with
+  TIMING deferred never counts, so a fold of lanes diffs against master's last stamp with TIMING run.
+- Selection: `carrySelect` on the diff from that stamp's tree to the start tree (the `--carry` selection: changed scripts, core set,
+  import graph, named paths, checks whose inputs cannot be listed).
+- Full TIMING when there is no such ancestor, when the diff touches the selftest machinery (`CARRY_MACHINERY`), when the scope step throws,
+  or with `--full-timing` (explicit override, runs everything).
+- Every PURE and SLOW check still runs. The stamp is not partial, has `timing: 'run'`, `timingCarriedFrom`, `timingCarried` and
+  `carryDepth` (so at most 3 scoped or carried stamps in a row, `CARRY_DEPTH`; then a full TIMING run).
+- gate-check accepts it on every gate, including the merge to master (the stamp is fresh for every non-TIMING check) and names it in
+  the detail.
+- Lanes: plain `node tools/selftest-all.ts` (TIMING deferred, accepted by the lane gate). They do not pass `--timing`.
+
+Measured scope (probe against the master stamp, 50 TIMING checks): a docs-only diff reruns 37 and carries 13. 30 of the reruns name the whole
+`docs` dir as an input (`planInputs`), so any docs change reaches them. A code-only diff (`tools/registry.ts`) carries 10. Narrowing
+those inputs is the next gain (selftest-cache.ts, machinery: its own full run).
+
+### Static review (§11)
+- Scope runs only for a full set: `--carry`, `--changed`, `--failed`, `--only` keep their own paths. `isPartial` sees the full selection
+  (only `checks` shrinks).
+- Pass count adds the carried TIMING checks, the same way `--carry` counts its carried checks.
+- Error handling: the scope step has a try/catch that falls back to full TIMING and prints why.
+- Self-check (`selftest-lock.ts`): changed file -> its TIMING check runs, unreached check carried, no ancestor -> full, machinery diff ->
+  full. gate-check self-check: scoped stamp passes the master-merge gate. Smoke on the branch: `timing: full, all 58 TIMING checks (the
+  diff touches the selftest machinery)`.
+
+### Pre-mortem (§11)
+- A TIMING check whose timing depends on files it does not name carries a stale PASS. Bounded by `CARRY_DEPTH` and by the same input
+  rules `--carry` already trusts. `--full-timing` reruns all of them.
+- A LOCAL_ONLY check that was SKIP on the ancestor counts as PASS when carried (same as `--carry`).
+- A host with no green full TIMING stamp in history (fresh clone, CI) runs full TIMING, as before.
+
+## 12. Traced TIMING inputs (2026-12-18, branch `bugfix/timing-inputs-narrow-1217`, harness tooling only, no game run)
+
+Problem [verified]: every TIMING check imports shared harness hubs, so its static import-chain inputs name whole `docs`/`tools` dirs; a docs-only diff reran 43 of 63 TIMING checks, a one-line harness change 41 (§11 left it so; first design, narrowing top dirs, only got 43/41).
+
+Fix: a traced check's inputs ARE its read set. `node tools/selftest-trace.ts [--only <check>...] [--stale [--dry]] [--self-check]` runs each TIMING check once under the preload
+`tools/selftest-trace-hook.mjs` (fs reads, module loads, git args, node children), under the shared TIMING lock, and saves `tools/selftest-inputs.json`: per check `{ unit, reads: { path: hash } }`
+(code reads carry their blob hash, data and dirs ''). `selftest-cache.ts planInputs` uses unit + reads while `traceValid` (unit hash equal AND every code read's hash equal); otherwise the static
+inputs again (fail closed). `selftest-lock.ts carrySelect` picks a traced check only by a changed read or CORE, not by a path its source names. The json is not CARRY_MACHINERY (entries validate themselves).
+`--stale` retraces only stale or missing entries; ts3-merger runs it after a fold that edits harness code.
+Traced [verified]: 47 of 51 TIMING checks. night-run, queue-wiring-selftest, rewind-smoke and publish-public fail under the hook and keep static inputs.
+Measured (probe, 63 TIMING checks, before = 43 docs-only / 41 code-only): docs-only diff reruns 19, one-line `tools/harness/queue.ts` 18, one `docs/data/builds.json` row 20.
+
+### Static review (§12)
+- A trace only narrows when the entry exists and unit plus code-read hashes match; no entry, edited unit or edited read, broken file -> static inputs.
+- PASS-only entries; the hook never changes a check result.
+- Self-checks: trace (hook, read set), cache (traced valid / unit edited / read edited / broken file), lock (traced check not picked by name). Mutants on selftest-cache.ts: 5/5 killed.
+
+### Pre-mortem (§12)
+- Node children started with a stripped env are not traced; their reads are missed.
+- A data file that lists paths can shift the read set without making the entry stale; bounded by CARRY_DEPTH 3, `--stale` after folds and `--full-timing`.
+- A check that reads a file only on some runs traces one path.
+- 4 checks stay untraced (broad), so they rerun on most diffs.
