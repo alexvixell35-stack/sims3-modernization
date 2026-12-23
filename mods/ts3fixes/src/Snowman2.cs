@@ -49,16 +49,15 @@ namespace Ts3Fixes
 
         static void ApplySnowman2()
         {
-            Type make = typeof(Snowman.MakeSnowman);
             if (ShortcutOn("snowtogether") && SnwHave("snowtogether", sSnwOf, sSnwState, sSnwLimit))
             {
-                Patch(make, "LoopCallback", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(SnwLoopHook), "LoopHook", "LoopOrig");
-                Patch(make, "Cleanup", Type.EmptyTypes, typeof(SnwCleanHook), "CleanHook", "CleanOrig");
+                Patch(typeof(Snowman.MakeSnowman), "LoopCallback", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(SnwLoopHook), "LoopHook", "LoopOrig");
+                Patch(typeof(Snowman.MakeSnowman), "Cleanup", Type.EmptyTypes, typeof(SnwCleanHook), "CleanHook", "CleanOrig");
             }
             if (ShortcutOn("snowhelper") && SnwHave("snowhelper", sSnwOf, sSnwState, sSnwKind, sSnwHelperId, sSnwLearn))
             {
-                Patch(make, "SendBuildEvents", Type.EmptyTypes, typeof(SnwEventsHook), "EventsHook", "EventsOrig");
-                Patch(make, "OnAnimationEvent", new Type[] { typeof(StateMachineClient), typeof(IEvent) }, typeof(SnwAnimHook), "AnimHook", "AnimOrig");
+                Patch(typeof(Snowman.MakeSnowman), "SendBuildEvents", Type.EmptyTypes, typeof(SnwEventsHook), "EventsHook", "EventsOrig");
+                Patch(typeof(Snowman.MakeSnowman), "OnAnimationEvent", new Type[] { typeof(StateMachineClient), typeof(IEvent) }, typeof(SnwAnimHook), "AnimHook", "AnimOrig");
             }
             if (ShortcutOn("partychairs") && SnwHave("partychairs", sSnwPoints))
             {
