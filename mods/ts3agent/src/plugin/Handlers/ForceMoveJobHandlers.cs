@@ -160,12 +160,28 @@ namespace Ts3Agent
 
         static double MvjfDays(DateAndTime from) { return Math.Round((SimClock.CurrentTicks - from.Ticks) / (double)kMvjfDay, 1); }
 
+        // EA's import drops a job or a school when this town has no building for it (Career.OnLoadFixup): then the test says nothing about our fix.
+        static void MvjfHave(Household h)
+        {
+            CareerManager c = MvjfSim(h, 2).CareerManager, s = MvjfSim(h, 3).CareerManager;
+            bool retired = MvjfSim(h, 0).CareerManager.RetiredCareer != null, stylist = MvjfSim(h, 1).CareerManager.Occupation != null;
+            if (retired && stylist && c.Occupation != null && s.School != null) return;
+            throw new McpException("setup: a job was lost: still there: retired " + retired + ", stylist " + stylist + ", business " + (c.Occupation != null) + ", school " + (s.School != null)
+                + "; buildings in this town: business " + MvjfPlaces(OccupationNames.Business) + ", school " + MvjfPlaces(OccupationNames.SchoolElementary) + " (with none EA drops the job); the pupil is a " + MvjfSim(h, 3).Age);
+        }
+
+        static int MvjfPlaces(OccupationNames name)
+        {
+            Career c = CareerManager.GetStaticCareer(name);
+            return c == null || c.SharedData == null || c.Locations == null ? 0 : c.Locations.Count;
+        }
+
         // field by field; ahead: the clock these dates belong to minus the clock of now
         static string MvjfState(string sw, Household h, long ahead)
         {
+            MvjfHave(h);
             Occupation a = MvjfSim(h, 0).CareerManager.RetiredCareer, b = MvjfSim(h, 1).CareerManager.Occupation, c = MvjfSim(h, 2).CareerManager.Occupation;
             School s = MvjfSim(h, 3).CareerManager.School;
-            if (a == null || b == null || c == null || s == null) throw new McpException("setup: a job was lost: retired " + (a != null) + ", stylist " + (b != null) + ", business " + (c != null) + ", school " + (s != null));
             double off = ahead / (double)kMvjfDay;
             if (sw == "movepension")
                 return "earnings " + MvjfField(typeof(ActiveCareer), "mLifetimeEarningsForPensionCalculation").GetValue(a) + "/" + MvjfField(typeof(ActiveCareer), "mLifetimeEarningsForPensionCalculation").GetValue(b)
@@ -184,6 +200,7 @@ namespace Ts3Agent
         // What EA carries by itself, and what stays out in both arms: a new boss is a fresh start.
         static void MvjfControl(Household h)
         {
+            MvjfHave(h);
             Occupation b = MvjfSim(h, 1).CareerManager.Occupation; Career c = (Career)MvjfSim(h, 2).CareerManager.Occupation;
             float xp = (float)MvjfField(typeof(XpBasedCareer), "mXp").GetValue(b);
             int days = (int)MvjfField(typeof(School), "mConsecutiveDaysWithA").GetValue(MvjfSim(h, 3).CareerManager.School);
