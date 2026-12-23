@@ -43,18 +43,19 @@ namespace Ts3Fixes
             AppliedLog().Add(sw + ": not found: " + name);
             return false;
         }
-        delegate bool PbiAsk(Plant p);
+        delegate bool PbiAsk();
         static readonly FieldInfo sPbiLeafless = typeof(Plant).GetField("mLeaflessState", kPbiAll), sPbiDormant = typeof(Plant).GetField("mDormant", kPbiAll),
             sPbiTimer = typeof(HarvestPlant).GetField("mHarvestStateTimeoutAlarm", kPbiAll);
-        static PbiAsk sPbiHasBare;  // EA's own question: does this plant have a bare look? Only the large trees do.
+        static readonly MethodInfo sPbiBareAsk = typeof(Plant).GetMethod("HasLeaflessVisualState", kPbiAll, null, Type.EmptyTypes, null);
+        // EA's own question: does this plant have a bare look? Only the large trees do. Bound to the plant for each question: the
+        // game's Delegate.CreateDelegate throws for an instance method without a target.
+        static bool PbiHasBare(Plant p) { return ((PbiAsk)Bind(typeof(PbiAsk), p, sPbiBareAsk))(); }
 
         static void ApplyPlantBirth()
         {
-            MethodInfo bare = typeof(Plant).GetMethod("HasLeaflessVisualState", kPbiAll);
-            if (PbiHave("plantbareripe", bare, "Plant.HasLeaflessVisualState") && PbiHave("plantbareripe", sPbiLeafless, "Plant.mLeaflessState")
+            if (PbiHave("plantbareripe", sPbiBareAsk, "Plant.HasLeaflessVisualState") && PbiHave("plantbareripe", sPbiLeafless, "Plant.mLeaflessState")
                 && PbiHave("plantbareripe", sPbiDormant, "Plant.mDormant") && PbiHave("plantbareripe", sPbiTimer, "HarvestPlant.mHarvestStateTimeoutAlarm"))
             {
-                sPbiHasBare = (PbiAsk)Delegate.CreateDelegate(typeof(PbiAsk), bare);  // bind-ok: EA's concrete private method, not hooked
                 // Not behind its switch: the pass asks for it at each load.
                 World.OnWorldLoadFinishedEventHandler -= PbiLoaded;
                 World.OnWorldLoadFinishedEventHandler += PbiLoaded;
@@ -102,7 +103,7 @@ namespace Ts3Fixes
             {
                 HarvestPlant p = (HarvestPlant)(object)this;
                 bool lift = false;
-                try { lift = PbiBears((bool)sPbiLeafless.GetValue(p), (bool)sPbiDormant.GetValue(p), sPbiHasBare(p)) && PbiTry("plantbareripe", kPbiBare); }
+                try { lift = PbiBears((bool)sPbiLeafless.GetValue(p), (bool)sPbiDormant.GetValue(p), PbiHasBare(p)) && PbiTry("plantbareripe", kPbiBare); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kPbiBare + 2]++; }
                 if (!lift) { FruitOrig(); return; }
