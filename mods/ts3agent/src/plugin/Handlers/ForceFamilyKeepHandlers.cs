@@ -14,6 +14,8 @@ using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
 using Sims3.UI.CAS;
+using Sims3.SimIFace.BuildBuy;
+using Sims3.UI.Controller;
 
 namespace Ts3Agent
 {
