@@ -1,0 +1,385 @@
+{
+  "note": "Forced repros for six more pet switches of PR 1113 (docs/2038, 2026-12-23), most common in play first; switch off then on at runtime. A fresh pet joins the active household for each arm. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-littledoggreet",
+      "note": "[est 8 min] littledoggreet off then on (runtime switch, default on): a Friendly little dog indoors with a household Sim, liking half the dog threshold; EA's RunPetGreetBehavior(false, true) once. The dog's queue then holds a greeting (off) or none (on).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "littledoggreet-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: littledoggreet result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: littledoggreet result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: littledoggreet result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: littledoggreet result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: littledoggreet result (switch off): would 22934=1, fixed 22935=0, errors 22936=0"
+          ],
+          "noMatch": [
+            "ts3fixes: littledoggreet result (switch off): would 22934=0, fixed 22935=0, errors 22936=0",
+            "ts3fixes: littledoggreet result (switch on): would 22934=1, fixed 22935=1, errors 22936=0",
+            "littledoggreet result (switch off): would 22934=1, fixed 22935=0, errors 22936=0"
+          ]
+        },
+        "^ts3fixes: littledoggreet result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: littledoggreet result (switch on): would 22934=1, fixed 22935=1, errors 22936=0"
+          ],
+          "noMatch": [
+            "ts3fixes: littledoggreet result (switch on): would 22934=1, fixed 22935=0, errors 22936=0",
+            "ts3fixes: littledoggreet result (switch off): would 22934=1, fixed 22935=0, errors 22936=0",
+            "littledoggreet result (switch on): would 22934=1, fixed 22935=1, errors 22936=0"
+          ]
+        },
+        "^ts3fixes: littledoggreet result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: littledoggreet result (switch on): would 22934=1, fixed 22935=1, errors 22936=2"
+          ],
+          "noMatch": [
+            "ts3fixes: littledoggreet result (switch on): would 22934=1, fixed 22935=1, errors 22936=0",
+            "ts3fixes: littledoggreet result (switch off): would 22934=1, fixed 22935=0, errors 22936=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-littledoggrowl",
+      "note": "[est 8 min] littledoggrowl off then on (runtime switch, default on): an Aggressive little dog, liking 10 under the growl threshold; EA's LetSniffHandProcAfter up to 60 times until a social is queued: never (off), a growl (on).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "littledoggrowl-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: littledoggrowl result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: littledoggrowl result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: littledoggrowl result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: littledoggrowl result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: littledoggrowl result (switch off): would 22937=1, fixed 22938=0, errors 22939=0"
+          ],
+          "noMatch": [
+            "ts3fixes: littledoggrowl result (switch off): would 22937=0, fixed 22938=0, errors 22939=0",
+            "ts3fixes: littledoggrowl result (switch on): would 22937=1, fixed 22938=1, errors 22939=0",
+            "littledoggrowl result (switch off): would 22937=1, fixed 22938=0, errors 22939=0"
+          ]
+        },
+        "^ts3fixes: littledoggrowl result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: littledoggrowl result (switch on): would 22937=1, fixed 22938=1, errors 22939=0"
+          ],
+          "noMatch": [
+            "ts3fixes: littledoggrowl result (switch on): would 22937=1, fixed 22938=0, errors 22939=0",
+            "ts3fixes: littledoggrowl result (switch off): would 22937=1, fixed 22938=0, errors 22939=0",
+            "littledoggrowl result (switch on): would 22937=1, fixed 22938=1, errors 22939=0"
+          ]
+        },
+        "^ts3fixes: littledoggrowl result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: littledoggrowl result (switch on): would 22937=1, fixed 22938=1, errors 22939=2"
+          ],
+          "noMatch": [
+            "ts3fixes: littledoggrowl result (switch on): would 22937=1, fixed 22938=1, errors 22939=0",
+            "ts3fixes: littledoggrowl result (switch off): would 22937=1, fixed 22938=0, errors 22939=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-feedtreatskittish",
+      "note": "[est 8 min] feedtreatskittish off then on (runtime switch, default on): a Skittish and Piggy little dog; the base chance is set for the test so that times the dog's multiplier it is certain and times the human's it is not; EA's FeedTreatAfterCallback up to 120 times: a treat without nausea (off), never (on). The chance is put back at once.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "feedtreatskittish-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: feedtreatskittish result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: feedtreatskittish result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: feedtreatskittish result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: feedtreatskittish result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: feedtreatskittish result (switch off): would 22943=1, fixed 22944=0, errors 22945=0"
+          ],
+          "noMatch": [
+            "ts3fixes: feedtreatskittish result (switch off): would 22943=0, fixed 22944=0, errors 22945=0",
+            "ts3fixes: feedtreatskittish result (switch on): would 22943=1, fixed 22944=1, errors 22945=0",
+            "feedtreatskittish result (switch off): would 22943=1, fixed 22944=0, errors 22945=0"
+          ]
+        },
+        "^ts3fixes: feedtreatskittish result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: feedtreatskittish result (switch on): would 22943=1, fixed 22944=1, errors 22945=0"
+          ],
+          "noMatch": [
+            "ts3fixes: feedtreatskittish result (switch on): would 22943=1, fixed 22944=0, errors 22945=0",
+            "ts3fixes: feedtreatskittish result (switch off): would 22943=1, fixed 22944=0, errors 22945=0",
+            "feedtreatskittish result (switch on): would 22943=1, fixed 22944=1, errors 22945=0"
+          ]
+        },
+        "^ts3fixes: feedtreatskittish result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: feedtreatskittish result (switch on): would 22943=1, fixed 22944=1, errors 22945=2"
+          ],
+          "noMatch": [
+            "ts3fixes: feedtreatskittish result (switch on): would 22943=1, fixed 22944=1, errors 22945=0",
+            "ts3fixes: feedtreatskittish result (switch off): would 22943=1, fixed 22944=0, errors 22945=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-horsesleepspot",
+      "note": "[est 8 min] horsesleepspot off then on (runtime switch, default on): a Loyal horse description in the household, liking 100 to every Sim with a bed at home; EA's CheckForChangeOfFavoriteSleepingSpot up to 200 times: the favourite lands on a bed (off), never (on).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "horsesleepspot-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: horsesleepspot result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: horsesleepspot result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: horsesleepspot result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: horsesleepspot result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsesleepspot result (switch off): would 22927=1, fixed 22928=0, errors 22929=0"
+          ],
+          "noMatch": [
+            "ts3fixes: horsesleepspot result (switch off): would 22927=0, fixed 22928=0, errors 22929=0",
+            "ts3fixes: horsesleepspot result (switch on): would 22927=1, fixed 22928=1, errors 22929=0",
+            "horsesleepspot result (switch off): would 22927=1, fixed 22928=0, errors 22929=0"
+          ]
+        },
+        "^ts3fixes: horsesleepspot result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsesleepspot result (switch on): would 22927=1, fixed 22928=1, errors 22929=0"
+          ],
+          "noMatch": [
+            "ts3fixes: horsesleepspot result (switch on): would 22927=1, fixed 22928=0, errors 22929=0",
+            "ts3fixes: horsesleepspot result (switch off): would 22927=1, fixed 22928=0, errors 22929=0",
+            "horsesleepspot result (switch on): would 22927=1, fixed 22928=1, errors 22929=0"
+          ]
+        },
+        "^ts3fixes: horsesleepspot result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsesleepspot result (switch on): would 22927=1, fixed 22928=1, errors 22929=2"
+          ],
+          "noMatch": [
+            "ts3fixes: horsesleepspot result (switch on): would 22927=1, fixed 22928=1, errors 22929=0",
+            "ts3fixes: horsesleepspot result (switch off): would 22927=1, fixed 22928=0, errors 22929=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-horsemountltr",
+      "note": "[est 8 min] horsemountltr off then on (runtime switch, default on): an untrained horse in the yard, liking half way between the saddle and the mount threshold; EA's Mount is queued on the Sim: it rides (off), it is refused (on).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "horsemountltr-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: horsemountltr result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: horsemountltr result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: horsemountltr result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: horsemountltr result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsemountltr result (switch off): would 22924=1, fixed 22925=0, errors 22926=0"
+          ],
+          "noMatch": [
+            "ts3fixes: horsemountltr result (switch off): would 22924=0, fixed 22925=0, errors 22926=0",
+            "ts3fixes: horsemountltr result (switch on): would 22924=1, fixed 22925=1, errors 22926=0",
+            "horsemountltr result (switch off): would 22924=1, fixed 22925=0, errors 22926=0"
+          ]
+        },
+        "^ts3fixes: horsemountltr result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsemountltr result (switch on): would 22924=1, fixed 22925=1, errors 22926=0"
+          ],
+          "noMatch": [
+            "ts3fixes: horsemountltr result (switch on): would 22924=1, fixed 22925=0, errors 22926=0",
+            "ts3fixes: horsemountltr result (switch off): would 22924=1, fixed 22925=0, errors 22926=0",
+            "horsemountltr result (switch on): would 22924=1, fixed 22925=1, errors 22926=0"
+          ]
+        },
+        "^ts3fixes: horsemountltr result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsemountltr result (switch on): would 22924=1, fixed 22925=1, errors 22926=2"
+          ],
+          "noMatch": [
+            "ts3fixes: horsemountltr result (switch on): would 22924=1, fixed 22925=1, errors 22926=0",
+            "ts3fixes: horsemountltr result (switch off): would 22924=1, fixed 22925=0, errors 22926=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-horsethrowrider",
+      "note": "[est 8 min] horsethrowrider off then on (runtime switch, default on): an untrained horse with liking 100 is mounted, then EA's OnHorseMoodChanged runs up to 60 times: a throw is queued (off), never (on).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "horsethrowrider-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: horsethrowrider result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: horsethrowrider result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: horsethrowrider result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: horsethrowrider result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsethrowrider result (switch off): would 22920=1, fixed 22921=0, errors 22922=0"
+          ],
+          "noMatch": [
+            "ts3fixes: horsethrowrider result (switch off): would 22920=0, fixed 22921=0, errors 22922=0",
+            "ts3fixes: horsethrowrider result (switch on): would 22920=1, fixed 22921=1, errors 22922=0",
+            "horsethrowrider result (switch off): would 22920=1, fixed 22921=0, errors 22922=0"
+          ]
+        },
+        "^ts3fixes: horsethrowrider result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsethrowrider result (switch on): would 22920=1, fixed 22921=1, errors 22922=0"
+          ],
+          "noMatch": [
+            "ts3fixes: horsethrowrider result (switch on): would 22920=1, fixed 22921=0, errors 22922=0",
+            "ts3fixes: horsethrowrider result (switch off): would 22920=1, fixed 22921=0, errors 22922=0",
+            "horsethrowrider result (switch on): would 22920=1, fixed 22921=1, errors 22922=0"
+          ]
+        },
+        "^ts3fixes: horsethrowrider result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsethrowrider result (switch on): would 22920=1, fixed 22921=1, errors 22922=2"
+          ],
+          "noMatch": [
+            "ts3fixes: horsethrowrider result (switch on): would 22920=1, fixed 22921=1, errors 22922=0",
+            "ts3fixes: horsethrowrider result (switch off): would 22920=1, fixed 22921=0, errors 22922=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
