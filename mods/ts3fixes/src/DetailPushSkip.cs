@@ -113,13 +113,13 @@ namespace Ts3Fixes
             int w0 = c[kDpsWould], f0 = c[kDpsFixed], p0 = c[kDpsPushes], e0 = c[kDpsErrors], calls = 0;
             StopWatch t = StopWatch.Create(StopWatch.TickStyles.Microseconds);
             t.Start();
-            for (int r = 0; r < 20; r++) foreach (Lot l in lots) { ((DpsUpdFn)Delegate.CreateDelegate(typeof(DpsUpdFn), l, upd))(); calls++; }  // bind-ok: EA's concrete Lot.UpdateDetailPriority; Invoke on the hooked method threw TargetException (12-22 load)
+            for (int r = 0; r < 20; r++) foreach (Lot l in lots) { ((DpsUpdFn)Fixes.Bind(typeof(DpsUpdFn), l, upd))(); calls++; }  // bind-ok: EA's concrete Lot.UpdateDetailPriority; Invoke on the hooked method threw TargetException (12-22 load)
             t.Stop();
             int stale = 0;
             foreach (Lot l in lots)
             {
                 DpsLot e;
-                if (sDpsLots.TryGetValue(l.LotId, out e) && ReferenceEquals(e.Lot, l) && e.Last != (int)((DpsCalcFn)Delegate.CreateDelegate(typeof(DpsCalcFn), l, calc))()) stale++;  // bind-ok: concrete Lot.CalculateDetailPriority
+                if (sDpsLots.TryGetValue(l.LotId, out e) && ReferenceEquals(e.Lot, l) && e.Last != (int)((DpsCalcFn)Fixes.Bind(typeof(DpsCalcFn), l, calc))()) stale++;  // bind-ok: concrete Lot.CalculateDetailPriority
             }
             int dw = c[kDpsWould] - w0, df = c[kDpsFixed] - f0, dp = c[kDpsPushes] - p0, de = c[kDpsErrors] - e0;
             string v = de > 0 || stale > 0 ? "NOBUG" : !on && dw >= calls && df == 0 ? "BROKEN" : on && df > 0 && dw == 0 && dp < calls / 2 ? "FIXED" : "NOBUG";
