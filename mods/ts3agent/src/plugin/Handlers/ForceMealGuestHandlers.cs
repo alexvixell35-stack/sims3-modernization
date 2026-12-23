@@ -145,6 +145,16 @@ namespace Ts3Agent
             return c;
         }
         static int MgfCakes(Vector3 at) { int n = 0; foreach (Cake c in Sims3.Gameplay.Queries.GetObjects<Cake>()) if (!c.HasBeenDestroyed && !c.InInventory && (c.Position - at).Length() < 0.1f) n++; return n; }
+        // The save test asks the fix's own test for EA's stand-in (marks, not the place: it is out of the world), and looks for the visible cake near its place.
+        static int MgfStandIns(Cake only)
+        {
+            MethodInfo m = null;
+            foreach (Assembly x in AppDomain.CurrentDomain.GetAssemblies()) { Type t = x.GetType("Ts3Fixes.Fixes"); if (t != null) m = t.GetMethod("CdmStandIn", kMgfAll); if (m != null) break; }
+            if (m == null) throw new McpException("setup: ts3fixes is not there");
+            int n = 0; foreach (Cake c in Sims3.Gameplay.Queries.GetObjects<Cake>()) if ((only == null || c == only) && (bool)m.Invoke(null, new object[] { c })) n++;
+            return n;
+        }
+        static int MgfVisible(Vector3 at) { int n = 0; foreach (Cake c in Sims3.Gameplay.Queries.GetObjects<Cake>()) if (!c.HasBeenDestroyed && c.InWorld && !c.InInventory && (c.Position - at).Length() < 3f && !c.IsHiddenForDarkLot) n++; return n; }
         static object MgfReserved(Cake c) { return typeof(Cake).GetField("mBirthdaySim", kMgfAll).GetValue(c); }
 
         static object MgfCake(Args a)
@@ -204,9 +214,10 @@ namespace Ts3Agent
                 seen.AddToWorld(); dummy.SetOpacity(0f, 0f); dummy.SetHiddenFlags(HiddenFlags.Everything);
                 Inventory inv = Sim.ActiveActor.Household.SharedFamilyInventory.Inventory; Cake kept = MgfNewCake(at);
                 if (!inv.TryToAdd(kept)) throw new McpException("setup: the family inventory takes no cake");
-                return MgfLine("cakedummy save (plant): hidden " + (MgfCakes(at) == 1) + ", visible " + !seen.HasBeenDestroyed + "; verdict: " + (MgfCakes(at) == 1 ? "OK" : "BAD"));
+                int stand = MgfStandIns(dummy), others = MgfStandIns(null) - stand, shown = MgfVisible(at), kepts = inv.FindAll<Cake>(false).Count;
+                return MgfLine("cakedummy save (plant): stand-in found " + (stand == 1) + ", others " + others + ", visible " + shown + ", in the inventory " + kepts + ", stand-in " + (dummy.Position - at).Length() + " m and visible cake " + (seen.Position - at).Length() + " m from the place; verdict: " + (stand == 1 && shown == 1 && kepts == 1 ? "OK" : "BAD"));
             }
-            int hidden = MgfCakes(at), visible = MgfCakes(at + new Vector3(1f, 0f, 0f)), bag = Sim.ActiveActor.Household.SharedFamilyInventory.Inventory.FindAll<Cake>(false).Count;
+            int hidden = MgfStandIns(null), visible = MgfVisible(at), bag = Sim.ActiveActor.Household.SharedFamilyInventory.Inventory.FindAll<Cake>(false).Count;
             return MgfLine("cakedummy save (check): hidden " + hidden + ", visible " + visible + ", in the inventory " + bag + ", removed at load " + MgfCount(118867) + "; verdict: " + (hidden == 0 && visible == 1 && bag == 1 && MgfCount(118867) > 0 ? "OK" : "BAD"));
         }
 
