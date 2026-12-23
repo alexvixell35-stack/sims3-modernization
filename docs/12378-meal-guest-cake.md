@@ -15,7 +15,7 @@
 - **Player sees:** a Sim is reset while celebrating at a cake on a table. An invisible second cake stays there for good, is saved and gets old. The real cake can stay reserved, so nobody can celebrate or take a slice.
 - **Cause:** `Cake.CelebrateBirthday.Run` holds the stand-in in a local variable and destroys it only after the candles. The wedding cake keeps it in a field and destroys it in `Cleanup`.
 - **Fix:** when the order ends without an age-up, the stand-in at that cake goes. A cake neither served nor burnt is free again, without candles. The same for a baby or toddler somebody carries to the cake (no stand-in there).
-- **At load:** stand-ins in older saves are removed. All of this must hold: exactly EA's birthday cake class, the script's own marks for model, footprint and dark lot all set, in the world, not in an inventory, not in a slot or a hand, never served, all slices there, reserved for nobody, no birthday running at the same place. A cake in an inventory is hidden by the engine only and lacks the marks. In EA's code nothing but this order hides a birthday cake that way.
+- **At load:** stand-ins in older saves are removed. All of this must hold: exactly EA's birthday cake class, the script's own marks for model, footprint and dark lot all set, not in an inventory, not in a slot or a hand, never served, all slices there, reserved for nobody, no birthday running at the same place. A cake in an inventory is hidden by the engine only and lacks the marks. In EA's code nothing but this order hides a birthday cake that way.
 - **Beside #1724:** both hook the two `Cleanup` methods; the hooks chain. #1724 acts on orders that never ran, this one on orders that did.
 
 ## `cinemafilm` (118869-118871)

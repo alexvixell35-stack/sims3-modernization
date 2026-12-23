@@ -40,11 +40,11 @@ namespace Ts3Fixes
 
         static void CdmError(Exception e) { if (PatchCounters()[kCdm + 2]++ < 5) DiagLine("cakedummy: error " + e.GetType().Name + ": " + e.Message); }
 
-        // EA's stand-in and nothing else: a birthday cake hidden by the script's own marks, standing free in the world, whole, never served, nobody's.
+        // EA's stand-in and nothing else: a birthday cake hidden by the script's own marks, standing free, whole, never served, nobody's.
         // A cake in an inventory or in somebody's hands lacks the marks: leaving the world hides it in the engine only.
         internal static bool CdmStandIn(Cake c)
         {
-            if (c == null || c.HasBeenDestroyed || c.GetType() != typeof(Cake) || !c.InWorld || c.InInventory || c.Parent != null) return false;
+            if (c == null || c.HasBeenDestroyed || c.GetType() != typeof(Cake) || c.InInventory || c.Parent != null) return false;
             if (((uint)(GameObject.FlagField)sCdmFlags.GetValue(c) & kCdmHidden) != kCdmHidden) return false;
             return sCdmSim.GetValue(c) == null && !(bool)sCdmServed.GetValue(c) && (int)sCdmLeft.GetValue(c) == (int)sCdmSlices.GetValue(null);
         }

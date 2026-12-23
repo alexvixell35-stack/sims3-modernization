@@ -156,6 +156,7 @@ namespace Ts3Agent
                 foreach (Sims3.Gameplay.Objects.TableDining t in sMgfSim.LotCurrent.GetObjects<Sims3.Gameplay.Objects.TableDining>()) if (t.GetContainedObject(Slot.ContainmentSlot_0) == null) { table = t; break; }
                 if (table == null) throw new McpException("setup: no dining table with a free place");
                 sMgfCake = MgfNewCake(table.Position);
+                sMgfCake.AddToWorld();
                 if (!sMgfCake.ParentToSlot(table, Slot.ContainmentSlot_0)) throw new McpException("setup: the cake does not go onto the table");
                 MgfMark(118864);
                 sMgfSim.InteractionQueue.CancelAllInteractions();
@@ -187,7 +188,7 @@ namespace Ts3Agent
             {
                 MgfUndo();
                 Cake seen = MgfNewCake(at + new Vector3(1f, 0f, 0f)), dummy = MgfNewCake(at);
-                dummy.SetOpacity(0f, 0f); dummy.SetHiddenFlags(HiddenFlags.Everything);
+                seen.AddToWorld(); dummy.SetOpacity(0f, 0f); dummy.SetHiddenFlags(HiddenFlags.Everything);
                 Inventory inv = Sim.ActiveActor.Household.SharedFamilyInventory.Inventory; Cake kept = MgfNewCake(at);
                 if (!inv.TryToAdd(kept)) throw new McpException("setup: the family inventory takes no cake");
                 return MgfLine("cakedummy save (plant): hidden " + (MgfCakes(at) == 1) + ", visible " + !seen.HasBeenDestroyed + "; verdict: " + (MgfCakes(at) == 1 ? "OK" : "BAD"));
