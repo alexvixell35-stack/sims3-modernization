@@ -270679,6 +270679,830 @@
     ]
   },
   {
+    "id": "admirertext-force",
+    "bug": "the text of a secret admirer shows the sender's portrait and name to the Sim who gets it (docs/12275)",
+    "fix": "ts3fixes TextSend.cs: admirertext (default on, EA bug fix), docs/12275",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the text of a secret admirer shows the sender's portrait and name to the Sim who gets it. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115883 up). on: 'verdict: FIXED' (fixed 115884 up). errors 115885 = 0.",
+    "switches": [
+      "admirertext"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "admirertext": false
+        },
+        "mustMatch": "\"admirertext\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "admirertext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, one as the secret admirer, and a new text with EA's secret admirer picture",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "admirertext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sets the text up with EA's short Init, reads the picture and the name of the queue entry"
+      },
+      {
+        "cmd": "admirertext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmirertextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "admirertext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "admirertext": true
+        },
+        "mustMatch": "\"admirertext\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "admirertext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, one as the secret admirer, and a new text with EA's secret admirer picture",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "admirertext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sets the text up with EA's short Init, reads the picture and the name of the queue entry"
+      },
+      {
+        "cmd": "admirertext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmirertextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "admirertext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "admirertext": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "admirertext": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "admirertext_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"admirertext force (switch off): the sender is shown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"admirertext force (switch on): the sender is shown True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"admirertext force (switch off): the sender is shown True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"admirertext force (switch on): the sender is shown True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"admirertext force (switch off): the sender is shown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"admirertext force (switch on): the sender is shown True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"admirertext\":false": {
+        "match": [
+          "{\"admirertext\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"admirertext\":true}"
+        ]
+      },
+      "\"admirertext\":true": {
+        "match": [
+          "{\"admirertext\":true}"
+        ],
+        "noMatch": [
+          "{\"admirertext\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "admirertext result (switch off): would 115883=1, fixed 115884=0, errors 115885=0"
+        ],
+        "noMatch": [
+          "admirertext result (switch on): would 115883=1, fixed 115884=1, errors 115885=0",
+          "admirertext result (switch off): would 115883=0, fixed 115884=0, errors 115885=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "admirertext result (switch on): would 115883=1, fixed 115884=1, errors 115885=0"
+        ],
+        "noMatch": [
+          "admirertext result (switch off): would 115883=1, fixed 115884=0, errors 115885=0",
+          "admirertext result (switch on): would 115883=1, fixed 115884=1, errors 115885=2",
+          "admirertext result (switch on): would 115883=1, fixed 115884=0, errors 115885=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "woohootysent-force",
+    "bug": "a WooHooty text does not count as a sent text, so the wish to send a text stays open (docs/12275)",
+    "fix": "ts3fixes TextSend.cs: woohootysent (default on, EA bug fix), docs/12275",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a WooHooty text does not count as a sent text, so the wish to send a text stays open. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115886 up). on: 'verdict: FIXED' (fixed 115887 up). errors 115888 = 0.",
+    "switches": [
+      "woohootysent"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohootysent": false
+        },
+        "mustMatch": "\"woohootysent\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "woohootysent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs and a listener for the event of a sent text",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "woohootysent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the end of a WooHooty text that was turned down"
+      },
+      {
+        "cmd": "woohootysent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WoohootysentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohootysent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohootysent": true
+        },
+        "mustMatch": "\"woohootysent\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "woohootysent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs and a listener for the event of a sent text",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "woohootysent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the end of a WooHooty text that was turned down"
+      },
+      {
+        "cmd": "woohootysent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WoohootysentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohootysent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohootysent": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "woohootysent": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "woohootysent_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"woohootysent force (switch off): the text was not counted True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohootysent force (switch on): the text was not counted True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"woohootysent force (switch off): the text was not counted True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"woohootysent force (switch on): the text was not counted True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohootysent force (switch off): the text was not counted True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"woohootysent force (switch on): the text was not counted True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"woohootysent\":false": {
+        "match": [
+          "{\"woohootysent\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"woohootysent\":true}"
+        ]
+      },
+      "\"woohootysent\":true": {
+        "match": [
+          "{\"woohootysent\":true}"
+        ],
+        "noMatch": [
+          "{\"woohootysent\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "woohootysent result (switch off): would 115886=1, fixed 115887=0, errors 115888=0"
+        ],
+        "noMatch": [
+          "woohootysent result (switch on): would 115886=1, fixed 115887=1, errors 115888=0",
+          "woohootysent result (switch off): would 115886=0, fixed 115887=0, errors 115888=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "woohootysent result (switch on): would 115886=1, fixed 115887=1, errors 115888=0"
+        ],
+        "noMatch": [
+          "woohootysent result (switch off): would 115886=1, fixed 115887=0, errors 115888=0",
+          "woohootysent result (switch on): would 115886=1, fixed 115887=1, errors 115888=2",
+          "woohootysent result (switch on): would 115886=1, fixed 115887=0, errors 115888=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "woohootyout-force",
+    "bug": "the guest of a WooHooty text arrives while the texter is out, and all the texter's orders are cancelled (docs/12275)",
+    "fix": "ts3fixes TextSend.cs: woohootyout (default on, EA bug fix), docs/12275",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the guest of a WooHooty text arrives while the texter is out, and all the texter's orders are cancelled. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115889 up). on: 'verdict: FIXED' (fixed 115890 up). errors 115891 = 0.",
+    "switches": [
+      "woohootyout"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohootyout": false
+        },
+        "mustMatch": "\"woohootyout\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "woohootyout_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, the texter away from his home lot and with two orders in his queue",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "woohootyout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: runs EA's arrival of the guest"
+      },
+      {
+        "cmd": "woohootyout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WoohootyoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohootyout_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohootyout": true
+        },
+        "mustMatch": "\"woohootyout\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "woohootyout_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, the texter away from his home lot and with two orders in his queue",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "woohootyout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: runs EA's arrival of the guest"
+      },
+      {
+        "cmd": "woohootyout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WoohootyoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohootyout_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohootyout": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "woohootyout": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "woohootyout_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"woohootyout force (switch off): the texter's orders are gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohootyout force (switch on): the texter's orders are gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"woohootyout force (switch off): the texter's orders are gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"woohootyout force (switch on): the texter's orders are gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohootyout force (switch off): the texter's orders are gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"woohootyout force (switch on): the texter's orders are gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"woohootyout\":false": {
+        "match": [
+          "{\"woohootyout\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"woohootyout\":true}"
+        ]
+      },
+      "\"woohootyout\":true": {
+        "match": [
+          "{\"woohootyout\":true}"
+        ],
+        "noMatch": [
+          "{\"woohootyout\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "woohootyout result (switch off): would 115889=1, fixed 115890=0, errors 115891=0"
+        ],
+        "noMatch": [
+          "woohootyout result (switch on): would 115889=1, fixed 115890=1, errors 115891=0",
+          "woohootyout result (switch off): would 115889=0, fixed 115890=0, errors 115891=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "woohootyout result (switch on): would 115889=1, fixed 115890=1, errors 115891=0"
+        ],
+        "noMatch": [
+          "woohootyout result (switch off): would 115889=1, fixed 115890=0, errors 115891=0",
+          "woohootyout result (switch on): would 115889=1, fixed 115890=1, errors 115891=2",
+          "woohootyout result (switch on): would 115889=1, fixed 115890=0, errors 115891=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "drawerfootprint-force",
+    "bug": "Plan Outfit is cancelled while it waits, and the footprint of the open drawer stays on (docs/12275)",
+    "fix": "ts3fixes TextSend.cs: drawerfootprint (default on, EA bug fix), docs/12275",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Plan Outfit is cancelled while it waits, and the footprint of the open drawer stays on. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115892 up). on: 'verdict: FIXED' (fixed 115893 up). errors 115894 = 0.",
+    "switches": [
+      "drawerfootprint"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drawerfootprint": false
+        },
+        "mustMatch": "\"drawerfootprint\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "drawerfootprint_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a new dresser near him",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "drawerfootprint_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: turns the open drawer's footprint on as EA does before the wait, then ends the order without closing the drawer"
+      },
+      {
+        "cmd": "drawerfootprint_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrawerfootprintCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drawerfootprint_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drawerfootprint": true
+        },
+        "mustMatch": "\"drawerfootprint\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "drawerfootprint_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a new dresser near him",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "drawerfootprint_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: turns the open drawer's footprint on as EA does before the wait, then ends the order without closing the drawer"
+      },
+      {
+        "cmd": "drawerfootprint_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrawerfootprintCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drawerfootprint_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drawerfootprint": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "drawerfootprint": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "drawerfootprint_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"drawerfootprint force (switch off): the footprint of the open drawer stays on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drawerfootprint force (switch on): the footprint of the open drawer stays on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"drawerfootprint force (switch off): the footprint of the open drawer stays on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"drawerfootprint force (switch on): the footprint of the open drawer stays on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drawerfootprint force (switch off): the footprint of the open drawer stays on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"drawerfootprint force (switch on): the footprint of the open drawer stays on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"drawerfootprint\":false": {
+        "match": [
+          "{\"drawerfootprint\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"drawerfootprint\":true}"
+        ]
+      },
+      "\"drawerfootprint\":true": {
+        "match": [
+          "{\"drawerfootprint\":true}"
+        ],
+        "noMatch": [
+          "{\"drawerfootprint\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "drawerfootprint result (switch off): would 115892=1, fixed 115893=0, errors 115894=0"
+        ],
+        "noMatch": [
+          "drawerfootprint result (switch on): would 115892=1, fixed 115893=1, errors 115894=0",
+          "drawerfootprint result (switch off): would 115892=0, fixed 115893=0, errors 115894=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "drawerfootprint result (switch on): would 115892=1, fixed 115893=1, errors 115894=0"
+        ],
+        "noMatch": [
+          "drawerfootprint result (switch off): would 115892=1, fixed 115893=0, errors 115894=0",
+          "drawerfootprint result (switch on): would 115892=1, fixed 115893=1, errors 115894=2",
+          "drawerfootprint result (switch on): would 115892=1, fixed 115893=0, errors 115894=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

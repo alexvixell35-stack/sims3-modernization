@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+admirertext_force,ForceTextSendHandlers,Live,none (test setup: makes a text between two NPCs that is never queued; undo puts it away),harness,,handler,none
+woohootysent_force,ForceTextSendHandlers,Live,none (test setup: listens for one event of an NPC; undo removes the listener),harness,,handler,none
+woohootyout_force,ForceTextSendHandlers,Live,none (test setup: gives an NPC away from home two waiting orders; undo cancels them),harness,,handler,none
+drawerfootprint_force,ForceTextSendHandlers,Live,none (test setup: puts a new dresser near an NPC; undo removes it),harness,,handler,none
