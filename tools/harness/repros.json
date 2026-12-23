@@ -270679,6 +270679,2841 @@
     ]
   },
   {
+    "id": "linekeep-force",
+    "bug": "cancelling a second order for a toilet throws the Sim out of the line he waits in (docs/12323)",
+    "fix": "ts3fixes WaitCancel.cs: linekeep (default on, EA bug fix), docs/12323",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs nothing. The test: a Sim waits at a toilet behind another one, whose place at the head of the line is set by hand; his second order for it is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116966 up). on: 'verdict: FIXED' (116967 up). errors 116968 = 0.",
+    "switches": [
+      "linekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LinekeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "linekeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "linekeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"linekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "linekeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Sim waits at a toilet behind another one, whose place at the head of the line is set by hand; his second order for it is cancelled"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "linekeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LinekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "linekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "linekeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"linekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "linekeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Sim waits at a toilet behind another one, whose place at the head of the line is set by hand; his second order for it is cancelled"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "linekeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LinekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "linekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "linekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"linekeep\":false": {
+        "match": [
+          "{\"linekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"linekeep\":true}"
+        ]
+      },
+      "\"linekeep\":true": {
+        "match": [
+          "{\"linekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"linekeep\":false}"
+        ]
+      },
+      "linekeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "linekeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "linekeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "linekeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"linekeep force (switch off): toilet: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"linekeep force (switch on): toilet: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"linekeep force (switch off): toilet: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "linekeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"linekeep force (switch on): toilet: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"linekeep force (switch off): toilet: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"linekeep force (switch on): toilet: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "linekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "linekeep result (switch off): would 116966=1, fixed 116967=0, errors 116968=0"
+        ],
+        "noMatch": [
+          "linekeep result (switch off): would 116966=0, fixed 116967=0, errors 116968=0",
+          "linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=0",
+          "linekeep result (switch off): would 116966=1, fixed 116967=0, errors 116968=1"
+        ]
+      },
+      "linekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=0"
+        ],
+        "noMatch": [
+          "linekeep result (switch on): would 116966=1, fixed 116967=0, errors 116968=0",
+          "linekeep result (switch off): would 116966=1, fixed 116967=1, errors 116968=0",
+          "linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "linekeep-shower-force",
+    "bug": "cancelling a second order for a shower throws the Sim out of the line he waits in (docs/12323)",
+    "fix": "ts3fixes WaitCancel.cs: linekeep (default on, EA bug fix), docs/12323",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs nothing. The test: the same at a shower. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116966 up). on: 'verdict: FIXED' (116967 up). errors 116968 = 0.",
+    "switches": [
+      "linekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LinekeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "linekeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "linekeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"linekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "start",
+          "what": "shower"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "linekeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: the same at a shower"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "linekeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LinekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "linekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "linekeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"linekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "start",
+          "what": "shower"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "linekeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: the same at a shower"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "linekeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LinekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "linekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "linekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"linekeep\":false": {
+        "match": [
+          "{\"linekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"linekeep\":true}"
+        ]
+      },
+      "\"linekeep\":true": {
+        "match": [
+          "{\"linekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"linekeep\":false}"
+        ]
+      },
+      "linekeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "linekeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "linekeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "linekeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"linekeep force (switch off): shower: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"linekeep force (switch on): shower: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"linekeep force (switch off): shower: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "linekeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"linekeep force (switch on): shower: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"linekeep force (switch off): shower: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"linekeep force (switch on): shower: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "linekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "linekeep result (switch off): would 116966=1, fixed 116967=0, errors 116968=0"
+        ],
+        "noMatch": [
+          "linekeep result (switch off): would 116966=0, fixed 116967=0, errors 116968=0",
+          "linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=0",
+          "linekeep result (switch off): would 116966=1, fixed 116967=0, errors 116968=1"
+        ]
+      },
+      "linekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=0"
+        ],
+        "noMatch": [
+          "linekeep result (switch on): would 116966=1, fixed 116967=0, errors 116968=0",
+          "linekeep result (switch off): would 116966=1, fixed 116967=1, errors 116968=0",
+          "linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sleepkeep-force",
+    "bug": "cancelling a waiting nap marks a sleeping Sim as awake (docs/12323)",
+    "fix": "ts3fixes WaitCancel.cs: sleepkeep (default on, EA bug fix), docs/12323",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs nothing. The test: a Sim sleeps in a double bed; a nap order for the same bed is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116969 up). on: 'verdict: FIXED' (116970 up). errors 116971 = 0.",
+    "switches": [
+      "sleepkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 22
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SleepkeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "sleepkeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sleepkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"sleepkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "sleepkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Sim sleeps in a double bed; a nap order for the same bed is cancelled"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sleepkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SleepkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sleepkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sleepkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"sleepkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "sleepkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Sim sleeps in a double bed; a nap order for the same bed is cancelled"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sleepkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SleepkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sleepkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sleepkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"sleepkeep\":false": {
+        "match": [
+          "{\"sleepkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sleepkeep\":true}"
+        ]
+      },
+      "\"sleepkeep\":true": {
+        "match": [
+          "{\"sleepkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"sleepkeep\":false}"
+        ]
+      },
+      "sleepkeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "sleepkeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "sleepkeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "sleepkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sleepkeep force (switch off): bed: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sleepkeep force (switch on): bed: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"sleepkeep force (switch off): bed: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "sleepkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sleepkeep force (switch on): bed: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sleepkeep force (switch off): bed: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"sleepkeep force (switch on): bed: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "sleepkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "sleepkeep result (switch off): would 116969=1, fixed 116970=0, errors 116971=0"
+        ],
+        "noMatch": [
+          "sleepkeep result (switch off): would 116969=0, fixed 116970=0, errors 116971=0",
+          "sleepkeep result (switch on): would 116969=1, fixed 116970=1, errors 116971=0",
+          "sleepkeep result (switch off): would 116969=1, fixed 116970=0, errors 116971=1"
+        ]
+      },
+      "sleepkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "sleepkeep result (switch on): would 116969=1, fixed 116970=1, errors 116971=0"
+        ],
+        "noMatch": [
+          "sleepkeep result (switch on): would 116969=1, fixed 116970=0, errors 116971=0",
+          "sleepkeep result (switch off): would 116969=1, fixed 116970=1, errors 116971=0",
+          "sleepkeep result (switch on): would 116969=1, fixed 116970=1, errors 116971=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wfhkeep-force",
+    "bug": "cancelling a second work-from-home order ends the mark of the Sim who works at the computer (docs/12323)",
+    "fix": "ts3fixes WaitCancel.cs: wfhkeep (default on, EA bug fix), docs/12323",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs a computer in the world and a resident with a job who is off work. The test: a workaholic resident works from home; a second such order is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116972 up). on: 'verdict: FIXED' (116973 up). errors 116974 = 0.",
+    "switches": [
+      "wfhkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WfhkeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "wfhkeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wfhkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"wfhkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wfhkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "wfhkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a workaholic resident works from home; a second such order is cancelled"
+      },
+      {
+        "cmd": "wfhkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "wfhkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WfhkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "wfhkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wfhkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wfhkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"wfhkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wfhkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "wfhkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a workaholic resident works from home; a second such order is cancelled"
+      },
+      {
+        "cmd": "wfhkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "wfhkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WfhkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "wfhkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wfhkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wfhkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wfhkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"wfhkeep\":false": {
+        "match": [
+          "{\"wfhkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wfhkeep\":true}"
+        ]
+      },
+      "\"wfhkeep\":true": {
+        "match": [
+          "{\"wfhkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"wfhkeep\":false}"
+        ]
+      },
+      "wfhkeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "wfhkeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "wfhkeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "wfhkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wfhkeep force (switch off): computer: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wfhkeep force (switch on): computer: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"wfhkeep force (switch off): computer: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "wfhkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wfhkeep force (switch on): computer: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wfhkeep force (switch off): computer: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"wfhkeep force (switch on): computer: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "wfhkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "wfhkeep result (switch off): would 116972=1, fixed 116973=0, errors 116974=0"
+        ],
+        "noMatch": [
+          "wfhkeep result (switch off): would 116972=0, fixed 116973=0, errors 116974=0",
+          "wfhkeep result (switch on): would 116972=1, fixed 116973=1, errors 116974=0",
+          "wfhkeep result (switch off): would 116972=1, fixed 116973=0, errors 116974=1"
+        ]
+      },
+      "wfhkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "wfhkeep result (switch on): would 116972=1, fixed 116973=1, errors 116974=0"
+        ],
+        "noMatch": [
+          "wfhkeep result (switch on): would 116972=1, fixed 116973=0, errors 116974=0",
+          "wfhkeep result (switch off): would 116972=1, fixed 116973=1, errors 116974=0",
+          "wfhkeep result (switch on): would 116972=1, fixed 116973=1, errors 116974=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rockkeep-force",
+    "bug": "cancelling a waiting rock order takes the Rocking Out moodlet from the Sim who rocks (docs/12323)",
+    "fix": "ts3fixes WaitCancel.cs: rockkeep (default on, EA bug fix), docs/12323",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs Movie Stuff. The test: a Sim rocks; a second rock order is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116975 up). on: 'verdict: FIXED' (116976 up). errors 116977 = 0.",
+    "switches": [
+      "rockkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockkeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rockkeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"rockkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "rockkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Sim rocks; a second rock order is cancelled"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "rockkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rockkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"rockkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "rockkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Sim rocks; a second rock order is cancelled"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "rockkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rockkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rockkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"rockkeep\":false": {
+        "match": [
+          "{\"rockkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rockkeep\":true}"
+        ]
+      },
+      "\"rockkeep\":true": {
+        "match": [
+          "{\"rockkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"rockkeep\":false}"
+        ]
+      },
+      "rockkeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "rockkeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rockkeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "rockkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rockkeep force (switch off): rocking chair: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rockkeep force (switch on): rocking chair: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"rockkeep force (switch off): rocking chair: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "rockkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rockkeep force (switch on): rocking chair: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rockkeep force (switch off): rocking chair: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"rockkeep force (switch on): rocking chair: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "rockkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "rockkeep result (switch off): would 116975=1, fixed 116976=0, errors 116977=0"
+        ],
+        "noMatch": [
+          "rockkeep result (switch off): would 116975=0, fixed 116976=0, errors 116977=0",
+          "rockkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0",
+          "rockkeep result (switch off): would 116975=1, fixed 116976=0, errors 116977=1"
+        ]
+      },
+      "rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "rockkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0"
+        ],
+        "noMatch": [
+          "rockkeep result (switch on): would 116975=1, fixed 116976=0, errors 116977=0",
+          "rockkeep result (switch off): would 116975=1, fixed 116976=1, errors 116977=0",
+          "rockkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dollkeep-force",
+    "bug": "cancelling a waiting dollhouse order ends the shared play of two others (docs/12323)",
+    "fix": "ts3fixes WaitCancel.cs: dollkeep (default on, EA bug fix), docs/12323",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs nothing. The test: two Sims play together; the order of a third one is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116981 up). on: 'verdict: FIXED' (116982 up). errors 116983 = 0.",
+    "switches": [
+      "dollkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollkeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "dollkeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dollkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"dollkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dollkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "dollkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: two Sims play together; the order of a third one is cancelled"
+      },
+      {
+        "cmd": "dollkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "dollkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "dollkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dollkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dollkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"dollkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dollkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "dollkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: two Sims play together; the order of a third one is cancelled"
+      },
+      {
+        "cmd": "dollkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "dollkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "dollkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dollkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dollkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dollkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"dollkeep\":false": {
+        "match": [
+          "{\"dollkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dollkeep\":true}"
+        ]
+      },
+      "\"dollkeep\":true": {
+        "match": [
+          "{\"dollkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"dollkeep\":false}"
+        ]
+      },
+      "dollkeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "dollkeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dollkeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "dollkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dollkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dollkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"dollkeep force (switch off): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "dollkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dollkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dollkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"dollkeep force (switch on): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "dollkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "dollkeep result (switch off): would 116981=1, fixed 116982=0, errors 116983=0"
+        ],
+        "noMatch": [
+          "dollkeep result (switch off): would 116981=0, fixed 116982=0, errors 116983=0",
+          "dollkeep result (switch on): would 116981=1, fixed 116982=1, errors 116983=0",
+          "dollkeep result (switch off): would 116981=1, fixed 116982=0, errors 116983=1"
+        ]
+      },
+      "dollkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "dollkeep result (switch on): would 116981=1, fixed 116982=1, errors 116983=0"
+        ],
+        "noMatch": [
+          "dollkeep result (switch on): would 116981=1, fixed 116982=0, errors 116983=0",
+          "dollkeep result (switch off): would 116981=1, fixed 116982=1, errors 116983=0",
+          "dollkeep result (switch on): would 116981=1, fixed 116982=1, errors 116983=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "flirtykeep-force",
+    "bug": "cancelling a waiting Be Flirty order ends the flirty state of the booth (docs/12323)",
+    "fix": "ts3fixes WaitCancel.cs: flirtykeep (default on, EA bug fix), docs/12323",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs Seasons, and a grown-up played Sim. The test: the played Sim flirts at a booth; a second order, put in past the test of EA that refuses it while he flirts, is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116987 up). on: 'verdict: FIXED' (116988 up). errors 116989 = 0.",
+    "switches": [
+      "flirtykeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FlirtykeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "flirtykeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "flirtykeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"flirtykeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "flirtykeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "flirtykeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: the played Sim flirts at a booth; a second order, put in past the test of EA that refuses it while he flirts, is cancelled"
+      },
+      {
+        "cmd": "flirtykeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "flirtykeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FlirtykeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "flirtykeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "flirtykeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "flirtykeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"flirtykeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "flirtykeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "flirtykeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: the played Sim flirts at a booth; a second order, put in past the test of EA that refuses it while he flirts, is cancelled"
+      },
+      {
+        "cmd": "flirtykeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "flirtykeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FlirtykeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "flirtykeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "flirtykeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "flirtykeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "flirtykeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"flirtykeep\":false": {
+        "match": [
+          "{\"flirtykeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"flirtykeep\":true}"
+        ]
+      },
+      "\"flirtykeep\":true": {
+        "match": [
+          "{\"flirtykeep\":true}"
+        ],
+        "noMatch": [
+          "{\"flirtykeep\":false}"
+        ]
+      },
+      "flirtykeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "flirtykeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "flirtykeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "flirtykeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"flirtykeep force (switch off): kissing booth: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"flirtykeep force (switch on): kissing booth: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"flirtykeep force (switch off): kissing booth: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "flirtykeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"flirtykeep force (switch on): kissing booth: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"flirtykeep force (switch off): kissing booth: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"flirtykeep force (switch on): kissing booth: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "flirtykeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "flirtykeep result (switch off): would 116987=1, fixed 116988=0, errors 116989=0"
+        ],
+        "noMatch": [
+          "flirtykeep result (switch off): would 116987=0, fixed 116988=0, errors 116989=0",
+          "flirtykeep result (switch on): would 116987=1, fixed 116988=1, errors 116989=0",
+          "flirtykeep result (switch off): would 116987=1, fixed 116988=0, errors 116989=1"
+        ]
+      },
+      "flirtykeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "flirtykeep result (switch on): would 116987=1, fixed 116988=1, errors 116989=0"
+        ],
+        "noMatch": [
+          "flirtykeep result (switch on): would 116987=1, fixed 116988=0, errors 116989=0",
+          "flirtykeep result (switch off): would 116987=1, fixed 116988=1, errors 116989=0",
+          "flirtykeep result (switch on): would 116987=1, fixed 116988=1, errors 116989=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "queuekeep-force",
+    "bug": "cancelling a waiting clean-up makes the oil puddle vanish (docs/12323)",
+    "fix": "ts3fixes WaitCancel.cs: queuekeep (default on, EA bug fix), docs/12323",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs Into the Future. The test: a Sim mops one puddle; his waiting order for another puddle is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116990 up). on: 'verdict: FIXED' (116991 up). errors 116992 = 0.",
+    "switches": [
+      "queuekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QueuekeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "queuekeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "queuekeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"queuekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "queuekeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "queuekeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Sim mops one puddle; his waiting order for another puddle is cancelled"
+      },
+      {
+        "cmd": "queuekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "queuekeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QueuekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "queuekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "queuekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "queuekeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"queuekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "queuekeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "queuekeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Sim mops one puddle; his waiting order for another puddle is cancelled"
+      },
+      {
+        "cmd": "queuekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "queuekeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QueuekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "queuekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "queuekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "queuekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "queuekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"queuekeep\":false": {
+        "match": [
+          "{\"queuekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"queuekeep\":true}"
+        ]
+      },
+      "\"queuekeep\":true": {
+        "match": [
+          "{\"queuekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"queuekeep\":false}"
+        ]
+      },
+      "queuekeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "queuekeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "queuekeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "queuekeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"queuekeep force (switch off): oil puddles: waiting order cancelled, kept False, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"queuekeep force (switch on): oil puddles: waiting order cancelled, kept True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"queuekeep force (switch off): oil puddles: waiting order cancelled, kept True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "queuekeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"queuekeep force (switch on): oil puddles: waiting order cancelled, kept True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"queuekeep force (switch off): oil puddles: waiting order cancelled, kept False, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"queuekeep force (switch on): oil puddles: waiting order cancelled, kept False, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "queuekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "queuekeep result (switch off): would 116990=1, fixed 116991=0, errors 116992=0"
+        ],
+        "noMatch": [
+          "queuekeep result (switch off): would 116990=0, fixed 116991=0, errors 116992=0",
+          "queuekeep result (switch on): would 116990=1, fixed 116991=1, errors 116992=0",
+          "queuekeep result (switch off): would 116990=1, fixed 116991=0, errors 116992=1"
+        ]
+      },
+      "queuekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "queuekeep result (switch on): would 116990=1, fixed 116991=1, errors 116992=0"
+        ],
+        "noMatch": [
+          "queuekeep result (switch on): would 116990=1, fixed 116991=0, errors 116992=0",
+          "queuekeep result (switch off): would 116990=1, fixed 116991=1, errors 116992=0",
+          "queuekeep result (switch on): would 116990=1, fixed 116991=1, errors 116992=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "swingwatchkeep-force",
+    "bug": "cancelling a waiting watch order ends the bonus of the child who is being watched (docs/12323)",
+    "fix": "ts3fixes WaitCancel.cs: swingwatchkeep (default on, EA bug fix), docs/12323",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs EA's Store classes. The test: posture of the child and running watch order are set by hand; the waiting watch order of another Sim is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116978 up). on: 'verdict: FIXED' (116979 up). errors 116980 = 0.",
+    "switches": [
+      "swingwatchkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SwingwatchkeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "swingwatchkeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swingwatchkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"swingwatchkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "swingwatchkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "swingwatchkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: posture of the child and running watch order are set by hand; the waiting watch order of another Sim is cancelled"
+      },
+      {
+        "cmd": "swingwatchkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "swingwatchkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SwingwatchkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "swingwatchkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "swingwatchkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swingwatchkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"swingwatchkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "swingwatchkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "swingwatchkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: posture of the child and running watch order are set by hand; the waiting watch order of another Sim is cancelled"
+      },
+      {
+        "cmd": "swingwatchkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "swingwatchkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SwingwatchkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "swingwatchkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "swingwatchkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "swingwatchkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "swingwatchkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"swingwatchkeep\":false": {
+        "match": [
+          "{\"swingwatchkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"swingwatchkeep\":true}"
+        ]
+      },
+      "\"swingwatchkeep\":true": {
+        "match": [
+          "{\"swingwatchkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"swingwatchkeep\":false}"
+        ]
+      },
+      "swingwatchkeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "swingwatchkeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "swingwatchkeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "swingwatchkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"swingwatchkeep force (switch off): baby swing: waiting order cancelled, kept False, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"swingwatchkeep force (switch on): baby swing: waiting order cancelled, kept True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"swingwatchkeep force (switch off): baby swing: waiting order cancelled, kept True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "swingwatchkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"swingwatchkeep force (switch on): baby swing: waiting order cancelled, kept True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"swingwatchkeep force (switch off): baby swing: waiting order cancelled, kept False, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"swingwatchkeep force (switch on): baby swing: waiting order cancelled, kept False, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "swingwatchkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "swingwatchkeep result (switch off): would 116978=1, fixed 116979=0, errors 116980=0"
+        ],
+        "noMatch": [
+          "swingwatchkeep result (switch off): would 116978=0, fixed 116979=0, errors 116980=0",
+          "swingwatchkeep result (switch on): would 116978=1, fixed 116979=1, errors 116980=0",
+          "swingwatchkeep result (switch off): would 116978=1, fixed 116979=0, errors 116980=1"
+        ]
+      },
+      "swingwatchkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "swingwatchkeep result (switch on): would 116978=1, fixed 116979=1, errors 116980=0"
+        ],
+        "noMatch": [
+          "swingwatchkeep result (switch on): would 116978=1, fixed 116979=0, errors 116980=0",
+          "swingwatchkeep result (switch off): would 116978=1, fixed 116979=1, errors 116980=0",
+          "swingwatchkeep result (switch on): would 116978=1, fixed 116979=1, errors 116980=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "linekeep-stale",
+    "bug": "a place that a computer gave to an order that never began must go back at once while an order for another object runs (docs/12323)",
+    "fix": "ts3fixes WaitCancel.cs: linekeep (default on, EA bug fix), docs/12323",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs a computer in the world. The test: a place that a computer gave to an order that never began must go back at once while an order for another object runs; the same with the switch off and on. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "both arms: verdict: OK, would and fixed 0.",
+    "switches": [
+      "linekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LinekeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "linekeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "linekeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"linekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "start",
+          "what": "stale"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "linekeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: guard"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "linekeep force \\(switch off\\): .*verdict: OK",
+        "note": "off arm: nothing is left behind and no counter moves"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "linekeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"linekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "start",
+          "what": "stale"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "linekeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: guard"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "linekeep force \\(switch on\\): .*verdict: OK",
+        "note": "on arm: nothing is left behind and no counter moves"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "linekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"linekeep\":false": {
+        "match": [
+          "{\"linekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"linekeep\":true}"
+        ]
+      },
+      "\"linekeep\":true": {
+        "match": [
+          "{\"linekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"linekeep\":false}"
+        ]
+      },
+      "linekeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "linekeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "linekeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "linekeep force \\(switch off\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"linekeep force (switch off): stale place at a computer: left behind False, the next Sim gets the computer True, place at the toilet kept True, would 0, fixed 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"linekeep force (switch off): stale place at a computer: left behind True, the next Sim gets the computer False, place at the toilet kept True, would 0, fixed 0; verdict: UNEXPECTED\"}",
+          "{\"line\": \"linekeep force (switch on): stale place at a computer: left behind False, the next Sim gets the computer True, place at the toilet kept True, would 0, fixed 0; verdict: OK\"}"
+        ]
+      },
+      "linekeep force \\(switch on\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"linekeep force (switch on): stale place at a computer: left behind False, the next Sim gets the computer True, place at the toilet kept True, would 0, fixed 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"linekeep force (switch on): stale place at a computer: left behind True, the next Sim gets the computer False, place at the toilet kept True, would 0, fixed 0; verdict: UNEXPECTED\"}",
+          "{\"line\": \"linekeep force (switch off): stale place at a computer: left behind False, the next Sim gets the computer True, place at the toilet kept True, would 0, fixed 0; verdict: OK\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sleepkeep-dream",
+    "bug": "a dream picked in the dream pod must end when the first sleep order is cancelled before it begins (docs/12323)",
+    "fix": "ts3fixes WaitCancel.cs: sleepkeep (default on, EA bug fix), docs/12323",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs Into the Future. The test: a dream picked in the dream pod must end when the first sleep order is cancelled before it begins; the same with the switch off and on. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "both arms: verdict: OK, would and fixed 0.",
+    "switches": [
+      "sleepkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 22
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SleepkeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "sleepkeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sleepkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"sleepkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "start",
+          "what": "dream"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "sleepkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: guard"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sleepkeep force \\(switch off\\): .*verdict: OK",
+        "note": "off arm: nothing is left behind and no counter moves"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sleepkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"sleepkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "start",
+          "what": "dream"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "sleepkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: guard"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sleepkeep force \\(switch on\\): .*verdict: OK",
+        "note": "on arm: nothing is left behind and no counter moves"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sleepkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sleepkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"sleepkeep\":false": {
+        "match": [
+          "{\"sleepkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sleepkeep\":true}"
+        ]
+      },
+      "\"sleepkeep\":true": {
+        "match": [
+          "{\"sleepkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"sleepkeep\":false}"
+        ]
+      },
+      "sleepkeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "sleepkeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "sleepkeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "sleepkeep force \\(switch off\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"sleepkeep force (switch off): dream pod, awake, first sleep order cancelled: dream left behind False, would 0, fixed 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sleepkeep force (switch off): dream pod, awake, first sleep order cancelled: dream left behind True, would 0, fixed 0; verdict: UNEXPECTED\"}",
+          "{\"line\": \"sleepkeep force (switch on): dream pod, awake, first sleep order cancelled: dream left behind False, would 0, fixed 0; verdict: OK\"}"
+        ]
+      },
+      "sleepkeep force \\(switch on\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"sleepkeep force (switch on): dream pod, awake, first sleep order cancelled: dream left behind False, would 0, fixed 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sleepkeep force (switch on): dream pod, awake, first sleep order cancelled: dream left behind True, would 0, fixed 0; verdict: UNEXPECTED\"}",
+          "{\"line\": \"sleepkeep force (switch off): dream pod, awake, first sleep order cancelled: dream left behind False, would 0, fixed 0; verdict: OK\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "linekeep-saveload",
+    "bug": "the mark for an order that never began must survive a save and a load (docs/12323)",
+    "fix": "ts3fixes WaitCancel.cs: linekeep (default on, EA bug fix), docs/12323",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs nothing. The test: a real save and load between adding the second order and cancelling it, switch on only; it checks our own fix. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "'verdict: OK': first order begun, second one not, place in line kept. An error 'the load dropped the orders' means the game saves no waiting orders: then the mark is not needed after a load.",
+    "switches": [
+      "linekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LinekeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "linekeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "linekeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"linekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "start",
+          "what": "save"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "linekeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "one order begun, one waiting; the game stops"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "linekeep force \\(switch on\\): stopped with one order begun and one waiting; verdict: READY",
+        "note": "paused"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-linekeep"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-linekeep.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-linekeep.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-linekeep.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "linekeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"linekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "start",
+          "what": "loaded"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "linekeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "the start marks are read, the waiting order is cancelled"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "linekeep force \\(switch on\\): saved and loaded: first order begun True, second one begun False, .*verdict: OK",
+        "note": "verdict"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-linekeep"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "linekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "linekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"linekeep\":true": {
+        "match": [
+          "{\"linekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"linekeep\":false}"
+        ]
+      },
+      "linekeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "linekeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "linekeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "linekeep force \\(switch on\\): stopped with one order begun and one waiting; verdict: READY": {
+        "match": [
+          "{\"line\": \"linekeep force (switch on): stopped with one order begun and one waiting; verdict: READY\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"linekeep force (switch on): stopped with one order begun and one waiting; verdict: NOBUG\"}",
+          "{\"line\": \"linekeep force (switch on): saved and loaded: first order begun True, second one begun False, first one at work True, in line before True and after the cancel True, fixed 1; verdict: OK\"}"
+        ]
+      },
+      "linekeep force \\(switch on\\): saved and loaded: first order begun True, second one begun False, .*verdict: OK": {
+        "match": [
+          "{\"line\": \"linekeep force (switch on): saved and loaded: first order begun True, second one begun False, first one at work True, in line before True and after the cancel True, fixed 1; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"linekeep force (switch on): saved and loaded: first order begun True, second one begun True, first one at work True, in line before True and after the cancel False, fixed 0; verdict: UNEXPECTED\"}",
+          "{\"line\": \"linekeep force (switch on): saved and loaded: first order begun True, second one begun False, first one at work True, in line before True and after the cancel False, fixed 0; verdict: UNEXPECTED\"}",
+          "{\"line\": \"linekeep force (switch off): saved and loaded: first order begun True, second one begun False, first one at work True, in line before True and after the cancel True, fixed 1; verdict: OK\"}",
+          "{\"line\": \"linekeep force (switch on): stopped with one order begun and one waiting; verdict: READY\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -33,7 +33,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kRockkeep value="True" />
     <kSwingwatchkeep value="True" />
     <kDollkeep value="True" />
-    <kDoorpetkeep value="True" />
     <kFlirtykeep value="True" />
     <kQueuekeep value="True" />
     <kPoolkeep value="True" />

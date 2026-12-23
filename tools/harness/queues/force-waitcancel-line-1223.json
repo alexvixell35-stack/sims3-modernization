@@ -1,0 +1,195 @@
+{
+  "note": "linekeep: toilet, shower and the stale place at a computer, off and on (2026-12-23, docs/12323). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-linekeep",
+      "note": "[est 12 min] linekeep: a Sim waits at a toilet behind another one, whose place at the head of the line is set by hand; his second order for it is cancelled; off = BROKEN (would 116966), on = FIXED (116967).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "linekeep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLinekeep(, |$)": 1,
+        "^ts3fixes: linekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": 1,
+        "^ts3fixes: linekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: linekeep result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLinekeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLinekeep, kZzz",
+            "ts3fixes: settings on: kLinekeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLinekeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: linekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+          "match": [
+            "ts3fixes: linekeep result (switch off): would 116966=1, fixed 116967=0, errors 116968=0"
+          ],
+          "noMatch": [
+            "ts3fixes: linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=0",
+            "linekeep result (switch off): would 116966=1, fixed 116967=0, errors 116968=0",
+            "ts3fixes: linekeep result (switch off): would 116966=1, fixed 116967=0, errors 116968=2"
+          ]
+        },
+        "^ts3fixes: linekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=0"
+          ],
+          "noMatch": [
+            "ts3fixes: linekeep result (switch off): would 116966=1, fixed 116967=1, errors 116968=0",
+            "linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=0",
+            "ts3fixes: linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=2"
+          ]
+        },
+        "^ts3fixes: linekeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=2"
+          ],
+          "noMatch": [
+            "ts3fixes: linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-linekeep-shower",
+      "note": "[est 12 min] linekeep: the same at a shower; off = BROKEN (would 116966), on = FIXED (116967).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "linekeep-shower-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLinekeep(, |$)": 1,
+        "^ts3fixes: linekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": 1,
+        "^ts3fixes: linekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: linekeep result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLinekeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLinekeep, kZzz",
+            "ts3fixes: settings on: kLinekeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLinekeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: linekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+          "match": [
+            "ts3fixes: linekeep result (switch off): would 116966=1, fixed 116967=0, errors 116968=0"
+          ],
+          "noMatch": [
+            "ts3fixes: linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=0",
+            "linekeep result (switch off): would 116966=1, fixed 116967=0, errors 116968=0",
+            "ts3fixes: linekeep result (switch off): would 116966=1, fixed 116967=0, errors 116968=2"
+          ]
+        },
+        "^ts3fixes: linekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=0"
+          ],
+          "noMatch": [
+            "ts3fixes: linekeep result (switch off): would 116966=1, fixed 116967=1, errors 116968=0",
+            "linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=0",
+            "ts3fixes: linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=2"
+          ]
+        },
+        "^ts3fixes: linekeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=2"
+          ],
+          "noMatch": [
+            "ts3fixes: linekeep result (switch on): would 116966=1, fixed 116967=1, errors 116968=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-linekeep-stale",
+      "note": "[est 12 min] linekeep: a place that a computer gave to an order that never began must go back at once while an order for another object runs; OK in both arms.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "linekeep-stale"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLinekeep(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLinekeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLinekeep, kZzz",
+            "ts3fixes: settings on: kLinekeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLinekeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
