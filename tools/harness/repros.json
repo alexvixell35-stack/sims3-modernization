@@ -270679,6 +270679,188 @@
     ]
   },
   {
+    "id": "resortbubbleprice-force",
+    "bug": "ResortManager.ThoughtBubbleFeedbackAlarmCallback (every 10-30 sim-minutes for an owned resort) runs GetExpenses (an IResortScoreObject lot scan with the upkeep and wage getters) only to feed GetPricePerRoom, whose result it drops (docs/2802)",
+    "fix": "ts3fixes ResortBubblePrice.cs: resortbubbleprice (default on, exact performance fix), docs/2802",
+    "save": "Baseline-IP-Spring (Isla Paradiso: a resort lot; the step gives it to the active household with EA's PurchaseVenue(lot, forFree: true) when it owns none, undo removes it)",
+    "note": "Case trace: the callback returns at once unless mOwnerLot.IsControllable (the active household owns the venue, not in build/buy), so the setup makes the active household the owner with EA's own free venue purchase. Then the callback's first statement is GetExpenses(); `expenses` is read only by GetPricePerRoom(expenses - moonlighting, maxOccupancy), whose value is dropped. The force step calls EA's callback 5 times by reflection and checks EA's ResortData (expenses, price, occupancy, revenue) is unchanged by the calls.",
+    "expect": "off: 'verdict: BROKEN' (would 30121 up). on: 'verdict: FIXED' (saved 30120 up). errors 30122 = 0; resort data unchanged in both arms.",
+    "switches": [
+      "resortbubbleprice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime",
+        "setup": true
+      },
+      {
+        "cmd": "resortbubbleprice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "a resort lot the active household owns (EA's free PurchaseVenue if it owns none)",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbubbleprice": false
+        },
+        "mustMatch": "\"resortbubbleprice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortbubbleprice_force",
+        "args": {
+          "op": "trigger",
+          "times": 5
+        },
+        "waitS": 1,
+        "note": "off arm: 5 calls of EA's ResortManager.ThoughtBubbleFeedbackAlarmCallback"
+      },
+      {
+        "cmd": "resortbubbleprice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortBubblePriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbubbleprice": true
+        },
+        "mustMatch": "\"resortbubbleprice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortbubbleprice_force",
+        "args": {
+          "op": "trigger",
+          "times": 5
+        },
+        "waitS": 1,
+        "note": "on arm: 5 calls of EA's ResortManager.ThoughtBubbleFeedbackAlarmCallback"
+      },
+      {
+        "cmd": "resortbubbleprice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortBubblePriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*saved \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbubbleprice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbubbleprice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortbubbleprice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the resort property if setup gave it"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortbubbleprice force (switch off): 5 calls of EA's ThoughtBubbleFeedbackAlarmCallback for Tropical Escape, resort data unchanged True; expense scans saved 0, would save 5, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortbubbleprice force (switch on): 5 calls of EA's ThoughtBubbleFeedbackAlarmCallback for Tropical Escape, resort data unchanged True; expense scans saved 5, would save 0, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"resortbubbleprice force (switch off): 5 calls of EA's ThoughtBubbleFeedbackAlarmCallback for Tropical Escape, resort data unchanged True; expense scans saved 0, would save 5, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortbubbleprice force (switch on): 5 calls of EA's ThoughtBubbleFeedbackAlarmCallback for Tropical Escape, resort data unchanged True; expense scans saved 5, would save 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortbubbleprice force (switch off): 5 calls of EA's ThoughtBubbleFeedbackAlarmCallback for Tropical Escape, resort data unchanged True; expense scans saved 0, would save 5, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"resortbubbleprice force (switch on): 5 calls of EA's ThoughtBubbleFeedbackAlarmCallback for Tropical Escape, resort data unchanged True; expense scans saved 5, would save 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"resortbubbleprice\":false": {
+        "match": [
+          "{\"resortbubbleprice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortbubbleprice\":true}"
+        ]
+      },
+      "\"resortbubbleprice\":true": {
+        "match": [
+          "{\"resortbubbleprice\":true}"
+        ],
+        "noMatch": [
+          "{\"resortbubbleprice\":false}"
+        ]
+      },
+      "\\(switch off\\): .*would \\d+=[1-9]": {
+        "match": [
+          "resortbubbleprice result (switch off): saved 30120=0, would 30121=5, errors 30122=0"
+        ],
+        "noMatch": [
+          "resortbubbleprice result (switch on): saved 30120=5, would 30121=5, errors 30122=0",
+          "resortbubbleprice result (switch off): saved 30120=0, would 30121=0, errors 30122=0"
+        ]
+      },
+      "\\(switch on\\): .*saved \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortbubbleprice result (switch on): saved 30120=5, would 30121=5, errors 30122=0"
+        ],
+        "noMatch": [
+          "resortbubbleprice result (switch off): saved 30120=0, would 30121=5, errors 30122=0",
+          "resortbubbleprice result (switch on): saved 30120=5, would 30121=5, errors 30122=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,187 +274045,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "resortbubbleprice-force",
-    "bug": "ResortManager.ThoughtBubbleFeedbackAlarmCallback (every 10-30 sim-minutes for an owned resort) runs GetExpenses (an IResortScoreObject lot scan with the upkeep and wage getters) only to feed GetPricePerRoom, whose result it drops (docs/2802)",
-    "fix": "ts3fixes ResortBubblePrice.cs: resortbubbleprice (default on, exact performance fix), docs/2802",
-    "save": "Baseline-IP-Spring (Isla Paradiso: a resort lot; the step gives it to the active household with EA's PurchaseVenue(lot, forFree: true) when it owns none, undo removes it)",
-    "note": "Case trace: the callback returns at once unless mOwnerLot.IsControllable (the active household owns the venue, not in build/buy), so the setup makes the active household the owner with EA's own free venue purchase. Then the callback's first statement is GetExpenses(); `expenses` is read only by GetPricePerRoom(expenses - moonlighting, maxOccupancy), whose value is dropped. The force step calls EA's callback 5 times by reflection and checks EA's ResortData (expenses, price, occupancy, revenue) is unchanged by the calls.",
-    "expect": "off: 'verdict: BROKEN' (would 30121 up). on: 'verdict: FIXED' (saved 30120 up). errors 30122 = 0; resort data unchanged in both arms.",
-    "switches": [
-      "resortbubbleprice"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime",
-        "setup": true
-      },
-      {
-        "cmd": "resortbubbleprice_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "a resort lot the active household owns (EA's free PurchaseVenue if it owns none)",
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortbubbleprice": false
-        },
-        "mustMatch": "\"resortbubbleprice\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "resortbubbleprice_force",
-        "args": {
-          "op": "trigger",
-          "times": 5
-        },
-        "waitS": 1,
-        "note": "off arm: 5 calls of EA's ResortManager.ThoughtBubbleFeedbackAlarmCallback"
-      },
-      {
-        "cmd": "resortbubbleprice_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortBubblePriceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortbubbleprice": true
-        },
-        "mustMatch": "\"resortbubbleprice\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "resortbubbleprice_force",
-        "args": {
-          "op": "trigger",
-          "times": 5
-        },
-        "waitS": 1,
-        "note": "on arm: 5 calls of EA's ResortManager.ThoughtBubbleFeedbackAlarmCallback"
-      },
-      {
-        "cmd": "resortbubbleprice_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortBubblePriceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*saved \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortbubbleprice": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "resortbubbleprice": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "resortbubbleprice_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "remove the resort property if setup gave it"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"resortbubbleprice force (switch off): 5 calls of EA's ThoughtBubbleFeedbackAlarmCallback for Tropical Escape, resort data unchanged True; expense scans saved 0, would save 5, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortbubbleprice force (switch on): 5 calls of EA's ThoughtBubbleFeedbackAlarmCallback for Tropical Escape, resort data unchanged True; expense scans saved 5, would save 0, errors 0; verdict: FIXED\"}",
-          "{\"line\": \"resortbubbleprice force (switch off): 5 calls of EA's ThoughtBubbleFeedbackAlarmCallback for Tropical Escape, resort data unchanged True; expense scans saved 0, would save 5, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"resortbubbleprice force (switch on): 5 calls of EA's ThoughtBubbleFeedbackAlarmCallback for Tropical Escape, resort data unchanged True; expense scans saved 5, would save 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortbubbleprice force (switch off): 5 calls of EA's ThoughtBubbleFeedbackAlarmCallback for Tropical Escape, resort data unchanged True; expense scans saved 0, would save 5, errors 0; verdict: BROKEN\"}",
-          "{\"line\": \"resortbubbleprice force (switch on): 5 calls of EA's ThoughtBubbleFeedbackAlarmCallback for Tropical Escape, resort data unchanged True; expense scans saved 5, would save 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"resortbubbleprice\":false": {
-        "match": [
-          "{\"resortbubbleprice\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"resortbubbleprice\":true}"
-        ]
-      },
-      "\"resortbubbleprice\":true": {
-        "match": [
-          "{\"resortbubbleprice\":true}"
-        ],
-        "noMatch": [
-          "{\"resortbubbleprice\":false}"
-        ]
-      },
-      "\\(switch off\\): .*would \\d+=[1-9]": {
-        "match": [
-          "resortbubbleprice result (switch off): saved 30120=0, would 30121=5, errors 30122=0"
-        ],
-        "noMatch": [
-          "resortbubbleprice result (switch on): saved 30120=5, would 30121=5, errors 30122=0",
-          "resortbubbleprice result (switch off): saved 30120=0, would 30121=0, errors 30122=0"
-        ]
-      },
-      "\\(switch on\\): .*saved \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "resortbubbleprice result (switch on): saved 30120=5, would 30121=5, errors 30122=0"
-        ],
-        "noMatch": [
-          "resortbubbleprice result (switch off): saved 30120=0, would 30121=5, errors 30122=0",
-          "resortbubbleprice result (switch on): saved 30120=5, would 30121=5, errors 30122=2"
-        ]
-      }
-    }
   }
 ]
