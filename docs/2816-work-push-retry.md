@@ -34,8 +34,12 @@ moves no Sim. Source `mods/ts3fixes/src/WorkPushRetry.cs`, check `Fixes.WorkPush
   - the queue holds no player-ordered entry (a selectable Sim's non-autonomous entry);
   - the work interaction's own test would pass (`IsAllowedToWork()` or `ShouldBeAtWork()`).
 - The watch ends when the Sim reaches work, the career changes, the Sim is gone, the day is off, the window closes, or the
-  player cancelled the work interaction we saw queued (`CancelledReason` has `UserCanceled`, which `InteractionQueue.
-  CancelInteraction(id)` sets [verified]): a player's cancel is never overridden.
+  player clicked the work interaction away on the queue on screen: a player's cancel is never overridden. `UserCanceled` is
+  no sign of it: EA's own `CancelAllInteractions` (lightning, a meteor, roles, parties) leaves the same reason [verified,
+  decompiled], and until 2026-12-23 this fix gave up after such a cancel. The click is noted in `HudModel`
+  (`PlayerClick.cs`: `CancelInteraction`, `CancelSocializing`, `CancelPosture`), also one made between two looks. The notes
+  are numbers only, at most 256 (our own number), and are cleared at a load. A cancel that does not go through the queue on
+  screen (free will switched off, a reset) is not seen as the player's.
 - Nothing is cancelled, no Sim is moved, no EA tuning value changes. At most 10 fires per Sim per work day (2.5 h / 15 min).
 - No leak: the alarm is `NeverPersisted` (nothing in the save), owned by the SimDescription; a newer watch of the same Sim
   replaces the older one; every arm prunes watches of another alarm manager (world change) or a past window; every fire
@@ -95,6 +99,8 @@ recovered.
 Forced repro `workpushretry-force`, queue `tools/harness/queues/force-workpushretry-1222.json` (the default package: the switch is ON at load, so the hook is in;
 the off arm flips the runtime switch). Per arm the agent step `workpushretry_force` picks an NPC with a
 rabbit-hole job, moves the clock whole hours to 15-75 sim-minutes before its shift on a work day, calls EA's
-`CreateGoToWorkHandle`, and after EA's push cancels the queued work interaction by script. Off must show no work queued 35
+`CreateGoToWorkHandle`, and after EA's push cancels the queued work interaction with EA's `CancelAllInteractions` (it leaves
+`UserCanceled`; before 2026-12-23 the test cancelled by script and could not show the fault above). The player's click is checked
+in the pure rows only: this test Sim is an NPC. Off must show no work queued 35
 sim-minutes later and `would` 30260 up; on must show the work queued again and `fixed` 30261 up; errors 30263 at 0.
 `WorkPushRetryCheck result` logs that line. Built, not yet run in game.

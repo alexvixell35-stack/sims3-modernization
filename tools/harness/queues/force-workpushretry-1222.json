@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro workpushretry-force (2026-12-22): workpushretry off then on (runtime switch, default ON: the default package installs the hook at load): an NPC with a rabbit-hole job, the clock moved to 15-75 sim-minutes before its shift, EA's CreateGoToWorkHandle called, EA's queued work interaction cancelled by script after EA's push; off = nothing asks again (would 30260), on = EA's push asked again and the work queued (fixed 30261/30262). Built from code, not yet run in game.",
+  "note": "Forced repro workpushretry-force (2026-12-22): workpushretry off then on (runtime switch, default ON: the default package installs the hook at load): an NPC with a rabbit-hole job, the clock moved to 15-75 sim-minutes before its shift, EA's CreateGoToWorkHandle called, EA's queued work interaction cancelled by EA's CancelAllInteractions after EA's push; off = nothing asks again (would 30260), on = EA's push asked again and the work queued (fixed 30261/30262). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-workpushretry",
-      "note": "[est 10 min] workpushretry off then on (runtime switch, default ON): per arm an NPC with a rabbit-hole job, clock moved to 15-75 sim-minutes before its shift, EA's push made and its work interaction cancelled by script; off = no re-ask (would 30260), on = EA's push asked again (fixed 30261/30262)",
+      "note": "[est 10 min] workpushretry off then on (runtime switch, default ON): per arm an NPC with a rabbit-hole job, clock moved to 15-75 sim-minutes before its shift, EA's push made and its work interaction cancelled by EA's CancelAllInteractions; off = no re-ask (would 30260), on = EA's push asked again (fixed 30261/30262)",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

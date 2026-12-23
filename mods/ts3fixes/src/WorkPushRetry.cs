@@ -52,7 +52,7 @@ namespace Ts3Fixes
             public SimDescription Desc;
             public AlarmManager Mgr;
             public AlarmHandle Alarm = AlarmHandle.kInvalidHandle;
-            public long DeadlineTicks;
+            public long DeadlineTicks, ArmedTicks;
             public bool Observe = true;       // the first fire (1 sim-minute after EA's push) only looks
             public bool WouldCounted, FixedCounted;
             public InteractionInstance Seen;  // the last work interaction seen queued, to tell a player's cancel
@@ -62,6 +62,7 @@ namespace Ts3Fixes
         {
             if (!ShortcutOn("workpushretry")) return;
             if (!WprBind()) { AppliedLog().Add("workpushretry: not found: Occupation.RegularWorkDayGoToWorkHandle / Career.WorkInteractionDefinition"); return; }
+            ApplyPlayerClick();
             Patch(typeof(Occupation), "CreateGoToWorkHandle", Type.EmptyTypes, typeof(WprHook), "CreateHook", "CreateOrig");
         }
 
@@ -167,6 +168,7 @@ namespace Ts3Fixes
             if (sWpr.TryGetValue(d.SimDescriptionId, out old)) WprRemoveAlarm(old);
             WprWatch w = new WprWatch();
             w.Career = c; w.Desc = d; w.Mgr = AlarmManager.Global;
+            w.ArmedTicks = now;
             w.DeadlineTicks = now + SimClock.ConvertToTicks(endMinutes, TimeUnit.Minutes);
             sWpr[d.SimDescriptionId] = w;
             w.Alarm = w.Mgr.AddAlarm(first, TimeUnit.Minutes, delegate { WprFire(w); }, "Ts3Fixes.WorkPushRetry", AlarmType.NeverPersisted, d);
@@ -187,7 +189,8 @@ namespace Ts3Fixes
                 bool inst = s != null && !s.HasBeenDestroyed && s.InteractionQueue != null;
                 InteractionDefinition def = gone ? null : sWprWorkDef.GetValue(w.Career, null) as InteractionDefinition;
                 InteractionInstance queued = inst ? WprQueuedWork(s, def) : null;
-                bool userCancelled = queued == null && w.Seen != null && (w.Seen.CancelledReason & ExitReason.UserCanceled) != 0;
+                // by his click, not by the exit reason: EA's own CancelAllInteractions leaves UserCanceled too (PlayerClick.cs)
+                bool userCancelled = queued == null && d != null && def != null && (PlcByPlayer(w.Seen) || PlcByPlayer(d.SimDescriptionId, def.GetType(), w.ArmedTicks));
                 WprAct act = WprDecide(stale, gone || def == null, !gone && w.Career.IsAtWork, SimClock.CurrentTicks >= w.DeadlineTicks,
                     !gone && w.Career.IsDayOff, userCancelled, inst, queued != null, w.Observe, inst && WprPlayerOrder(s, def),
                     !gone && (w.Career.IsAllowedToWork() || w.Career.ShouldBeAtWork()), inst && WprEaConditions(s), ShortcutOn("workpushretry"));
