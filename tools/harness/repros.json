@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "selfemployedbedtime-force",
+    "bug": "a self-employed career answers \"never\" to the question when the Sim has to get up; only the alarm clock knows that this means the default hour, 06:00 (docs/9900)",
+    "fix": "ts3fixes WakeAndBed.cs: selfemployedbedtime (default on, EA bug fix), docs/9900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every painter, writer, gardener, musician, inventor, sculptor and so on, every day. They do not go to bed in the evening with the family but stay up until they are Sleepy, accept coffee late at night, take a nap right before the night, never sleep in, and the butler makes no breakfast for them. An NPC of this kind never thinks it is late and stays on as a visitor. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 86000 up). on: 'verdict: FIXED' (fixed 86001 up). errors 86002 = 0.",
+    "switches": [
+      "selfemployedbedtime"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfemployedbedtime": false
+        },
+        "mustMatch": "\"selfemployedbedtime\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "selfemployedbedtime_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC at home who counts as self-employed"
+      },
+      {
+        "cmd": "selfemployedbedtime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks how long he may sleep and whether it is bed time"
+      },
+      {
+        "cmd": "selfemployedbedtime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfemployedbedtimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfemployedbedtime_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfemployedbedtime": true
+        },
+        "mustMatch": "\"selfemployedbedtime\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "selfemployedbedtime_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC at home who counts as self-employed"
+      },
+      {
+        "cmd": "selfemployedbedtime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks how long he may sleep and whether it is bed time"
+      },
+      {
+        "cmd": "selfemployedbedtime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfemployedbedtimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfemployedbedtime_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfemployedbedtime": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "selfemployedbedtime": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "selfemployedbedtime_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"selfemployedbedtime force (switch off): a self-employed Sim gets up in no hours (a Sim without a job in 20.0), bed time False when it should be False, never True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfemployedbedtime force (switch on): a self-employed Sim gets up in no hours (a Sim without a job in 20.0), bed time False when it should be False, never True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"selfemployedbedtime force (switch off): a self-employed Sim gets up in no hours (a Sim without a job in 20.0), bed time False when it should be False, never True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"selfemployedbedtime force (switch on): a self-employed Sim gets up in no hours (a Sim without a job in 20.0), bed time False when it should be False, never True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfemployedbedtime force (switch off): a self-employed Sim gets up in no hours (a Sim without a job in 20.0), bed time False when it should be False, never True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"selfemployedbedtime force (switch on): a self-employed Sim gets up in no hours (a Sim without a job in 20.0), bed time False when it should be False, never True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"selfemployedbedtime\":false": {
+        "match": [
+          "{\"selfemployedbedtime\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"selfemployedbedtime\":true}"
+        ]
+      },
+      "\"selfemployedbedtime\":true": {
+        "match": [
+          "{\"selfemployedbedtime\":true}"
+        ],
+        "noMatch": [
+          "{\"selfemployedbedtime\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "selfemployedbedtime result (switch off): would 86000=1, fixed 86001=0, errors 86002=0"
+        ],
+        "noMatch": [
+          "selfemployedbedtime result (switch on): would 86000=1, fixed 86001=1, errors 86002=0",
+          "selfemployedbedtime result (switch off): would 86000=0, fixed 86001=0, errors 86002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "selfemployedbedtime result (switch on): would 86000=1, fixed 86001=1, errors 86002=0"
+        ],
+        "noMatch": [
+          "selfemployedbedtime result (switch off): would 86000=1, fixed 86001=0, errors 86002=0",
+          "selfemployedbedtime result (switch on): would 86000=1, fixed 86001=1, errors 86002=2",
+          "selfemployedbedtime result (switch on): would 86000=1, fixed 86001=0, errors 86002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "alarmmodernwake-force",
+    "bug": "the lines that wake the Sims stand inside the part that lets the clock shake, and the modern alarm clock does not shake (docs/9900)",
+    "fix": "ts3fixes WakeAndBed.cs: alarmmodernwake (default on, EA bug fix), docs/9900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every home with the modern clock, every morning. It rings and the Sim sleeps on. Sims with a job get up by their own clock, so it shows with everybody else. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 86003 up). on: 'verdict: FIXED' (fixed 86004 up). errors 86005 = 0.",
+    "switches": [
+      "alarmmodernwake"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmmodernwake": false
+        },
+        "mustMatch": "\"alarmmodernwake\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "alarmmodernwake_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC at home and a modern alarm clock in his room"
+      },
+      {
+        "cmd": "alarmmodernwake_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the clock ring while he sleeps"
+      },
+      {
+        "cmd": "alarmmodernwake_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmmodernwakeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alarmmodernwake_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmmodernwake": true
+        },
+        "mustMatch": "\"alarmmodernwake\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "alarmmodernwake_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC at home and a modern alarm clock in his room"
+      },
+      {
+        "cmd": "alarmmodernwake_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the clock ring while he sleeps"
+      },
+      {
+        "cmd": "alarmmodernwake_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmmodernwakeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alarmmodernwake_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmmodernwake": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmmodernwake": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "alarmmodernwake_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"alarmmodernwake force (switch off): the modern clock rings beside a sleeper: he sleeps on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alarmmodernwake force (switch on): the modern clock rings beside a sleeper: he sleeps on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"alarmmodernwake force (switch off): the modern clock rings beside a sleeper: he sleeps on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"alarmmodernwake force (switch on): the modern clock rings beside a sleeper: he sleeps on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alarmmodernwake force (switch off): the modern clock rings beside a sleeper: he sleeps on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"alarmmodernwake force (switch on): the modern clock rings beside a sleeper: he sleeps on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"alarmmodernwake\":false": {
+        "match": [
+          "{\"alarmmodernwake\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alarmmodernwake\":true}"
+        ]
+      },
+      "\"alarmmodernwake\":true": {
+        "match": [
+          "{\"alarmmodernwake\":true}"
+        ],
+        "noMatch": [
+          "{\"alarmmodernwake\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "alarmmodernwake result (switch off): would 86003=1, fixed 86004=0, errors 86005=0"
+        ],
+        "noMatch": [
+          "alarmmodernwake result (switch on): would 86003=1, fixed 86004=1, errors 86005=0",
+          "alarmmodernwake result (switch off): would 86003=0, fixed 86004=0, errors 86005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "alarmmodernwake result (switch on): would 86003=1, fixed 86004=1, errors 86005=0"
+        ],
+        "noMatch": [
+          "alarmmodernwake result (switch off): would 86003=1, fixed 86004=0, errors 86005=0",
+          "alarmmodernwake result (switch on): would 86003=1, fixed 86004=1, errors 86005=2",
+          "alarmmodernwake result (switch on): would 86003=1, fixed 86004=0, errors 86005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "makebedafter-force",
+    "bug": "getting out of bed puts \"make the bed\" in front of everything in the queue, with the rank of a player order (docs/9900)",
+    "fix": "ts3fixes WakeAndBed.cs: makebedafter (default on, better order of the same actions), docs/9900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every Neat or Perfectionist Sim (the shipped chance for others is 0). Order one to use the toilet or go to work while asleep: the bed comes first, also with the bladder about to fail. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 86006 up). on: 'verdict: FIXED' (fixed 86007 up). errors 86008 = 0.",
+    "switches": [
+      "makebedafter"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "makebedafter": false
+        },
+        "mustMatch": "\"makebedafter\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "makebedafter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC at home with a free double bed, Neat for the test"
+      },
+      {
+        "cmd": "makebedafter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether he makes the bed at once with an order waiting"
+      },
+      {
+        "cmd": "makebedafter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MakebedafterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "makebedafter_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "makebedafter": true
+        },
+        "mustMatch": "\"makebedafter\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "makebedafter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC at home with a free double bed, Neat for the test"
+      },
+      {
+        "cmd": "makebedafter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether he makes the bed at once with an order waiting"
+      },
+      {
+        "cmd": "makebedafter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MakebedafterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "makebedafter_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "makebedafter": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "makebedafter": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "makebedafter_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"makebedafter force (switch off): a Neat Sim gets up with an order waiting: makes the bed first True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"makebedafter force (switch on): a Neat Sim gets up with an order waiting: makes the bed first True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"makebedafter force (switch off): a Neat Sim gets up with an order waiting: makes the bed first True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"makebedafter force (switch on): a Neat Sim gets up with an order waiting: makes the bed first True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"makebedafter force (switch off): a Neat Sim gets up with an order waiting: makes the bed first True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"makebedafter force (switch on): a Neat Sim gets up with an order waiting: makes the bed first True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"makebedafter\":false": {
+        "match": [
+          "{\"makebedafter\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"makebedafter\":true}"
+        ]
+      },
+      "\"makebedafter\":true": {
+        "match": [
+          "{\"makebedafter\":true}"
+        ],
+        "noMatch": [
+          "{\"makebedafter\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "makebedafter result (switch off): would 86006=1, fixed 86007=0, errors 86008=0"
+        ],
+        "noMatch": [
+          "makebedafter result (switch on): would 86006=1, fixed 86007=1, errors 86008=0",
+          "makebedafter result (switch off): would 86006=0, fixed 86007=0, errors 86008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "makebedafter result (switch on): would 86006=1, fixed 86007=1, errors 86008=0"
+        ],
+        "noMatch": [
+          "makebedafter result (switch off): would 86006=1, fixed 86007=0, errors 86008=0",
+          "makebedafter result (switch on): would 86006=1, fixed 86007=1, errors 86008=2",
+          "makebedafter result (switch on): would 86006=1, fixed 86007=0, errors 86008=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "selfemployedbedtime-force",
-    "bug": "a self-employed career answers \"never\" to the question when the Sim has to get up; only the alarm clock knows that this means the default hour, 06:00 (docs/9900)",
-    "fix": "ts3fixes WakeAndBed.cs: selfemployedbedtime (default on, EA bug fix), docs/9900",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every painter, writer, gardener, musician, inventor, sculptor and so on, every day. They do not go to bed in the evening with the family but stay up until they are Sleepy, accept coffee late at night, take a nap right before the night, never sleep in, and the butler makes no breakfast for them. An NPC of this kind never thinks it is late and stays on as a visitor. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 86000 up). on: 'verdict: FIXED' (fixed 86001 up). errors 86002 = 0.",
-    "switches": [
-      "selfemployedbedtime"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "selfemployedbedtime": false
-        },
-        "mustMatch": "\"selfemployedbedtime\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "selfemployedbedtime_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC at home who counts as self-employed"
-      },
-      {
-        "cmd": "selfemployedbedtime_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks how long he may sleep and whether it is bed time"
-      },
-      {
-        "cmd": "selfemployedbedtime_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SelfemployedbedtimeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "selfemployedbedtime_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "selfemployedbedtime": true
-        },
-        "mustMatch": "\"selfemployedbedtime\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "selfemployedbedtime_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC at home who counts as self-employed"
-      },
-      {
-        "cmd": "selfemployedbedtime_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks how long he may sleep and whether it is bed time"
-      },
-      {
-        "cmd": "selfemployedbedtime_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SelfemployedbedtimeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "selfemployedbedtime_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "selfemployedbedtime": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "selfemployedbedtime": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "selfemployedbedtime_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"selfemployedbedtime force (switch off): a self-employed Sim gets up in no hours (a Sim without a job in 20.0), bed time False when it should be False, never True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"selfemployedbedtime force (switch on): a self-employed Sim gets up in no hours (a Sim without a job in 20.0), bed time False when it should be False, never True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"selfemployedbedtime force (switch off): a self-employed Sim gets up in no hours (a Sim without a job in 20.0), bed time False when it should be False, never True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"selfemployedbedtime force (switch on): a self-employed Sim gets up in no hours (a Sim without a job in 20.0), bed time False when it should be False, never True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"selfemployedbedtime force (switch off): a self-employed Sim gets up in no hours (a Sim without a job in 20.0), bed time False when it should be False, never True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"selfemployedbedtime force (switch on): a self-employed Sim gets up in no hours (a Sim without a job in 20.0), bed time False when it should be False, never True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"selfemployedbedtime\":false": {
-        "match": [
-          "{\"selfemployedbedtime\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"selfemployedbedtime\":true}"
-        ]
-      },
-      "\"selfemployedbedtime\":true": {
-        "match": [
-          "{\"selfemployedbedtime\":true}"
-        ],
-        "noMatch": [
-          "{\"selfemployedbedtime\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "selfemployedbedtime result (switch off): would 86000=1, fixed 86001=0, errors 86002=0"
-        ],
-        "noMatch": [
-          "selfemployedbedtime result (switch on): would 86000=1, fixed 86001=1, errors 86002=0",
-          "selfemployedbedtime result (switch off): would 86000=0, fixed 86001=0, errors 86002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "selfemployedbedtime result (switch on): would 86000=1, fixed 86001=1, errors 86002=0"
-        ],
-        "noMatch": [
-          "selfemployedbedtime result (switch off): would 86000=1, fixed 86001=0, errors 86002=0",
-          "selfemployedbedtime result (switch on): would 86000=1, fixed 86001=1, errors 86002=2",
-          "selfemployedbedtime result (switch on): would 86000=1, fixed 86001=0, errors 86002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "alarmmodernwake-force",
-    "bug": "the lines that wake the Sims stand inside the part that lets the clock shake, and the modern alarm clock does not shake (docs/9900)",
-    "fix": "ts3fixes WakeAndBed.cs: alarmmodernwake (default on, EA bug fix), docs/9900",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every home with the modern clock, every morning. It rings and the Sim sleeps on. Sims with a job get up by their own clock, so it shows with everybody else. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 86003 up). on: 'verdict: FIXED' (fixed 86004 up). errors 86005 = 0.",
-    "switches": [
-      "alarmmodernwake"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alarmmodernwake": false
-        },
-        "mustMatch": "\"alarmmodernwake\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "alarmmodernwake_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC at home and a modern alarm clock in his room"
-      },
-      {
-        "cmd": "alarmmodernwake_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the clock ring while he sleeps"
-      },
-      {
-        "cmd": "alarmmodernwake_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlarmmodernwakeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "alarmmodernwake_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alarmmodernwake": true
-        },
-        "mustMatch": "\"alarmmodernwake\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "alarmmodernwake_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC at home and a modern alarm clock in his room"
-      },
-      {
-        "cmd": "alarmmodernwake_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the clock ring while he sleeps"
-      },
-      {
-        "cmd": "alarmmodernwake_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlarmmodernwakeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "alarmmodernwake_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alarmmodernwake": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "alarmmodernwake": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "alarmmodernwake_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"alarmmodernwake force (switch off): the modern clock rings beside a sleeper: he sleeps on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"alarmmodernwake force (switch on): the modern clock rings beside a sleeper: he sleeps on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"alarmmodernwake force (switch off): the modern clock rings beside a sleeper: he sleeps on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"alarmmodernwake force (switch on): the modern clock rings beside a sleeper: he sleeps on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"alarmmodernwake force (switch off): the modern clock rings beside a sleeper: he sleeps on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"alarmmodernwake force (switch on): the modern clock rings beside a sleeper: he sleeps on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"alarmmodernwake\":false": {
-        "match": [
-          "{\"alarmmodernwake\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"alarmmodernwake\":true}"
-        ]
-      },
-      "\"alarmmodernwake\":true": {
-        "match": [
-          "{\"alarmmodernwake\":true}"
-        ],
-        "noMatch": [
-          "{\"alarmmodernwake\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "alarmmodernwake result (switch off): would 86003=1, fixed 86004=0, errors 86005=0"
-        ],
-        "noMatch": [
-          "alarmmodernwake result (switch on): would 86003=1, fixed 86004=1, errors 86005=0",
-          "alarmmodernwake result (switch off): would 86003=0, fixed 86004=0, errors 86005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "alarmmodernwake result (switch on): would 86003=1, fixed 86004=1, errors 86005=0"
-        ],
-        "noMatch": [
-          "alarmmodernwake result (switch off): would 86003=1, fixed 86004=0, errors 86005=0",
-          "alarmmodernwake result (switch on): would 86003=1, fixed 86004=1, errors 86005=2",
-          "alarmmodernwake result (switch on): would 86003=1, fixed 86004=0, errors 86005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "makebedafter-force",
-    "bug": "getting out of bed puts \"make the bed\" in front of everything in the queue, with the rank of a player order (docs/9900)",
-    "fix": "ts3fixes WakeAndBed.cs: makebedafter (default on, better order of the same actions), docs/9900",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every Neat or Perfectionist Sim (the shipped chance for others is 0). Order one to use the toilet or go to work while asleep: the bed comes first, also with the bladder about to fail. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 86006 up). on: 'verdict: FIXED' (fixed 86007 up). errors 86008 = 0.",
-    "switches": [
-      "makebedafter"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "makebedafter": false
-        },
-        "mustMatch": "\"makebedafter\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "makebedafter_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC at home with a free double bed, Neat for the test"
-      },
-      {
-        "cmd": "makebedafter_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks whether he makes the bed at once with an order waiting"
-      },
-      {
-        "cmd": "makebedafter_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MakebedafterCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "makebedafter_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "makebedafter": true
-        },
-        "mustMatch": "\"makebedafter\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "makebedafter_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC at home with a free double bed, Neat for the test"
-      },
-      {
-        "cmd": "makebedafter_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks whether he makes the bed at once with an order waiting"
-      },
-      {
-        "cmd": "makebedafter_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MakebedafterCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "makebedafter_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "makebedafter": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "makebedafter": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "makebedafter_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"makebedafter force (switch off): a Neat Sim gets up with an order waiting: makes the bed first True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"makebedafter force (switch on): a Neat Sim gets up with an order waiting: makes the bed first True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"makebedafter force (switch off): a Neat Sim gets up with an order waiting: makes the bed first True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"makebedafter force (switch on): a Neat Sim gets up with an order waiting: makes the bed first True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"makebedafter force (switch off): a Neat Sim gets up with an order waiting: makes the bed first True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"makebedafter force (switch on): a Neat Sim gets up with an order waiting: makes the bed first True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"makebedafter\":false": {
-        "match": [
-          "{\"makebedafter\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"makebedafter\":true}"
-        ]
-      },
-      "\"makebedafter\":true": {
-        "match": [
-          "{\"makebedafter\":true}"
-        ],
-        "noMatch": [
-          "{\"makebedafter\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "makebedafter result (switch off): would 86006=1, fixed 86007=0, errors 86008=0"
-        ],
-        "noMatch": [
-          "makebedafter result (switch on): would 86006=1, fixed 86007=1, errors 86008=0",
-          "makebedafter result (switch off): would 86006=0, fixed 86007=0, errors 86008=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "makebedafter result (switch on): would 86006=1, fixed 86007=1, errors 86008=0"
-        ],
-        "noMatch": [
-          "makebedafter result (switch off): would 86006=1, fixed 86007=0, errors 86008=0",
-          "makebedafter result (switch on): would 86006=1, fixed 86007=1, errors 86008=2",
-          "makebedafter result (switch on): would 86006=1, fixed 86007=0, errors 86008=0"
-        ]
-      }
-    }
   }
 ]
