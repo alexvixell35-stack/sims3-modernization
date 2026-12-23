@@ -271915,8 +271915,8 @@
     "bug": "Old aliens, dead Sims without a grave and records of gone Sims stay in the save; a packed mare forgets the unicorn (docs/12302)",
     "fix": "ts3fixes LongSaves.cs, docs/12302",
     "save": "Baseline-BP-Spring",
-    "note": "One case of each switch is made, then saved and loaded, off then on; on: saved and loaded once more. Households, Sims, relationships, family links, urns and records must be the same before the save and after the load. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (all still there, foal lost). on: 'verdict: FIXED' twice (all gone, foal keeps the unicorn). 'CHANGED' = a number differs between save and load.",
+    "note": "One case of each switch is made, then saved and loaded, off then on, both from one scratch save of the town; on: saved and loaded once more. Judged are only our own cases: the alien elder, the service elder, the dead Sim without a grave, the record and the foal. The town's numbers and Sims gone are printed, not judged. Deletes its scratch saves; the world of a deleted save stays loaded, so it runs last in its load. Rebuilt 2026-12-23, not yet run in game in this form.",
+    "expect": "off: 'verdict: BROKEN' (all still there, foal lost). on: 'verdict: FIXED' twice (all gone, foal keeps the unicorn).",
     "switches": [
       "teddylimit",
       "unicornfoalkeep",
@@ -271926,6 +271926,18 @@
       "minisimhome"
     ],
     "steps": [
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-longsaves-base",
+            "Repro-longsaves-off",
+            "Repro-longsaves-on",
+            "Repro-longsaves-on2"
+          ]
+        },
+        "note": "the scratch saves of this test, nothing else"
+      },
       {
         "cmd": "game_state",
         "until": {
@@ -271939,7 +271951,8 @@
           "everyS": 5,
           "maxS": 300
         },
-        "note": "live mode"
+        "note": "live mode",
+        "timeoutS": 60
       },
       {
         "cmd": "set_speed",
@@ -271947,7 +271960,8 @@
           "speed": "normal"
         },
         "waitS": 10,
-        "note": "a moment, so that everything is back after the load"
+        "note": "a moment, so that everything is back after the load",
+        "timeoutS": 60
       },
       {
         "cmd": "set_speed",
@@ -271955,7 +271969,33 @@
           "speed": "pause"
         },
         "waitS": 2,
-        "note": "nothing moves between the numbers"
+        "note": "nothing moves between the numbers",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-longsaves-base"
+        },
+        "timeoutS": 60,
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-longsaves-base.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "timeoutS": 60
+        },
+        "note": "the start for both arms"
       },
       {
         "cmd": "patches",
@@ -271968,7 +272008,8 @@
           "minisimhome": false
         },
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "elderoffworld_force",
@@ -271977,7 +272018,8 @@
           "what": "clean"
         },
         "waitS": 5,
-        "note": "what the save has already goes first, so that the numbers count only our cases"
+        "note": "what the save has already goes first, so that the numbers count only our cases",
+        "timeoutS": 60
       },
       {
         "cmd": "elderoffworld_force",
@@ -271986,7 +272028,8 @@
           "what": "make"
         },
         "waitS": 5,
-        "note": "one case of each switch"
+        "note": "one case of each switch",
+        "timeoutS": 60
       },
       {
         "cmd": "elderoffworld_force",
@@ -271995,37 +272038,74 @@
           "what": "count"
         },
         "waitS": 5,
-        "note": "the numbers before the save"
+        "note": "the numbers before the save",
+        "timeoutS": 60
       },
       {
         "cmd": "save_game",
         "args": {
-          "name": "LongSaves-all-off"
+          "name": "Repro-longsaves-off"
         },
-        "waitS": 30
+        "timeoutS": 60,
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-longsaves-off.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "timeoutS": 60
+        },
+        "note": "off: until the save is written"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "LongSaves-all-off.sims3",
+          "file": "Repro-longsaves-off.sims3",
           "reload": true
         },
-        "waitS": 10
-      },
-      {
-        "cmd": "game_state",
+        "timeoutS": 60,
+        "waitS": 10,
         "until": {
           "cmd": "game_state",
           "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-longsaves-off.sims3"
+            },
             {
               "path": "sub_state",
               "equals": "LiveModeState"
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 300,
+          "timeoutS": 60
         },
-        "note": "live mode"
+        "note": "off: until live mode"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "timeoutS": 60,
+        "waitS": 3,
+        "note": "popups cleared"
       },
       {
         "cmd": "set_speed",
@@ -272033,7 +272113,8 @@
           "speed": "normal"
         },
         "waitS": 10,
-        "note": "a moment, so that everything is back after the load"
+        "note": "a moment, so that everything is back after the load",
+        "timeoutS": 60
       },
       {
         "cmd": "set_speed",
@@ -272041,7 +272122,8 @@
           "speed": "pause"
         },
         "waitS": 2,
-        "note": "nothing moves between the numbers"
+        "note": "nothing moves between the numbers",
+        "timeoutS": 60
       },
       {
         "cmd": "elderoffworld_force",
@@ -272051,31 +272133,49 @@
         },
         "waitS": 5,
         "note": "off arm verdict after the load",
-        "mustMatch": "load \\(switches off\\).*verdict: BROKEN"
+        "mustMatch": "load \\(switches off\\).*verdict: BROKEN",
+        "timeoutS": 60
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "Baseline-BP-Spring.sims3",
+          "file": "Repro-longsaves-base.sims3",
           "reload": true
         },
+        "timeoutS": 60,
         "waitS": 10,
-        "note": "fresh save"
-      },
-      {
-        "cmd": "game_state",
         "until": {
           "cmd": "game_state",
           "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-longsaves-base.sims3"
+            },
             {
               "path": "sub_state",
               "equals": "LiveModeState"
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 300,
+          "timeoutS": 60
         },
-        "note": "live mode"
+        "note": "the town as it was at the start"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "timeoutS": 60,
+        "waitS": 3,
+        "note": "popups cleared"
       },
       {
         "cmd": "set_speed",
@@ -272083,7 +272183,8 @@
           "speed": "normal"
         },
         "waitS": 10,
-        "note": "a moment, so that everything is back after the load"
+        "note": "a moment, so that everything is back after the load",
+        "timeoutS": 60
       },
       {
         "cmd": "set_speed",
@@ -272091,7 +272192,8 @@
           "speed": "pause"
         },
         "waitS": 2,
-        "note": "nothing moves between the numbers"
+        "note": "nothing moves between the numbers",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -272104,7 +272206,8 @@
           "minisimhome": true
         },
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "elderoffworld_force",
@@ -272113,7 +272216,8 @@
           "what": "clean"
         },
         "waitS": 5,
-        "note": "what the save has already goes first, so that the numbers count only our cases"
+        "note": "what the save has already goes first, so that the numbers count only our cases",
+        "timeoutS": 60
       },
       {
         "cmd": "elderoffworld_force",
@@ -272122,7 +272226,8 @@
           "what": "make"
         },
         "waitS": 5,
-        "note": "one case of each switch"
+        "note": "one case of each switch",
+        "timeoutS": 60
       },
       {
         "cmd": "elderoffworld_force",
@@ -272131,37 +272236,74 @@
           "what": "count"
         },
         "waitS": 5,
-        "note": "the numbers before the save"
+        "note": "the numbers before the save",
+        "timeoutS": 60
       },
       {
         "cmd": "save_game",
         "args": {
-          "name": "LongSaves-all-on"
+          "name": "Repro-longsaves-on"
         },
-        "waitS": 30
+        "timeoutS": 60,
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-longsaves-on.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "timeoutS": 60
+        },
+        "note": "on: until the save is written"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "LongSaves-all-on.sims3",
+          "file": "Repro-longsaves-on.sims3",
           "reload": true
         },
-        "waitS": 10
-      },
-      {
-        "cmd": "game_state",
+        "timeoutS": 60,
+        "waitS": 10,
         "until": {
           "cmd": "game_state",
           "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-longsaves-on.sims3"
+            },
             {
               "path": "sub_state",
               "equals": "LiveModeState"
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 300,
+          "timeoutS": 60
         },
-        "note": "live mode"
+        "note": "on: until live mode"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "timeoutS": 60,
+        "waitS": 3,
+        "note": "popups cleared"
       },
       {
         "cmd": "set_speed",
@@ -272169,7 +272311,8 @@
           "speed": "normal"
         },
         "waitS": 10,
-        "note": "a moment, so that everything is back after the load"
+        "note": "a moment, so that everything is back after the load",
+        "timeoutS": 60
       },
       {
         "cmd": "set_speed",
@@ -272177,7 +272320,8 @@
           "speed": "pause"
         },
         "waitS": 2,
-        "note": "nothing moves between the numbers"
+        "note": "nothing moves between the numbers",
+        "timeoutS": 60
       },
       {
         "cmd": "elderoffworld_force",
@@ -272187,37 +272331,74 @@
         },
         "waitS": 5,
         "note": "on arm verdict after the load",
-        "mustMatch": "load \\(switches on\\).*verdict: FIXED"
+        "mustMatch": "load \\(switches on\\).*verdict: FIXED",
+        "timeoutS": 60
       },
       {
         "cmd": "save_game",
         "args": {
-          "name": "LongSaves-all-on"
+          "name": "Repro-longsaves-on2"
         },
-        "waitS": 30
+        "timeoutS": 60,
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-longsaves-on2.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "timeoutS": 60
+        },
+        "note": "on: until the save is written"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "LongSaves-all-on.sims3",
+          "file": "Repro-longsaves-on2.sims3",
           "reload": true
         },
-        "waitS": 10
-      },
-      {
-        "cmd": "game_state",
+        "timeoutS": 60,
+        "waitS": 10,
         "until": {
           "cmd": "game_state",
           "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-longsaves-on2.sims3"
+            },
             {
               "path": "sub_state",
               "equals": "LiveModeState"
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 300,
+          "timeoutS": 60
         },
-        "note": "live mode"
+        "note": "on: until live mode"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "timeoutS": 60,
+        "waitS": 3,
+        "note": "popups cleared"
       },
       {
         "cmd": "set_speed",
@@ -272225,7 +272406,8 @@
           "speed": "normal"
         },
         "waitS": 10,
-        "note": "a moment, so that everything is back after the load"
+        "note": "a moment, so that everything is back after the load",
+        "timeoutS": 60
       },
       {
         "cmd": "set_speed",
@@ -272233,7 +272415,8 @@
           "speed": "pause"
         },
         "waitS": 2,
-        "note": "nothing moves between the numbers"
+        "note": "nothing moves between the numbers",
+        "timeoutS": 60
       },
       {
         "cmd": "elderoffworld_force",
@@ -272243,7 +272426,20 @@
         },
         "waitS": 5,
         "note": "the same after a second save and load",
-        "mustMatch": "load \\(switches on\\).*verdict: FIXED"
+        "mustMatch": "load \\(switches on\\).*verdict: FIXED",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-longsaves-base",
+            "Repro-longsaves-off",
+            "Repro-longsaves-on",
+            "Repro-longsaves-on2"
+          ]
+        },
+        "note": "the scratch saves of this test, nothing else"
       }
     ],
     "regexCases": {
@@ -272253,7 +272449,7 @@
         ],
         "noMatch": [
           "{\"line\": \"longsaves load (switches on): alien elder x; verdict: FIXED\"}",
-          "{\"line\": \"longsaves load (switches off): alien elder x; verdict: CHANGED\"}"
+          "{\"line\": \"longsaves load (switches off): alien elder x; verdict: NOBUG\"}"
         ]
       },
       "load \\(switches on\\).*verdict: FIXED": {
@@ -272262,7 +272458,7 @@
         ],
         "noMatch": [
           "{\"line\": \"longsaves load (switches off): alien elder x; verdict: BROKEN\"}",
-          "{\"line\": \"longsaves load (switches on): alien elder x; verdict: CHANGED\"}"
+          "{\"line\": \"longsaves load (switches on): alien elder x; verdict: NOBUG\"}"
         ]
       }
     }

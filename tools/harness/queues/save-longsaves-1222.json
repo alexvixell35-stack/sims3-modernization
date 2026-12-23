@@ -1,11 +1,11 @@
 {
-  "note": "save-longsaves (2026-12-22): One case of each switch is made, then saved and loaded, off then on; on: saved and loaded once more. Households, Sims, relationships, family links, urns and records must be the same before the save and after the load. Built 2026-12-23 from code, not yet run in game.",
+  "note": "save-longsaves (2026-12-22): One case of each switch is made, then saved and loaded, off then on; on: saved and loaded once more. Judged are only our own cases, the town's numbers are printed. Rebuilt 2026-12-23, not yet run in game in this form.",
   "stopQueueOnFail": false,
   "rewind": "off",
   "jobs": [
     {
       "id": "save-longsaves",
-      "note": "[est 20 min] One case of each switch is made, then saved and loaded, off then on; on: saved and loaded once more. Households, Sims, relationships, family links, urns and records must be the same before the save and after the load. Built 2026-12-23 from code, not yet run in game.",
+      "note": "[est 25 min] One case of each switch is made, then saved and loaded, off then on; on: saved and loaded once more. Judged are only our own cases, the town's numbers are printed. Rebuilt 2026-12-23, not yet run in game in this form.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

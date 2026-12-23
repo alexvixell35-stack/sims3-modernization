@@ -94,6 +94,7 @@ namespace Ts3Agent
         static int sFlnBears, sFlnUnicorns;
         static bool sFlnTouched, sFlnSame;
         static string sFlnOut, sFlnCount;
+        static List<ulong> sFlnTown;  // every Sim before the save, for the town line only
 
         // A display that can transfigure, with Mummitomium and iron in it.
         static void FlnCase()
@@ -245,6 +246,7 @@ namespace Ts3Agent
 
         // For the repro through a save and a load. do clean: what is in the save already goes first; do make: one case of each
         // switch, then what the switches do with it; do count: the numbers before the save; do after: what the load has made of it.
+        // Only our five cases are judged. The town goes on after a load (Sims arrive, get to know each other), so its numbers are only printed.
         static object FlnDo(string what, Dictionary<string, object> r)
         {
             if (what == "clean") { r["run"] = FlnPass(); return r; }
@@ -262,12 +264,22 @@ namespace Ts3Agent
                 MiniSimDescription.PackSim(mare);
                 return r;
             }
-            if (what == "count") { sFlnCount = FlnCounts(); r["count"] = sFlnCount; return r; }
+            if (what == "count")
+            {
+                sFlnCount = FlnCounts(); r["count"] = sFlnCount;
+                sFlnTown = new List<ulong>();
+                foreach (SimDescription d in Household.EverySimDescription()) sFlnTown.Add(d.SimDescriptionId);
+                return r;
+            }
             if (what != "after") throw new McpException("do clean|make|count|after");
+            if (sFlnTown == null) throw new McpException("run do count before the save, in the same session");
             string there = FlnThere(), now = FlnCounts();
+            int gone = 0;
+            foreach (ulong id in sFlnTown) if (id != sFlnElderId && id != sFlnServiceId && id != sFlnDeadId && id != sFlnMareId && SimDescription.Find(id) == null) gone++;
             bool on = ModOn("elderoffworld") == true;
-            r["line"] = "longsaves load (switches " + (on ? "on" : "off") + "): " + there + "; before " + sFlnCount + "; now " + now + "; verdict: " + (now != sFlnCount ? "CHANGED"
-                : there == "alien elder True, service elder True, dead Sim True, record True, foal lost" ? "BROKEN" : there == "alien elder False, service elder False, dead Sim False, record False, foal unicorn" ? "FIXED" : "NOBUG");
+            r["line"] = "longsaves load (switches " + (on ? "on" : "off") + "): " + there + "; verdict: "
+                + (there == "alien elder True, service elder True, dead Sim True, record True, foal lost" ? "BROKEN" : there == "alien elder False, service elder False, dead Sim False, record False, foal unicorn" ? "FIXED" : "NOBUG")
+                + "; town, not judged: other Sims gone " + gone + ", before " + sFlnCount + "; now " + now;
             return r;
         }
 
