@@ -4,6 +4,8 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/RefusedCuddl
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
+**The hook of the wish (12-23, `makeoutwish`).** Installed from `Fixes.Apply`, always, with the switch read per call. Before that it was installed at app startup and refused in game ("already compiled"), because EA builds its delegates for the wishes at app startup [the refusal is verified, the reason inferred]. So this part did nothing. `Check run` now says UNEXPECTED when this hook is missing. Not run in game since.
+
 Checked, in the right order already: `CuddleSeatedKiss`, `CuddleSeatedMakeOut`, `SocialInteractionA`, `WooHoo`, the hot tub, the shower, the leaf pile, the elevator and the rabbit holes report after the answer. `CuddleRelaxing` starts only after a yes. `kCuddled` is sent after a yes at all four places, "made out" in a rabbit hole as well.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |

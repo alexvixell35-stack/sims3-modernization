@@ -43,12 +43,17 @@ namespace Ts3Fixes
         }
         static readonly Type[] kRfcSelect = { typeof(Sim), typeof(Sim), typeof(bool), typeof(string), typeof(ActiveTopic), typeof(SocialRule), typeof(Dictionary<Sim, SocialRule>) };
 
+        // From Apply, not ApplyTuned: at app startup EA builds its delegates for the wishes, and Patch refuses a method that is
+        // compiled by then (seen in game). The hook is always in and reads its switch per call.
+        static void ApplyRefusedCuddleWish()
+        {
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "HotTubSocialFeedbackFunction", new Type[] { typeof(Event), typeof(ActiveDreamNode) }, typeof(RfcWishHook), "WishHook", "WishOrig");
+        }
+
         static void ApplyRefusedCuddle()
         {
             if (ShortcutOn("cuddlecheatorder") && Patch(typeof(Conversation), "UpdateOnSelectingInteraction", kRfcSelect, typeof(RfcAnswerHook), "AnswerHook", "AnswerOrig"))
                 Patch(typeof(SocialComponent), "SendCheatingEvents", new Type[] { typeof(Sim), typeof(Sim), typeof(bool) }, typeof(RfcCheatHook), "CheatHook", "CheatOrig");
-            if (ShortcutOn("makeoutwish"))
-                Patch(typeof(DreamsAndPromisesDelegateFunctions), "HotTubSocialFeedbackFunction", new Type[] { typeof(Event), typeof(ActiveDreamNode) }, typeof(RfcWishHook), "WishHook", "WishOrig");
         }
 
         // ---- cuddlecheatorder ----------------------------------------------------------------------------------------------

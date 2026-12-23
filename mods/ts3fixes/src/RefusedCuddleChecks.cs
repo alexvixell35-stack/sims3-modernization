@@ -22,7 +22,8 @@ namespace Ts3Fixes
             }
             if (what != "run") return sw + " <run|result>";
             bool rows = RfcRows();
-            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
+            string live = sw == "makeoutwish" ? EpLive(typeof(RfcWishHook), 1) : "";  // a hook that Patch refused shows here
+            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows || live.Length > 0 ? "UNEXPECTED" : on ? "FIXED" : "BROKEN") + (live.Length > 0 ? " (live path: " + live + ")" : "");
         }
     }
 }
