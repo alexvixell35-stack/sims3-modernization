@@ -1,6 +1,6 @@
 # 669: Cell A* speed: the s140 perf ranking, three hot functions read, and an exact side index for the cell table
 
-> **Code status (2026-11-23):** `[RouteSpeed] CellIndex`, `ClassMemo` and `OpenHint` (the `cellindex*` / `cellspeed*` files named below) are not on main; they are posted separately, default off (docs/680: CellIndex correct, no gain; ClassMemo / OpenHint not run).
+> **Code status (2026-12-23):** `[RouteSpeed] ClassMemo` and `OpenHint` (the `cellspeed*` files) are on main and on by default; measured in docs/2056. `CellIndex` (the `cellindex*` files) is not on main (docs/680: correct, no gain).
 
 2026-11-19. Sources: the two s140 profiling runs (docs/666 §3: Linux `perf` on the game's Simulator thread, 499 Hz,
 `<runs>/phase-20261119-2238` Isla Paradiso and `phase-20261119-2310` Bridgeport), Ghidra decompiles and `objdump`

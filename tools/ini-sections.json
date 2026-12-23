@@ -14,7 +14,7 @@
  "RouteJobPhases": ["hostcalls.cpp", "plancand.cpp", "routephases.cpp", "syncphases.cpp", "workerhold.cpp"],
  "GoalGen": ["goalgen.cpp"],
  "CellMemoProbe": ["cellmemo.cpp"],
- "RouteSpeed": ["routesnap.cpp", "routespeed.cpp"],
+ "RouteSpeed": ["routesnap.cpp", "routespeed.cpp", "cellspeed.cpp", "planfast.cpp"],
  "WorldPrecompute": ["smoothcut.cpp", "worldpre.cpp"],
  "RouteEarlyOut": ["earlyout.cpp", "lanea.cpp"],
  "SaveWrite": ["savewrite.cpp"],
