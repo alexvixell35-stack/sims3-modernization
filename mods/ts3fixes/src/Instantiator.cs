@@ -268,7 +268,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kSecondgrief = true;  // ON by default (EA bug fix); secondgrief (docs/12224): a second death counts fully after the first is mourned, and a pet's death does not replace grief for a person
         [Tunable] public static bool kSavedsimkeep = true;  // ON by default (EA bug fix); savedsimkeep (docs/12224): a Sim won back from Death at chess or by a pet keeps spouse, job, school, pension and band, as with a Death Flower
         [Tunable] public static bool kOccultbabypool = true;  // ON by default (EA bug fix); occultbabypool (docs/12227): the "Magic in the Air" draw holds only life states a baby can have
-        [Tunable] public static bool kJoblotep5 = true;  // ON by default (EA bug fix); joblotep5 (docs/12227): the Pets copies of the fire station and the salon are known as job lots
         [Tunable] public static bool kPrefbikegroup = true;  // ON by default (EA bug fix); prefbikegroup (docs/12227): a preferred bike or broom is not handed out when the caller said no bikes
         [Tunable] public static bool kSwimwearplaces = true;  // ON by default (EA bug fix); swimwearplaces (docs/12227): swimwear is fine on diving lots, at ports and on houseboats
         [Tunable] public static bool kPlantbareripe = true;  // ON by default (EA bug fix); plantbareripe (docs/12231): bushes, vines and mushrooms that ripen while the trees are bare bear fruit; one left ripe and empty by it grows again after a load

@@ -164,7 +164,7 @@ reachmemofirehh
 #   kinmourn
 # secondgrief (docs/12224), built 2026-12-23: default ON, so not listed.
 # savedsimkeep (docs/12224), built 2026-12-23: default ON, so not listed.
-# occultbabypool, joblotep5, prefbikegroup, swimwearplaces (docs/12227), built 2026-12-23: default ON, so not listed.
+# occultbabypool, prefbikegroup, swimwearplaces (docs/12227), built 2026-12-23: default ON, so not listed.
 # plantbareripe, birthbabyshow, piefacefresh, mushroomrevive (docs/12231), built 2026-12-23: default ON, so not listed.
 # adoptpetarrive (docs/12235), built 2026-12-23: default ON, so not listed.
 # newsimvoice (docs/12235), built 2026-12-23, default off, not yet run in game:

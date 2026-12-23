@@ -797,7 +797,7 @@ namespace Ts3Fixes
             ApplyKinMourn();           // KinMourn.cs (docs/12224): kinmourn; hooks only when on at load, before SecondGrief.cs
             ApplySecondGrief();        // SecondGrief.cs (docs/12224): secondgrief; hooks only when on at load
             ApplyHeirRoyalties();      // HeirRoyalties.cs (docs/12224): heirroyalties; hooks only when on at load
-            ApplyCrossPack();          // CrossPack.cs (docs/12227): occultbabypool, joblotep5, prefbikegroup, swimwearplaces; hooks only when on at load
+            ApplyCrossPack();          // CrossPack.cs (docs/12227): occultbabypool, prefbikegroup, swimwearplaces; hooks only when on at load
             ApplyPlantBirth();         // PlantBirth.cs (docs/12231): plantbareripe, birthbabyshow, piefacefresh, mushroomrevive; hooks only when on at load
             ApplyComplaints3();        // Complaints3.cs (docs/12235): adoptpetarrive, newsimvoice; hooks only when on at load
             ApplyUpgradeWait();        // UpgradeWait.cs (docs/12234): upgradewait; hooks only when on at load
@@ -2248,125 +2248,7 @@ namespace Ts3Fixes
         // [8612-8618] posturecastguard (PostureCastGuard.cs, docs/719): eat / newspaper / brain power / hot tub seat change refused / hot tub fun exit by EA's base / exempt / errors; 8619 wedding guests not seated at WatchAndReactFromSeat.Run (watched standing).
         // [8200-8204] basementgreet(hh) (BasementSweep.cs, docs/748; 8205-8209 spare): basement visitors greeted (on) / would (off) /
         //   swimmers left to EA / errors / household Sims greeted (of 8200).
-        // [115050-115058] massagebackache / vibrateamused / prankamused (Moodlets2.cs, docs/12245; block 115050-115079): would / fixed / errors each, in that order.
-        // [114980-114988] igloohelper / partyfriendodds / giftturnkeep (SmallParty.cs, docs/12242; block 114980-115009): would / fixed / errors each, in that order.
-        // [115020-115028] roachunreachable / snackpaid / famekeep (Complaints4.cs, docs/12244; block 115020-115049): would / fixed / errors each, in that order.
-        // [115080-115085] traitcancel / fundraiserhost (TraitCancel.cs, docs/12246; block 115080-115109): would / fixed / errors each, in that order.
-        // [115140-115148] tripgrowwish / tripgrowpreg / tripgrowbed (TripGrow.cs, docs/12248; block 115140-115169): would / fixed / errors each, in that order.
-        // [115190-115204] woohoobathboth / photoboothboth / fireworkcancel / routinegnome / boothrefund (SharedCredit.cs, docs/12250; block 115190-115219): would / fixed / errors each, in that order.
-        // [115220-115228] fleawash / singedtwin / magnetroof (Moodlets4.cs, docs/12251; block 115220-115249): would / fixed / errors each, in that order.
-        // [115280-115282] spacesimpay (SpaceRidePay.cs, docs/12253; block 115280-115309): would / fixed / errors each, in that order.
-        // [115310-115315] tutorwait / broomtipgone (TutorBroom.cs, docs/12254; block 115310-115339): would / fixed / errors each, in that order.
-        // [115250-115258] partytripend / foreignvisittrip / svctravelreorder (TripEdges.cs, docs/12252; block 115250-115279): would / fixed / errors each, in that order.
-        // [115370-115378] socialwarnwho / teenschoolstarve / socialsecondlook (FeedingCare.cs, docs/12256; block 115370-115399): would / fixed / errors each, in that order.
-        // [115340-115351] betrayaltrip / heartbrokentrip / royalthumb / caravanpartner (Moodlets6.cs, docs/12255; block 115340-115369): would / fixed / errors each, in that order.
-        // [115400-115411] catstealshare, gourmetused, babybowlagain, tipgone (PetFoodBowls.cs, docs/12257; block 115400-115429): would / fixed / errors each, in that order.
-        // [115430-115438] platecancelspoil / putawaynohome / stovepotclear (MealsLeft.cs, docs/12258; block 115430-115459): would / fixed / errors each, in that order.
-        // [115460-115474] bistrochefloop / eatoutsidenotable / reviewgroupmeal / dinerfreefunds / bistrolastorder (EatoutMeals.cs, docs/12259; block 115460-115489): would / fixed / errors each, in that order.
-        // [84040-84060] schoolmovekeep / homeworkbed / homeworkwithcount / schoolstaylate / schoolclubdone / schoolresetday / detentionhome (SchoolDays.cs, docs/9702; block 84040-84079): would / fixed / errors each, in that order.
-        // [91120-91122] magichomework (MagicHomework.cs, docs/10402; block 91120-91179): would / fixed / errors each, in that order.
-        // [115490-115492] magichomeworkreset (MagicHomework.cs, docs/10402): would / fixed / errors, in that order.
-        // [115493-115507] catchguests, timeoutneeds, bakesalestay, toyfootprint, bakesalereturn (YardPlay.cs, docs/12261; block 115493-115522): would / fixed / errors each, in that order.
-        // [115523-115529] firepitfish / petbathhere (FirePitFish.cs, docs/12262; block 115523-115537): would / fixed / errors each, in that order; 115529 fish left alone by firepitfish.
-        // [115538-115549] splashreact / splashreactauto / tubteenlot / tubaskfull (TubSplash.cs, docs/12263; block 115538-115552): would / fixed / errors each, in that order.
-        // [115613-115618] mindcontrolfx / theoryballoon (LostSocials.cs, docs/12266; block 115613-115642): would / fixed / errors each, in that order.
-        // [115583-115591] upgradecancel / rilecrowd / urinalprefer (UpgradeCancel.cs, docs/12265; block 115583-115612): would / fixed / errors each, in that order.
-        // [115553-115570] jukestay / playlistcancel / playlistfirst / jukecouples / jukesilent / djsilent (JukeboxFix.cs, docs/12264; block 115553-115582): would / fixed / errors each, in that order.
-        // [115673-115678] mealeighth / buyorder (MealLine.cs, docs/12268; block 115673-115702): would / fixed / errors each, in that order.
-        // [115703-115711] promlimoaddress, recitalalone, recitalfamily (PromRecital.cs, docs/12269; block 115703-115732): would / fixed / errors each, in that order.
-        // [115643-115654] baristapays / standemptytype / baristacancel / coffeenorecipe (CoffeeStand.cs, docs/12267; block 115643-115672): would / fixed / errors each, in that order.
-        // [115793-115798] selfemployedwash / bathwaiting (Evenings.cs, docs/12272; block 115793-115822): would / fixed / errors each, in that order.
-        // [115733-115744] sneakcaughtlate / sneakwalkstuck / curfewparentwork / policeparentwait (TeenNight.cs, docs/12270; block 115733-115762): would / fixed / errors each, in that order.
-        // [115823-115834] billgone / billputaway / paperback / mailempty (BillsPaper.cs, docs/12273; block 115823-115852): would / fixed / errors each, in that order.
-        // [115763-115777] speakerghost / speakersparks / speakersilent / kegvenuehome / speakernostereo (SpeakerFix.cs, docs/12271; block 115763-115792): would / fixed / errors each, in that order.
-        // [115853-115861] werewolfhours / bribekickedout / jamstereohours (BarHours.cs, docs/12274; block 115853-115882): would / fixed / errors each, in that order.
-        // [115883-115897] admirertext / woohootysent / woohootyout / drawerfootprint / hopscotchfootprint (TextSend.cs, docs/12275; block 115883-115912): would / fixed / errors each, in that order.
-        // [115943-115957] putdownherefirst / petputdownfirst / coldfireplace / hackcancel / forumreplyfirst (HomeLifeFix.cs, docs/12277; block 115943-115972): would / fixed / errors each, in that order.
-        // [115973-115990] overclockcancel / reportonce / reportcount / talkcastghost / penplayown / laptopmouse (ReportsPlaypen.cs, docs/12278; block 115973-116002): would / fixed / errors each, in that order.
-        // [116033-116047] labcoatkeep / starlist / ghostlook / potionagain / yardhost (LabStars.cs, docs/12280; block 116033-116062): would / fixed / errors each, in that order.
-        // [116093-116101] birthleftfollower / pregdadback / trasheatcancel (Births.cs, docs/12282; block 116093-116122): would / fixed / errors each, in that order.
-        // [116123-116134] petbathaway / npcmoveinbusy / couponorphan / harplasers (SmallLeads.cs, docs/12283; block 116123-116152): would / fixed / errors each, in that order.
-        // [116063-116071] serenadeinuse / serenadeputback / tipjarqueued (SerenadeEnd.cs, docs/12281; block 116063-116092): would / fixed / errors each, in that order.
-        // [115913-115927] consoletogether / dartsaccuse / dartswalk / dartstie / horseshoewalk (HomeGames.cs, docs/12276; block 115913-115942): would / fixed / errors each, in that order.
-        // [82000-82017] ringsretry / weddinggather / marryrefused / weddingguestpartner / weddingcakepick (WeddingRules.cs, docs/9500; block 82000-82029): would / fixed / errors each, in that order.
-        // [78105-78137] carryonfire / carryonghost / carryonpi / carrychild / carrygnome / carrybanish / carryspirit / carrysnoop / carrydust / carryreport / carryonlog (CareerCarryOn.cs, docs/9103; block 78105-78149): would / fixed / errors each, in that order.
-        // [79120-79146] stylistoffer / stylistnoparent / stylistsolicit / makeoveragain / clienthold / renotraits / renodark / renoreview / selfemployedwish (JobClients.cs, docs/9202; block 79120-79179): would / fixed / errors each, in that order.
-        // [116003-116021] datenoword / datetripcancel / datemovingon / hostoutsidestuck / jamcancelstay (PhoneDates.cs, docs/12279; block 116003-116032): would / fixed / errors each, in that order.
-        // [80000-80011] groupcarseats / groupcarsecond / vehrespecttrip / groupfollowback (CarSeats.cs, docs/9300; block 80000-80029): would / fixed / errors each, in that order.
-        // [88040-88045] skillreturn / baitremember (SkillReturn.cs, docs/10102; block 88040-88059): would / fixed / errors each, in that order.
-        // [116163-116168] babymachineleft / mealguestleft (CalledOff.cs, docs/12285; block 116163-116192): would / fixed / errors each, in that order.
-        // [116193-116207] recyclerummagereset / futurerummagecancel / homeworkhelp (second part) / playlistkeep / nanitejarleak (RummageAgain.cs, docs/12286; block 116193-116222): would / fixed / errors each, in that order.
-        // [28860-28863] buffpauseleak (BuffPauseLeak.cs, docs/2135): would (switch off) / unpaused in Cleanup / unpaused at world load / errors.
-        // [69100-69117] lasttip / harpcolorkeep / jamstereofree / violinsoundstop / readsleepgain / sheetrelearn (HobbyMusic.cs, docs/8204; block 69100-69129): would / fixed / errors each, in that order.
-        // [69160-69165] dancegainstop / drillgnome (HobbyRest.cs, docs/8206; block 69160-69179): would / fixed / errors each, in that order.
-        // [54050-54058] innerbeautyabort / skivviestest / pollenpunch (FairyGifts.cs, docs/6503; block 54050-54069): would / fixed / errors each, in that order.
-        // [76000-76029] petbedghost / lookatsback / arkbuilder / minorpetwait / stallgateportal / stallleader / raceplaceshown / junglegymfull / jumpfootprint / exhibitionlate (PetSmallFixes.cs, docs/8900; block 76000-76059): would / fixed / errors each, in that order.
-        // [97030-97038] stallsleeper / stallcleanfirst / foalstallhungry (PetStall.cs, docs/11001; block 97030-97059): would / fixed / errors each, in that order.
-        // [58080-58088] motivefillswap / unbreakablemore / graffitiqueue (SnFollowups.cs, docs/6903; block 58080-58099): would / fixed / errors each, in that order.
-        // [58000-58023] potionreset / elixirwhy / spikecredit / alchsharexp / cloneopposite / masteralchbook / alchspawnerfail / alchcandlekeep (SnAlchemy.cs, docs/6900; block 58000-58029): would / fixed / errors each, in that order.
-        // [70000-70020] rowboatseat / boatgetinflag / boatstowfree / waterskiqueued / waterskistandin / hbentryplace / hbautopilotload (BoatFixes.cs, docs/8300; block 70000-70029): would / fixed / errors each, in that order.
-        // [7600-7602] fvstandpick, [7605-7609] missingkeyremove, [7612-7618] emptylistguard, [7620-7630] emptypickend (docs/929). 7603-7604, 7610-7611, 7619, 7631-7659 spare (post/leadfix-1205).
-        // [9620-9623] npcstallfinished (NpcStallEnd.cs, docs/2004; reservation fixes-9620): cuts held while EA's Finished flag is set /
-        //   cuts into EA's exit with the switch off / cuts after the hold / held stalls that left the head without our cut.
-        // [7360-7373] elevgone / elevcancelkeep (ElevGone.cs, docs/996; block 7360-7399): looks with left-over state / line records out / lane rows
-        // freed / use-list entries out / would (off) / exempt / errors / of destroyed Sims / first looks; reasons kept / would / exempt / dropped;
-        // [7373] npcstallend slow exits (docs/998).
-        // [13660-13663] holidayseasonlen (HolidaySeasonLen.cs, docs/2586): reschedules skipped (holiday ran) / running holidays kept / pending holidays moved past / errors.
-        // [14550-14551] holidayseasonlen would counters (switch off at run time): would skip (holiday ran) / would keep (running holiday).
-        // [93030-93059] firstclassnotice / groupstudyseats / studytonekeep / workouttonekeep / reportcardonce / traitkeepneeds / gradefreezekeep / bookgnome / gradestudy / pregclasskeep (UniWeek.cs, docs/10601; block 93030-93069): would / fixed / errors each, in that order.
-        // [116223-116240] murphyhalffree / gradguestgone / gradsoundonce / movekeeproommates / harpcolouralarm / selfregcancel (GradBeds.cs, docs/12287; block 116223-116252): would / fixed / errors each, in that order.
-        // [116253-116261] petadoptcaller / roommatemarkgone / woohooresetend (RoomiePets.cs, docs/12288; block 116253-116282): would / fixed / errors each, in that order.
-        // [116293-116310] skipwishsplit / repairsmoke / nectarshock / chewcancel / digsitelast / raccoonwish (OldLeads.cs, docs/12292; block 116293-116322): would / fixed / errors each, in that order.
-        // [116323-116331] cleanwishdone / rabbitwoohoofx / scratchwear (DoneOnly.cs, docs/12293; block 116323-116352): would / fixed / errors each, in that order.
-        // [116353-116364] oppturninown would / fixed / errors / put back after an import / second copies not added, oppworkmoved would / fixed / errors, oppgiverback would / target / giver / errors (OppOwn.cs, docs/12294; block 116353-116382).
-        // [116423-116434] oppphotocount, oppstaylateagain, oppdoubleall, oppcheapest: would / fixed / errors each (OppItems.cs, docs/12297; block 116423-116452).
-        // [116383-116388] skeletonkeep / samplekept (WaitClean.cs, docs/12295; block 116383-116412): would / fixed / errors each, in that order.
-        // [116463-116477] caravancancel / cavecancel / cavebusy / trailersting / caravanfxreset (WoohooEnd.cs, docs/12299; block 116463-116492): would / fixed / errors each, in that order.
-        // [116553-116558] autospeedswitch / alarmpartner (NightSpeed.cs, docs/12305; block 116553-116572): would / fixed / errors each, in that order.
-        // [116493-116502] bedtakenover / woohoosleepowner / partnerbed (BedTakeover.cs, docs/12303; block 116493-116522): would / fixed / errors each; 116496 = of the fixed, at world load
-        // [57020-57031] bonehildastayin / bonehildadismiss / bonehildaorphan / bonehildasituation (Bonehilda.cs, docs/6801; block 57020-57039): would / fixed / errors each, in that order.
-        // [56100-56108] lunacywitness / moondiallight / harvestmoonwish (MoonSmall.cs, docs/6705; block 56100-56119): would / fixed / errors each, in that order.
-        // [56060-56065] skittishdoganim / skittishmoononly (MoonPets.cs, docs/6703; block 56060-56079): would / fixed / errors each, in that order.
-        // [70090-70101] cprqueued / competitionqueued / hottubqueued / turnqueued (QueuedCleanup.cs, docs/8303; block 70090-70119): would / fixed / errors each, in that order.
-        // [83150-83167] freshforall / binwait / secondtrip / laundryskip / toyskip / billaway (ChoreFixes.cs, docs/9603; block 83150-83199): would / fixed / errors each, in that order.
-        // [97000-97026] petwayout / petpeeoutside / sniffclock / tricktraits / ledhorsestays / puppybowlsound / grazefull / dogfindpickup / feedpetaway (PetWeek.cs, docs/11000; block 97000-97029): would / fixed / errors each, in that order.
-        // [87000-87008] socialorders / petjoinstalk / hugkeepsgroup (TalkOrders.cs, docs/10000; block 87000-87059): would / fixed / errors each, in that order.
-        // [98000-98023] gohomeboat / boathomereturn / boathomepark / boatreboard / diveboatwait / boatkidshome / shorehouseboat / npcboatowner (FamilyBoats.cs, docs/11100; block 98000-98029): would / fixed / errors each, in that order; [98024] boathomepark: no mooring post after EA's Park.
-        // [83000-83011] babyneedfirst / babyoneclaim / babywalkone / backtobed (BabyNights.cs, docs/9600; block 83000-83059): would / fixed / errors each, in that order.
-        // [86020-86031] ownbedside / otherownerbed / borrowbed / lastnightbed (OwnBed.cs, docs/9901; block 86020-86039): would / fixed / errors each, in that order.
-        // [88060-88071] booksputaway / bookreturn / readstarted / readwritten (BookHabits.cs, docs/10103; block 88060-88079): would / fixed / errors each, in that order.
-        // [91000-91017] infantexitfair / letthemsleep / servefoodhungry / cribchoice / toddlerbookgone / nokidsfast (ChildCare.cs, docs/10400; block 91000-91059): would / fixed / errors each, in that order.
-        // [91020-91022] floortocrib (ToddlerBed.cs, docs/10400; block 91020-91059): would / fixed / errors each, in that order.
-        // [69000-69017] sculptopppay / sculptfinishedkeep / icemeltkeep / sculptstuckdone / sculptclockreset / npcsculptsell (Sculpture.cs, docs/8200; block 69000-69029): would / fixed / errors each, in that order.
-        // [32200-32204] evremoveskip (EvRemove.cs, docs/3100): would (removed by other code during a walk, switch off) / the same, place held by the no-op listener (on) / calls EA would have made to a removed listener / errors / removals by the walk itself tombed.
-        // [32208-32211] evthrowkeep (EvRemove.cs, docs/3100): would (listener dropped after a throw, switch off) / kept after a throw (on) / dropped at the third throw / errors.
-        // [64040-64066] photocollections / phototripcount / photoworldname / photosubjectgone / photoscorestuck / photorawscore / phototellnow / photoand / photofastscore (PhotoFixes.cs, docs/7501; block 64040-64079): would / fixed / errors each, in that order.
-        // [11800-11802] lockeyremap (LocKeyRemap.cs, docs/2202): missing localization keys swapped for the sibling with EA's text / asked key kept (it has text) / errors.
-        // [16250] lockeyremap (LocKeyRemap.cs): would (switch off: a listed key without text asked, EA's empty text kept).
-        // [28620-28623] stagechatcooldown (StageChatCooldown.cs, docs/2136): stale handle repaired / zero count repaired / would (runtime switch off) / errors.
-        // [73150-73161] proprietorjuice / grouptickets / simfestcrowd / performerjobs (ShowFest.cs, docs/8605; block 73150-73179): would / fixed / errors each, in that order.
-        // [73120-73140] stageabort / djshowmusic / stagelightrandom / stagelayoutedit / stageindoorroute / stagepropsback / houselights (StageState.cs, docs/8604; block 73120-73149): would / fixed / errors each, in that order.
-        // [73090-73113] crowdsong / crowdmime / levitatemeter / heckleonce / singerguitar / singagramkids / tipsjig / showidle (ShowCrowd.cs, docs/8603; block 73090-73119): would / fixed / errors each, in that order.
-        // [93000-93020] gigendclean / giglatestart / singagramdays / engagingmeter / crowdwishown / singercarryon / savedstagego (PerformerDay.cs, docs/10600; block 93000-93029): would / fixed / errors each, in that order.
-        // [73030-73050] steadygigowner / steadygigvenue / steadygigday / steadygigskip / steadygigtime / gigoldalarm / stagelayoutown (ShowGigs.cs, docs/8601; block 73030-73059): would / fixed / errors each, in that order.
-        // [61000-61020] lampkeep / itemstatekeep / showlampgift / lampquestagain / raisedeadlist / ltrorder / geniefreehome (GenieLampFix.cs, docs/7200; block 61000-61029): would / fixed / errors each, in that order.
-        // [72000-72020] gradestuck / techgown / latestgown / gradfinale / gradcleanup / degreeage / examskipped (TermFixes.cs, docs/8500; block 72000-72029): would / fixed / errors each, in that order.
-        // [13425-13427] guestfoodleak (GuestFoodLeak.cs, docs/2543): 13425 undelivered party food destroyed, 13426 kept (definition still queued), 13427 errors.
-        // [14180-14189] guestfoodleak (GuestFoodLeak.cs, docs/2543): 14180 would destroy (switch off at run time), 14181-14189 spare.
-        // [116733-116741] loungenapsleep, rocknapdone (NapSleep.cs, docs/12314; block 116733-116752).
-        // [116523-116552] petputupitems, petputupfree, showerwoohoowait, showerwoohoofail (PetShower.cs, docs/12304)
-        // [116663-116668] eggcancelkeep / egghuntlate (EggHunt1223.cs, docs/12311; block 116663-116682): would / fixed / errors each
-        // [116713-116716] petadoptteen (PetAdoptTeen.cs, docs/12313; block 116713-116732): would / fixed / errors / fixed with nobody named.
-        // [116683-116694] minifridgeline / deskline / (116689-116691 unused) / facepainttrip (FestLines.cs, docs/12312; block 116683-116712): would / fixed / errors each, in that order.
-        // [116573-116602] docs/12306: used: 116587-116591 tubboombox, 116597-116601 woohoopartnernext (TubWooHoo.cs); reserved for the sauna switches: 116573-116586, 116592-116596 and 116602
-        // [116756-116765] proclaimwait / proclaimaway / lecturelisten (ProclaimFix.cs, docs/12315; block 116753-116782): would / fixed / errors each, in that order; 116765 proclaimwait: no answer came
-        // [116846-116851] plumbobkeep / gemcutown (Hideouts1223.cs, docs/12319; block 116846-116875): would / fixed / errors each, in that order.
-        // [116906-116920] arcadefx / gumballexact / mummybearname / nanitescreen / arcadeseat (ArcadeEffectsFix.cs, docs/12321; block 116906-116935): would / fixed / errors each, in that order.
-        // [116783-116812] docs/12316: used: 116783-116789 borrowhorse, 116790-116792 guardasleep, 116795-116798 guardhouseroute, 116800-116802 lureempty (PetOrders.cs)
-        // [116813-116821] contestplaces / bakesalecancel / bakesalepoor (VenueOrders.cs, docs/12317; block 116813-116842): would / fixed / errors each, in that order.
-        // [116876-116905] docs/12320: used: 116876-116878 callpetpass, 116879-116880 tipexact, 116883-116885 moundtrout, 116886-116888 moundtwo, 116889-116892 pedestalwalk (SmallFinds.cs)
-        // [116936-116953] meteorindoors / meteorwalkaway / zapwalkfirst / cloudraystay / surgeryexact / zapself (MeteorZap.cs, docs/12322; block 116936-116965): would / fixed / errors each, in that order.
-        // [117026-117031] karaokeskill / duetskill (SingingSkill.cs, docs/12325; block 117026-117055): would / fixed / errors each, in that order.
+        // [114350-114361] occultbabypool 114350 / prefbikegroup 114356 / swimwearplaces 114359 (CrossPack.cs, docs/12227; block 114350-114399): would / fixed / errors each; 114353-114355 unused.
         const int kCounterSlots = 117056;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3296,7 +3178,6 @@ namespace Ts3Fixes
                 case "kinmourn": return Instantiator.kKinmourn;  // KinMourn.cs (docs/12224): parents, children, siblings and the spouse of a dead Sim mourn when they live in another household, off
                 case "heirroyalties": return Instantiator.kHeirroyalties;  // HeirRoyalties.cs (docs/12224): the household a writer died in gets the weekly royalties that are left, off
                 case "occultbabypool": return Instantiator.kOccultbabypool;  // CrossPack.cs (docs/12227): the "Magic in the Air" draw holds only life states a baby can have, ON (EA bug fix)
-                case "joblotep5": return Instantiator.kJoblotep5;  // CrossPack.cs (docs/12227): the Pets copies of the fire station and the salon are known as job lots, ON (EA bug fix)
                 case "prefbikegroup": return Instantiator.kPrefbikegroup;  // CrossPack.cs (docs/12227): a preferred bike or broom is not handed out when the caller said no bikes, ON (EA bug fix)
                 case "swimwearplaces": return Instantiator.kSwimwearplaces;  // CrossPack.cs (docs/12227): swimwear is fine on diving lots, at ports and on houseboats, ON (EA bug fix)
                 case "plantbareripe": return Instantiator.kPlantbareripe;  // PlantBirth.cs (docs/12231): bushes, vines and mushrooms that ripen while the trees are bare bear fruit; one left ripe and empty by it grows again after a load, ON (EA bug fix)

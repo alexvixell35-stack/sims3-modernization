@@ -85,7 +85,7 @@ namespace Ts3Agent
             RegisterForceSecondGrief(); // ForceSecondGriefHandlers.cs, repros secondgrief-force (docs/12224)
             RegisterForceKinMourn(); // ForceKinMournHandlers.cs, repros kinmourn-force (docs/12224)
             RegisterForceHeirRoyalties(); // ForceHeirRoyaltiesHandlers.cs, repros heirroyalties-force (docs/12224)
-            RegisterForceCrossPack(); // ForceCrossPackHandlers.cs, repros occultbabypool-force, joblotep5-force, prefbikegroup-force, swimwearplaces-force (docs/12227)
+            RegisterForceCrossPack(); // ForceCrossPackHandlers.cs, repros occultbabypool-force, prefbikegroup-force, swimwearplaces-force (docs/12227)
             RegisterForcePlantBirth(); // ForcePlantBirthHandlers.cs, repros plantbareripe-force, birthbabyshow-force, piefacefresh-force, mushroomrevive-force (docs/12231)
             RegisterForceComplaints3(); // ForceComplaints3Handlers.cs, repros adoptpetarrive-force, newsimvoice-force (docs/12235)
             RegisterForceUpgradeWait(); // ForceUpgradeWaitHandlers.cs, repros upgradewait-force (docs/12234)
