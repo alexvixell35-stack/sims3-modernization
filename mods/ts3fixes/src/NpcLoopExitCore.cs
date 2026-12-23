@@ -91,3 +91,9 @@ namespace Ts3Fixes
         }
     }
 }
+// mutant: ["household flag re-read","return player ? kExempt : kRefresh;","return kRefresh;"]
+// mutant: ["off still acts","if (!due || !flagLocal || !on) return kEa;","if (!due || !flagLocal) return kEa;"]
+// mutant: ["pushed action ended","return (autonomous || prioLevel <= autonomousLevel) && (funExit","return (funExit"]
+// mutant: ["timeout one tick early","elapsedH > timeoutH;\n        }","elapsedH >= timeoutH;\n        }"]
+// mutant: ["why young one tick late","if (!(elapsedH > timeoutH)) return kWhyYoung;","if (!(elapsedH >= timeoutH)) return kWhyYoung;"]
+// mutant: ["household guarded without the hh switch","return player && !hh ? kExempt : kGuard;","return kGuard;"]

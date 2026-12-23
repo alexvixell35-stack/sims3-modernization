@@ -32,6 +32,7 @@ static class NpcLoopExitTest
         Check(NpcLoopExitCore.Why(true, false, NonCrit, Auto, true, false, 4, 3, true, false) == NpcLoopExitCore.kWhyPriority, "situation priority");
         Check(NpcLoopExitCore.Why(true, true, Auto, Auto, false, false, 4, 3, true, false) == NpcLoopExitCore.kWhyNoExit, "no exit flags");
         Check(NpcLoopExitCore.Why(true, true, Auto, Auto, true, false, 2, 3, true, false) == NpcLoopExitCore.kWhyYoung, "instance under 3 h");
+        Check(NpcLoopExitCore.Why(true, true, Auto, Auto, true, false, 3, 3, true, false) == NpcLoopExitCore.kWhyYoung, "exactly 3 h: still under (EA's >)");
         Check(NpcLoopExitCore.Why(true, true, Auto, Auto, true, false, 4, 3, false, false) == NpcLoopExitCore.kWhyFlagOff, "flag off: loop skips UpdateLoop");
         Check(NpcLoopExitCore.Why(true, true, Auto, Auto, true, false, 4, 3, true, true) == NpcLoopExitCore.kWhyOnScreen, "on screen now");
         Check(NpcLoopExitCore.Why(true, true, Auto, Auto, true, false, 4, 3, true, false) == NpcLoopExitCore.kWhyStale, "stale flag (the fix's case)");

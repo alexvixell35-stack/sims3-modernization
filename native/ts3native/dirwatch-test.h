@@ -1,4 +1,4 @@
-// docs/890: [DirWatchGuard] record walk (dirwatch-core.h) on fake FILE_NOTIFY_INFORMATION buffers. No Windows calls.
+// docs/890: [DirWatchGuard] record walk (dirwatch-core.h) on fake FILE_NOTIFY_INFORMATION buffers; DwgPath scrub on a fake watcher.
 #pragma once
 
 // one record at o: NextEntryOffset, Action, FileNameLength (no name bytes needed)
@@ -49,4 +49,20 @@ static void TestDirWatchGuard() {
     DwgPut(b, 0, 0xFFFFFFF0, 10);
     DwgWalk(b, DWG_BUF, &r);
     assert(r.reason == DWG_HDR_OUT && r.kept == 1 && r.badAt == 0xFFFFFFF0 && DwgRd(b) == 0);
+    // the logged watch path never holds the profile path (players share ts3native.log): \Users\ rule with no needles,
+    // <TS3User> with them
+    static unsigned char obj[0x244];
+    const wchar_t* const kWatched = L"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Mods";
+    memset(obj, 0, sizeof(obj));
+    memcpy(obj + 0xC, kWatched, (wcslen(kWatched) + 1) * sizeof(wchar_t));
+    const int saved = g_crNeedleN;
+    char p[520];
+    g_crNeedleN = 0;
+    DwgPath(obj, p, sizeof(p));
+    assert(!strstr(p, "Alice") && !strcmp(p, "C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Mods"));
+    CrAddNeedle(L"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\", "<TS3User>", 4);
+    CrAddNeedle(L"C:\\Users\\<user>", "<home>", 4);
+    DwgPath(obj, p, sizeof(p));
+    assert(!strcmp(p, "<TS3User>\\Mods"));
+    g_crNeedleN = saved;
 }
