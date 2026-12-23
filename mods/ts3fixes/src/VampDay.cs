@@ -131,11 +131,23 @@ namespace Ts3Fixes
 
         // ---- vampgoinsidehh ----------------------------------------------------------------------------------------------
 
+        static readonly List<string> sVdyWhy = new List<string>();
+
+        // Why nobody was sent inside: one line for each reason, at most 20.
+        static void VdyWhy(string why)
+        {
+            if (sVdyWhy.Count >= 20 || sVdyWhy.Contains(why)) return;
+            sVdyWhy.Add(why);
+            DiagLine("vampgoinsidehh: not sent inside: " + why);
+        }
+
         // EA tells the player and leaves him in the sun; after 3 hours he collapses. Asked when it begins and every 10 minutes while it lasts.
         static void VdyShade(Sim s)
         {
             if (s.HasBeenDestroyed || s.InteractionQueue == null || !s.BuffManager.HasElement(BuffNames.HeatingUp) && s != sVdyTest || !VdyPlayed(s)) return;
-            if (s.InteractionQueue.Count == 0 && AutonomyRestrictions.IsLocalAutonomyEnabled(s))
+            if (s.InteractionQueue.Count != 0) VdyWhy("he is busy with " + s.InteractionQueue.GetHeadInteraction().GetType().FullName);
+            else if (!AutonomyRestrictions.IsLocalAutonomyEnabled(s)) VdyWhy("free will is off for him");
+            else
             {
                 InteractionInstance i = ((InteractionDefinition)sVdyInsideDef.GetValue(null)).CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
                 if (i.Test())  // EA's own: he is outside, not protected, and there is a front door
@@ -143,6 +155,7 @@ namespace Ts3Fixes
                     if (!VdyTry("vampgoinsidehh", kVdySun)) return;
                     VdyDone(s.InteractionQueue.Add(i), kVdySun);
                 }
+                else VdyWhy("EA's test says no (outside " + s.IsOutside + ", front door " + (s.LotCurrent != null && s.LotCurrent.FindFrontDoor() != null) + ")");
             }
             if (s == sVdyTest) return;
             AlarmManager.Global.AddAlarm(10f, TimeUnit.Minutes, delegate

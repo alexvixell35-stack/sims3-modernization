@@ -274307,7 +274307,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an NPC becomes a vampire, counts as a Sim of the player and stands idle in front of his house by day"
+        "note": "off arm: a new vampire of the active household stands idle in front of the house by day"
       },
       {
         "cmd": "vampgoinsidehh_force",
@@ -274359,7 +274359,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an NPC becomes a vampire, counts as a Sim of the player and stands idle in front of his house by day"
+        "note": "on arm: a new vampire of the active household stands idle in front of the house by day"
       },
       {
         "cmd": "vampgoinsidehh_force",

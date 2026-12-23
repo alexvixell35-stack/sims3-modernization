@@ -19,7 +19,8 @@ namespace Ts3Agent
 {
     // Forced repros for docs/10801 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // An NPC without a job becomes a vampire for the test and is cured by undo.
+    // An NPC without a job becomes a vampire for the test and is cured by undo;
+    // vampgoinsidehh makes a vampire of its own in the active household, and undo removes him.
     public static partial class Handlers
     {
         static void RegisterForceVampDay()
@@ -94,6 +95,28 @@ namespace Ts3Agent
             throw new McpException("no idle NPC without an occult and a job");
         }
 
+        static SimDescription sFvdOwn;
+
+        // A new adult vampire of the active household, outside its front door. Of his own, so that no other fix or repro works on him:
+        // vampgoinside (docs/6603) takes every NPC who burns.
+        static Sim FvdOwn()
+        {
+            Household h = Household.ActiveHousehold;
+            if (h == null || h.LotHome == null || h.LotHome.FindFrontDoor() == null) throw new McpException("vampgoinsidehh_force: the active household has no home with a front door");
+            if (!h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human)) throw new McpException("vampgoinsidehh_force: the active household is full");
+            Vector3 spot;
+            if (!RrSpot(h.LotHome, null, false, out spot)) throw new McpException("vampgoinsidehh_force: no free spot outside the house");
+            SimDescription d = Genetics.MakeSim(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Male, GameUtils.GetCurrentWorld(), 4294967295u);
+            sFvdOwn = d;  // FvdUndo removes him, also when a line below throws
+            d.FirstName = "Test"; d.LastName = "Vampire";
+            h.Add(d);
+            Sim s = d.Instantiate(spot);
+            if (s == null) throw new McpException("vampgoinsidehh_force: the test Sim was not made");
+            s.OccultManager.AddOccultType(OccultTypes.Vampire, false, false, false);
+            if (!d.IsVampire) throw new McpException("vampgoinsidehh_force: the test Sim did not become a vampire");
+            return s;
+        }
+
         // From here on ts3fixes treats this NPC as a Sim of the player (null ends it).
         static void FvdPretend(Sim s)
         {
@@ -147,10 +170,8 @@ namespace Ts3Agent
                 }
                 case "vampgoinsidehh":
                 {
-                    sFvdSim = FvdVampire(true);
-                    Lot l = sFvdSim.LotHome;
-                    GlobalFunctions.PlaceAtGoodLocation(sFvdSim, new World.FindGoodLocationParams(l.GetEntraceTargetPoint()), false);
-                    if (sFvdSim.LotCurrent != l || !sFvdSim.IsOutside || l.FindFrontDoor() == null) throw new McpException("vampgoinsidehh_force: he does not stand in front of his house");
+                    sFvdSim = FvdOwn();
+                    if (sFvdSim.LotCurrent != sFvdSim.LotHome || !sFvdSim.IsOutside) throw new McpException("vampgoinsidehh_force: he does not stand in front of his house");
                     FvdPretend(sFvdSim);
                     break;
                 }
@@ -191,6 +212,10 @@ namespace Ts3Agent
                 {
                     Sim s = sFvdSim;
                     s.InteractionQueue.CancelAllInteractions();
+                    // cancelling leaves the running action at the head until it has ended; the fix sends only an idle Sim (setup-retry.ts asks again on "still")
+                    if (s.InteractionQueue.Count != 0) throw new McpException("vampgoinsidehh_force: he is still busy with " + s.InteractionQueue.GetHeadInteraction());
+                    if (!s.IsSelectable || !AutonomyRestrictions.IsLocalAutonomyEnabled(s)) throw new McpException("vampgoinsidehh_force: free will is off, or he is not of the household");
+                    if (!s.IsOutside) throw new McpException("vampgoinsidehh_force: he went inside before the test");
                     BuffInstance bi = BuffManager.BuffDictionary[(ulong)BuffNames.HeatingUp].Clone();
 
                     InteractionDefinition inside = (InteractionDefinition)typeof(Sim).GetNestedType("GoInside", kFvdAll).GetField("FixTemperatureSingleton", kFvdAll).GetValue(null);
@@ -240,6 +265,13 @@ namespace Ts3Agent
             {
                 s.InteractionQueue.CancelAllInteractions();
                 if (s.OccultManager.HasOccultType(OccultTypes.Vampire)) s.OccultManager.RemoveOccultType(OccultTypes.Vampire);
+            }
+            SimDescription own = sFvdOwn;
+            sFvdOwn = null;
+            if (own != null)
+            {
+                if (own.Household != null) own.Household.Remove(own);
+                own.Dispose(true, false, true);
             }
             sFvdSet = false; sFvdBase = null;
         }
