@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro hostoutsidestuck-force (2026-12-23): hostoutsidestuck off then on (runtime switch, default on): a guest meets the selected Sim outside and their chat is broken off; off = BROKEN (would 116012), on = FIXED (fixed 116013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-hostoutsidestuck",
+      "note": "[est 8 min] hostoutsidestuck off then on (runtime switch, default on): a guest meets the selected Sim outside and their chat is broken off; off = BROKEN (would 116012), on = FIXED (fixed 116013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "hostoutsidestuck-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHostoutsidestuck(, |$)": 1,
+        "^ts3fixes: hostoutsidestuck result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: hostoutsidestuck result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hostoutsidestuck result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHostoutsidestuck(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHostoutsidestuck, kZzz",
+            "ts3fixes: settings on: kHostoutsidestuck"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHostoutsidestuckX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hostoutsidestuck result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hostoutsidestuck result (switch off): would 116012=1, fixed 116013=0, errors 116014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hostoutsidestuck result (switch off): would 116012=0, fixed 116013=0, errors 116014=0",
+            "ts3fixes: hostoutsidestuck result (switch on): would 116012=1, fixed 116013=1, errors 116014=0",
+            "hostoutsidestuck result (switch off): would 116012=1, fixed 116013=0, errors 116014=0"
+          ]
+        },
+        "^ts3fixes: hostoutsidestuck result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hostoutsidestuck result (switch on): would 116012=1, fixed 116013=1, errors 116014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hostoutsidestuck result (switch on): would 116012=1, fixed 116013=0, errors 116014=0",
+            "ts3fixes: hostoutsidestuck result (switch off): would 116012=1, fixed 116013=0, errors 116014=0",
+            "hostoutsidestuck result (switch on): would 116012=1, fixed 116013=1, errors 116014=0"
+          ]
+        },
+        "^ts3fixes: hostoutsidestuck result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hostoutsidestuck result (switch on): would 116012=1, fixed 116013=1, errors 116014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: hostoutsidestuck result (switch on): would 116012=1, fixed 116013=1, errors 116014=0",
+            "ts3fixes: hostoutsidestuck result (switch off): would 116012=1, fixed 116013=0, errors 116014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+# 12279: dates and "Meet at" by phone, a guest left standing outside, and a jam that comes back
+
+**Status:** built 2026-12-23 from code, NOT RUN in game. Source `mods/ts3fixes/src/PhoneDates.cs`, checks `PhoneDatesChecks.cs`,
+repros `ForcePhoneDatesHandlers.cs`. No tuning value changes, no text of our own. Counters are would / fixed / errors. The energy of -60
+in one repro is our own number (just below EA's shipped limit of -50).
+
+| Switch | Default | Slots | What it does |
+|---|---|---|---|
+| `datenoword` | on | 116003 / 116004 / 116005 | a date agreed by phone that cannot begin says why, with EA's own texts |
+| `datetripcancel` | on | 116006 / 116007 / 116008 | a trip to a date or "Meet at" (and the chat there) that the player cancelled is not started again |
+| `datemovingon` | on | 116009 / 116010 / 116011 | no "I'm thinking of leaving soon" when both go on together |
+| `hostoutsidestuck` | on | 116012 / 116013 / 116014 | a guest whose chat outside is broken off is asked in or leaves |
+| `jamcancelstay` | on | 116015 / 116016 / 116017 | a jam the player cancelled is not ordered again |
+
+116018-116021 count how chats outside end: well, no way to the host, by the player, otherwise. 116022-116032 are spare.
+
+`InviteToLotSituation` is behind "Ask out on a date" and "Meet at" on the phone and behind the date an NPC phones for: trip, chat, then two
+hours of hanging out, at whose start the date (the group) begins.
+
+## datenoword
+
+- Cause: `HangingOut.Init` calls `StartGroupingSituation` and ignores a no. The phone asks "does work start within 4 hours" at the time of the
+  call; trip (up to 2 hours, 4 in a downtown world) and chat (up to 1) come after it. A partner who has to work in 4 to 7 hours says yes, comes,
+  and is then refused.
+- The date is not forced and no rule changes. What is said:
+
+| What ends it | Text (EA's) | Who says it |
+|---|---|---|
+| work within 4 hours | "I'd love to hang out, but I can't because I have to go to work soon..." | partner |
+| energy at -50 or below | "I'm too tired to hang out right now..." | partner |
+| quarrel, enemies | the two texts of "Ask on Date" | partner |
+| any other refusal (ghost, role on this lot, his housemate has a group) | "Sorry, but I can't hang out with you right now." No text fits better | partner |
+| your Sim in distress during the chat | "I really need to take care of some things so I think I'm going to head out. Sorry!" | your Sim |
+| partner gone during the chat, time for the trip over, no way there | "Sorry, I got hung up on something... Maybe we can meet up again soon!" | the one who is missing |
+
+- For a Loner EA's `SoftReject` always speaks of "so many other Sims around", whatever the reason. Here the text goes by the reason.
+- Nothing is added where EA speaks itself: another family member already leads a group, the player was asked and said no, the partner is in
+  distress, it is late, or an NPC never set out.
+- Dates only. "Meet at" makes no promise of a group.
+
+## datetripcancel
+
+- Cause: `BothGoToLot.OnRouteToLotFailed` is called for every end without success and starts the trip again with `AddNext`, in front of all
+  waiting orders, three times for played Sims (shipped). It never asks whether the player cancelled it.
+- EA's intent: `BandInstrumentSituation.GetMemberToLot.OnRouteToLotFailed`, a copy of the same method, gives a played Sim no retry after
+  `ExitReason.UserCanceled`.
+- Fix: for a played Sim whose trip was cancelled by the player, EA's count of tries is set to "used up" before EA's body runs. It takes its own
+  way out. A trip that failed for another reason keeps EA's retries. A cancel in the moment of arrival counts as arrived, as before.
+- "By the player" is read from the cancelled order itself, else from the Sim's exit reason. A script that cancels with EA's plain
+  `CancelInteraction` or `CancelAllInteractions` leaves the same note and cannot be told apart; EA's own test has the same limit.
+- The chat of a "Meet at" (`MeetUp.OnSocialFailed`) repeats three times in the same way, a minute later. Cancelled by the player it now goes to
+  EA's last step at once. A date does that already.
+- The other Sim still goes to the meeting place, as after EA's last try.
+
+## datemovingon
+
+- Cause: `Pulse` ends the situation when the selected Sim is no longer on the first lot, and the partner says "I'm thinking of leaving soon".
+  Nobody asks whether they go on together.
+- Fix: silent when the two are in the same group. The situation still ends, the group is not touched.
+
+## hostoutsidestuck
+
+- Cause: a guest who meets a family member outside gets a chat; when it goes well, the visit moves on to "wants to come in".
+  `HostOutside.FailedToInteractWithHost` acts on a failed way only. After any other end the visit stays in a state without a clock, until the
+  guest is in distress or it is 3 at night.
+- Fix: any other end takes EA's step after a good chat: hosts who are not played ask him in, a played household has EA's waiting time to do so,
+  then he leaves. Only NPC guests who are still on the lot, not asked in yet and have nothing waiting on another lot.
+- Pets as guests have no failure step at all there and are left alone.
+- How often it happens is not known. Each broken-off chat writes a line `hostoutsidestuck: chat outside broken off, ...` with both exit reasons
+  to ts3native.log, and `HostoutsidestuckCheck result` shows the four counts. Both need the switch on when the game loads.
+
+## jamcancelstay
+
+- Cause: `BandInstrumentSituation.JoinJammingSession.OnFailure` gives a played band member a second try five minutes later without asking who
+  ended the first. That try begins with `CancelAllInteractions`, so new orders of the player are lost.
+- Fix: as in `datetripcancel`. EA's way out also puts the instrument back.
+- A jam that has begun is not repeated by EA either way.
+
+## The same pattern elsewhere
+
+A script listed the failure callbacks in both assemblies that push or schedule something again (by their names: Fail, Cancel, Abort and the like, so
+one with another name could be missed). Result:
+
+- Asks for the player's cancel already: `BandInstrumentSituation.GetMemberToLot`.
+- NPCs only: `HouseParty` and `ForeignVisitorsSituation` (their retry leaves played Sims out), `ServiceSituation.StealFailed`,
+  `PoliceSituation` (arrest, fight), `SocialWorkerPetAdoptionSituation`, `ImprovedProtestSituation`, `AcademicLectureSituation` (professor),
+  `VisitSituation.InvitedInFailed` (hosts who are not played).
+- No retry after a failure: trick or treat (a cancelled trip sends all home, a cancelled doorbell goes on to the next house), field trip,
+  wedding, science station.
+
+## Overlap
+
+- `invitemeetall` (#1206) hooks `BothGoToLot.OnRouteToLotSucceeded`; `queueorders` (#1754) hooks `JoinJammingSession.PushJamInteraction` and
+  keeps the orders there; `bandsandgames` (#1708) hooks `TryToJoinJam`. Different methods, any order.
+- `hugkeepsgroup` (#1784), `dateparty` (#1912) and `familygroup` (#1893) work on groups that exist.
+- simler90's core mod replaces `GroupingSituation.StartGroupingSituation` and `DoesGroupingSituationExistForFamily`. Decompiled side by side, both
+  read the same as EA's; the first is only called, never swapped. His two rows for `VisitSituation` are other methods.
+
+## Repros
+
+`<switch>-force`, queues `force-<switch>-1223`. They use the selected Sim and an idle NPC; notices are counted by their text in the game's list.
+
+- `datenoword-force` covers the refusal at the beginning of the date (tired partner). The other rows of the table have no forced repro.
+- `datetripcancel-force` waits until the trip runs and cancels it as the queue on screen does. The chat has no forced repro.
+- `jamcancelstay-force` calls EA's failure step with the exit reason a cancel leaves behind; no instruments are needed.

@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+datenoword_force,ForcePhoneDatesHandlers,Live,none: a phone date is taken to its beginning with a tired NPC (docs/12279 repro),stress,,handler,none
+datetripcancel_force,ForcePhoneDatesHandlers,Live,none: the selected Sim sets out for a date and the trip is cancelled (docs/12279 repro),stress,,handler,none
+datemovingon_force,ForcePhoneDatesHandlers,Live,none: the ten minute check of a phone date is called for a group on another lot (docs/12279 repro),stress,,handler,none
+hostoutsidestuck_force,ForcePhoneDatesHandlers,Live,none: an NPC guest is put on the home lot and the chat with him is broken off (docs/12279 repro),stress,,handler,none
+jamcancelstay_force,ForcePhoneDatesHandlers,Live,none: EA's failure step of a jam is called (docs/12279 repro),stress,,handler,none
