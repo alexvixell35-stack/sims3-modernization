@@ -356,7 +356,18 @@ namespace Ts3Agent
                 break;
             }
             if (sFpoObj == null) throw new McpException("no room for a chair in a room where a Sim of the household stands");
-            if (sFpoSim.RoomId != seat.RoomId || (sFpoSim.Position - seat.Position).Length() > 6f) sFpoSim.SetPosition(FpoSpot(sFpoSim, seat.PositionOnFloor));
+            // he stands in the same room, outside the ring of copies: one put down on him, or a seat beside him, would be no closed-in chair
+            Vector3 stand = Vector3.Invalid;
+            for (int i = 0; i < 16 && stand == Vector3.Invalid; i++)
+            {
+                double w = i * Math.PI / 4;
+                World.FindGoodLocationParams g = new World.FindGoodLocationParams(seat.PositionOnFloor + new Vector3((float)Math.Cos(w), 0f, (float)Math.Sin(w)) * (i < 8 ? 3f : 4f));
+                g.RequiredRoomID = seat.RoomId;
+                Vector3 p, q;
+                if (GlobalFunctions.FindGoodLocation(sFpoSim, g, out p, out q) && (p - seat.Position).Length() > 2.4f && (p - seat.Position).Length() < 6f) stand = p;
+            }
+            if (stand == Vector3.Invalid) throw new McpException("no place for the Sim in the chair's room, away from the chair");
+            sFpoSim.SetPosition(stand);
             Sims3.UI.Responder.Instance.HudModel.MoveCameraToSim(sFpoSim.ObjectId);  // EA plays the balloon only for a Sim in view
             r["chair"] = like.GetType().Name; r["room"] = seat.RoomId;
         }
@@ -546,8 +557,10 @@ namespace Ts3Agent
             if (!sFpoDone && part == 4 && !FpoHas(sFpoSim, sFpoOrder))
             {
                 bool pile = !sFpoMade[sFpoMade.Count - 1].HasBeenDestroyed;
+                if (sFpoBegan == 0) sFpoBegan = SimClock.CurrentTicks;
+                if (pile && FpoMinutes(sFpoBegan) < 2f) return;  // EA may take the bag away a moment after the action
                 sFpoBug = !sFpoOutdoor;
-                sFpoWhat = (sFpoOutdoor || sFpoIndoor ? "" : "NOSETUP (he used neither can) ") + "ordered to take rubbish outside on a remembered lot: he used the outdoor can " + sFpoOutdoor + ", the indoor can " + sFpoIndoor + ", the pile still there " + pile;
+                sFpoWhat = (!sFpoOutdoor && !sFpoIndoor ? "NOSETUP (he used neither can) " : pile ? "NOSETUP (the rubbish was not thrown away) " : "") + "ordered to take rubbish outside on a remembered lot: he used the outdoor can " + sFpoOutdoor + ", the indoor can " + sFpoIndoor + ", the pile still there " + pile;
                 sFpoDone = true;
             }
             if (!sFpoDone && part == 5)
@@ -572,7 +585,7 @@ namespace Ts3Agent
             if (inLine && sFpoBegan == 0) sFpoBegan = SimClock.CurrentTicks;
             InteractionInstance moved = null;
             foreach (InteractionInstance ii in sFpoSim.InteractionQueue.InteractionList)
-                if (ii != null && ii != sFpoOrder && ii is Shower.TakeShower && ii.Target != sFpoObj) { moved = ii; break; }
+                if (ii != null && ii != sFpoOrder && ii is Shower.TakeShower && !ii.Autonomous && ii.Target != sFpoObj) { moved = ii; break; }
             float min = FpoMinutes(sFpoBegan);
             bool has = FpoHas(sFpoSim, sFpoOrder);
             if (moved == null && has && (toilet ? FpoMinutes(sFpoSince) < kFpoToiletMinutes : sFpoBegan == 0 || min < kFpoEvictMinutes)) return;
