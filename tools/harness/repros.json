@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "unicornhomelot-force",
+    "bug": "UnicornPool.HasNegativeLTRWithOnePet counts a missing relationship as a negative one, for every human of the household (docs/7401)",
+    "fix": "ts3fixes UnicornFixes.cs: unicornhomelot (default on, EA bug fix), docs/7401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: IsActiveHouseholdLotValid returns false on the first yes, whatever the Wildlife Friend skill or the pet friends are. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 63040 up). on: 'verdict: FIXED' (fixed 63041 up). errors 63042 = 0.",
+    "switches": [
+      "unicornhomelot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornhomelot": false
+        },
+        "mustMatch": "\"unicornhomelot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "unicornhomelot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a unicorn made for the test joins the household of an NPC without pets"
+      },
+      {
+        "cmd": "unicornhomelot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's HasNegativeLTRWithOnePet for the NPC, who has never met it"
+      },
+      {
+        "cmd": "unicornhomelot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnicornHomeLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "unicornhomelot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornhomelot": true
+        },
+        "mustMatch": "\"unicornhomelot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "unicornhomelot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a unicorn made for the test joins the household of an NPC without pets"
+      },
+      {
+        "cmd": "unicornhomelot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's HasNegativeLTRWithOnePet for the NPC, who has never met it"
+      },
+      {
+        "cmd": "unicornhomelot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnicornHomeLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "unicornhomelot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornhomelot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornhomelot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "unicornhomelot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"unicornhomelot force (switch off): a pet the Sim has never met counts as disliked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"unicornhomelot force (switch on): a pet the Sim has never met counts as disliked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"unicornhomelot force (switch off): a pet the Sim has never met counts as disliked True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"unicornhomelot force (switch on): a pet the Sim has never met counts as disliked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"unicornhomelot force (switch off): a pet the Sim has never met counts as disliked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"unicornhomelot force (switch on): a pet the Sim has never met counts as disliked True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"unicornhomelot\":false": {
+        "match": [
+          "{\"unicornhomelot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"unicornhomelot\":true}"
+        ]
+      },
+      "\"unicornhomelot\":true": {
+        "match": [
+          "{\"unicornhomelot\":true}"
+        ],
+        "noMatch": [
+          "{\"unicornhomelot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "unicornhomelot result (switch off): would 63040=1, fixed 63041=0, errors 63042=0"
+        ],
+        "noMatch": [
+          "unicornhomelot result (switch on): would 63040=1, fixed 63041=1, errors 63042=0",
+          "unicornhomelot result (switch off): would 63040=0, fixed 63041=0, errors 63042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "unicornhomelot result (switch on): would 63040=1, fixed 63041=1, errors 63042=0"
+        ],
+        "noMatch": [
+          "unicornhomelot result (switch off): would 63040=1, fixed 63041=0, errors 63042=0",
+          "unicornhomelot result (switch on): would 63040=1, fixed 63041=1, errors 63042=2",
+          "unicornhomelot result (switch on): would 63040=1, fixed 63041=0, errors 63042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "unicornadoptstay-force",
+    "bug": "OccultUnicorn.UnicornDespawn fades the unicorn out and destroys it without asking whether it has been adopted meanwhile (docs/7401)",
+    "fix": "ts3fixes UnicornFixes.cs: unicornadoptstay (default on, EA bug fix), docs/7401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: its test is always true, it cannot be cancelled by the player, and OnUnicornInviteAccept does not take it out of the queue. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 63043 up). on: 'verdict: FIXED' (fixed 63044 up). errors 63045 = 0.",
+    "switches": [
+      "unicornadoptstay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornadoptstay": false
+        },
+        "mustMatch": "\"unicornadoptstay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "unicornadoptstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a unicorn made for the test joins the household of an NPC without pets"
+      },
+      {
+        "cmd": "unicornadoptstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "off arm: gives it EA's leave interaction, as the 5 AM alarm does while the invitation talk still runs"
+      },
+      {
+        "cmd": "unicornadoptstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnicornAdoptStayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "unicornadoptstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornadoptstay": true
+        },
+        "mustMatch": "\"unicornadoptstay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "unicornadoptstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a unicorn made for the test joins the household of an NPC without pets"
+      },
+      {
+        "cmd": "unicornadoptstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "on arm: gives it EA's leave interaction, as the 5 AM alarm does while the invitation talk still runs"
+      },
+      {
+        "cmd": "unicornadoptstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnicornAdoptStayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "unicornadoptstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornadoptstay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornadoptstay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "unicornadoptstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"unicornadoptstay force (switch off): household unicorn gone after the leave interaction True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"unicornadoptstay force (switch on): household unicorn gone after the leave interaction True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"unicornadoptstay force (switch off): household unicorn gone after the leave interaction True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"unicornadoptstay force (switch on): household unicorn gone after the leave interaction True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"unicornadoptstay force (switch off): household unicorn gone after the leave interaction True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"unicornadoptstay force (switch on): household unicorn gone after the leave interaction True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"unicornadoptstay\":false": {
+        "match": [
+          "{\"unicornadoptstay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"unicornadoptstay\":true}"
+        ]
+      },
+      "\"unicornadoptstay\":true": {
+        "match": [
+          "{\"unicornadoptstay\":true}"
+        ],
+        "noMatch": [
+          "{\"unicornadoptstay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "unicornadoptstay result (switch off): would 63043=1, fixed 63044=0, errors 63045=0"
+        ],
+        "noMatch": [
+          "unicornadoptstay result (switch on): would 63043=1, fixed 63044=1, errors 63045=0",
+          "unicornadoptstay result (switch off): would 63043=0, fixed 63044=0, errors 63045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "unicornadoptstay result (switch on): would 63043=1, fixed 63044=1, errors 63045=0"
+        ],
+        "noMatch": [
+          "unicornadoptstay result (switch off): would 63043=1, fixed 63044=0, errors 63045=0",
+          "unicornadoptstay result (switch on): would 63043=1, fixed 63044=1, errors 63045=2",
+          "unicornadoptstay result (switch on): would 63043=1, fixed 63044=0, errors 63045=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "unicornwildgone-force",
+    "bug": "OccultUnicorn.UnicornReturnToWild.ExecuteReturnToWild removes the unicorn from the household and destroys the Sim, but never disposes the description (docs/7401)",
+    "fix": "ts3fixes UnicornFixes.cs: unicornwildgone (default on, EA bug fix), docs/7401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Household.Remove and Sim.Destroy do not touch the partner or the aging state; EA's other pets that leave for good are disposed (RemovePet.Execute). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 63046 up). on: 'verdict: FIXED' (fixed 63047 up). errors 63048 = 0.",
+    "switches": [
+      "unicornwildgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornwildgone": false
+        },
+        "mustMatch": "\"unicornwildgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "unicornwildgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a unicorn made for the test joins the household of an NPC without pets"
+      },
+      {
+        "cmd": "unicornwildgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's return to the wild without the animation"
+      },
+      {
+        "cmd": "unicornwildgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnicornWildGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "unicornwildgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornwildgone": true
+        },
+        "mustMatch": "\"unicornwildgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "unicornwildgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a unicorn made for the test joins the household of an NPC without pets"
+      },
+      {
+        "cmd": "unicornwildgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's return to the wild without the animation"
+      },
+      {
+        "cmd": "unicornwildgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnicornWildGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "unicornwildgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornwildgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornwildgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "unicornwildgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"unicornwildgone force (switch off): description of the returned unicorn still valid True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"unicornwildgone force (switch on): description of the returned unicorn still valid True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"unicornwildgone force (switch off): description of the returned unicorn still valid True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"unicornwildgone force (switch on): description of the returned unicorn still valid True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"unicornwildgone force (switch off): description of the returned unicorn still valid True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"unicornwildgone force (switch on): description of the returned unicorn still valid True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"unicornwildgone\":false": {
+        "match": [
+          "{\"unicornwildgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"unicornwildgone\":true}"
+        ]
+      },
+      "\"unicornwildgone\":true": {
+        "match": [
+          "{\"unicornwildgone\":true}"
+        ],
+        "noMatch": [
+          "{\"unicornwildgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "unicornwildgone result (switch off): would 63046=1, fixed 63047=0, errors 63048=0"
+        ],
+        "noMatch": [
+          "unicornwildgone result (switch on): would 63046=1, fixed 63047=1, errors 63048=0",
+          "unicornwildgone result (switch off): would 63046=0, fixed 63047=0, errors 63048=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "unicornwildgone result (switch on): would 63046=1, fixed 63047=1, errors 63048=0"
+        ],
+        "noMatch": [
+          "unicornwildgone result (switch off): would 63046=1, fixed 63047=0, errors 63048=0",
+          "unicornwildgone result (switch on): would 63046=1, fixed 63047=1, errors 63048=2",
+          "unicornwildgone result (switch on): would 63046=1, fixed 63047=0, errors 63048=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "unicornhomelot-force",
-    "bug": "UnicornPool.HasNegativeLTRWithOnePet counts a missing relationship as a negative one, for every human of the household (docs/7401)",
-    "fix": "ts3fixes UnicornFixes.cs: unicornhomelot (default on, EA bug fix), docs/7401",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: IsActiveHouseholdLotValid returns false on the first yes, whatever the Wildlife Friend skill or the pet friends are. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 63040 up). on: 'verdict: FIXED' (fixed 63041 up). errors 63042 = 0.",
-    "switches": [
-      "unicornhomelot"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornhomelot": false
-        },
-        "mustMatch": "\"unicornhomelot\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "unicornhomelot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a unicorn made for the test joins the household of an NPC without pets"
-      },
-      {
-        "cmd": "unicornhomelot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks EA's HasNegativeLTRWithOnePet for the NPC, who has never met it"
-      },
-      {
-        "cmd": "unicornhomelot_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.UnicornHomeLotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "unicornhomelot_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornhomelot": true
-        },
-        "mustMatch": "\"unicornhomelot\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "unicornhomelot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a unicorn made for the test joins the household of an NPC without pets"
-      },
-      {
-        "cmd": "unicornhomelot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks EA's HasNegativeLTRWithOnePet for the NPC, who has never met it"
-      },
-      {
-        "cmd": "unicornhomelot_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.UnicornHomeLotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "unicornhomelot_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornhomelot": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornhomelot": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "unicornhomelot_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"unicornhomelot force (switch off): a pet the Sim has never met counts as disliked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"unicornhomelot force (switch on): a pet the Sim has never met counts as disliked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"unicornhomelot force (switch off): a pet the Sim has never met counts as disliked True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"unicornhomelot force (switch on): a pet the Sim has never met counts as disliked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"unicornhomelot force (switch off): a pet the Sim has never met counts as disliked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"unicornhomelot force (switch on): a pet the Sim has never met counts as disliked True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"unicornhomelot\":false": {
-        "match": [
-          "{\"unicornhomelot\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"unicornhomelot\":true}"
-        ]
-      },
-      "\"unicornhomelot\":true": {
-        "match": [
-          "{\"unicornhomelot\":true}"
-        ],
-        "noMatch": [
-          "{\"unicornhomelot\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "unicornhomelot result (switch off): would 63040=1, fixed 63041=0, errors 63042=0"
-        ],
-        "noMatch": [
-          "unicornhomelot result (switch on): would 63040=1, fixed 63041=1, errors 63042=0",
-          "unicornhomelot result (switch off): would 63040=0, fixed 63041=0, errors 63042=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "unicornhomelot result (switch on): would 63040=1, fixed 63041=1, errors 63042=0"
-        ],
-        "noMatch": [
-          "unicornhomelot result (switch off): would 63040=1, fixed 63041=0, errors 63042=0",
-          "unicornhomelot result (switch on): would 63040=1, fixed 63041=1, errors 63042=2",
-          "unicornhomelot result (switch on): would 63040=1, fixed 63041=0, errors 63042=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "unicornadoptstay-force",
-    "bug": "OccultUnicorn.UnicornDespawn fades the unicorn out and destroys it without asking whether it has been adopted meanwhile (docs/7401)",
-    "fix": "ts3fixes UnicornFixes.cs: unicornadoptstay (default on, EA bug fix), docs/7401",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: its test is always true, it cannot be cancelled by the player, and OnUnicornInviteAccept does not take it out of the queue. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 63043 up). on: 'verdict: FIXED' (fixed 63044 up). errors 63045 = 0.",
-    "switches": [
-      "unicornadoptstay"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornadoptstay": false
-        },
-        "mustMatch": "\"unicornadoptstay\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "unicornadoptstay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a unicorn made for the test joins the household of an NPC without pets"
-      },
-      {
-        "cmd": "unicornadoptstay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 15,
-        "note": "off arm: gives it EA's leave interaction, as the 5 AM alarm does while the invitation talk still runs"
-      },
-      {
-        "cmd": "unicornadoptstay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.UnicornAdoptStayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "unicornadoptstay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornadoptstay": true
-        },
-        "mustMatch": "\"unicornadoptstay\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "unicornadoptstay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a unicorn made for the test joins the household of an NPC without pets"
-      },
-      {
-        "cmd": "unicornadoptstay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 15,
-        "note": "on arm: gives it EA's leave interaction, as the 5 AM alarm does while the invitation talk still runs"
-      },
-      {
-        "cmd": "unicornadoptstay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.UnicornAdoptStayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "unicornadoptstay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornadoptstay": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornadoptstay": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "unicornadoptstay_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"unicornadoptstay force (switch off): household unicorn gone after the leave interaction True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"unicornadoptstay force (switch on): household unicorn gone after the leave interaction True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"unicornadoptstay force (switch off): household unicorn gone after the leave interaction True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"unicornadoptstay force (switch on): household unicorn gone after the leave interaction True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"unicornadoptstay force (switch off): household unicorn gone after the leave interaction True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"unicornadoptstay force (switch on): household unicorn gone after the leave interaction True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"unicornadoptstay\":false": {
-        "match": [
-          "{\"unicornadoptstay\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"unicornadoptstay\":true}"
-        ]
-      },
-      "\"unicornadoptstay\":true": {
-        "match": [
-          "{\"unicornadoptstay\":true}"
-        ],
-        "noMatch": [
-          "{\"unicornadoptstay\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "unicornadoptstay result (switch off): would 63043=1, fixed 63044=0, errors 63045=0"
-        ],
-        "noMatch": [
-          "unicornadoptstay result (switch on): would 63043=1, fixed 63044=1, errors 63045=0",
-          "unicornadoptstay result (switch off): would 63043=0, fixed 63044=0, errors 63045=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "unicornadoptstay result (switch on): would 63043=1, fixed 63044=1, errors 63045=0"
-        ],
-        "noMatch": [
-          "unicornadoptstay result (switch off): would 63043=1, fixed 63044=0, errors 63045=0",
-          "unicornadoptstay result (switch on): would 63043=1, fixed 63044=1, errors 63045=2",
-          "unicornadoptstay result (switch on): would 63043=1, fixed 63044=0, errors 63045=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "unicornwildgone-force",
-    "bug": "OccultUnicorn.UnicornReturnToWild.ExecuteReturnToWild removes the unicorn from the household and destroys the Sim, but never disposes the description (docs/7401)",
-    "fix": "ts3fixes UnicornFixes.cs: unicornwildgone (default on, EA bug fix), docs/7401",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Household.Remove and Sim.Destroy do not touch the partner or the aging state; EA's other pets that leave for good are disposed (RemovePet.Execute). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 63046 up). on: 'verdict: FIXED' (fixed 63047 up). errors 63048 = 0.",
-    "switches": [
-      "unicornwildgone"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornwildgone": false
-        },
-        "mustMatch": "\"unicornwildgone\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "unicornwildgone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a unicorn made for the test joins the household of an NPC without pets"
-      },
-      {
-        "cmd": "unicornwildgone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's return to the wild without the animation"
-      },
-      {
-        "cmd": "unicornwildgone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.UnicornWildGoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "unicornwildgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornwildgone": true
-        },
-        "mustMatch": "\"unicornwildgone\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "unicornwildgone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a unicorn made for the test joins the household of an NPC without pets"
-      },
-      {
-        "cmd": "unicornwildgone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's return to the wild without the animation"
-      },
-      {
-        "cmd": "unicornwildgone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.UnicornWildGoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "unicornwildgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornwildgone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornwildgone": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "unicornwildgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"unicornwildgone force (switch off): description of the returned unicorn still valid True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"unicornwildgone force (switch on): description of the returned unicorn still valid True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"unicornwildgone force (switch off): description of the returned unicorn still valid True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"unicornwildgone force (switch on): description of the returned unicorn still valid True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"unicornwildgone force (switch off): description of the returned unicorn still valid True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"unicornwildgone force (switch on): description of the returned unicorn still valid True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"unicornwildgone\":false": {
-        "match": [
-          "{\"unicornwildgone\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"unicornwildgone\":true}"
-        ]
-      },
-      "\"unicornwildgone\":true": {
-        "match": [
-          "{\"unicornwildgone\":true}"
-        ],
-        "noMatch": [
-          "{\"unicornwildgone\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "unicornwildgone result (switch off): would 63046=1, fixed 63047=0, errors 63048=0"
-        ],
-        "noMatch": [
-          "unicornwildgone result (switch on): would 63046=1, fixed 63047=1, errors 63048=0",
-          "unicornwildgone result (switch off): would 63046=0, fixed 63047=0, errors 63048=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "unicornwildgone result (switch on): would 63046=1, fixed 63047=1, errors 63048=0"
-        ],
-        "noMatch": [
-          "unicornwildgone result (switch off): would 63046=1, fixed 63047=0, errors 63048=0",
-          "unicornwildgone result (switch on): would 63046=1, fixed 63047=1, errors 63048=2",
-          "unicornwildgone result (switch on): would 63046=1, fixed 63047=0, errors 63048=0"
-        ]
-      }
-    }
   }
 ]
