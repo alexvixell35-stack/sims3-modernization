@@ -24,38 +24,38 @@ namespace Ts3Agent
     {
         static void RegisterForceSaleCredit() { Dispatcher.Register("salecredit_force", ForceSaleCredit); }
 
-        const int kScfPrice = 10, kScfOver = 25;
-        static int[] sScfBase, sScfAfter;
-        static string sScfFacts, sScfPriceFacts;
-        static int sScfToA, sScfToB, sScfRelicToA, sScfRelicToB, sScfPriceGot, sScfPriceWant;
-        static Sim sScfA, sScfB;
+        const int kScfqPrice = 10, kScfqOver = 25;
+        static int[] sScfqBase, sScfqAfter;
+        static string sScfqFacts, sScfqPriceFacts;
+        static int sScfqToA, sScfqToB, sScfqRelicToA, sScfqRelicToB, sScfqPriceGot, sScfqPriceWant;
+        static Sim sScfqA, sScfqB;
 
-        static int[] ScfCounters()
+        static int[] ScfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 49005) throw new McpException("ts3fixes counters missing or too short (need slot 49005)");
             return c;
         }
 
-        static ListenerAction ScfPaid(Event e)
+        static ListenerAction ScfqPaid(Event e)
         {
             GotPaidEvent p = e as GotPaidEvent;
-            if (p != null && p.Amount == kScfPrice)
+            if (p != null && p.Amount == kScfqPrice)
             {
-                if (ReferenceEquals(e.Actor, sScfA)) sScfToA++;
-                else if (ReferenceEquals(e.Actor, sScfB)) sScfToB++;
+                if (ReferenceEquals(e.Actor, sScfqA)) sScfqToA++;
+                else if (ReferenceEquals(e.Actor, sScfqB)) sScfqToB++;
             }
             return ListenerAction.Keep;
         }
 
-        static readonly FieldInfo[] sScfMoney = {
+        static readonly FieldInfo[] sScfqMoney = {
             typeof(RelicStatTracking).GetField("mMoneyEarnedSellingCollectableRelics", BindingFlags.Instance | BindingFlags.NonPublic),
             typeof(RelicStatTracking).GetField("mMoneyEarnedSellingTrashRelics", BindingFlags.Instance | BindingFlags.NonPublic) };
-        static int ScfJournal(Sim s) { return (int)sScfMoney[0].GetValue(s.SimDescription.RelicStats) + (int)sScfMoney[1].GetValue(s.SimDescription.RelicStats); }
-        static int[] ScfSave(Sim s) { return new int[] { (int)sScfMoney[0].GetValue(s.SimDescription.RelicStats), (int)sScfMoney[1].GetValue(s.SimDescription.RelicStats) }; }
-        static void ScfRestore(Sim s, int[] v) { for (int i = 0; i < 2; i++) sScfMoney[i].SetValue(s.SimDescription.RelicStats, v[i]); }
+        static int ScfqJournal(Sim s) { return (int)sScfqMoney[0].GetValue(s.SimDescription.RelicStats) + (int)sScfqMoney[1].GetValue(s.SimDescription.RelicStats); }
+        static int[] ScfqSave(Sim s) { return new int[] { (int)sScfqMoney[0].GetValue(s.SimDescription.RelicStats), (int)sScfqMoney[1].GetValue(s.SimDescription.RelicStats) }; }
+        static void ScfqRestore(Sim s, int[] v) { for (int i = 0; i < 2; i++) sScfqMoney[i].SetValue(s.SimDescription.RelicStats, v[i]); }
 
-        static Relic ScfRelic()
+        static Relic ScfqRelic()
         {
             foreach (KeyValuePair<uint, RelicCollectionData> kv in Relic.sCollectionToRelicDataMap)
                 foreach (CollectableRelicData d in kv.Value.Relics)
@@ -66,7 +66,7 @@ namespace Ts3Agent
             return null;
         }
 
-        static Ingredient ScfApple()
+        static Ingredient ScfqApple()
         {
             IngredientData d;
             if (!IngredientData.NameToDataMap.TryGetValue("Apple", out d)) throw new McpException("salecredit_force: no Apple ingredient data");
@@ -88,66 +88,66 @@ namespace Ts3Agent
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                         if (s != one && s.IsHuman && s.SimDescription.TeenOrAbove && s.Household != null && s.Inventory != null) { two = s; break; }
                 if (two == null) throw new McpException("salecredit_force: no second Sim");
-                sScfA = one; sScfB = two; sScfToA = 0; sScfToB = 0;
-                int[] c = ScfCounters(), keepA = ScfSave(one), keepB = ScfSave(two);
+                sScfqA = one; sScfqB = two; sScfqToA = 0; sScfqToB = 0;
+                int[] c = ScfqCounters(), keepA = ScfqSave(one), keepB = ScfqSave(two);
                 int funds = one.Household.FamilyFunds, sold = 0;
                 List<GameObject> items = new List<GameObject>();
-                EventListener el = EventTracker.AddListener(EventTypeId.kGotPaid, new ProcessEventDelegate(ScfPaid));
+                EventListener el = EventTracker.AddListener(EventTypeId.kGotPaid, new ProcessEventDelegate(ScfqPaid));
                 try
                 {
                     GameObject gem = RockGemMetalBase.Make(RockGemMetal.Diamond, true) as GameObject;
                     GameObject bug = Insect.Create(InsectType.ButterflyMonarch);
                     if (gem != null) items.Add(gem);
                     if (bug != null) items.Add(bug);
-                    items.Add(ScfApple());
-                    Relic relic = ScfRelic();
-                    int a0 = ScfJournal(one), b0 = ScfJournal(two);
-                    sScfBase = (int[])c.Clone();
-                    foreach (GameObject o in items) { o.NotifySellBase(two, kScfPrice); sold++; }  // the registers' call
+                    items.Add(ScfqApple());
+                    Relic relic = ScfqRelic();
+                    int a0 = ScfqJournal(one), b0 = ScfqJournal(two);
+                    sScfqBase = (int[])c.Clone();
+                    foreach (GameObject o in items) { o.NotifySellBase(two, kScfqPrice); sold++; }  // the registers' call
                     if (relic != null) { items.Add(relic); relic.NotifySellBase(two, relic.Value); }
-                    sScfRelicToA = ScfJournal(one) - a0; sScfRelicToB = ScfJournal(two) - b0;
-                    Ingredient g1 = ScfApple(), g2 = ScfApple();
+                    sScfqRelicToA = ScfqJournal(one) - a0; sScfqRelicToB = ScfqJournal(two) - b0;
+                    Ingredient g1 = ScfqApple(), g2 = ScfqApple();
                     items.Add(g1); items.Add(g2);
                     if (!two.Inventory.TryToAdd(g1) || !two.Inventory.TryToAdd(g2)) throw new McpException("salecredit_force: the seller's inventory took no apple");
-                    g1.SellBase(kScfPrice); sold++;  // Grocery.GetValueAndSell's call
-                    new SellableUIItem(g2, "Apple", kScfPrice).SellItem(two); sold++;  // ShoppingRabbitHole.SellItems' call
-                    sScfPriceGot = 0; sScfPriceWant = 0;
-                    Relic own = ScfRelic();
+                    g1.SellBase(kScfqPrice); sold++;  // Grocery.GetValueAndSell's call
+                    new SellableUIItem(g2, "Apple", kScfqPrice).SellItem(two); sold++;  // ShoppingRabbitHole.SellItems' call
+                    sScfqPriceGot = 0; sScfqPriceWant = 0;
+                    Relic own = ScfqRelic();
                     if (own != null)
                     {
                         items.Add(own);
-                        a0 = ScfJournal(one);
-                        sScfPriceWant = own.Value + kScfOver;
-                        own.NotifySellBase(one, own.Value + kScfOver);
-                        sScfPriceGot = ScfJournal(one) - a0;
+                        a0 = ScfqJournal(one);
+                        sScfqPriceWant = own.Value + kScfqOver;
+                        own.NotifySellBase(one, own.Value + kScfqOver);
+                        sScfqPriceGot = ScfqJournal(one) - a0;
                     }
-                    sScfAfter = (int[])c.Clone();
+                    sScfqAfter = (int[])c.Clone();
                 }
                 finally
                 {
                     EventTracker.RemoveListener(el);
-                    ScfRestore(one, keepA); ScfRestore(two, keepB);
+                    ScfqRestore(one, keepA); ScfqRestore(two, keepB);
                     one.Household.ModifyFamilyFunds(funds - one.Household.FamilyFunds);
                     foreach (GameObject o in items) if (o != null && !o.HasBeenDestroyed) o.Destroy();
                 }
-                sScfFacts = sold + " sales of " + two.Name + " while " + one.Name + " is selected: " + sScfToA + " credited to the selected Sim, " + sScfToB
-                    + " to the seller; relic journal +" + sScfRelicToA + " selected, +" + sScfRelicToB + " seller";
-                sScfPriceFacts = "relic sold for " + sScfPriceWant + ", journal +" + sScfPriceGot;
+                sScfqFacts = sold + " sales of " + two.Name + " while " + one.Name + " is selected: " + sScfqToA + " credited to the selected Sim, " + sScfqToB
+                    + " to the seller; relic journal +" + sScfqRelicToA + " selected, +" + sScfqRelicToB + " seller";
+                sScfqPriceFacts = "relic sold for " + sScfqPriceWant + ", journal +" + sScfqPriceGot;
                 Dictionary<string, object> r0 = Util.Obj();
-                r0["line"] = "salecredit force trigger: " + sScfFacts + "; " + sScfPriceFacts;
+                r0["line"] = "salecredit force trigger: " + sScfqFacts + "; " + sScfqPriceFacts;
                 return r0;
             }
             if (op != "read") throw new McpException("salecredit_force: op trigger|read");
-            if (sScfAfter == null) throw new McpException("salecredit_force: run op trigger first");
+            if (sScfqAfter == null) throw new McpException("salecredit_force: run op trigger first");
             int[] d = new int[6];
-            for (int i = 0; i < 6; i++) d[i] = sScfAfter[49000 + i] - sScfBase[49000 + i];
+            for (int i = 0; i < 6; i++) d[i] = sScfqAfter[49000 + i] - sScfqBase[49000 + i];
             bool? on = ModOn("salecredit"), pOn = ModOn("relicsaleprice");
-            string v = d[2] > 0 ? "NOBUG" : on != true && sScfToA > 0 && d[0] > 0 && d[1] == 0 ? "BROKEN" : on == true && sScfToA == 0 && sScfRelicToA == 0 && sScfToB > 0 && d[1] > 0 ? "FIXED" : "NOBUG";
-            string pv = d[5] > 0 || sScfPriceWant == 0 ? "NOBUG" : pOn != true && sScfPriceGot != sScfPriceWant && d[3] > 0 ? "BROKEN" : pOn == true && sScfPriceGot == sScfPriceWant && d[4] > 0 ? "FIXED" : "NOBUG";
+            string v = d[2] > 0 ? "NOBUG" : on != true && sScfqToA > 0 && d[0] > 0 && d[1] == 0 ? "BROKEN" : on == true && sScfqToA == 0 && sScfqRelicToA == 0 && sScfqToB > 0 && d[1] > 0 ? "FIXED" : "NOBUG";
+            string pv = d[5] > 0 || sScfqPriceWant == 0 ? "NOBUG" : pOn != true && sScfqPriceGot != sScfqPriceWant && d[3] > 0 ? "BROKEN" : pOn == true && sScfqPriceGot == sScfqPriceWant && d[4] > 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "salecredit force (switch " + (on == true ? "on" : "off") + "): " + sScfFacts + "; deltas would 49000=" + d[0] + ", fixed 49001=" + d[1] + ", errors 49002=" + d[2] + "; verdict: " + v;
-            res["price"] = "relicsaleprice force (switch " + (pOn == true ? "on" : "off") + "): " + sScfPriceFacts + "; deltas would 49003=" + d[3] + ", fixed 49004=" + d[4] + ", errors 49005=" + d[5] + "; verdict: " + pv;
-            sScfAfter = null;
+            res["line"] = "salecredit force (switch " + (on == true ? "on" : "off") + "): " + sScfqFacts + "; deltas would 49000=" + d[0] + ", fixed 49001=" + d[1] + ", errors 49002=" + d[2] + "; verdict: " + v;
+            res["price"] = "relicsaleprice force (switch " + (pOn == true ? "on" : "off") + "): " + sScfqPriceFacts + "; deltas would 49003=" + d[3] + ", fixed 49004=" + d[4] + ", errors 49005=" + d[5] + "; verdict: " + pv;
+            sScfqAfter = null;
             return res;
         }
     }

@@ -37,11 +37,11 @@ namespace Ts3Fixes
     // relicsaleprice [49003] would, [49004] fixed, [49005] errors. Check: SaleCreditCheck below.
     public static partial class Fixes
     {
-        const int kSlcWould = 49000, kSlcFixed = 49001, kSlcErrors = 49002, kRspWould = 49003, kRspFixed = 49004, kRspErrors = 49005;
+        const int kSlcWould = 49000, kSlcFixed = 49001, kSlcErrors = 49002, kRspqWould = 49003, kRspqFixed = 49004, kRspqErrors = 49005;
         static Sim sSlcPending;  // the seller of the SellBase sale that runs now (null: none known)
         static Sim sSlcSeller;   // the seller of the NotifySellBase that runs now
-        static readonly FieldInfo sRspCollectable = typeof(RelicStatTracking).GetField("mMoneyEarnedSellingCollectableRelics", BindingFlags.Instance | BindingFlags.NonPublic);
-        static readonly FieldInfo sRspTrash = typeof(RelicStatTracking).GetField("mMoneyEarnedSellingTrashRelics", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo sRspqCollectable = typeof(RelicStatTracking).GetField("mMoneyEarnedSellingCollectableRelics", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo sRspqTrash = typeof(RelicStatTracking).GetField("mMoneyEarnedSellingTrashRelics", BindingFlags.Instance | BindingFlags.NonPublic);
 
         static void ApplySaleCredit()
         {
@@ -221,28 +221,28 @@ namespace Ts3Fixes
                     SlcBaseSold(r, value);
                     s.SimDescription.RelicStats.RelicSold(r);
                 }
-                RspPrice(s ?? Sim.ActiveActor, r, value);
+                RspqPrice(s ?? Sim.ActiveActor, r, value);
             }
             public void RelicOrig(int value) { }  // receives Relic.SoldFor's body
         }
 
         // relicsaleprice: EA's RelicSold just added relic.Value; add the rest of the price that was paid.
-        static void RspPrice(Sim s, Relic r, int value)
+        static void RspqPrice(Sim s, Relic r, int value)
         {
             try
             {
                 if (s == null || s.SimDescription == null || s.SimDescription.RelicStats == null) return;
                 int rest = value - r.Value;
                 if (rest == 0) return;
-                if (!ShortcutOn("relicsaleprice")) { PatchCounters()[kRspWould]++; return; }
-                FieldInfo f = r is Sims3.Gameplay.Interfaces.ICollectableRelic ? sRspCollectable : sRspTrash;
-                if (f == null) { PatchCounters()[kRspErrors]++; return; }
+                if (!ShortcutOn("relicsaleprice")) { PatchCounters()[kRspqWould]++; return; }
+                FieldInfo f = r is Sims3.Gameplay.Interfaces.ICollectableRelic ? sRspqCollectable : sRspqTrash;
+                if (f == null) { PatchCounters()[kRspqErrors]++; return; }
                 RelicStatTracking t = s.SimDescription.RelicStats;
                 f.SetValue(t, (int)f.GetValue(t) + rest);
-                PatchCounters()[kRspFixed]++;
+                PatchCounters()[kRspqFixed]++;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kRspErrors]++; }
+            catch (Exception) { PatchCounters()[kRspqErrors]++; }
         }
 
         // SaleCreditCheck run|result (read-only): the seller rule's rows, the swaps that went in, the counters. result: one line
@@ -254,8 +254,8 @@ namespace Ts3Fixes
             {
                 string a = "salecredit result (switch " + (ShortcutOn("salecredit") ? "on" : "off") + "): would " + kSlcWould + "=" + c[kSlcWould]
                     + ", fixed " + kSlcFixed + "=" + c[kSlcFixed] + ", errors " + kSlcErrors + "=" + c[kSlcErrors];
-                string b = "relicsaleprice result (switch " + (ShortcutOn("relicsaleprice") ? "on" : "off") + "): would " + kRspWould + "=" + c[kRspWould]
-                    + ", fixed " + kRspFixed + "=" + c[kRspFixed] + ", errors " + kRspErrors + "=" + c[kRspErrors];
+                string b = "relicsaleprice result (switch " + (ShortcutOn("relicsaleprice") ? "on" : "off") + "): would " + kRspqWould + "=" + c[kRspqWould]
+                    + ", fixed " + kRspqFixed + "=" + c[kRspqFixed] + ", errors " + kRspqErrors + "=" + c[kRspqErrors];
                 DiagLine(a);
                 DiagLine(b);
                 return a + "; " + b;
@@ -268,7 +268,7 @@ namespace Ts3Fixes
                 && SlcReal<string>(null, "A", "B") == null;
             int swaps = EpSwapCount(typeof(SlcItemHook)) + EpSwapCount(typeof(SlcSellHook)) + EpSwapCount(typeof(SlcNotifyHook)) + EpSwapCount(typeof(SlcInsectHook))
                 + EpSwapCount(typeof(SlcRockHook)) + EpSwapCount(typeof(SlcCandleHook)) + EpSwapCount(typeof(SlcPotionHook)) + EpSwapCount(typeof(SlcIngredientHook)) + EpSwapCount(typeof(SlcRelicHook));
-            bool fields = sRspCollectable != null && sRspTrash != null;
+            bool fields = sRspqCollectable != null && sRspqTrash != null;
             return "salecredit check: rows=" + rows + "; swaps=" + swaps + "/9; relic fields=" + fields + "; verdict: " + (rows && fields && swaps == 9 ? "OK" : "UNEXPECTED");
         }
     }
