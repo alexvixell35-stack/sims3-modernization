@@ -29,19 +29,19 @@ namespace Ts3Agent
     {
         static void RegisterForcePlantSimCure()
         {
-            Dispatcher.Register("plantcurepays_force", delegate (Args a) { return PcfRun(a, 0); });
-            Dispatcher.Register("plantcurehair_force", delegate (Args a) { return PcfRun(a, 1); });
-            Dispatcher.Register("plantcureborn_force", delegate (Args a) { return PcfRun(a, 2); });
-            Dispatcher.Register("cureplant_force", delegate (Args a) { return PcfRun(a, 3); });
+            Dispatcher.Register("plantcurepays_force", delegate (Args a) { return PcfqRun(a, 0); });
+            Dispatcher.Register("plantcurehair_force", delegate (Args a) { return PcfqRun(a, 1); });
+            Dispatcher.Register("plantcureborn_force", delegate (Args a) { return PcfqRun(a, 2); });
+            Dispatcher.Register("cureplant_force", delegate (Args a) { return PcfqRun(a, 3); });
         }
 
-        static readonly string[] kPcfSwitch = { "plantcurepays", "plantcurehair", "plantcureborn", "cureplant" };
-        static readonly int[] kPcfWould = { 60020, 60023, 60026, 60029 };
-        const BindingFlags kPcfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sPcfBase;
-        static bool sPcfSet;
+        static readonly string[] kPcfqSwitch = { "plantcurepays", "plantcurehair", "plantcureborn", "cureplant" };
+        static readonly int[] kPcfqWould = { 60020, 60023, 60026, 60029 };
+        const BindingFlags kPcfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sPcfqBase;
+        static bool sPcfqSet;
         // An adult human NPC on a lot, without an occult; made a PlantSim for the test (no outfit is changed).
-        static Sim PcfPick(bool plant, Dictionary<string, object> r, Sim not)
+        static Sim PcfqPick(bool plant, Dictionary<string, object> r, Sim not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant
@@ -57,64 +57,64 @@ namespace Ts3Agent
             throw new McpException("no adult NPC without an occult on a lot (or University Life is not installed)");
         }
 
-        static void PcfDrop(Sim s)
+        static void PcfqDrop(Sim s)
         {
             if (s == null || s.HasBeenDestroyed) return;
             s.InteractionQueue.CancelAllInteractions();
             if (s.OccultManager.HasOccultType(OccultTypes.PlantSim)) s.OccultManager.RemoveOccultType(OccultTypes.PlantSim);
         }
 
-        delegate bool PcfInside();
-        static Sim sPcfSim;
-        static RabbitHole sPcfPlace;
-        static ResourceKey sPcfSkin, sPcfHair;
-        static float sPcfIndex;
-        static int sPcfFunds, sPcfAfter, sPcfLength, sPcfOther, sPcfOutfits;
-        static bool sPcfDone, sPcfCured, sPcfSkinSet;
-        static string sPcfError;
+        delegate bool PcfqInside();
+        static Sim sPcfqSim;
+        static RabbitHole sPcfqPlace;
+        static ResourceKey sPcfqSkin, sPcfqHair;
+        static float sPcfqIndex;
+        static int sPcfqFunds, sPcfqAfter, sPcfqLength, sPcfqOther, sPcfqOutfits;
+        static bool sPcfqDone, sPcfqCured, sPcfqSkinSet;
+        static string sPcfqError;
 
-        static FieldInfo PcfField(Type t, string name)
+        static FieldInfo PcfqField(Type t, string name)
         {
-            FieldInfo f = t.GetField(name, kPcfAll);
+            FieldInfo f = t.GetField(name, kPcfqAll);
             if (f == null) throw new McpException("not found: " + t.Name + "." + name);
             return f;
         }
 
         // EA's naked key of the hair in an outfit
-        static ResourceKey PcfHairOf(SimOutfit o)
+        static ResourceKey PcfqHairOf(SimOutfit o)
         {
             foreach (CASPart p in o.Parts) if (p.BodyType == BodyTypes.Hair) return OutfitUtils.GetNakedKey(p);
             return ResourceKey.kInvalidResourceKey;
         }
 
-        static readonly OutfitCategories[] kPcfCats = { OutfitCategories.Everyday, OutfitCategories.Formalwear, OutfitCategories.Sleepwear, OutfitCategories.Swimwear, OutfitCategories.Athletic };
+        static readonly OutfitCategories[] kPcfqCats = { OutfitCategories.Everyday, OutfitCategories.Formalwear, OutfitCategories.Sleepwear, OutfitCategories.Swimwear, OutfitCategories.Athletic };
 
-        static void PcfCure()
+        static void PcfqCure()
         {
-            try { sPcfCured = ((PcfInside)Delegate.CreateDelegate(typeof(PcfInside), ScienceLab.CurePlantSim.Singleton.CreateInstance(sPcfPlace, sPcfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true),
-                typeof(ScienceLab.CurePlantSim).GetMethod("InRabbitHole", kPcfAll)))(); }  // bind-ok: EA's concrete method
-            catch (Exception e) { sPcfError = e.GetType().Name + ": " + e.Message; }
-            sPcfAfter = sPcfSim.FamilyFunds;
-            sPcfDone = true;
+            try { sPcfqCured = ((PcfqInside)Delegate.CreateDelegate(typeof(PcfqInside), ScienceLab.CurePlantSim.Singleton.CreateInstance(sPcfqPlace, sPcfqSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true),
+                typeof(ScienceLab.CurePlantSim).GetMethod("InRabbitHole", kPcfqAll)))(); }  // bind-ok: EA's concrete method
+            catch (Exception e) { sPcfqError = e.GetType().Name + ": " + e.Message; }
+            sPcfqAfter = sPcfqSim.FamilyFunds;
+            sPcfqDone = true;
         }
 
-        static object PcfRun(Args a, int part)
+        static object PcfqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kPcfSwitch[part], op = a.Str("op", "read");
+            string sw = kPcfqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { PcfUndo(); sPcfSet = true; PcfSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sPcfSet; PcfUndo(); return r; }
-            if (!sPcfSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { PcfqUndo(); sPcfqSet = true; PcfqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sPcfqSet; PcfqUndo(); return r; }
+            if (!sPcfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 60031) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sPcfBase = (int[])c.Clone(); PcfTrigger(part, r); return r; }
+            if (op == "trigger") { sPcfqBase = (int[])c.Clone(); PcfqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sPcfBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kPcfWould[part];
-            int would = c[ws] - sPcfBase[ws], fixd = c[ws + 1] - sPcfBase[ws + 1], err = c[ws + 2] - sPcfBase[ws + 2];
+            if (sPcfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kPcfqWould[part];
+            int would = c[ws] - sPcfqBase[ws], fixd = c[ws + 1] - sPcfqBase[ws + 1], err = c[ws + 2] - sPcfqBase[ws + 2];
             bool bug;
-            string detail = PcfRead(part, out bug);
+            string detail = PcfqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -122,88 +122,88 @@ namespace Ts3Agent
             return r;
         }
 
-        static void PcfSetup(int part, Dictionary<string, object> r)
+        static void PcfqSetup(int part, Dictionary<string, object> r)
         {
-            sPcfSim = PcfPick(part == 1, r, null);
-            SimDescription d = sPcfSim.SimDescription;
+            sPcfqSim = PcfqPick(part == 1, r, null);
+            SimDescription d = sPcfqSim.SimDescription;
             if (part == 0 || part == 3)
             {
-                sPcfSim.BuffManager.AddElement(BuffNames.BotinitusMinorous, Origin.None);
-                if (!sPcfSim.BuffManager.HasElement(BuffNames.BotinitusMinorous)) throw new McpException("the infection moodlet was refused");
+                sPcfqSim.BuffManager.AddElement(BuffNames.BotinitusMinorous, Origin.None);
+                if (!sPcfqSim.BuffManager.HasElement(BuffNames.BotinitusMinorous)) throw new McpException("the infection moodlet was refused");
             }
             if (part == 0)
             {
-                foreach (RabbitHole h in Sims3.Gameplay.Queries.GetObjects<RabbitHole>()) if (h != null && h.InWorld && (h is ScienceLab || h is CollegeOfScience)) { sPcfPlace = h; break; }
-                if (sPcfPlace == null) throw new McpException("plantcurepays_force: no science lab in this world");
-                sPcfFunds = sPcfSim.FamilyFunds;
-                sPcfSim.ModifyFunds(10000);
+                foreach (RabbitHole h in Sims3.Gameplay.Queries.GetObjects<RabbitHole>()) if (h != null && h.InWorld && (h is ScienceLab || h is CollegeOfScience)) { sPcfqPlace = h; break; }
+                if (sPcfqPlace == null) throw new McpException("plantcurepays_force: no science lab in this world");
+                sPcfqFunds = sPcfqSim.FamilyFunds;
+                sPcfqSim.ModifyFunds(10000);
             }
             if (part == 1)
             {
-                sPcfHair = PcfHairOf(d.GetOutfit(OutfitCategories.Everyday, 0));
-                if (sPcfHair == ResourceKey.kInvalidResourceKey) throw new McpException("plantcurehair_force: the NPC has no hair part");
-                PcfField(typeof(OccultPlantSim), "mOldHairStyle").SetValue(d.OccultManager.GetOccultType(OccultTypes.PlantSim), sPcfHair);  // what EA stores when a Sim turns
+                sPcfqHair = PcfqHairOf(d.GetOutfit(OutfitCategories.Everyday, 0));
+                if (sPcfqHair == ResourceKey.kInvalidResourceKey) throw new McpException("plantcurehair_force: the NPC has no hair part");
+                PcfqField(typeof(OccultPlantSim), "mOldHairStyle").SetValue(d.OccultManager.GetOccultType(OccultTypes.PlantSim), sPcfqHair);  // what EA stores when a Sim turns
             }
             if (part == 2)
             {
-                sPcfSkin = d.SkinToneKey; sPcfIndex = d.SkinToneIndex; sPcfSkinSet = true;
+                sPcfqSkin = d.SkinToneKey; sPcfqIndex = d.SkinToneIndex; sPcfqSkinSet = true;
                 d.SetSkinToneForAllOutfits(d.Age, CASSkinTones.GreenSkinTone, 0.7f);
-                if (!sPcfSim.OccultManager.AddOccultType(OccultTypes.PlantSim, false, false, false)) throw new McpException("plantcureborn_force: could not make the NPC a PlantSim");
+                if (!sPcfqSim.OccultManager.AddOccultType(OccultTypes.PlantSim, false, false, false)) throw new McpException("plantcureborn_force: could not make the NPC a PlantSim");
             }
         }
 
-        static void PcfTrigger(int part, Dictionary<string, object> r)
+        static void PcfqTrigger(int part, Dictionary<string, object> r)
         {
-            SimDescription d = sPcfSim.SimDescription;
+            SimDescription d = sPcfqSim.SimDescription;
             if (part == 0)
             {
-                FieldInfo len = PcfField(typeof(ScienceLab.CurePlantSim), "kInteractionLength");
-                sPcfLength = (int)len.GetValue(null);
+                FieldInfo len = PcfqField(typeof(ScienceLab.CurePlantSim), "kInteractionLength");
+                sPcfqLength = (int)len.GetValue(null);
                 len.SetValue(null, 1);
-                Simulator.AddObject(new OneShotFunctionTask(PcfCure));
+                Simulator.AddObject(new OneShotFunctionTask(PcfqCure));
                 return;
             }
             if (part == 3)
             {
-                sPcfSim.BuffManager.AddElement(BuffNames.FeelingCured, Origin.None);
-                sPcfCured = !sPcfSim.BuffManager.HasElement(BuffNames.BotinitusMinorous) && !sPcfSim.InteractionQueue.HasInteractionOfType((InteractionDefinition)Sim.BecomePlantSim.Singleton);
+                sPcfqSim.BuffManager.AddElement(BuffNames.FeelingCured, Origin.None);
+                sPcfqCured = !sPcfqSim.BuffManager.HasElement(BuffNames.BotinitusMinorous) && !sPcfqSim.InteractionQueue.HasInteractionOfType((InteractionDefinition)Sim.BecomePlantSim.Singleton);
                 return;
             }
-            sPcfSim.OccultManager.RemoveOccultType(OccultTypes.PlantSim);
-            foreach (OutfitCategories c in kPcfCats)
-                for (int i = 0; i < d.GetOutfitCount(c); i++) { sPcfOutfits++; if (PcfHairOf(d.GetOutfit(c, i)) != sPcfHair) sPcfOther++; }
+            sPcfqSim.OccultManager.RemoveOccultType(OccultTypes.PlantSim);
+            foreach (OutfitCategories c in kPcfqCats)
+                for (int i = 0; i < d.GetOutfitCount(c); i++) { sPcfqOutfits++; if (PcfqHairOf(d.GetOutfit(c, i)) != sPcfqHair) sPcfqOther++; }
         }
 
-        static string PcfRead(int part, out bool bug)
+        static string PcfqRead(int part, out bool bug)
         {
             if (part == 0)
             {
-                if (!sPcfDone) throw new McpException("plantcurepays_force: the cure is still running");
-                if (sPcfError != null || !sPcfCured) throw new McpException("plantcurepays_force: the cure did not finish: " + sPcfError);
-                bug = sPcfAfter == sPcfFunds + 10000;
-                return "money before the cure " + (sPcfFunds + 10000) + ", after it " + sPcfAfter;
+                if (!sPcfqDone) throw new McpException("plantcurepays_force: the cure is still running");
+                if (sPcfqError != null || !sPcfqCured) throw new McpException("plantcurepays_force: the cure did not finish: " + sPcfqError);
+                bug = sPcfqAfter == sPcfqFunds + 10000;
+                return "money before the cure " + (sPcfqFunds + 10000) + ", after it " + sPcfqAfter;
             }
-            if (part == 1) { bug = sPcfOther > 0; return "outfits " + sPcfOutfits + ", with another hairstyle after the cure " + sPcfOther; }
-            if (part == 3) { bug = !sPcfCured; return "infection left after the Cure moodlet " + bug; }
-            SimDescription d = sPcfSim.SimDescription;
+            if (part == 1) { bug = sPcfqOther > 0; return "outfits " + sPcfqOutfits + ", with another hairstyle after the cure " + sPcfqOther; }
+            if (part == 3) { bug = !sPcfqCured; return "infection left after the Cure moodlet " + bug; }
+            SimDescription d = sPcfqSim.SimDescription;
             bug = d.SkinToneKey.InstanceId == (ulong)CASSkinTones.HumanSkinTone && d.SkinToneIndex == 0f;
             return "skin after the cure " + d.SkinToneKey.InstanceId + " shade " + d.SkinToneIndex;
         }
 
-        static void PcfUndo()
+        static void PcfqUndo()
         {
-            if (sPcfLength > 0) { PcfField(typeof(ScienceLab.CurePlantSim), "kInteractionLength").SetValue(null, sPcfLength); sPcfLength = 0; }
-            PcfDrop(sPcfSim);
-            if (sPcfSim != null && !sPcfSim.HasBeenDestroyed)
+            if (sPcfqLength > 0) { PcfqField(typeof(ScienceLab.CurePlantSim), "kInteractionLength").SetValue(null, sPcfqLength); sPcfqLength = 0; }
+            PcfqDrop(sPcfqSim);
+            if (sPcfqSim != null && !sPcfqSim.HasBeenDestroyed)
             {
-                if (sPcfSim.BuffManager.HasElement(BuffNames.BotinitusMinorous)) sPcfSim.BuffManager.RemoveElement(BuffNames.BotinitusMinorous);
-                sPcfSim.InteractionQueue.CancelAllInteractionsByType((InteractionDefinition)Sim.BecomePlantSim.Singleton);
-                sPcfSim.BuffManager.RemoveElement(BuffNames.FeelingCured);
-                if (sPcfPlace != null) sPcfSim.ModifyFunds(sPcfFunds - sPcfSim.FamilyFunds);
-                if (sPcfSkinSet) sPcfSim.SimDescription.SetSkinAndHairForAllOutfits(sPcfSim.SimDescription.Age, sPcfSkin, sPcfIndex, ResourceKey.kInvalidResourceKey, false, null);
+                if (sPcfqSim.BuffManager.HasElement(BuffNames.BotinitusMinorous)) sPcfqSim.BuffManager.RemoveElement(BuffNames.BotinitusMinorous);
+                sPcfqSim.InteractionQueue.CancelAllInteractionsByType((InteractionDefinition)Sim.BecomePlantSim.Singleton);
+                sPcfqSim.BuffManager.RemoveElement(BuffNames.FeelingCured);
+                if (sPcfqPlace != null) sPcfqSim.ModifyFunds(sPcfqFunds - sPcfqSim.FamilyFunds);
+                if (sPcfqSkinSet) sPcfqSim.SimDescription.SetSkinAndHairForAllOutfits(sPcfqSim.SimDescription.Age, sPcfqSkin, sPcfqIndex, ResourceKey.kInvalidResourceKey, false, null);
             }
-            sPcfSim = null; sPcfPlace = null; sPcfDone = false; sPcfCured = false; sPcfSkinSet = false; sPcfError = null; sPcfOther = 0; sPcfOutfits = 0;
-            sPcfSet = false; sPcfBase = null;
+            sPcfqSim = null; sPcfqPlace = null; sPcfqDone = false; sPcfqCured = false; sPcfqSkinSet = false; sPcfqError = null; sPcfqOther = 0; sPcfqOutfits = 0;
+            sPcfqSet = false; sPcfqBase = null;
         }
     }
 }
