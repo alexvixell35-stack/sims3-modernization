@@ -15,7 +15,7 @@ namespace Ts3Fixes
             if (what == "count") return FskqCount();
             if (what != "run") return "foodstore <run|result|count>";
             string gone = "";
-            foreach (System.Type t in new System.Type[] { typeof(FskqImportHook), typeof(FskqGrillUseHook), typeof(FskqOvenUseHook), typeof(FskqGrillTestHook), typeof(FskqOvenTestHook), typeof(FskqGrillCleanHook), typeof(FskqGrillEndHook), typeof(FskqOvenEndHook), typeof(FskqResetHook) })
+            foreach (System.Type t in new System.Type[] { typeof(FskqImportHook), typeof(FskqGrillUseHook), typeof(FskqOvenUseHook), typeof(FskqGrillTestHook), typeof(FskqOvenTestHook), typeof(FskqGrillCleanHook), typeof(FskqGrillEndHook), typeof(FskqOvenEndHook), typeof(FskqDryerHook) })
                 if (EpSwapCount(t) <= 0) gone += " " + t.Name;
             bool rules = FskqPlasma("VampireFruit") && !FskqPlasma("Kelp") && !FskqPlasma(null);
             return "foodstore check: hooks missing:" + (gone.Length == 0 ? " none" : gone) + "; rules " + (rules ? "right" : "wrong") + "; verdict: " + (gone.Length == 0 && rules ? "OK" : "UNEXPECTED");

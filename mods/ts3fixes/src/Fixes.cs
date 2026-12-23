@@ -753,7 +753,7 @@ namespace Ts3Fixes
             ApplyMoveApplyGuard();  // docs/2022 (MoveApplyGuard.cs): moveapplyguard (swaps GameplayMovingModel.Apply), OFF in v0.3.6
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
             ApplySimbotWater();   // docs/2025 (SimbotWater.cs): forcedtraitroom, simbotwatergate, hydrophobicwaterplay, mermaidhydrophobic (+ hh)
-            ApplyFoodStore();  // FoodStore.cs (docs/12342): plasmadishtrip, storegrillinuse, storeplatterleak, dryerreset (swaps GameObject.DoReset), all ON, read per call
+            ApplyFoodStore();  // FoodStore.cs (docs/12342): plasmadishtrip, storegrillinuse, storeplatterleak, dryerreset (swaps Dryer.DryerFinishedCallback), all ON, read per call
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -3862,7 +3862,7 @@ namespace Ts3Fixes
                 case "plasmadishtrip": return Instantiator.kPlasmaDishTrip;  // FoodStore.cs (docs/12342): a plasma dish keeps its vampire mark over a trip or a move, ON
                 case "storegrillinuse": return Instantiator.kStoreGrillInUse;  // FoodStore.cs (docs/12342): the Store grill and wood fire oven count as in use while somebody cooks there, ON
                 case "storeplatterleak": return Instantiator.kStorePlatterLeak;  // FoodStore.cs (docs/12342): the unseen platter of every meal at the Store grill or wood fire oven is removed, ON
-                case "dryerreset": return Instantiator.kDryerReset;  // FoodStore.cs (docs/12342): a running dryer that is reset is done, as the washer is, ON
+                case "dryerreset": return Instantiator.kDryerReset;  // FoodStore.cs (docs/12342): a dryer whose end was lost to a reset is done after all, also in old saves, ON
                 case "geniusiqboosthh": return Instantiator.kGeniusIqBoostHh;  // the same for household and selected Sims, on (EA bug, EA's own tunables)
                 case "lunacychance": return Instantiator.kLunacyChance;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DeadTuning.cs, docs/2024)
                 case "lunacychancehh": return Instantiator.kLunacyChanceHh;  // the same for household and selected Sims, on (EA bug, EA's own tunables)

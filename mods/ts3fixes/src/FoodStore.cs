@@ -19,13 +19,12 @@ namespace Ts3Fixes
     //   plasmadishtrip   [117711-117713] a plasma dish that comes back from a trip or a move is a plasma dish again
     //   storegrillinuse  [117714-117716] the Store grill and wood fire oven count as in use while somebody cooks there
     //   storeplatterleak [117717-117719] the platter these two make only for its food picture goes when the cook order ends
-    //   dryerreset       [117720-117722] a running dryer that is reset is done, as EA's washer is
+    //   dryerreset       [117720-117722] a dryer whose end was lost to a reset is done after all, also in old saves
     public static partial class Fixes
     {
         const int kFskqDish = 117711, kFskqUse = 117714, kFskqPlate = 117717, kFskqDryer = 117720;
         const BindingFlags kFskqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
-        static readonly Type sFskqResetInfo = typeof(GameObject).GetNestedType("ResetInformation", kFskqAll);
         static readonly Type sFskqGrillCook = typeof(TeppanyakiGrill).GetNestedType("TGCook", kFskqAll);
         static readonly Type sFskqGrillClean = typeof(TeppanyakiGrill).GetNestedType("CleanUpGrill", kFskqAll);
         static readonly Type sFskqOvenCook = typeof(WoodFireOven).GetNestedType("WOBake", kFskqAll);
@@ -65,8 +64,12 @@ namespace Ts3Fixes
                 Patch(sFskqOvenCook, "Cleanup", Type.EmptyTypes, typeof(FskqOvenEndHook), "Hook", "Orig");
             }
 
-            if (sFskqResetInfo == null || sFskqDrySmc == null || sFskqDryState == null || sFskqDryAlarm == null || sFskqDrySound == null) AppliedLog().Add("dryerreset: a member of Dryer or GameObject not found, not patched");
-            else Patch(typeof(GameObject), "DoReset", new Type[] { sFskqResetInfo }, typeof(FskqResetHook), "Hook", "Orig");
+            if (sFskqDrySmc == null || sFskqDryState == null || sFskqDryAlarm == null || sFskqDrySound == null) AppliedLog().Add("dryerreset: a field of Dryer not found, not patched");
+            else
+            {
+                Patch(typeof(Dryer), "DryerFinishedCallback", Type.EmptyTypes, typeof(FskqDryerHook), "Hook", "Orig");
+                World.OnWorldLoadFinishedEventHandler += delegate { FskqDryersAfterLoad(); };
+            }
         }
 
         static void FskqPatchNested(Type order, string method, Type[] args, Type hook)
@@ -147,16 +150,17 @@ namespace Ts3Fixes
             protected bool Orig(Sim a, TeppanyakiGrill target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
 
-        // EA's cook tests never ask who cooks already. The cook himself may line up the next meal.
+        // EA's cook tests never ask who cooks already. The cook himself may line up the next meal. Asked first: EA's test writes the asked recipe
+        // into the grill, also while another one is being cooked there.
         public class FskqGrillTestHook
         {
-            protected bool Hook(Sim actor, TeppanyakiGrill target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return Orig(actor, target, isAutonomous, ref tip) && !FskqBusy(target, sFskqGrillCook, actor); }
+            protected bool Hook(Sim actor, TeppanyakiGrill target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return !FskqBusy(target, sFskqGrillCook, actor) && Orig(actor, target, isAutonomous, ref tip); }
             protected bool Orig(Sim actor, TeppanyakiGrill target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
 
         public class FskqOvenTestHook
         {
-            protected bool Hook(Sim actor, WoodFireOven target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return Orig(actor, target, isAutonomous, ref tip) && !FskqBusy(target, sFskqOvenCook, actor); }
+            protected bool Hook(Sim actor, WoodFireOven target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return !FskqBusy(target, sFskqOvenCook, actor) && Orig(actor, target, isAutonomous, ref tip); }
             protected bool Orig(Sim actor, WoodFireOven target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
 
@@ -187,8 +191,8 @@ namespace Ts3Fixes
                 FoodProp picture = food.GetValue(o) as FoodProp;
                 if (picture == null || FskqCooksHere(o, kind, order.InstanceActor as Sim)) return;  // another cook's picture: his order takes it away
                 ServingContainer plate = FskqPlatterOf(picture);
-                // Only a platter nobody holds: it was made out of the world, was served to nobody and lies in no inventory.
-                if (plate == null || plate.HasBeenDestroyed || object.ReferenceEquals(plate, served.GetValue(o)) || plate.Parent != null || plate.InInventory || plate.ActorsUsingMe.Count > 0) return;
+                // Only a platter nobody holds: still out of the world, where it was made, served to nobody and in no inventory.
+                if (plate == null || plate.HasBeenDestroyed || object.ReferenceEquals(plate, served.GetValue(o)) || plate.Parent != null || plate.InInventory || plate.ActorsUsingMe.Count > 0 || plate.PositionOnFloor != Vector3.OutOfWorld) return;
                 if (!FskqCase("storeplatterleak", kFskqPlate)) return;
                 food.SetValue(o, null);
                 plate.Destroy();  // takes its food picture along
@@ -209,34 +213,61 @@ namespace Ts3Fixes
 
         // ---- dryerreset
 
-        public class FskqResetHook  // `this` is any object that is reset; its own DoReset calls this body
+        // Only a task that a reset of the dryer kills (OneShotFunctionDisposeFlag.OnReset) sets "Done" after the drying alarm. EA's washer ends its
+        // cycle in DoReset; the dryer has no DoReset, and the one it inherits belongs to every object. So the look is here, at the dryer's own alarm.
+        public class FskqDryerHook  // `this` is the dryer
         {
-            protected void Hook(object resetInformation)
+            protected void Hook()
             {
-                Orig(resetInformation);
-                Dryer d = (object)this as Dryer;
-                if (d != null) FskqDryerDone(d);
+                Orig();
+                FskqDryerWatch((Dryer)(object)this);
             }
-            protected void Orig(object resetInformation) { }
+            protected void Orig() { }
         }
 
-        // EA's washer ends its cycle in DoReset, the dryer has none. The reset has killed the dryer's end task (OneShotFunctionDisposeFlag.OnReset)
-        // if it was running, and nothing else sets "Done".
-        static void FskqDryerDone(Dryer d)
+        const float kFskqDryerWait = 30f;  // Sim minutes, our number: the end animation takes seconds
+
+        // Never saved: after a load the pass below starts it again.
+        static void FskqDryerWatch(Dryer d)
         {
             try
             {
-                if (d.HasBeenDestroyed || d.CurDryerState != Dryer.DryerState.Running || !FskqCase("dryerreset", kFskqDryer)) return;
-                AlarmHandle alarm = (AlarmHandle)sFskqDryAlarm.GetValue(d);
-                if (alarm != AlarmHandle.kInvalidHandle) d.RemoveAlarm(alarm);
-                sFskqDryAlarm.SetValue(d, AlarmHandle.kInvalidHandle);
+                object run = sFskqDrySmc.GetValue(d);  // each drying has its own: a later one is not ours to end
+                d.AddAlarm(kFskqDryerWait, TimeUnit.Minutes, delegate { FskqDryerLook(d, run); }, "ts3fixes dryerreset", AlarmType.NeverPersisted);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { FskqError("dryerreset", kFskqDryer, e); }
+        }
+
+        // Its alarm is gone, so nothing is left that could end this drying.
+        static bool FskqDryerStuck(Dryer d)
+        {
+            return d != null && !d.HasBeenDestroyed && d.CurDryerState == Dryer.DryerState.Running && (AlarmHandle)sFskqDryAlarm.GetValue(d) == AlarmHandle.kInvalidHandle;
+        }
+
+        static void FskqDryerLook(Dryer d, object run)
+        {
+            try
+            {
+                if (!FskqDryerStuck(d) || !object.ReferenceEquals(run, sFskqDrySmc.GetValue(d)) || !FskqCase("dryerreset", kFskqDryer)) return;
                 sFskqDryState.SetValue(d, Dryer.DryerState.Done);
                 ObjectSound sound = sFskqDrySound.GetValue(d) as ObjectSound;
                 sFskqDrySound.SetValue(d, null);
                 if (sound != null) { sound.Stop(); sound.Dispose(); }
-                StateMachineClient smc = sFskqDrySmc.GetValue(d) as StateMachineClient;
                 sFskqDrySmc.SetValue(d, null);
-                if (smc != null) smc.Dispose();
+                if (run != null) ((StateMachineClient)run).Dispose();
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { FskqError("dryerreset", kFskqDryer, e); }
+        }
+
+        // Old saves: once after a load, the dryers that are stuck already.
+        static void FskqDryersAfterLoad()
+        {
+            try
+            {
+                foreach (Dryer d in Sims3.Gameplay.Queries.GetObjects<Dryer>())
+                    if (FskqDryerStuck(d)) FskqDryerWatch(d);
             }
             catch (ResetException) { throw; }
             catch (Exception e) { FskqError("dryerreset", kFskqDryer, e); }

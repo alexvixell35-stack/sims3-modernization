@@ -1695,7 +1695,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kPlasmaDishTrip = true;  // ON by default; plasmadishtrip (docs/12342): a plasma dish keeps its vampire mark over a trip or a move
         [Tunable] public static bool kStoreGrillInUse = true;  // ON by default; storegrillinuse (docs/12342): the Store grill and wood fire oven count as in use while somebody cooks there
         [Tunable] public static bool kStorePlatterLeak = true;  // ON by default; storeplatterleak (docs/12342): the unseen platter of every meal at the Store grill or wood fire oven is removed
-        [Tunable] public static bool kDryerReset = true;  // ON by default; dryerreset (docs/12342): a running dryer that is reset is done, as the washer is
+        [Tunable] public static bool kDryerReset = true;  // ON by default; dryerreset (docs/12342): a dryer whose end was lost to a reset is done after all, also in old saves
 
         public const string Version = "0.1.1";
 
