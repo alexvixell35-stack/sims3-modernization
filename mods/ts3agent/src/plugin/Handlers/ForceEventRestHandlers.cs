@@ -24,20 +24,20 @@ namespace Ts3Agent
     {
         static void RegisterForceEventRest()
         {
-            Dispatcher.Register("promdateage_force", delegate (Args a) { return FerRun(a, 0); });
-            Dispatcher.Register("boothflirty_force", delegate (Args a) { return FerRun(a, 1); });
-            Dispatcher.Register("bachelorleft_force", delegate (Args a) { return FerRun(a, 2); });
-            Dispatcher.Register("bachelorretry_force", delegate (Args a) { return FerRun(a, 3); });
-            Dispatcher.Register("celebinvitelost_force", delegate (Args a) { return FerRun(a, 4); });
+            Dispatcher.Register("promdateage_force", delegate (Args a) { return FerqRun(a, 0); });
+            Dispatcher.Register("boothflirty_force", delegate (Args a) { return FerqRun(a, 1); });
+            Dispatcher.Register("bachelorleft_force", delegate (Args a) { return FerqRun(a, 2); });
+            Dispatcher.Register("bachelorretry_force", delegate (Args a) { return FerqRun(a, 3); });
+            Dispatcher.Register("celebinvitelost_force", delegate (Args a) { return FerqRun(a, 4); });
         }
 
-        static readonly string[] kFerSwitch = { "promdateage", "boothflirty", "bachelorleft", "bachelorretry", "celebinvitelost" };
-        static readonly int[] kFerWould = { 114650, 114653, 114656, 114659, 114662 };
-        const BindingFlags kFerAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFerBase;
-        static bool sFerSet;
+        static readonly string[] kFerqSwitch = { "promdateage", "boothflirty", "bachelorleft", "bachelorretry", "celebinvitelost" };
+        static readonly int[] kFerqWould = { 114650, 114653, 114656, 114659, 114662 };
+        const BindingFlags kFerqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFerqBase;
+        static bool sFerqSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FerPick(params Sim[] not)
+        static Sim FerqPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -50,28 +50,28 @@ namespace Ts3Agent
             throw new McpException("no idle adult NPC on a lot");
         }
 
-        const string kFerTopic = "Bachelor Party", kFerOutfit = "Bachelor Party Outfit";
-        delegate void FerSimFn(Sim s);
-        delegate bool FerReady(Party.PartyType type, List<SimDescription> hosts, out Sim host, out List<SimDescription> guests);
-        static readonly FieldInfo sFerLevelF = typeof(NpcParty).GetField("sPendingRequestHighestCelebrityLevelForForcedNpcParty", kFerAll);
-        static readonly FieldInfo sFerPartyF = typeof(NpcParty).GetField("sNpcParty", kFerAll);
-        static PromSituation sFerProm;   // made by the test
-        static SimDescription sFerA, sFerB;
-        static Sim sFerGuest;
-        static KissingBooth sFerBooth;
-        static BachelorParty sFerParty;
-        static NpcParty sFerNpc, sFerTest;  // the party that was planned already, the party of the test
-        static uint sFerLevel;
-        static ulong sFerHostId;
-        static bool sFerMade, sFerFlirty, sFerAttractive, sFerHad, sFerStatics, sFerBug;
-        static string sFerWhat;
+        const string kFerqTopic = "Bachelor Party", kFerqOutfit = "Bachelor Party Outfit";
+        delegate void FerqSimFn(Sim s);
+        delegate bool FerqReady(Party.PartyType type, List<SimDescription> hosts, out Sim host, out List<SimDescription> guests);
+        static readonly FieldInfo sFerqLevelF = typeof(NpcParty).GetField("sPendingRequestHighestCelebrityLevelForForcedNpcParty", kFerqAll);
+        static readonly FieldInfo sFerqPartyF = typeof(NpcParty).GetField("sNpcParty", kFerqAll);
+        static PromSituation sFerqProm;   // made by the test
+        static SimDescription sFerqA, sFerqB;
+        static Sim sFerqGuest;
+        static KissingBooth sFerqBooth;
+        static BachelorParty sFerqParty;
+        static NpcParty sFerqNpc, sFerqTest;  // the party that was planned already, the party of the test
+        static uint sFerqLevel;
+        static ulong sFerqHostId;
+        static bool sFerqMade, sFerqFlirty, sFerqAttractive, sFerqHad, sFerqStatics, sFerqBug;
+        static string sFerqWhat;
 
-        static Delegate FerFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFerAll)); }  // bind-ok: EA's concrete method
-        static void FerSet(object o, Type t, string f, object v) { t.GetField(f, kFerAll).SetValue(o, v); }
-        static PromSituation FerProm() { return (PromSituation)typeof(PromSituation).GetField("sInstance", kFerAll).GetValue(null); }
-        static DateAndTime FerLater() { return SimClock.CurrentTime() + new DateAndTime(SimClock.ConvertToTicks(12f, TimeUnit.Hours)); }
+        static Delegate FerqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFerqAll)); }  // bind-ok: EA's concrete method
+        static void FerqSet(object o, Type t, string f, object v) { t.GetField(f, kFerqAll).SetValue(o, v); }
+        static PromSituation FerqProm() { return (PromSituation)typeof(PromSituation).GetField("sInstance", kFerqAll).GetValue(null); }
+        static DateAndTime FerqLater() { return SimClock.CurrentTime() + new DateAndTime(SimClock.ConvertToTicks(12f, TimeUnit.Hours)); }
 
-        static Sim FerHost()
+        static Sim FerqHost()
         {
             Sim a = Sim.ActiveActor;
             if (a == null || a.LotHome == null || !a.SimDescription.YoungAdultOrAbove) throw new McpException("no active adult Sim with a home");
@@ -80,52 +80,52 @@ namespace Ts3Agent
         }
 
         // A bachelor party of the active Sim, planned for 12 hours from now, as the phone does it.
-        static BachelorParty FerPlan(Sim guest)
+        static BachelorParty FerqPlan(Sim guest)
         {
-            Sim host = FerHost();
-            return new BachelorParty(host.LotHome, host, new List<SimDescription>(new SimDescription[] { guest.SimDescription }), OutfitCategories.Everyday, FerLater());
+            Sim host = FerqHost();
+            return new BachelorParty(host.LotHome, host, new List<SimDescription>(new SimDescription[] { guest.SimDescription }), OutfitCategories.Everyday, FerqLater());
         }
 
         // For the repros with a real save. forget: what a new session does to the static. loaded: what the save brought back.
-        static object FerDo(string what, Dictionary<string, object> r)
+        static object FerqDo(string what, Dictionary<string, object> r)
         {
-            if (what == "note") { sFerHostId = sFerA.SimDescriptionId; r["ready"] = true; return r; }
-            if (what == "forget") { sFerLevelF.SetValue(null, 0u); sFerNpc = null; sFerLevel = 0u; r["ready"] = true; return r; }
+            if (what == "note") { sFerqHostId = sFerqA.SimDescriptionId; r["ready"] = true; return r; }
+            if (what == "forget") { sFerqLevelF.SetValue(null, 0u); sFerqNpc = null; sFerqLevel = 0u; r["ready"] = true; return r; }
             if (what == "retry")
             {
-                SimDescription d = SimDescription.Find(sFerHostId);
+                SimDescription d = SimDescription.Find(sFerqHostId);
                 if (d == null) throw new McpException("the host is not in the save");
                 r["line"] = "bachelorretry after the load: party used up " + d.HadBachelorParty + "; verdict: " + (d.HadBachelorParty ? "BROKEN" : "KEPT");
                 return r;
             }
             if (what == "celeb")
             {
-                uint level = (uint)sFerLevelF.GetValue(null);
-                sFerLevelF.SetValue(null, 0u);
+                uint level = (uint)sFerqLevelF.GetValue(null);
+                sFerqLevelF.SetValue(null, 0u);
                 r["line"] = "celebinvitelost after the load: invitation of level " + level + "; verdict: " + (level == 3u ? "KEPT" : "BROKEN");
                 return r;
             }
             throw new McpException("do: note|forget|retry|celeb");
         }
 
-        static object FerRun(Args a, int part)
+        static object FerqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFerSwitch[part], op = a.Str("op", "read");
+            string sw = kFerqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FerUndo(); sFerSet = true; FerSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFerSet; FerUndo(); return r; }
-            if (!sFerSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FerqUndo(); sFerqSet = true; FerqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFerqSet; FerqUndo(); return r; }
+            if (!sFerqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 114664) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFerBase = (int[])c.Clone(); FerTrigger(part, r); return r; }
-            if (op == "do") return FerDo(a.Str("what"), r);
+            if (op == "trigger") { sFerqBase = (int[])c.Clone(); FerqTrigger(part, r); return r; }
+            if (op == "do") return FerqDo(a.Str("what"), r);
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|do|read|undo");
-            if (sFerBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFerWould[part];
-            int would = c[ws] - sFerBase[ws], fixd = c[ws + 1] - sFerBase[ws + 1], err = c[ws + 2] - sFerBase[ws + 2];
+            if (sFerqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFerqWould[part];
+            int would = c[ws] - sFerqBase[ws], fixd = c[ws + 1] - sFerqBase[ws + 1], err = c[ws + 2] - sFerqBase[ws + 2];
             bool bug;
-            string detail = FerRead(part, out bug);
+            string detail = FerqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -133,179 +133,179 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FerSetup(int part, Dictionary<string, object> r)
+        static void FerqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFerSwitch[part];
+            string sw = kFerqSwitch[part];
             switch (sw)
             {
                 case "promdateage":
                 {
                     Sims3.Gameplay.Abstracts.RabbitHole school = PromSituation.FindValidLocation();
-                    if (FerProm() == null)
+                    if (FerqProm() == null)
                     {
                         if (school == null) throw new McpException("no school in town");
                         PromSituation.Create();
-                        sFerProm = FerProm();
-                        if (sFerProm == null) throw new McpException("EA announced no prom");
+                        sFerqProm = FerqProm();
+                        if (sFerqProm == null) throw new McpException("EA announced no prom");
                     }
-                    sFerA = null;
+                    sFerqA = null;
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                        if (s != null && !s.HasBeenDestroyed && s.IsHuman && s.SimDescription.Teen && !PromSituation.HasPromDate(s)) { sFerA = s.SimDescription; break; }
-                    if (sFerA == null) throw new McpException("no teen without a prom date in the world");
-                    sFerB = FerPick().SimDescription;
-                    if (PromSituation.HasPromDate(sFerB)) throw new McpException("the adult has a prom date already");
+                        if (s != null && !s.HasBeenDestroyed && s.IsHuman && s.SimDescription.Teen && !PromSituation.HasPromDate(s)) { sFerqA = s.SimDescription; break; }
+                    if (sFerqA == null) throw new McpException("no teen without a prom date in the world");
+                    sFerqB = FerqPick().SimDescription;
+                    if (PromSituation.HasPromDate(sFerqB)) throw new McpException("the adult has a prom date already");
                     break;
                 }
                 case "boothflirty":
                 {
-                    sFerBooth = GlobalFunctions.CreateObjectOutOfWorld("kissingBooth", ProductVersion.EP8) as KissingBooth;
-                    if (sFerBooth != null) sFerMade = true;
-                    else foreach (KissingBooth b in Sims3.Gameplay.Queries.GetObjects<KissingBooth>()) if (b != null && !b.HasBeenDestroyed && !b.InUse) { sFerBooth = b; break; }
-                    if (sFerBooth == null) throw new McpException("no kissing booth (Seasons is not installed, or none is free in town)");
-                    sFerFlirty = sFerBooth.IsFlirty;
-                    sFerAttractive = sFerBooth.IsAttractive;
+                    sFerqBooth = GlobalFunctions.CreateObjectOutOfWorld("kissingBooth", ProductVersion.EP8) as KissingBooth;
+                    if (sFerqBooth != null) sFerqMade = true;
+                    else foreach (KissingBooth b in Sims3.Gameplay.Queries.GetObjects<KissingBooth>()) if (b != null && !b.HasBeenDestroyed && !b.InUse) { sFerqBooth = b; break; }
+                    if (sFerqBooth == null) throw new McpException("no kissing booth (Seasons is not installed, or none is free in town)");
+                    sFerqFlirty = sFerqBooth.IsFlirty;
+                    sFerqAttractive = sFerqBooth.IsAttractive;
                     break;
                 }
                 case "bachelorleft":
                 {
-                    sFerGuest = FerPick();
-                    sFerParty = FerPlan(sFerGuest);
-                    sFerParty.Guests.Add(sFerGuest.AssignRole(sFerParty));
-                    FerSimFn mood = (FerSimFn)FerFn(typeof(FerSimFn), sFerParty, typeof(BachelorParty), "AddBachelorPartyEffects");
-                    mood(sFerGuest);
-                    string prefix = Sims3.Gameplay.CAS.OutfitUtils.GetAgePrefix(sFerGuest.SimDescription.Age, true) + Sims3.Gameplay.CAS.OutfitUtils.GetGenderPrefix(sFerGuest.SimDescription.Gender);
-                    sFerGuest.PushSwitchToSpecialOutfitInteraction(OutfitCategories.Everyday, 0, ResourceKey.CreateOutfitKeyFromProductVersion(prefix + "BachelorRandom1", ProductVersion.EP4), kFerOutfit);
+                    sFerqGuest = FerqPick();
+                    sFerqParty = FerqPlan(sFerqGuest);
+                    sFerqParty.Guests.Add(sFerqGuest.AssignRole(sFerqParty));
+                    FerqSimFn mood = (FerqSimFn)FerqFn(typeof(FerqSimFn), sFerqParty, typeof(BachelorParty), "AddBachelorPartyEffects");
+                    mood(sFerqGuest);
+                    string prefix = Sims3.Gameplay.CAS.OutfitUtils.GetAgePrefix(sFerqGuest.SimDescription.Age, true) + Sims3.Gameplay.CAS.OutfitUtils.GetGenderPrefix(sFerqGuest.SimDescription.Gender);
+                    sFerqGuest.PushSwitchToSpecialOutfitInteraction(OutfitCategories.Everyday, 0, ResourceKey.CreateOutfitKeyFromProductVersion(prefix + "BachelorRandom1", ProductVersion.EP4), kFerqOutfit);
                     break;
                 }
                 case "bachelorretry":
                 {
-                    sFerA = FerHost().SimDescription;
-                    sFerHad = sFerA.HadBachelorParty;
-                    sFerA.SetHadBachelorParty();
+                    sFerqA = FerqHost().SimDescription;
+                    sFerqHad = sFerqA.HadBachelorParty;
+                    sFerqA.SetHadBachelorParty();
                     break;
                 }
                 case "celebinvitelost":
                 {
-                    if (sFerLevelF == null || sFerPartyF == null) throw new McpException("NpcParty fields not found");
-                    sFerNpc = (NpcParty)sFerPartyF.GetValue(null);
-                    sFerPartyF.SetValue(null, null);
-                    sFerLevel = (uint)sFerLevelF.GetValue(null);
-                    sFerLevelF.SetValue(null, 0u);
-                    sFerStatics = true;
-                    if (!NpcParty.StartNpcParty(FerLater(), OutfitCategories.Everyday, Party.PartyType.NpcParty)) throw new McpException("EA found no host or guests for an NPC party");
-                    sFerTest = (NpcParty)sFerPartyF.GetValue(null);
+                    if (sFerqLevelF == null || sFerqPartyF == null) throw new McpException("NpcParty fields not found");
+                    sFerqNpc = (NpcParty)sFerqPartyF.GetValue(null);
+                    sFerqPartyF.SetValue(null, null);
+                    sFerqLevel = (uint)sFerqLevelF.GetValue(null);
+                    sFerqLevelF.SetValue(null, 0u);
+                    sFerqStatics = true;
+                    if (!NpcParty.StartNpcParty(FerqLater(), OutfitCategories.Everyday, Party.PartyType.NpcParty)) throw new McpException("EA found no host or guests for an NPC party");
+                    sFerqTest = (NpcParty)sFerqPartyF.GetValue(null);
                     break;
                 }
             }
         }
 
-        static void FerTrigger(int part, Dictionary<string, object> r)
+        static void FerqTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFerSwitch[part];
+            string sw = kFerqSwitch[part];
             switch (sw)
             {
                 case "promdateage":
                 {
-                    PromSituation.AddPromDate(sFerA, sFerB);
-                    bool teen = PromSituation.HasPromDate(sFerA), adult = PromSituation.HasPromDate(sFerB);
-                    sFerBug = teen && adult;
+                    PromSituation.AddPromDate(sFerqA, sFerqB);
+                    bool teen = PromSituation.HasPromDate(sFerqA), adult = PromSituation.HasPromDate(sFerqB);
+                    sFerqBug = teen && adult;
                     if (teen != adult) throw new McpException("only one of the two has a date");
-                    sFerWhat = "prom couple of a teen and an adult: the teen has a date " + teen + ", the adult has a date " + adult;
+                    sFerqWhat = "prom couple of a teen and an adult: the teen has a date " + teen + ", the adult has a date " + adult;
                     break;
                 }
                 case "boothflirty":
                 {
-                    InteractionObjectPair pair = new InteractionObjectPair(null, sFerBooth);
-                    sFerBooth.IsFlirty = true; sFerBooth.IsAttractive = false;
+                    InteractionObjectPair pair = new InteractionObjectPair(null, sFerqBooth);
+                    sFerqBooth.IsFlirty = true; sFerqBooth.IsAttractive = false;
                     float flirty = KissingBooth.BeFlirtyScoringFunction(Sim.ActiveActor, pair);
-                    sFerBooth.IsAttractive = true;
+                    sFerqBooth.IsAttractive = true;
                     float both = KissingBooth.BeFlirtyScoringFunction(Sim.ActiveActor, pair);
-                    sFerBooth.IsFlirty = false;
+                    sFerqBooth.IsFlirty = false;
                     float attractive = KissingBooth.BeFlirtyScoringFunction(Sim.ActiveActor, pair);
                     if (!(flirty > attractive)) throw new McpException("the shipped values are not in place: flirting " + flirty + ", attractive " + attractive);
                     if (both > flirty) throw new McpException("more than the larger value: " + both);
-                    sFerBug = both < flirty;
-                    sFerWhat = "draw of the booth: flirting " + flirty + ", attractive " + attractive + ", both " + both;
+                    sFerqBug = both < flirty;
+                    sFerqWhat = "draw of the booth: flirting " + flirty + ", attractive " + attractive + ", both " + both;
                     break;
                 }
                 case "bachelorleft":
                 {
-                    if (!sFerGuest.SocialComponent.HasActiveTopic(kFerTopic)) throw new McpException("the guest is not in party mood before the end");
-                    sFerHad = sFerGuest.SimDescription.HasSpecialOutfit(kFerOutfit);
-                    sFerParty.Exit();
+                    if (!sFerqGuest.SocialComponent.HasActiveTopic(kFerqTopic)) throw new McpException("the guest is not in party mood before the end");
+                    sFerqHad = sFerqGuest.SimDescription.HasSpecialOutfit(kFerqOutfit);
+                    sFerqParty.Exit();
                     break;
                 }
                 case "bachelorretry":
                 {
-                    BachelorParty held = FerPlan(FerPick());
-                    FerSet(held, typeof(HostedSituation), "IsStarted", true);
+                    BachelorParty held = FerqPlan(FerqPick());
+                    FerqSet(held, typeof(HostedSituation), "IsStarted", true);
                     held.Exit();
-                    if (!sFerA.HadBachelorParty) throw new McpException("a party that had begun was given back");
-                    BachelorParty cancelled = FerPlan(FerPick());
+                    if (!sFerqA.HadBachelorParty) throw new McpException("a party that had begun was given back");
+                    BachelorParty cancelled = FerqPlan(FerqPick());
                     cancelled.Exit();
-                    sFerBug = sFerA.HadBachelorParty;
-                    sFerWhat = "party that began without guests: used up True; party cancelled 12 hours before: used up " + sFerBug;
+                    sFerqBug = sFerqA.HadBachelorParty;
+                    sFerqWhat = "party that began without guests: used up True; party cancelled 12 hours before: used up " + sFerqBug;
                     break;
                 }
                 case "celebinvitelost":
                 {
                     NpcParty.ForceNpcPartyFromGreatHouseParty(3u);
-                    sFerTest.Exit();
-                    sFerTest = null;
-                    uint after = (uint)sFerLevelF.GetValue(null);
-                    sFerLevelF.SetValue(null, 3u);
+                    sFerqTest.Exit();
+                    sFerqTest = null;
+                    uint after = (uint)sFerqLevelF.GetValue(null);
+                    sFerqLevelF.SetValue(null, 3u);
                     Sim host;
                     List<SimDescription> guests;
-                    FerReady ready = (FerReady)Delegate.CreateDelegate(typeof(FerReady), typeof(NpcParty).GetMethod("ReadyNpcPartyHostAndGuests", kFerAll));  // bind-ok: static
+                    FerqReady ready = (FerqReady)Delegate.CreateDelegate(typeof(FerqReady), typeof(NpcParty).GetMethod("ReadyNpcPartyHostAndGuests", kFerqAll));  // bind-ok: static
                     if (ready(Party.PartyType.NpcParty, new List<SimDescription>(), out host, out guests)) throw new McpException("a party without a possible host");
-                    uint noHost = (uint)sFerLevelF.GetValue(null);
+                    uint noHost = (uint)sFerqLevelF.GetValue(null);
                     if ((after == 0u) != (noHost == 0u)) throw new McpException("only one of the two was kept: " + after + ", " + noHost);
-                    sFerBug = after == 0u && noHost == 0u;
-                    sFerWhat = "invitation of level 3: after another party's end " + after + ", after a day without a host " + noHost;
+                    sFerqBug = after == 0u && noHost == 0u;
+                    sFerqWhat = "invitation of level 3: after another party's end " + after + ", after a day without a host " + noHost;
                     break;
                 }
             }
         }
 
-        static string FerRead(int part, out bool bug)
+        static string FerqRead(int part, out bool bug)
         {
-            if (kFerSwitch[part] == "bachelorleft")
+            if (kFerqSwitch[part] == "bachelorleft")
             {
-                sFerBug = sFerGuest.SocialComponent.HasActiveTopic(kFerTopic);
-                sFerWhat = "guest of a bachelor party that was cut short: party mood " + sFerBug + ", party outfit before " + sFerHad + ", now " + sFerGuest.SimDescription.HasSpecialOutfit(kFerOutfit);
+                sFerqBug = sFerqGuest.SocialComponent.HasActiveTopic(kFerqTopic);
+                sFerqWhat = "guest of a bachelor party that was cut short: party mood " + sFerqBug + ", party outfit before " + sFerqHad + ", now " + sFerqGuest.SimDescription.HasSpecialOutfit(kFerqOutfit);
             }
-            bug = sFerBug;
-            return sFerWhat;
+            bug = sFerqBug;
+            return sFerqWhat;
         }
 
-        static void FerUndo()
+        static void FerqUndo()
         {
-            if (sFerA != null && sFerB != null && FerProm() != null)
+            if (sFerqA != null && sFerqB != null && FerqProm() != null)
             {
-                Sims3.Gameplay.Utilities.PairedListDictionary<SimDescription, SimDescription> dates = (Sims3.Gameplay.Utilities.PairedListDictionary<SimDescription, SimDescription>)typeof(PromSituation).GetField("mDates", kFerAll).GetValue(FerProm());
-                dates.Remove(sFerA);
-                dates.Remove(sFerB);
+                Sims3.Gameplay.Utilities.PairedListDictionary<SimDescription, SimDescription> dates = (Sims3.Gameplay.Utilities.PairedListDictionary<SimDescription, SimDescription>)typeof(PromSituation).GetField("mDates", kFerqAll).GetValue(FerqProm());
+                dates.Remove(sFerqA);
+                dates.Remove(sFerqB);
             }
-            if (sFerProm != null && FerProm() == sFerProm) sFerProm.Exit();
-            if (sFerBooth != null)
+            if (sFerqProm != null && FerqProm() == sFerqProm) sFerqProm.Exit();
+            if (sFerqBooth != null)
             {
-                sFerBooth.IsFlirty = sFerFlirty; sFerBooth.IsAttractive = sFerAttractive;
-                if (sFerMade) sFerBooth.Destroy();
+                sFerqBooth.IsFlirty = sFerqFlirty; sFerqBooth.IsAttractive = sFerqAttractive;
+                if (sFerqMade) sFerqBooth.Destroy();
             }
-            if (sFerParty != null && Situation.sAllSituations.Contains(sFerParty)) sFerParty.Exit();
-            if (sFerGuest != null && sFerParty != null && !sFerGuest.HasBeenDestroyed && sFerGuest.SocialComponent.HasActiveTopic(kFerTopic))
-                ((FerSimFn)FerFn(typeof(FerSimFn), sFerParty, typeof(BachelorParty), "RemoveBachelorPartyEffects"))(sFerGuest);
-            if (sFerA != null && sFerB == null && !sFerHad && sFerA.HadBachelorParty)
-                typeof(SimDescription).GetProperty("HadBachelorParty", kFerAll).SetValue(sFerA, false, null);
-            if (sFerStatics)
+            if (sFerqParty != null && Situation.sAllSituations.Contains(sFerqParty)) sFerqParty.Exit();
+            if (sFerqGuest != null && sFerqParty != null && !sFerqGuest.HasBeenDestroyed && sFerqGuest.SocialComponent.HasActiveTopic(kFerqTopic))
+                ((FerqSimFn)FerqFn(typeof(FerqSimFn), sFerqParty, typeof(BachelorParty), "RemoveBachelorPartyEffects"))(sFerqGuest);
+            if (sFerqA != null && sFerqB == null && !sFerqHad && sFerqA.HadBachelorParty)
+                typeof(SimDescription).GetProperty("HadBachelorParty", kFerqAll).SetValue(sFerqA, false, null);
+            if (sFerqStatics)
             {
-                if (sFerTest != null) sFerTest.Exit();
-                sFerPartyF.SetValue(null, sFerNpc);
-                sFerLevelF.SetValue(null, sFerLevel);
+                if (sFerqTest != null) sFerqTest.Exit();
+                sFerqPartyF.SetValue(null, sFerqNpc);
+                sFerqLevelF.SetValue(null, sFerqLevel);
             }
-            sFerProm = null; sFerA = null; sFerB = null; sFerGuest = null; sFerBooth = null; sFerParty = null; sFerNpc = null; sFerTest = null;
-            sFerLevel = 0u; sFerMade = false; sFerFlirty = false; sFerAttractive = false; sFerHad = false; sFerStatics = false; sFerBug = false; sFerWhat = null;
-            sFerSet = false; sFerBase = null;
+            sFerqProm = null; sFerqA = null; sFerqB = null; sFerqGuest = null; sFerqBooth = null; sFerqParty = null; sFerqNpc = null; sFerqTest = null;
+            sFerqLevel = 0u; sFerqMade = false; sFerqFlirty = false; sFerqAttractive = false; sFerqHad = false; sFerqStatics = false; sFerqBug = false; sFerqWhat = null;
+            sFerqSet = false; sFerqBase = null;
         }
     }
 }
