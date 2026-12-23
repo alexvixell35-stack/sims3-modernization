@@ -273863,5 +273863,1025 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "progreeter-force",
+    "bug": "no code asks for the finished challenge, so the promised moodlet never comes (docs/12226)",
+    "fix": "ts3fixes ChallengeRewards2.cs: progreeter (default on, EA's text names the moodlet, its values are EA's), docs/12226",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim completes Professional Greeter and meets another new Sim with the Sim Finder app. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114300 up). on: 'verdict: FIXED' (fixed 114301 up). errors 114302 = 0.",
+    "switches": [
+      "progreeter"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "progreeter": false
+        },
+        "mustMatch": "\"progreeter\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "progreeter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the Professional Greeter challenge complete and no Excited moodlet; his skill is put back"
+      },
+      {
+        "cmd": "progreeter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's AddSimsMetViaSimFinderApp is called for one more Sim"
+      },
+      {
+        "cmd": "progreeter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProgreeterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "progreeter_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "progreeter": true
+        },
+        "mustMatch": "\"progreeter\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "progreeter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the Professional Greeter challenge complete and no Excited moodlet; his skill is put back"
+      },
+      {
+        "cmd": "progreeter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's AddSimsMetViaSimFinderApp is called for one more Sim"
+      },
+      {
+        "cmd": "progreeter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProgreeterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "progreeter_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "progreeter": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "progreeter": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "progreeter_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"progreeter force (switch off): Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"progreeter force (switch on): Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"progreeter force (switch off): Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"progreeter force (switch on): Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"progreeter force (switch off): Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"progreeter force (switch on): Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"progreeter\":false": {
+        "match": [
+          "{\"progreeter\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"progreeter\":true}"
+        ]
+      },
+      "\"progreeter\":true": {
+        "match": [
+          "{\"progreeter\":true}"
+        ],
+        "noMatch": [
+          "{\"progreeter\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "progreeter result (switch off): would 114300=1, fixed 114301=0, errors 114302=0"
+        ],
+        "noMatch": [
+          "progreeter result (switch on): would 114300=1, fixed 114301=1, errors 114302=0",
+          "progreeter result (switch off): would 114300=0, fixed 114301=0, errors 114302=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "progreeter result (switch on): would 114300=1, fixed 114301=1, errors 114302=0"
+        ],
+        "noMatch": [
+          "progreeter result (switch off): would 114300=1, fixed 114301=0, errors 114302=0",
+          "progreeter result (switch on): would 114300=1, fixed 114301=1, errors 114302=2",
+          "progreeter result (switch on): would 114300=1, fixed 114301=0, errors 114302=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fireflyall-force",
+    "bug": "the test asks for 10 kinds, but the game's insect data has only 8 kinds of fireflies, so the challenge can never be completed (docs/12226)",
+    "fix": "ts3fixes ChallengeRewards2.cs: fireflyall (default on, EA's text says all, the game's data has 8), docs/12226",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim catches all kinds of fireflies; the challenge in the collecting journal stays open. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114303 up). on: 'verdict: FIXED' (fixed 114304 up). errors 114305 = 0.",
+    "switches": [
+      "fireflyall"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireflyall": false
+        },
+        "mustMatch": "\"fireflyall\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fireflyall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a collecting skill made for the test, no Sim changed"
+      },
+      {
+        "cmd": "fireflyall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the challenge is asked with every kind of firefly in the game's data caught"
+      },
+      {
+        "cmd": "fireflyall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireflyallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireflyall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireflyall": true
+        },
+        "mustMatch": "\"fireflyall\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fireflyall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a collecting skill made for the test, no Sim changed"
+      },
+      {
+        "cmd": "fireflyall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the challenge is asked with every kind of firefly in the game's data caught"
+      },
+      {
+        "cmd": "fireflyall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireflyallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireflyall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireflyall": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireflyall": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fireflyall_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fireflyall force (switch off): all 8 kinds of fireflies of the game caught: Firefly Collector complete False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireflyall force (switch on): all 8 kinds of fireflies of the game caught: Firefly Collector complete False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fireflyall force (switch off): all 8 kinds of fireflies of the game caught: Firefly Collector complete False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fireflyall force (switch on): all 8 kinds of fireflies of the game caught: Firefly Collector complete False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireflyall force (switch off): all 8 kinds of fireflies of the game caught: Firefly Collector complete False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fireflyall force (switch on): all 8 kinds of fireflies of the game caught: Firefly Collector complete False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fireflyall\":false": {
+        "match": [
+          "{\"fireflyall\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fireflyall\":true}"
+        ]
+      },
+      "\"fireflyall\":true": {
+        "match": [
+          "{\"fireflyall\":true}"
+        ],
+        "noMatch": [
+          "{\"fireflyall\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fireflyall result (switch off): would 114303=1, fixed 114304=0, errors 114305=0"
+        ],
+        "noMatch": [
+          "fireflyall result (switch on): would 114303=1, fixed 114304=1, errors 114305=0",
+          "fireflyall result (switch off): would 114303=0, fixed 114304=0, errors 114305=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fireflyall result (switch on): would 114303=1, fixed 114304=1, errors 114305=0"
+        ],
+        "noMatch": [
+          "fireflyall result (switch off): would 114303=1, fixed 114304=0, errors 114305=0",
+          "fireflyall result (switch on): would 114303=1, fixed 114304=1, errors 114305=2",
+          "fireflyall result (switch on): would 114303=1, fixed 114304=0, errors 114305=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "felinefisher-force",
+    "bug": "no code asks for the finished challenge, so rare fish are as rare as before (docs/12226)",
+    "fix": "ts3fixes ChallengeRewards2.cs: felinefisher (default off), docs/12226",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A cat completes Feline Fisher and goes on fishing. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114306 up). on: 'verdict: FIXED' (fixed 114307 up). errors 114308 = 0.",
+    "switches": [
+      "felinefisher"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "felinefisher": false
+        },
+        "mustMatch": "\"felinefisher\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "felinefisher_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a cat with cat hunting at level 10; its skill is put back, a cat made for the test is removed"
+      },
+      {
+        "cmd": "felinefisher_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GetCaughtFishType is asked 4000 times without and 4000 times with the challenge complete"
+      },
+      {
+        "cmd": "felinefisher_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FelinefisherCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "felinefisher_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "felinefisher": true
+        },
+        "mustMatch": "\"felinefisher\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "felinefisher_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a cat with cat hunting at level 10; its skill is put back, a cat made for the test is removed"
+      },
+      {
+        "cmd": "felinefisher_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GetCaughtFishType is asked 4000 times without and 4000 times with the challenge complete"
+      },
+      {
+        "cmd": "felinefisher_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FelinefisherCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "felinefisher_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "felinefisher": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "felinefisher": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "felinefisher_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"felinefisher force (switch off): rare fish in 4000 catches of a cat at level 10: without the challenge 22 percent, with it 22 percent; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"felinefisher force (switch on): rare fish in 4000 catches of a cat at level 10: without the challenge 22 percent, with it 22 percent; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"felinefisher force (switch off): rare fish in 4000 catches of a cat at level 10: without the challenge 22 percent, with it 22 percent; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"felinefisher force (switch on): rare fish in 4000 catches of a cat at level 10: without the challenge 22 percent, with it 22 percent; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"felinefisher force (switch off): rare fish in 4000 catches of a cat at level 10: without the challenge 22 percent, with it 22 percent; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"felinefisher force (switch on): rare fish in 4000 catches of a cat at level 10: without the challenge 22 percent, with it 22 percent; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"felinefisher\":false": {
+        "match": [
+          "{\"felinefisher\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"felinefisher\":true}"
+        ]
+      },
+      "\"felinefisher\":true": {
+        "match": [
+          "{\"felinefisher\":true}"
+        ],
+        "noMatch": [
+          "{\"felinefisher\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "felinefisher result (switch off): would 114306=1, fixed 114307=0, errors 114308=0"
+        ],
+        "noMatch": [
+          "felinefisher result (switch on): would 114306=1, fixed 114307=1, errors 114308=0",
+          "felinefisher result (switch off): would 114306=0, fixed 114307=0, errors 114308=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "felinefisher result (switch on): would 114306=1, fixed 114307=1, errors 114308=0"
+        ],
+        "noMatch": [
+          "felinefisher result (switch off): would 114306=1, fixed 114307=0, errors 114308=0",
+          "felinefisher result (switch on): would 114306=1, fixed 114307=1, errors 114308=2",
+          "felinefisher result (switch on): would 114306=1, fixed 114307=0, errors 114308=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fireflycatch-force",
+    "bug": "no code asks for the finished challenge, so insects are caught no more easily than before (docs/12226)",
+    "fix": "ts3fixes ChallengeRewards2.cs: fireflycatch (default off), docs/12226",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with all kinds of fireflies goes on catching insects. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114309 up). on: 'verdict: FIXED' (fixed 114310 up). errors 114311 = 0.",
+    "switches": [
+      "fireflycatch"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireflycatch": false
+        },
+        "mustMatch": "\"fireflycatch\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fireflycatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the Firefly Collector challenge complete, and a chance of 0 for the yellow firefly; both are put back"
+      },
+      {
+        "cmd": "fireflycatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: he catches a yellow firefly that EA's roll can never give him"
+      },
+      {
+        "cmd": "fireflycatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireflycatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireflycatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireflycatch": true
+        },
+        "mustMatch": "\"fireflycatch\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fireflycatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the Firefly Collector challenge complete, and a chance of 0 for the yellow firefly; both are put back"
+      },
+      {
+        "cmd": "fireflycatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: he catches a yellow firefly that EA's roll can never give him"
+      },
+      {
+        "cmd": "fireflycatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireflycatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireflycatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireflycatch": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireflycatch": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fireflycatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fireflycatch force (switch off): Firefly Collector complete, a firefly with no chance to be caught: caught False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireflycatch force (switch on): Firefly Collector complete, a firefly with no chance to be caught: caught False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fireflycatch force (switch off): Firefly Collector complete, a firefly with no chance to be caught: caught False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fireflycatch force (switch on): Firefly Collector complete, a firefly with no chance to be caught: caught False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireflycatch force (switch off): Firefly Collector complete, a firefly with no chance to be caught: caught False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fireflycatch force (switch on): Firefly Collector complete, a firefly with no chance to be caught: caught False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fireflycatch\":false": {
+        "match": [
+          "{\"fireflycatch\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fireflycatch\":true}"
+        ]
+      },
+      "\"fireflycatch\":true": {
+        "match": [
+          "{\"fireflycatch\":true}"
+        ],
+        "noMatch": [
+          "{\"fireflycatch\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fireflycatch result (switch off): would 114309=1, fixed 114310=0, errors 114311=0"
+        ],
+        "noMatch": [
+          "fireflycatch result (switch on): would 114309=1, fixed 114310=1, errors 114311=0",
+          "fireflycatch result (switch off): would 114309=0, fixed 114310=0, errors 114311=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fireflycatch result (switch on): would 114309=1, fixed 114310=1, errors 114311=0"
+        ],
+        "noMatch": [
+          "fireflycatch result (switch off): would 114309=1, fixed 114310=0, errors 114311=0",
+          "fireflycatch result (switch on): would 114309=1, fixed 114310=1, errors 114311=2",
+          "fireflycatch result (switch on): would 114309=1, fixed 114310=0, errors 114311=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "neverrefuse-force",
+    "bug": "no code asks for the finished challenge, so the horse goes on refusing jumps (docs/12226)",
+    "fix": "ts3fixes ChallengeRewards2.cs: neverrefuse (default off), docs/12226",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A horse completes Frequent Flyer and is ridden over a jump. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114312 up). on: 'verdict: FIXED' (fixed 114313 up). errors 114314 = 0.",
+    "switches": [
+      "neverrefuse"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "neverrefuse": false
+        },
+        "mustMatch": "\"neverrefuse\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "neverrefuse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a horse with the Frequent Flyer challenge complete; its skill is put back, a horse made for the test is removed"
+      },
+      {
+        "cmd": "neverrefuse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 10,
+        "note": "off arm: the horse itself asks the jump for EA's numbers, and the worst roll is compared with them"
+      },
+      {
+        "cmd": "neverrefuse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverrefuseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "neverrefuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "neverrefuse": true
+        },
+        "mustMatch": "\"neverrefuse\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "neverrefuse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a horse with the Frequent Flyer challenge complete; its skill is put back, a horse made for the test is removed"
+      },
+      {
+        "cmd": "neverrefuse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 10,
+        "note": "on arm: the horse itself asks the jump for EA's numbers, and the worst roll is compared with them"
+      },
+      {
+        "cmd": "neverrefuse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeverrefuseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "neverrefuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "neverrefuse": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "neverrefuse": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "neverrefuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"neverrefuse force (switch off): Frequent Flyer complete, worst roll 1.40 against 0.35 for a FireRingJump: refused True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"neverrefuse force (switch on): Frequent Flyer complete, worst roll 1.40 against 0.35 for a FireRingJump: refused True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"neverrefuse force (switch off): Frequent Flyer complete, worst roll 1.40 against 0.35 for a FireRingJump: refused True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"neverrefuse force (switch on): Frequent Flyer complete, worst roll 1.40 against 0.35 for a FireRingJump: refused True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"neverrefuse force (switch off): Frequent Flyer complete, worst roll 1.40 against 0.35 for a FireRingJump: refused True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"neverrefuse force (switch on): Frequent Flyer complete, worst roll 1.40 against 0.35 for a FireRingJump: refused True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"neverrefuse\":false": {
+        "match": [
+          "{\"neverrefuse\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"neverrefuse\":true}"
+        ]
+      },
+      "\"neverrefuse\":true": {
+        "match": [
+          "{\"neverrefuse\":true}"
+        ],
+        "noMatch": [
+          "{\"neverrefuse\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "neverrefuse result (switch off): would 114312=1, fixed 114313=0, errors 114314=0"
+        ],
+        "noMatch": [
+          "neverrefuse result (switch on): would 114312=1, fixed 114313=1, errors 114314=0",
+          "neverrefuse result (switch off): would 114312=0, fixed 114313=0, errors 114314=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "neverrefuse result (switch on): would 114312=1, fixed 114313=1, errors 114314=0"
+        ],
+        "noMatch": [
+          "neverrefuse result (switch off): would 114312=1, fixed 114313=0, errors 114314=0",
+          "neverrefuse result (switch on): would 114312=1, fixed 114313=1, errors 114314=2",
+          "neverrefuse result (switch on): would 114312=1, fixed 114313=0, errors 114314=0"
+        ]
+      }
+    }
   }
 ]

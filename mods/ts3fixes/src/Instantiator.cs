@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kProgreeter = true;  // ON by default (EA's text names the moodlet, its values are EA's); progreeter (docs/12226): Professional Greeter: the Excited moodlet for every new Sim met with the Sim Finder app
+        [Tunable] public static bool kFireflyall = true;  // ON by default (EA's text says all, the game's data has 8); fireflyall (docs/12226): Firefly Collector: complete with all kinds of fireflies the game has
+        [Tunable] public static bool kFelinefisher = false;  // off by default; felinefisher (docs/12226): Feline Fisher: rare fish weigh more in the choice of what the cat catches
+        [Tunable] public static bool kFireflycatch = false;  // off by default; fireflycatch (docs/12226): Firefly Collector: catching an insect never fails
+        [Tunable] public static bool kNeverrefuse = false;  // off by default; neverrefuse (docs/12226): Frequent Flyer: the horse refuses no jump
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
