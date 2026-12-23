@@ -9,6 +9,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.Gameplay.Roles;
@@ -180,14 +181,33 @@ namespace Ts3Agent
                 bool may = sFbjRopes.CanSimEnter(d, false);
                 sFbjSim.BuffManager.RemoveElement(BuffNames.KickedOut);
                 if (!sFbjRopes.CanSimEnter(d, false)) throw new McpException("control: a Sim who was not thrown out is refused after the bribe");
+                bool asked = FbjAsk(d);
+                if (may != asked) throw new McpException("only one of the two: in after the bribe " + may + ", in after a yes to asking " + asked);
                 sFbjBug = !may;
-                sFbjWhat = "thrown out, bribe of " + sFbjPaid + " taken, still refused at the ropes " + sFbjBug;
+                sFbjWhat = "thrown out, bribe of " + sFbjPaid + " taken, still refused at the ropes " + sFbjBug + ", still refused after a yes to asking " + !asked;
             }
             finally
             {
                 sFbjBouncer.SimDescription.AssignedRole = null;
                 FbjPut(sFbjRopes, t, "mCurrentRole", null);
             }
+        }
+
+        // Thrown out again, then the bouncer says yes to "Ask to get in": EA's own callback, with that social as the running one.
+        static bool FbjAsk(SimDescription d)
+        {
+            sFbjRopes.NightlyCleanUp();
+            sFbjSim.BuffManager.AddElement(BuffNames.KickedOut, Origin.FromMeanBouncer);
+            if (!sFbjSim.BuffManager.HasElement(BuffNames.KickedOut)) throw FbjStop("the Sim did not take the moodlet Kicked Out again");
+            sFbjRopes.AddSimToTempList(d.SimDescriptionId);  // what sneaking in and an earlier evening leave behind
+            if (sFbjRopes.CanSimEnter(d, false)) throw new McpException("control: an entry on the list without asking lets the Sim in");
+            SocialInteractionA talk = (SocialInteractionA)new SocialInteractionA.Definition("Bouncer Ask To Get In", new string[0], null, false).CreateInstance(sFbjBouncer, sFbjSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            talk.ActorWinsFight = false;  // the bouncer is the one who was asked
+            sFbjSim.InteractionQueue.PushRunningInteraction(talk);
+            try { SocialCallback.BouncerAskToGetInSuccess(sFbjSim, sFbjBouncer, "", null, talk); }
+            finally { sFbjSim.InteractionQueue.PopRunningInteraction(talk); }
+            sFbjSim.InteractionQueue.CancelAllInteractions();
+            return sFbjRopes.CanSimEnter(d, false);
         }
 
         // Moves the hours of the speakers so that now is inside or outside them, pauses them as for a player on an instrument, and releases them.

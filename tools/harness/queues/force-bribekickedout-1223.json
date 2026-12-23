@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro bribekickedout-force (2026-12-23): bribekickedout off then on (runtime switch, default on): gives the Sim the moodlet Kicked Out and lets him pay the bribe; off = BROKEN (would 115856), on = FIXED (fixed 115857). Built from code, not yet run in game.",
+  "note": "Forced repro bribekickedout-force (2026-12-23): bribekickedout off then on (runtime switch, default on): gives the Sim the moodlet Kicked Out and lets him pay the bribe, then ask to get in; off = BROKEN (would 115856), on = FIXED (fixed 115857). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-bribekickedout",
-      "note": "[est 8 min] bribekickedout off then on (runtime switch, default on): gives the Sim the moodlet Kicked Out and lets him pay the bribe; off = BROKEN (would 115856), on = FIXED (fixed 115857).",
+      "note": "[est 8 min] bribekickedout off then on (runtime switch, default on): gives the Sim the moodlet Kicked Out and lets him pay the bribe, then ask to get in; off = BROKEN (would 115856), on = FIXED (fixed 115857).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

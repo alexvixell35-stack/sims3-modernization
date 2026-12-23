@@ -7,7 +7,7 @@ all values are from the shipped XML, unless marked otherwise.
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `werewolfhours` | on | 115853 / 115854 / 115855 | the werewolf bar closes at the hour its own sign gives |
-| `bribekickedout` | on | 115856 / 115857 / 115858 | a Sim who was thrown out and has paid the bribe gets in |
+| `bribekickedout` | on | 115856 / 115857 / 115858 | a Sim who was thrown out gets in after a paid bribe or a yes to "Ask to get in" |
 | `jamstereohours` | on | 115859 / 115860 / 115861 | playing an instrument at night does not start the speakers outside their hours |
 
 115862-115882 are spare. `partystaff` was looked at and not built, see the end.
@@ -38,12 +38,16 @@ The game has two tables of opening hours. For the werewolf bar (Supernatural) th
 - Cause: `SocialCallback.BouncerBribeSuccess` takes the money, puts the Sim on tonight's list of these ropes and sends him in. At the ropes `DoesSimHaveLimitedAccess` refuses a Sim with the moodlet Kicked Out (240 minutes) before it reads that list. He is stopped and sent back to the same bouncer.
 - EA's text for the paid bribe: "Simoleons speak louder than words. In you go."
 - Fix: when EA says no, the Sim has Kicked Out, is on tonight's list and offered at least the price of these ropes, the answer is yes. Both facts are EA's own records on the ropes; they are saved with them and cleared at closing time. Friends in his group may follow him, by EA's own rule for groups.
-- Unchanged: the moodlet stays and still counts at every other club. A bribe that fails costs what EA has it cost today. Asking and sneaking in work as before.
-- Decision of the player: the bribe counts.
+- "Ask to get in": a yes (`BouncerAskToGetInSuccess`) puts him on the same list, tells him to go in and sends him to the ropes, and he is refused in the same way. That yes now counts too. EA keeps no record of it apart from the entry, and a Sim who sneaks in gets the same entry for a moment, so the hook looks at the order: while he asks, EA's callback asks the ropes once more and gets the no, then it adds an entry. Only an entry added that way counts, at these ropes and for this throwing out.
+- The yes is kept in memory only. After a load he has to ask again; the paid bribe is EA's own record and is saved.
+- Hacking the guest list on a computer and a band's gig put a Sim on the list too. With Kicked Out they do not help, as today.
+- Unchanged: the moodlet stays and still counts at every other club. A bribe that fails costs what EA has it cost today. The chance of a yes and sneaking in stay as they are.
+- Decision of the player: the bribe and the yes count.
 - A case to know: who pays, is then thrown out for an earlier sneaking in, and comes back the same night does not pay again.
-- **Open, not changed:**
-  - Ropes set to "owner and workers" take a bribe too, when the owner has set a price, and still refuse. That test comes earlier and has nothing to do with Kicked Out.
-  - "Ask to get in" can end with a yes for a Sim with Kicked Out, and he is refused in the same way. No money is lost there.
+- **Open, not changed: ropes set to "owner and workers".** They take a bribe when the owner has set a price, and refuse anyway. The owner's setting must stay, so the bribe would have to be free or not on offer. Not built:
+  - `CanSimEnter` says no before it asks the method swapped here, so it needs new swaps: the test of the bribe in the menu (`BribeBouncer.Definition.Test`), or the payment.
+  - EA's nearest case gives no clear answer. Where the owner takes no bribes at all, the bribe is still in the menu, the bouncer says he does not take any, and the money is gone (`BouncerBribeFailure` charges first). Only hacking the guest list is not offered unless the ropes are on "limited" (`GetIntoVeneuTest`).
+  - "Ask to get in" at such ropes can end with a yes and a refusal as well. No money is lost there.
 
 ## jamstereohours
 
@@ -77,5 +81,5 @@ If it is wanted, it is a change of its own, default off, with a save test.
 `werewolfhours-force`, `bribekickedout-force`, `jamstereohours-force`, queues `force-<switch>-1223`. Off arm and on arm by the runtime switch.
 
 - `werewolfhours-force` sets the alarms of the bar's helper again with EA's `Initialize` and reads the closing hour from the alarm. Off: 1, the sign says 3. On: 3. It does not wait for the night. Needs Supernatural and Late Night.
-- `bribekickedout-force` puts new ropes beside an NPC on a community lot, makes him the bouncer for the moment of the test, gives a Sim of the household Kicked Out and lets him pay the lowest bribe. Off: money taken, refused. On: money taken, may enter. Controls: without a bribe he is refused, without the moodlet the bribe works. It asks EA's rule; nobody walks through the ropes.
+- `bribekickedout-force` puts new ropes beside an NPC on a community lot, makes him the bouncer for the moment of the test, gives a Sim of the household Kicked Out and lets him pay the lowest bribe. Then the list is cleared, he is thrown out again, and EA's callback for a yes to "Ask to get in" runs, with that social put in as the running one. Off: refused both times, the money is taken. On: may enter both times. Controls: without a bribe he is refused, without the moodlet the bribe works, an entry on the list without asking does not let him in. It asks EA's rule; nobody walks through the ropes.
 - `jamstereohours-force` moves the hours of a lot's speakers so that now is outside them, then pauses and releases them as an instrument does. Off: they start. On: they stay off. Controls: inside their hours they start again, and so do speakers that were on at night by an order.

@@ -22,6 +22,7 @@ namespace Ts3Fixes
             }
             if (what != "run") return sw + " <run|result>";
             bool rows = BhrPaid(true, 2, 2) && BhrPaid(true, 3, 2) && !BhrPaid(true, 1, 2) && !BhrPaid(false, 3, 2) && !BhrPaid(true, 3, 0)
+                && BhrAskedIn(0, 1) && BhrAskedIn(1, 2) && !BhrAskedIn(1, 1) && !BhrAskedIn(-1, 1) && !BhrAskedIn(1, 0)
                 && BhrStaysOff(false, false) && !BhrStaysOff(true, false) && !BhrStaysOff(false, true) && !BhrStaysOff(true, true);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }

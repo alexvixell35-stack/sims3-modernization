@@ -11,7 +11,7 @@ namespace Ts3Fixes
     {
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kWerewolfhours = true;  // ON by default (EA bug fix); werewolfhours (docs/12274): the werewolf bar closes at the hour its own sign gives
-        [Tunable] public static bool kBribekickedout = true;  // ON by default (EA bug fix); bribekickedout (docs/12274): a Sim who was thrown out and has paid the bribe gets in
+        [Tunable] public static bool kBribekickedout = true;  // ON by default (EA bug fix); bribekickedout (docs/12274): a Sim who was thrown out gets in after a paid bribe or a yes to asking
         [Tunable] public static bool kJamstereohours = true;  // ON by default (EA bug fix); jamstereohours (docs/12274): playing an instrument at night does not start the speakers outside their hours
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
@@ -9,6 +10,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -18,7 +20,7 @@ namespace Ts3Fixes
     // [verified, decompiled and shipped XML]. Counters are would / fixed / errors.
     //
     //   werewolfhours  [115853-115855] the werewolf bar is closed at the hour its own sign gives, not two hours before
-    //   bribekickedout [115856-115858] a Sim who was thrown out and has paid the bribe gets in
+    //   bribekickedout [115856-115858] a Sim who was thrown out gets in after a paid bribe or a yes to "Ask to get in"
     //   jamstereohours [115859-115861] music on an instrument at night does not start the speakers outside their hours
     public static partial class Fixes
     {
@@ -68,6 +70,9 @@ namespace Ts3Fixes
 
         // The bribe was paid: the bouncer has put the Sim on tonight's list, and the offer was enough (both are EA's own records).
         internal static bool BhrPaid(bool onList, int offer, int price) { return onList && price > 0 && offer >= price; }
+
+        // The bouncer said yes after the throwing out: he was asked while the Sim had this many entries on the list, now there is one more.
+        internal static bool BhrAskedIn(int entriesAtAsking, int entries) { return entriesAtAsking >= 0 && entries > entriesAtAsking; }
 
         // Speakers that were paused for a player on an instrument stay off afterwards: outside their hours, unless they were on before.
         internal static bool BhrStaysOff(bool onHours, bool played) { return !onHours && !played; }
@@ -143,9 +148,33 @@ namespace Ts3Fixes
 
         // ---- bribekickedout ----------------------------------------------------------------------------------------------
 
+        // Ropes and Sim -> { start of the moodlet, entries on the list }, noted while he asks the bouncer. In memory only.
+        static readonly Dictionary<string, long[]> sBhrAsks = new Dictionary<string, long[]>();
+
+        static bool BhrAsks(Sim who, Sim sim, Sim bouncer)
+        {
+            SocialInteractionA talk = who == null ? null : who.InteractionQueue.RunningInteraction as SocialInteractionA;
+            SocialInteractionA.Definition d = talk == null ? null : talk.InteractionDefinition as SocialInteractionA.Definition;
+            return d != null && d.ActionKey == "Bouncer Ask To Get In" && (talk.Actor == sim && talk.Target == bouncer || talk.Actor == bouncer && talk.Target == sim);
+        }
+
+        // EA's callback for a yes asks the ropes once more, gets the no, and then adds an entry. A no outside of the asking ends the note, so an
+        // entry from sneaking in or from an earlier evening does not count.
+        static bool BhrAsked(VelvetRopes ropes, Sim sim, int entries)
+        {
+            string key = ropes.ObjectId.Value + "/" + sim.SimDescription.SimDescriptionId;
+            long since = sim.BuffManager.GetElement(BuffNames.KickedOut).mStartTime;
+            long[] n;
+            if (sBhrAsks.TryGetValue(key, out n) && n[0] == since && BhrAskedIn((int)n[1], entries)) return true;
+            Sim bouncer = ropes.CurrentRole == null ? null : ropes.CurrentRole.SimInRole;
+            if (bouncer != null && (BhrAsks(sim, sim, bouncer) || BhrAsks(bouncer, sim, bouncer))) sBhrAsks[key] = new long[] { since, entries };
+            else sBhrAsks.Remove(key);
+            return false;
+        }
+
         public class BhrRopesHook
         {
-            // EA refuses a Sim with the moodlet Kicked Out before it reads tonight's list, on which the bouncer puts him when he takes the money.
+            // EA refuses a Sim with the moodlet Kicked Out before it reads tonight's list, on which the bouncer puts him when he takes the money or says yes.
             public bool AccessHook(SimDescription sim)
             {
                 bool may = AccessOrig(sim);
@@ -157,7 +186,10 @@ namespace Ts3Fixes
                     IDictionary offers = (IDictionary)sBhrOffers.GetValue(this);
                     ulong id = sim.SimDescriptionId;
                     int offer = offers != null && offers.Contains(id) ? Convert.ToInt32(offers[id]) : 0;
-                    if (!BhrPaid(list != null && list.Contains(id), offer, Convert.ToInt32(sBhrPrice.GetValue(this))) || !BhrTry("bribekickedout", kBhrBribe)) return false;
+                    int entries = 0;
+                    if (list != null) foreach (ulong one in list) if (one == id) entries++;
+                    if (!BhrPaid(entries > 0, offer, Convert.ToInt32(sBhrPrice.GetValue(this))) && !BhrAsked((VelvetRopes)(object)this, sim.CreatedSim, entries)) return false;
+                    if (!BhrTry("bribekickedout", kBhrBribe)) return false;
                     BhrDone(true, kBhrBribe);
                     return true;
                 }

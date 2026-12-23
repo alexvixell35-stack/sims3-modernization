@@ -270886,10 +270886,10 @@
   },
   {
     "id": "bribekickedout-force",
-    "bug": "the bouncer takes the bribe of a Sim he threw out and still does not let him in (docs/12274)",
+    "bug": "the bouncer takes the bribe of a Sim he threw out, or says yes to him, and still does not let him in (docs/12274)",
     "fix": "ts3fixes BarHours.cs: bribekickedout (default on, EA bug fix), docs/12274",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the bouncer takes the bribe of a Sim he threw out and still does not let him in. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: the bouncer takes the bribe of a Sim he threw out, or says yes to him, and still does not let him in. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115856 up). on: 'verdict: FIXED' (fixed 115857 up). errors 115858 = 0.",
     "switches": [
       "bribekickedout"
@@ -270928,7 +270928,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: gives the Sim the moodlet Kicked Out and lets him pay the bribe"
+        "note": "off arm: gives the Sim the moodlet Kicked Out and lets him pay the bribe, then ask to get in"
       },
       {
         "cmd": "bribekickedout_force",
@@ -270981,7 +270981,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: gives the Sim the moodlet Kicked Out and lets him pay the bribe"
+        "note": "on arm: gives the Sim the moodlet Kicked Out and lets him pay the bribe, then ask to get in"
       },
       {
         "cmd": "bribekickedout_force",
@@ -271037,20 +271037,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"bribekickedout force (switch off): thrown out, bribe of 25 taken, still refused at the ropes True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"bribekickedout force (switch off): thrown out, bribe of 25 taken, still refused at the ropes True, still refused after a yes to asking True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"bribekickedout force (switch on): thrown out, bribe of 25 taken, still refused at the ropes True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"bribekickedout force (switch off): thrown out, bribe of 25 taken, still refused at the ropes True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"bribekickedout force (switch on): thrown out, bribe of 25 taken, still refused at the ropes False, still refused after a yes to asking False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bribekickedout force (switch off): thrown out, bribe of 25 taken, still refused at the ropes True, still refused after a yes to asking True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"bribekickedout force (switch on): thrown out, bribe of 25 taken, still refused at the ropes True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"bribekickedout force (switch on): thrown out, bribe of 25 taken, still refused at the ropes False, still refused after a yes to asking False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"bribekickedout force (switch off): thrown out, bribe of 25 taken, still refused at the ropes True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"bribekickedout force (switch on): thrown out, bribe of 25 taken, still refused at the ropes True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"bribekickedout force (switch off): thrown out, bribe of 25 taken, still refused at the ropes True, still refused after a yes to asking True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bribekickedout force (switch on): thrown out, bribe of 25 taken, still refused at the ropes False, still refused after a yes to asking False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"bribekickedout\":false": {

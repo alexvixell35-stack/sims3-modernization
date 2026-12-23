@@ -2776,7 +2776,7 @@ namespace Ts3Fixes
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
                 case "werewolfhours": return Instantiator.kWerewolfhours;  // BarHours.cs (docs/12274): the werewolf bar closes at the hour its own sign gives, ON (EA bug fix)
-                case "bribekickedout": return Instantiator.kBribekickedout;  // BarHours.cs (docs/12274): a Sim who was thrown out and has paid the bribe gets in, ON (EA bug fix)
+                case "bribekickedout": return Instantiator.kBribekickedout;  // BarHours.cs (docs/12274): a Sim who was thrown out gets in after a paid bribe or a yes to asking, ON (EA bug fix)
                 case "jamstereohours": return Instantiator.kJamstereohours;  // BarHours.cs (docs/12274): playing an instrument at night does not start the speakers outside their hours, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
