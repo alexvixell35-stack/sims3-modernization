@@ -26,38 +26,38 @@ namespace Ts3Agent
     {
         static void RegisterForceCampTrip()
         {
-            Dispatcher.Register("campfridge_force", delegate (Args a) { return FctRun(a, 0); });
-            Dispatcher.Register("camprepair_force", delegate (Args a) { return FctRun(a, 1); });
-            Dispatcher.Register("packcamp_force", delegate (Args a) { return FctRun(a, 2); });
+            Dispatcher.Register("campfridge_force", delegate (Args a) { return FctwRun(a, 0); });
+            Dispatcher.Register("camprepair_force", delegate (Args a) { return FctwRun(a, 1); });
+            Dispatcher.Register("packcamp_force", delegate (Args a) { return FctwRun(a, 2); });
         }
 
-        static readonly string[] kFctSwitch = { "campfridge", "camprepair", "packcamp" };
-        static readonly int[] kFctWould = { 94000, 94003, 94006 };
-        const BindingFlags kFctAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFctBase;
-        static bool sFctSet;
-        delegate void FctVoidFn();
-        static readonly List<GameObject> sFctFood = new List<GameObject>();
-        static readonly FieldInfo sFctKind = typeof(Lot).GetField("mCommercialSubType", kFctAll);
-        static Lot sFctLot;
-        static object sFctWas;
-        static GameObject sFctBroke;
-        static LotLocation sFctPuddle;
-        static string sFctWhat;
-        static int sFctOthers;
+        static readonly string[] kFctwSwitch = { "campfridge", "camprepair", "packcamp" };
+        static readonly int[] kFctwWould = { 94000, 94003, 94006 };
+        const BindingFlags kFctwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFctwBase;
+        static bool sFctwSet;
+        delegate void FctwVoidFn();
+        static readonly List<GameObject> sFctwFood = new List<GameObject>();
+        static readonly FieldInfo sFctwKind = typeof(Lot).GetField("mCommercialSubType", kFctwAll);
+        static Lot sFctwLot;
+        static object sFctwWas;
+        static GameObject sFctwBroke;
+        static LotLocation sFctwPuddle;
+        static string sFctwWhat;
+        static int sFctwOthers;
 
         // The home lot answers "base camp" until undo: EA asks only this field, and a real camp exists only abroad.
-        static void FctCamp()
+        static void FctwCamp()
         {
             Sim s = Sim.ActiveActor;
             if (s == null || s.LotHome == null) throw new McpException("no played Sim with a home");
-            sFctLot = s.LotHome;
-            sFctWas = sFctKind.GetValue(sFctLot);
-            sFctKind.SetValue(sFctLot, CommercialLotSubType.kEP1_BaseCamp);
-            if (!sFctLot.IsBaseCampLotType) throw new McpException("the home lot does not count as a base camp");
+            sFctwLot = s.LotHome;
+            sFctwWas = sFctwKind.GetValue(sFctwLot);
+            sFctwKind.SetValue(sFctwLot, CommercialLotSubType.kEP1_BaseCamp);
+            if (!sFctwLot.IsBaseCampLotType) throw new McpException("the home lot does not count as a base camp");
         }
 
-        static List<SleepingBag> FctBags()
+        static List<SleepingBag> FctwBags()
         {
             List<SleepingBag> r = new List<SleepingBag>();
             foreach (Sim s in Household.ActiveHousehold.Sims) r.AddRange(s.Inventory.FindAll<SleepingBag>(false));
@@ -65,14 +65,14 @@ namespace Ts3Agent
         }
 
         // Everything the travellers carry, without sleeping bags.
-        static int FctCarried()
+        static int FctwCarried()
         {
             int n = 0;
             foreach (Sim s in Household.ActiveHousehold.Sims) n += s.Inventory.FindAll<GameObject>(false).Count - s.Inventory.FindAll<SleepingBag>(false).Count;
             return n;
         }
 
-        static SleepingBag FctNewBag()
+        static SleepingBag FctwNewBag()
         {
             foreach (BuildBuyProduct p in Catalog())
             {
@@ -85,14 +85,14 @@ namespace Ts3Agent
         }
 
         // One bag put down by the played Sim, as EA's Place order ends, and one that belongs to the lot.
-        static object FctDo(string what, Dictionary<string, object> r)
+        static object FctwDo(string what, Dictionary<string, object> r)
         {
             if (what != "place") throw new McpException("op do: what is place");
             if (!GameUtils.IsOnVacation()) throw new McpException("not on a trip");
             Sim me = Sim.ActiveActor;
             for (int i = 0; i < 2; i++)
             {
-                SleepingBag b = FctNewBag();
+                SleepingBag b = FctwNewBag();
                 Vector3 pos = me.LotHome.GetCenterPosition(), fwd = Vector3.UnitZ;
                 if (!GlobalFunctions.FindGoodLocationNearby(b, ref pos, ref fwd)) { b.Destroy(); throw new McpException("no room for a sleeping bag"); }
                 b.SetPosition(pos);
@@ -101,29 +101,29 @@ namespace Ts3Agent
                 b.Placed = true;
                 if (i == 0) b.PostPlacedBehavior(me);
             }
-            sFctOthers = FctCarried();
-            r["others"] = sFctOthers;
+            sFctwOthers = FctwCarried();
+            r["others"] = sFctwOthers;
             return r;
         }
 
-        static object FctRun(Args a, int part)
+        static object FctwRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFctSwitch[part], op = a.Str("op", "read");
+            string sw = kFctwSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FctUndo(); sFctSet = true; FctSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFctSet; FctUndo(); return r; }
-            if (!sFctSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FctwUndo(); sFctwSet = true; FctwSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFctwSet; FctwUndo(); return r; }
+            if (!sFctwSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 94008) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFctBase = (int[])c.Clone(); FctTrigger(part, r); return r; }
-            if (op == "do") return FctDo(a.Str("what"), r);
+            if (op == "trigger") { sFctwBase = (int[])c.Clone(); FctwTrigger(part, r); return r; }
+            if (op == "do") return FctwDo(a.Str("what"), r);
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|do|read|undo");
-            if (sFctBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFctWould[part];
-            int would = c[ws] - sFctBase[ws], fixd = c[ws + 1] - sFctBase[ws + 1], err = c[ws + 2] - sFctBase[ws + 2];
+            if (sFctwBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFctwWould[part];
+            int would = c[ws] - sFctwBase[ws], fixd = c[ws + 1] - sFctwBase[ws + 1], err = c[ws + 2] - sFctwBase[ws + 2];
             bool bug;
-            string detail = FctRead(part, out bug);
+            string detail = FctwRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -131,56 +131,56 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FctSetup(int part, Dictionary<string, object> r)
+        static void FctwSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFctSwitch[part];
+            string sw = kFctwSwitch[part];
             switch (sw)
             {
                 case "campfridge":
                 {
-                    FctCamp();
+                    FctwCamp();
                     SharedFridgeInventory f = Household.ActiveHousehold.SharedFridgeInventory;
                     if (f == null || f.Inventory == null) throw new McpException("no fridge inventory");
                     foreach (IngredientData d in IngredientData.IngredientDataList)
                     {
-                        if (d.IsAbstract || sFctFood.Count > 1) continue;
+                        if (d.IsAbstract || sFctwFood.Count > 1) continue;
                         Ingredient i = Ingredient.Create(d);
                         if (i == null) continue;
                         if (!f.Inventory.TryToAdd(i)) throw new McpException("the fridge refused the food");
-                        sFctFood.Add(i);
+                        sFctwFood.Add(i);
                     }
-                    if (sFctFood.Count < 2) throw new McpException("no two ingredients");
+                    if (sFctwFood.Count < 2) throw new McpException("no two ingredients");
                     break;
                 }
                 case "camprepair":
                 {
-                    FctCamp();
+                    FctwCamp();
                     Lot home = Sim.ActiveActor.LotHome;
                     foreach (GameObject o in home.GetObjects<GameObject>())
-                        if (sFctBroke == null && !o.InUse && o.InWorld && o.Repairable != null && !o.Repairable.Broken) sFctBroke = o;
-                    if (sFctBroke == null) throw new McpException("nothing at home that can break");
-                    sFctBroke.Repairable.BreakObject();
-                    sFctPuddle = PuddleManager.AddPuddle(sFctBroke.Position);
-                    if (!sFctBroke.Repairable.Broken) throw new McpException("the game did not break " + sFctBroke.GetType().Name);
+                        if (sFctwBroke == null && !o.InUse && o.InWorld && o.Repairable != null && !o.Repairable.Broken) sFctwBroke = o;
+                    if (sFctwBroke == null) throw new McpException("nothing at home that can break");
+                    sFctwBroke.Repairable.BreakObject();
+                    sFctwPuddle = PuddleManager.AddPuddle(sFctwBroke.Position);
+                    if (!sFctwBroke.Repairable.Broken) throw new McpException("the game did not break " + sFctwBroke.GetType().Name);
                     break;
                 }
                 case "packcamp":
                 {
                     if (GameUtils.IsOnVacation()) throw new McpException("start at home");
-                    foreach (SleepingBag b in FctBags()) b.Destroy();
+                    foreach (SleepingBag b in FctwBags()) b.Destroy();
                     break;
                 }
             }
         }
 
-        static void FctTrigger(int part, Dictionary<string, object> r)
+        static void FctwTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFctSwitch[part];
+            string sw = kFctwSwitch[part];
             switch (sw)
             {
                 case "campfridge":
                 {
-                    ((FctVoidFn)Delegate.CreateDelegate(typeof(FctVoidFn), typeof(LotManager).GetMethod("CleanUpLotsAndInventories", kFctAll)))();  // bind-ok: static
+                    ((FctwVoidFn)Delegate.CreateDelegate(typeof(FctwVoidFn), typeof(LotManager).GetMethod("CleanUpLotsAndInventories", kFctwAll)))();  // bind-ok: static
                     break;
                 }
                 case "camprepair":
@@ -190,55 +190,55 @@ namespace Ts3Agent
                 }
                 case "packcamp":
                 {
-                    sFctWhat = "not placed yet";
+                    sFctwWhat = "not placed yet";
                     break;
                 }
             }
         }
 
-        static string FctRead(int part, out bool bug)
+        static string FctwRead(int part, out bool bug)
         {
-            string sw = kFctSwitch[part];
+            string sw = kFctwSwitch[part];
             if (sw == "campfridge")
             {
                 int left = 0;
-                foreach (GameObject g in sFctFood) if (g != null && !g.HasBeenDestroyed && g.InInventory) left++;
-                bug = left < sFctFood.Count;
-                return "after the 3:00 cleaning " + left + " of " + sFctFood.Count + " ingredients are in the fridge of the base camp";
+                foreach (GameObject g in sFctwFood) if (g != null && !g.HasBeenDestroyed && g.InInventory) left++;
+                bug = left < sFctwFood.Count;
+                return "after the 3:00 cleaning " + left + " of " + sFctwFood.Count + " ingredients are in the fridge of the base camp";
             }
             if (sw == "camprepair")
             {
                 bool wet = false;
-                foreach (LotLocation l in World.GetPuddles(sFctLot.LotId, LotLocation.Invalid)) if (l == sFctPuddle) wet = true;
-                bug = sFctBroke.Repairable.Broken;
-                return "after the cleaning the " + sFctBroke.GetType().Name + " is " + (bug ? "still broken" : "repaired") + ", the puddle " + (wet ? "is there" : "is gone");
+                foreach (LotLocation l in World.GetPuddles(sFctwLot.LotId, LotLocation.Invalid)) if (l == sFctwPuddle) wet = true;
+                bug = sFctwBroke.Repairable.Broken;
+                return "after the cleaning the " + sFctwBroke.GetType().Name + " is " + (bug ? "still broken" : "repaired") + ", the puddle " + (wet ? "is there" : "is gone");
             }
-            int bags = FctBags().Count, others = FctCarried();
+            int bags = FctwBags().Count, others = FctwCarried();
             bug = bags == 0;
-            if (bags > 1 || others != sFctOthers) sFctWhat = "WRONG COUNT";  // doubled, lost, or the lot's own bag came along
-            else sFctWhat = "counts right";
-            if (sFctWhat == "WRONG COUNT") bug = !bug;
-            return "one bag of the family and one of the lot stood at the camp; at home the travellers carry " + bags + " bag(s), other things " + sFctOthers + " before and " + others + " after, " + sFctWhat;
+            if (bags > 1 || others != sFctwOthers) sFctwWhat = "WRONG COUNT";  // doubled, lost, or the lot's own bag came along
+            else sFctwWhat = "counts right";
+            if (sFctwWhat == "WRONG COUNT") bug = !bug;
+            return "one bag of the family and one of the lot stood at the camp; at home the travellers carry " + bags + " bag(s), other things " + sFctwOthers + " before and " + others + " after, " + sFctwWhat;
         }
 
-        static void FctUndo()
+        static void FctwUndo()
         {
-            if (sFctLot != null) { sFctKind.SetValue(sFctLot, sFctWas); sFctLot = null; }
-            foreach (GameObject g in sFctFood)
+            if (sFctwLot != null) { sFctwKind.SetValue(sFctwLot, sFctwWas); sFctwLot = null; }
+            foreach (GameObject g in sFctwFood)
                 if (g != null && !g.HasBeenDestroyed)
                 {
                     if (g.InInventory) Household.ActiveHousehold.SharedFridgeInventory.Inventory.RemoveByForce(g);
                     g.Destroy();
                 }
-            sFctFood.Clear();
-            if (sFctBroke != null)
+            sFctwFood.Clear();
+            if (sFctwBroke != null)
             {
-                if (!sFctBroke.HasBeenDestroyed && sFctBroke.Repairable.Broken) sFctBroke.Repairable.ForceRepaired(null);
-                PuddleManager.RemovePuddle(sFctBroke.LotCurrent.LotId, sFctPuddle);
-                sFctBroke = null;
+                if (!sFctwBroke.HasBeenDestroyed && sFctwBroke.Repairable.Broken) sFctwBroke.Repairable.ForceRepaired(null);
+                PuddleManager.RemovePuddle(sFctwBroke.LotCurrent.LotId, sFctwPuddle);
+                sFctwBroke = null;
             }
-            sFctWhat = null;
-            sFctSet = false; sFctBase = null;
+            sFctwWhat = null;
+            sFctwSet = false; sFctwBase = null;
         }
     }
 }
