@@ -1,6 +1,6 @@
 # 12220. After a death in the family (2026-12-22)
 
-Status: built from code, NOT RUN in game. Sources in `mods/ts3fixes/src`: `MournGhost.cs`, each with its `*Checks.cs`. A swap is installed, with an
+Status: built from code, NOT RUN in game. Sources in `mods/ts3fixes/src`: `MournGhost.cs`, `PetSaveOrphan.cs`, each with its `*Checks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -10,6 +10,7 @@ Numbers and conditions are EA's own. A Sim counts as dead or alive by the same t
 |---|---|---|---|
 | `mournghosthome` | on | 112400 / 112401 / 112402 | a ghost keeps its household when somebody mourns at its grave, so it can go back |
 | `ghosthomeback` | off | 112403 / 112404 / 112405 | after a load, a ghost who lost its household this way gets it back and returns to its grave five hours later |
+| `petsaveorphan` | on | 112406 / 112407 / 112408 | when Death's own step of a pet's rescue fails, the social worker comes for the children |
 
 
 ## mournghosthome
@@ -23,6 +24,12 @@ Numbers and conditions are EA's own. A Sim counts as dead or alive by the same t
 - Cause: a ghost stranded before this fix stays stranded: EA's load does not look at its household.
 - When: Any save in which a Sim has mourned while the ghost was out.
 - Fix: one minute after a load, a ghost with a grave of its own, not playable, not in the hands of Death and without any household is put back into the household of the townspeople, where its spawn had put it, and EA's own alarm sends it home after five hours. A ghost has no household in no other state. Off until the save test has passed.
+
+## petsaveorphan
+
+- Cause: while a pet tries to save its owner, the call for the social worker is held back. It is made up at the end of the rescue, but for the household of the Sim whose step ended. When the pet's step fails that is the pet, of the same family. When Death's own step fails it is Death, who has no children, so nobody is called.
+- When: The last grown-up of a family dies, the pet growls at Death, and the ghost cannot be brought back (fifteen ghosts are out, or the dead Sim is not gone after an hour). The children stay alone.
+- Fix: at the end of the rescue, the check is made for the household of the dead Sim, with EA's own method for abandoned children, when he is still dead, no grown-up is left and EA would ask for another household.
 
 ## Overlap
 

@@ -274271,5 +274271,209 @@
         ]
       }
     }
+  },
+  {
+    "id": "petsaveorphan-force",
+    "bug": "while a pet tries to save its owner, the call for the social worker is held back. It is made up at the end of the rescue, but for the household of the Sim whose step ended. When the pet's step fails that is the pet, of the same family. When Death's own step fails it is Death, who has no children, so nobody is called (docs/12220)",
+    "fix": "ts3fixes PetSaveOrphan.cs: petsaveorphan (default on, EA bug fix), docs/12220",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The last grown-up of a family dies, the pet growls at Death, and the ghost cannot be brought back (fifteen ghosts are out, or the dead Sim is not gone after an hour). The children stay alone. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112406 up). on: 'verdict: FIXED' (fixed 112407 up). errors 112408 = 0.",
+    "switches": [
+      "petsaveorphan"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsaveorphan": false
+        },
+        "mustMatch": "\"petsaveorphan\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petsaveorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a family with a child"
+      },
+      {
+        "cmd": "petsaveorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the rescue of its last grown-up ends the way it does when Death's step fails"
+      },
+      {
+        "cmd": "petsaveorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetsaveorphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petsaveorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsaveorphan": true
+        },
+        "mustMatch": "\"petsaveorphan\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petsaveorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a family with a child"
+      },
+      {
+        "cmd": "petsaveorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the rescue of its last grown-up ends the way it does when Death's step fails"
+      },
+      {
+        "cmd": "petsaveorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetsaveorphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petsaveorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsaveorphan": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petsaveorphan": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petsaveorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petsaveorphan force (switch off): Death's own step of the rescue has failed, only children are left at home: social worker called False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petsaveorphan force (switch on): Death's own step of the rescue has failed, only children are left at home: social worker called False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petsaveorphan force (switch off): Death's own step of the rescue has failed, only children are left at home: social worker called False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petsaveorphan force (switch on): Death's own step of the rescue has failed, only children are left at home: social worker called False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petsaveorphan force (switch off): Death's own step of the rescue has failed, only children are left at home: social worker called False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petsaveorphan force (switch on): Death's own step of the rescue has failed, only children are left at home: social worker called False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petsaveorphan\":false": {
+        "match": [
+          "{\"petsaveorphan\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petsaveorphan\":true}"
+        ]
+      },
+      "\"petsaveorphan\":true": {
+        "match": [
+          "{\"petsaveorphan\":true}"
+        ],
+        "noMatch": [
+          "{\"petsaveorphan\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petsaveorphan result (switch off): would 112406=1, fixed 112407=0, errors 112408=0"
+        ],
+        "noMatch": [
+          "petsaveorphan result (switch on): would 112406=1, fixed 112407=1, errors 112408=0",
+          "petsaveorphan result (switch off): would 112406=0, fixed 112407=0, errors 112408=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petsaveorphan result (switch on): would 112406=1, fixed 112407=1, errors 112408=0"
+        ],
+        "noMatch": [
+          "petsaveorphan result (switch off): would 112406=1, fixed 112407=0, errors 112408=0",
+          "petsaveorphan result (switch on): would 112406=1, fixed 112407=1, errors 112408=2",
+          "petsaveorphan result (switch on): would 112406=1, fixed 112407=0, errors 112408=0"
+        ]
+      }
+    }
   }
 ]

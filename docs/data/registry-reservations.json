@@ -14181,6 +14181,16 @@
       "what": "mournghosthome 112400-112402, ghosthomeback 112403-112405, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-112406",
+      "kind": "fixes",
+      "from": 112406,
+      "to": 112408,
+      "by": "after-death-build-1222",
+      "what": "petsaveorphan 112406-112408, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

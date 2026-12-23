@@ -10,6 +10,7 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPetsaveorphan = true;  // ON by default (EA bug fix); petsaveorphan (docs/12220): when Death's own step of a pet's rescue fails, the social worker comes for the children
         [Tunable] public static bool kMournghosthome = true;  // ON by default (EA bug fix); mournghosthome (docs/12220): a ghost keeps its household when somebody mourns at its grave, so it can go back
         [Tunable] public static bool kGhosthomeback = false;  // off by default; ghosthomeback (docs/12220): after a load, a ghost who lost its household this way gets it back and returns to its grave five hours later
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
