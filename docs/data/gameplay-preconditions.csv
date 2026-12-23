@@ -450,3 +450,8 @@ svctravelreorder_force,ForceTripEdgesHandlers,Live,none: a repairman is ordered 
 socialwarnwho_force,ForceFeedingCareHandlers,Live,none: one NPC child or pet is warned about and fed; a second one gets hungry; then the check runs (docs/12256 repro),stress,,handler,none
 teenschoolstarve_force,ForceFeedingCareHandlers,Live,none: the game's own hunger failure is called for an NPC teen who is in school (docs/12256 repro),stress,,handler,none
 socialsecondlook_force,ForceFeedingCareHandlers,Live,none: a visit made for the test has a fed child on its list and looks again (docs/12256 repro),stress,,handler,none
+moodlets6_trip,ForceMoodlets6Handlers,Live,none: two test Sims with the two moodlets join the active household / their state is broken / a betrayal runs out / counts (docs/12255 save and trip tests),stress,,handler,live
+betrayaltrip_force,ForceMoodlets6Handlers,Live,none: a betrayal between two townspeople is made and run out with and without a travel record in it (docs/12255 repro),stress,,handler,none
+heartbrokentrip_force,ForceMoodlets6Handlers,Live,none: Heartbroken is given and EA's steps of a departure and an arrival are called for one townsperson (docs/12255 repro),stress,,handler,none
+royalthumb_force,ForceMoodlets6Handlers,Live,none: EA's step of the Sultan's tent is called on a Well Rested moodlet nobody has (docs/12255 repro),stress,,handler,none
+caravanpartner_force,ForceMoodlets6Handlers,Live,none: Singed is given and EA's change to sleepwear is called with a caravan order at the head of the queue (docs/12255 repro),stress,,handler,none

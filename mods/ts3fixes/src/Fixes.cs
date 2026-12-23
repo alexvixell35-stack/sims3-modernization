@@ -790,6 +790,7 @@ namespace Ts3Fixes
             ApplyTutorBroom();         // TutorBroom.cs (docs/12254): tutorwait, broomtipgone; hooks only when on at load
             ApplyTripEdges();          // TripEdges.cs (docs/12252): partytripend, foreignvisittrip, svctravelreorder; hooks only when on at load
             ApplyFeedingCare();        // FeedingCare.cs (docs/12256): socialwarnwho, teenschoolstarve, socialsecondlook; hooks only when on at load
+            ApplyMoodlets6();          // Moodlets6.cs (docs/12255): betrayaltrip, heartbrokentrip, royalthumb, caravanpartner; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2144,6 +2145,7 @@ namespace Ts3Fixes
         // [115310-115315] tutorwait / broomtipgone (TutorBroom.cs, docs/12254; block 115310-115339): would / fixed / errors each, in that order.
         // [115250-115258] partytripend / foreignvisittrip / svctravelreorder (TripEdges.cs, docs/12252; block 115250-115279): would / fixed / errors each, in that order.
         // [115370-115378] socialwarnwho / teenschoolstarve / socialsecondlook (FeedingCare.cs, docs/12256; block 115370-115399): would / fixed / errors each, in that order.
+        // [115340-115351] betrayaltrip / heartbrokentrip / royalthumb / caravanpartner (Moodlets6.cs, docs/12255; block 115340-115369): would / fixed / errors each, in that order.
         const int kCounterSlots = 115400;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3094,6 +3096,10 @@ namespace Ts3Fixes
                 case "socialwarnwho": return Instantiator.kSocialwarnwho;  // FeedingCare.cs (docs/12256): the social worker comes for the child or pet the warning was about, ON (EA bug fix)
                 case "teenschoolstarve": return Instantiator.kTeenschoolstarve;  // FeedingCare.cs (docs/12256): a teen does not starve during lessons, as an adult at work, ON (EA bug fix)
                 case "socialsecondlook": return Instantiator.kSocialsecondlook;  // FeedingCare.cs (docs/12256): the social worker looks again when he arrives, OFF (EA may mean it as a penalty)
+                case "betrayaltrip": return Instantiator.kBetrayaltrip;  // Moodlets6.cs (docs/12255): a betrayal that runs out on a first visit to a world ends as it does at home, ON (EA bug fix)
+                case "heartbrokentrip": return Instantiator.kHeartbrokentrip;  // Moodlets6.cs (docs/12255): the reaction to the ex works again after a trip, ON (EA bug fix)
+                case "royalthumb": return Instantiator.kRoyalthumb;  // Moodlets6.cs (docs/12255): Slept Like A King / Queen shows its own picture, ON (EA bug fix)
+                case "caravanpartner": return Instantiator.kCaravanpartner;  // Moodlets6.cs (docs/12255): after WooHoo in the gypsy caravan each Sim is asked whether his clothes may change, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

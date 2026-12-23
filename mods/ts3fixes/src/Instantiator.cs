@@ -237,6 +237,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kPartytripend = true;  // ON by default (EA bug fix); partytripend (docs/12252): a party that is on when a trip or term ends gets its result
         [Tunable] public static bool kForeignvisittrip = true;  // ON by default (EA bug fix); foreignvisittrip (docs/12252): a visit booked with friends from abroad outlives a trip
         [Tunable] public static bool kSvctravelreorder = true;  // ON by default (EA bug fix); svctravelreorder (docs/12252): a repairman or a pizza on the way when the family leaves is ordered again
+        [Tunable] public static bool kBetrayaltrip = true;  // ON by default (EA bug fix); betrayaltrip (docs/12255): a betrayal that runs out on a first visit to a world ends as it does at home
+        [Tunable] public static bool kHeartbrokentrip = true;  // ON by default (EA bug fix); heartbrokentrip (docs/12255): the reaction to the ex works again after a trip
+        [Tunable] public static bool kRoyalthumb = true;  // ON by default (EA bug fix); royalthumb (docs/12255): Slept Like A King / Queen shows its own picture
+        [Tunable] public static bool kCaravanpartner = true;  // ON by default (EA bug fix); caravanpartner (docs/12255): after WooHoo in the gypsy caravan each Sim is asked whether his clothes may change
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
