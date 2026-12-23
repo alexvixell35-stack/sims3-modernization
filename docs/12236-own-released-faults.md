@@ -1,6 +1,6 @@
 # 12236: three faults in our own released code (v0.3.6)
 
-2026-12-23. Read in our source and the decompiled game code. Built, **not run in game**.
+2026-12-23. Read in our source and the decompiled game code. Built. `fightstaycap-force` has no verdict yet (section with the repros).
 
 Marks: **[verified]** = read in the code; **[inferred]** = follows from it, not checked in game.
 
@@ -67,6 +67,6 @@ Queue `force-ownreleased-1223`, three repros. None is a real quit and second loa
 |---|---|---|
 | `rhexitstale-force` | stamps the held exit slots of one rabbit hole two days ahead: a Sim must share one at once. Control: a time of now waits | none in one build |
 | `alarmquit-force` | runs the world-quit step for the three starters and gives a handle left behind the number of a throwaway alarm | off: that alarm is gone |
-| `fightstaycap-force` | an NPC waits in a real fight with a note three hours old from another fight: it must stay. Control: the same age in this fight lets it go | none in one build |
+| `fightstaycap-force` (a first run on 2026-12-23 gave no verdict: the NPC did not wait in the fight within 90 s, and neither the step nor the log said why; now the NPC is put beside the fight, the step says what he does, and up to six NPCs are asked) | an NPC waits in a real fight with a note three hours old from another fight: it must stay. Control: the same age in this fight lets it go | none in one build |
 
 Offline: `tools/selftest/alarmquit` and `tools/selftest/rhexitshare`.

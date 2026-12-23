@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
@@ -88,9 +89,14 @@ namespace Ts3Fixes
         // ---- check (repro fightstaycap-force, docs/12236) ------------------------------------------------------------------
         static SnowWaterFight sFscFight;
         static Sim sFscSim1925;
-        static string sFscWhy = "";
+        static string sFscWhy = "", sFscTried = "";
+        static InteractionInstance sFscWait;
+        static List<Sim> sFscNext;
+        static bool sFscBusy;
+        const int kFscTries = 6;  // NPCs asked, one after the other
 
-        // setup: an NPC is sent into a new water balloon fight near it, alone. ready: it waits there. run: its entry is set to three
+        // setup: an NPC is put beside a new water balloon fight and sent into it, alone. ready: it waits there; "why" says what it does
+        // instead, and when it has dropped the action the next NPC is asked. run: its entry is set to three
         // hours ago in another fight, then our pass runs twice: it must stay. Control: the same age in this fight, one pass: it is
         // released. undo: the fight is removed. result: the counters.
         public static object FightStayCapCheck(string what)
@@ -107,8 +113,9 @@ namespace Ts3Fixes
                         return "fightstaycap force: setup started";
                     case "ready":
                         Dictionary<string, object> d = new Dictionary<string, object>();
-                        d["ready"] = FscWaiting();
-                        d["why"] = sFscWhy;
+                        bool there = FscWaiting();
+                        d["ready"] = there;
+                        d["why"] = there ? "" : FscWhyNot() + sFscTried;
                         return d;
                     case "run": return FscRun(c);
                     case "undo": FscUndo(); return "fightstaycap force: undone";
@@ -130,27 +137,84 @@ namespace Ts3Fixes
                 && sFscSim1925.InteractionQueue.GetCurrentInteraction() is SnowWaterFight.SnowWaterFightWait;
         }
 
+        // What the asked NPC does instead of waiting in the fight. When it no longer has the action, the next one is asked.
+        static string FscWhyNot()
+        {
+            if (sFscBusy || sFscSim1925 == null || sFscWait == null) return sFscWhy;
+            if (sFscFight == null || sFscFight.HasBeenDestroyed) return "NOSETUP the fight is gone";
+            if (sFscSim1925.HasBeenDestroyed) sFscWhy = "the NPC is gone";
+            else
+            {
+                InteractionInstance now = sFscSim1925.InteractionQueue.GetCurrentInteraction();
+                sFscWhy = "NPC does " + (now == null ? "nothing" : now.GetType().Name) + ", " + (sFscSim1925.Position - sFscFight.Position).Length().ToString("0.0") + " m from the fight, in a slot "
+                    + (Array.IndexOf((Sim[])sFightSlots.GetValue(sFscFight), sFscSim1925) >= 0) + ", walking " + sFscSim1925.IsRouting + ", exit reason " + sFscSim1925.ExitReason;
+                if (sFscSim1925.InteractionQueue.HasInteraction(sFscWait)) return sFscWhy;
+                sFscWhy = "dropped the action: " + sFscWhy;
+            }
+            sFscTried += "; before: " + sFscWhy;
+            DiagLine("fightstaycap force: " + sFscWhy);
+            sFscWhy = "the next NPC is being asked";
+            sFscBusy = true;
+            Simulator.AddObject(new LoopTask(FscAsk));
+            return sFscWhy;
+        }
+
         static void FscSetup()
         {
             try
             {
-                Sim near = Sim.ActiveActor, best = null;
+                Sim near = Sim.ActiveActor;
+                List<Sim> all = new List<Sim>();
                 foreach (Sim s in new List<Sim>(Sims3.Gameplay.Core.LotManager.Actors))
                 {
-                    if (s == null || s.HasBeenDestroyed || IsPlayerSim(s) || !s.InWorld || s.SimDescription == null || !s.SimDescription.IsHuman || !s.SimDescription.YoungAdultOrAdult
+                    if (s == null || s.HasBeenDestroyed || IsPlayerSim(s) || !s.InWorld || s.SimDescription == null || !s.SimDescription.IsHuman || !s.SimDescription.YoungAdultOrAdult || s.SimDescription.IsPregnant
+                        || s.Service != null || s.SimDescription.AssignedRole != null || s.IsSleeping || s.Parent != null || s.Posture != s.Standing || s.IsRouting
                         || s.LotCurrent == null || s.LotCurrent.IsWorldLot || s.InteractionQueue == null || s.InteractionQueue.GetCurrentInteraction() != null || s.HasExitReason()) continue;
-                    if (best == null || near != null && (s.Position - near.Position).LengthSqr() < (best.Position - near.Position).LengthSqr()) best = s;
+                    all.Add(s);
                 }
-                if (best == null) { sFscWhy = "NOSETUP no idle adult NPC on a lot"; return; }
-                SnowWaterFight f = SnowWaterFight.CreateAndPlaceFightArea(best.Position, SnowWaterFight.BallFightType.Waterballoon);
-                if (f == null) { sFscWhy = "NOSETUP no place for a fight, or Seasons is missing"; return; }
-                sFscFight = f;
-                sFscSim1925 = best;
-                InteractionInstance w = SnowWaterFight.SnowWaterFightWait.JoinSingleton.CreateInstance(f, best, new InteractionPriority(InteractionPriorityLevel.High), false, true);
-                sFscWhy = best.InteractionQueue.AddNext(w) ? "" : "NOSETUP the NPC does not take the action";
+                if (near != null) { Vector3 at = near.Position; all.Sort(delegate(Sim x, Sim y) { return (x.Position - at).LengthSqr().CompareTo((y.Position - at).LengthSqr()); }); }
+                if (all.Count == 0) { sFscWhy = "NOSETUP no idle adult NPC on a lot"; return; }
+                sFscNext = all;
+                foreach (Sim s in all)
+                {
+                    sFscFight = SnowWaterFight.CreateAndPlaceFightArea(s.Position, SnowWaterFight.BallFightType.Waterballoon);
+                    if (sFscFight != null) break;
+                }
+                if (sFscFight == null) { sFscWhy = "NOSETUP no place for a fight, or Seasons is missing"; return; }
+                sFscBusy = true;
+                FscAsk();
             }
             catch (ResetException) { throw; }
             catch (Exception e) { sFscWhy = "NOSETUP " + e.GetType().Name + ": " + e.Message; }
+        }
+
+        // Put beside the fight, so that no locked door and no lift lies between: the walk to it is not what is tested.
+        static void FscAsk()
+        {
+            try
+            {
+                for (int n = 0; sFscNext != null && sFscNext.Count > 0 && n < kFscTries; n++)
+                {
+                    Sim s = sFscNext[0];
+                    sFscNext.RemoveAt(0);
+                    Vector3 pos, fwd;
+                    if (s == null || s.HasBeenDestroyed || !s.InWorld || s.InteractionQueue.GetCurrentInteraction() != null || s.HasExitReason()) continue;
+                    if (!GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(sFscFight.Position), out pos, out fwd)) { sFscTried += "; before: no spot beside the fight"; continue; }
+                    s.SetPosition(pos);
+                    InteractionInstance w = SnowWaterFight.SnowWaterFightWait.JoinSingleton.CreateInstance(sFscFight, s, new InteractionPriority(InteractionPriorityLevel.High), false, true);
+                    if (!s.InteractionQueue.AddNext(w)) { sFscTried += "; before: the NPC does not take the action"; continue; }
+                    sFscSim1925 = s;
+                    sFscWait = w;
+                    sFscWhy = "asked";
+                    return;
+                }
+                sFscSim1925 = null;
+                sFscWait = null;
+                sFscWhy = "NOSETUP no NPC left to ask";
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { sFscWhy = "NOSETUP " + e.GetType().Name + ": " + e.Message; }
+            finally { sFscBusy = false; }
         }
 
         static object FscRun(int[] c)
@@ -192,7 +256,10 @@ namespace Ts3Fixes
             if (sFscFight != null && !sFscFight.HasBeenDestroyed && sFscFight.ControllerRepeatingAlarm == AlarmHandle.kInvalidHandle) sFscFight.Destroy();
             sFscFight = null;
             sFscSim1925 = null;
-            sFscWhy = "";
+            sFscWhy = sFscTried = "";
+            sFscWait = null;
+            sFscNext = null;
+            sFscBusy = false;
         }
     }
 }
