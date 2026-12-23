@@ -270679,6 +270679,822 @@
     ]
   },
   {
+    "id": "impressnew-force",
+    "bug": "the points a Sim earns with a star are kept in the relationship of the two, and strangers have none: they are dropped without a word (docs/10901)",
+    "fix": "ts3fixes StarNights.cs: impressnew (default on, EA bug fix), docs/10901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: These are the four ways to impress a star without talking to him first: a round for the room, a gig, a drink bought for him, a pass for the ropes. A Sim who buys a round for a bar full of stars has paid for nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 96030 up). on: 'verdict: FIXED' (fixed 96031 up). errors 96032 = 0.",
+    "switches": [
+      "impressnew"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "impressnew": false
+        },
+        "mustMatch": "\"impressnew\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "impressnew_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two strangers, one of them a star"
+      },
+      {
+        "cmd": "impressnew_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the points for a round of drinks"
+      },
+      {
+        "cmd": "impressnew_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImpressnewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "impressnew_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "impressnew": true
+        },
+        "mustMatch": "\"impressnew\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "impressnew_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two strangers, one of them a star"
+      },
+      {
+        "cmd": "impressnew_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the points for a round of drinks"
+      },
+      {
+        "cmd": "impressnew_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImpressnewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "impressnew_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "impressnew": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "impressnew": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "impressnew_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"impressnew force (switch off): a round of drinks for a star who is a stranger, points 0, lost True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"impressnew force (switch on): a round of drinks for a star who is a stranger, points 0, lost True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"impressnew force (switch off): a round of drinks for a star who is a stranger, points 0, lost True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"impressnew force (switch on): a round of drinks for a star who is a stranger, points 0, lost True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"impressnew force (switch off): a round of drinks for a star who is a stranger, points 0, lost True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"impressnew force (switch on): a round of drinks for a star who is a stranger, points 0, lost True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"impressnew\":false": {
+        "match": [
+          "{\"impressnew\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"impressnew\":true}"
+        ]
+      },
+      "\"impressnew\":true": {
+        "match": [
+          "{\"impressnew\":true}"
+        ],
+        "noMatch": [
+          "{\"impressnew\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "impressnew result (switch off): would 96030=1, fixed 96031=0, errors 96032=0"
+        ],
+        "noMatch": [
+          "impressnew result (switch on): would 96030=1, fixed 96031=1, errors 96032=0",
+          "impressnew result (switch off): would 96030=0, fixed 96031=0, errors 96032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "impressnew result (switch on): would 96030=1, fixed 96031=1, errors 96032=0"
+        ],
+        "noMatch": [
+          "impressnew result (switch off): would 96030=1, fixed 96031=0, errors 96032=0",
+          "impressnew result (switch on): would 96030=1, fixed 96031=1, errors 96032=2",
+          "impressnew result (switch on): would 96030=1, fixed 96031=0, errors 96032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "papstreet-force",
+    "bug": "the list of lots a paparazzo chooses from holds the world lot, which is all streets together, and every star on his way counts there with his full level (docs/10901)",
+    "fix": "ts3fixes StarNights.cs: papstreet (default on, EA bug fix), docs/10901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The trip there cannot work, but EA notes that he has chosen: for two hours (shipped kStayOnLotTime) he stands about where he is. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 96033 up). on: 'verdict: FIXED' (fixed 96034 up). errors 96035 = 0.",
+    "switches": [
+      "papstreet"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "papstreet": false
+        },
+        "mustMatch": "\"papstreet\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "papstreet_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a star in the street"
+      },
+      {
+        "cmd": "papstreet_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA for the weight of the street"
+      },
+      {
+        "cmd": "papstreet_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PapstreetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "papstreet_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "papstreet": true
+        },
+        "mustMatch": "\"papstreet\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "papstreet_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a star in the street"
+      },
+      {
+        "cmd": "papstreet_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA for the weight of the street"
+      },
+      {
+        "cmd": "papstreet_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PapstreetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "papstreet_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "papstreet": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "papstreet": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "papstreet_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"papstreet force (switch off): a star walks in the street, the paparazzo may choose the street as his lot True, weight 5.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"papstreet force (switch on): a star walks in the street, the paparazzo may choose the street as his lot True, weight 5.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"papstreet force (switch off): a star walks in the street, the paparazzo may choose the street as his lot True, weight 5.0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"papstreet force (switch on): a star walks in the street, the paparazzo may choose the street as his lot True, weight 5.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"papstreet force (switch off): a star walks in the street, the paparazzo may choose the street as his lot True, weight 5.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"papstreet force (switch on): a star walks in the street, the paparazzo may choose the street as his lot True, weight 5.0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"papstreet\":false": {
+        "match": [
+          "{\"papstreet\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"papstreet\":true}"
+        ]
+      },
+      "\"papstreet\":true": {
+        "match": [
+          "{\"papstreet\":true}"
+        ],
+        "noMatch": [
+          "{\"papstreet\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "papstreet result (switch off): would 96033=1, fixed 96034=0, errors 96035=0"
+        ],
+        "noMatch": [
+          "papstreet result (switch on): would 96033=1, fixed 96034=1, errors 96035=0",
+          "papstreet result (switch off): would 96033=0, fixed 96034=0, errors 96035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "papstreet result (switch on): would 96033=1, fixed 96034=1, errors 96035=0"
+        ],
+        "noMatch": [
+          "papstreet result (switch off): would 96033=1, fixed 96034=0, errors 96035=0",
+          "papstreet result (switch on): would 96033=1, fixed 96034=1, errors 96035=2",
+          "papstreet result (switch on): would 96033=1, fixed 96034=0, errors 96035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "barsvisited-force",
+    "bug": "only dive bars are counted when a Sim arrives; lounges and clubs count only when he used \"Enter\", a bribe or the back way (docs/10901)",
+    "fix": "ts3fixes StarNights.cs: barsvisited (default on, EA counts the other bars only by the ropes), docs/10901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim who goes out to a lounge every night has no visited bar in his journal. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 96036 up). on: 'verdict: FIXED' (fixed 96037 up). errors 96038 = 0.",
+    "switches": [
+      "barsvisited"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barsvisited": false
+        },
+        "mustMatch": "\"barsvisited\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "barsvisited_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC"
+      },
+      {
+        "cmd": "barsvisited_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: brings him to a lounge or a dance club"
+      },
+      {
+        "cmd": "barsvisited_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BarsvisitedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "barsvisited_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barsvisited": true
+        },
+        "mustMatch": "\"barsvisited\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "barsvisited_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC"
+      },
+      {
+        "cmd": "barsvisited_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: brings him to a lounge or a dance club"
+      },
+      {
+        "cmd": "barsvisited_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BarsvisitedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "barsvisited_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barsvisited": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "barsvisited": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "barsvisited_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"barsvisited force (switch off): a visit to a lounge or a dance club, the fame journal leaves it out True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"barsvisited force (switch on): a visit to a lounge or a dance club, the fame journal leaves it out True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"barsvisited force (switch off): a visit to a lounge or a dance club, the fame journal leaves it out True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"barsvisited force (switch on): a visit to a lounge or a dance club, the fame journal leaves it out True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"barsvisited force (switch off): a visit to a lounge or a dance club, the fame journal leaves it out True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"barsvisited force (switch on): a visit to a lounge or a dance club, the fame journal leaves it out True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"barsvisited\":false": {
+        "match": [
+          "{\"barsvisited\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"barsvisited\":true}"
+        ]
+      },
+      "\"barsvisited\":true": {
+        "match": [
+          "{\"barsvisited\":true}"
+        ],
+        "noMatch": [
+          "{\"barsvisited\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "barsvisited result (switch off): would 96036=1, fixed 96037=0, errors 96038=0"
+        ],
+        "noMatch": [
+          "barsvisited result (switch on): would 96036=1, fixed 96037=1, errors 96038=0",
+          "barsvisited result (switch off): would 96036=0, fixed 96037=0, errors 96038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "barsvisited result (switch on): would 96036=1, fixed 96037=1, errors 96038=0"
+        ],
+        "noMatch": [
+          "barsvisited result (switch off): would 96036=1, fixed 96037=0, errors 96038=0",
+          "barsvisited result (switch on): would 96036=1, fixed 96037=1, errors 96038=2",
+          "barsvisited result (switch on): would 96036=1, fixed 96037=0, errors 96038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "impresson-force",
+    "bug": "EA wants 150 points for a star, one topic brings a part of that, and every topic is a new order through three menus (docs/10901)",
+    "fix": "ts3fixes StarNights.cs: impresson (default on, fewer clicks), docs/10901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Three to six rounds of the same menu for every star. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 96039 up). on: 'verdict: FIXED' (fixed 96040 up). errors 96041 = 0.",
+    "switches": [
+      "impresson"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "impresson": false
+        },
+        "mustMatch": "\"impresson\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "impresson_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stranger and a star of level 1"
+      },
+      {
+        "cmd": "impresson_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the star take a topic"
+      },
+      {
+        "cmd": "impresson_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImpressonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "impresson_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "impresson": true
+        },
+        "mustMatch": "\"impresson\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "impresson_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stranger and a star of level 1"
+      },
+      {
+        "cmd": "impresson_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the star take a topic"
+      },
+      {
+        "cmd": "impresson_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImpressonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "impresson_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "impresson": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "impresson": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "impresson_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"impresson force (switch off): the star liked what he said, he goes on with nothing; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"impresson force (switch on): the star liked what he said, he goes on with nothing; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"impresson force (switch off): the star liked what he said, he goes on with nothing; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"impresson force (switch on): the star liked what he said, he goes on with nothing; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"impresson force (switch off): the star liked what he said, he goes on with nothing; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"impresson force (switch on): the star liked what he said, he goes on with nothing; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"impresson\":false": {
+        "match": [
+          "{\"impresson\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"impresson\":true}"
+        ]
+      },
+      "\"impresson\":true": {
+        "match": [
+          "{\"impresson\":true}"
+        ],
+        "noMatch": [
+          "{\"impresson\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "impresson result (switch off): would 96039=1, fixed 96040=0, errors 96041=0"
+        ],
+        "noMatch": [
+          "impresson result (switch on): would 96039=1, fixed 96040=1, errors 96041=0",
+          "impresson result (switch off): would 96039=0, fixed 96040=0, errors 96041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "impresson result (switch on): would 96039=1, fixed 96040=1, errors 96041=0"
+        ],
+        "noMatch": [
+          "impresson result (switch off): would 96039=1, fixed 96040=0, errors 96041=0",
+          "impresson result (switch on): would 96039=1, fixed 96040=1, errors 96041=2",
+          "impresson result (switch on): would 96039=1, fixed 96040=0, errors 96041=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,821 +274679,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "impressnew-force",
-    "bug": "the points a Sim earns with a star are kept in the relationship of the two, and strangers have none: they are dropped without a word (docs/10901)",
-    "fix": "ts3fixes StarNights.cs: impressnew (default on, EA bug fix), docs/10901",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: These are the four ways to impress a star without talking to him first: a round for the room, a gig, a drink bought for him, a pass for the ropes. A Sim who buys a round for a bar full of stars has paid for nothing. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 96030 up). on: 'verdict: FIXED' (fixed 96031 up). errors 96032 = 0.",
-    "switches": [
-      "impressnew"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "impressnew": false
-        },
-        "mustMatch": "\"impressnew\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "impressnew_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two strangers, one of them a star"
-      },
-      {
-        "cmd": "impressnew_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives the points for a round of drinks"
-      },
-      {
-        "cmd": "impressnew_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ImpressnewCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "impressnew_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "impressnew": true
-        },
-        "mustMatch": "\"impressnew\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "impressnew_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two strangers, one of them a star"
-      },
-      {
-        "cmd": "impressnew_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives the points for a round of drinks"
-      },
-      {
-        "cmd": "impressnew_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ImpressnewCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "impressnew_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "impressnew": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "impressnew": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "impressnew_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"impressnew force (switch off): a round of drinks for a star who is a stranger, points 0, lost True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"impressnew force (switch on): a round of drinks for a star who is a stranger, points 0, lost True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"impressnew force (switch off): a round of drinks for a star who is a stranger, points 0, lost True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"impressnew force (switch on): a round of drinks for a star who is a stranger, points 0, lost True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"impressnew force (switch off): a round of drinks for a star who is a stranger, points 0, lost True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"impressnew force (switch on): a round of drinks for a star who is a stranger, points 0, lost True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"impressnew\":false": {
-        "match": [
-          "{\"impressnew\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"impressnew\":true}"
-        ]
-      },
-      "\"impressnew\":true": {
-        "match": [
-          "{\"impressnew\":true}"
-        ],
-        "noMatch": [
-          "{\"impressnew\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "impressnew result (switch off): would 96030=1, fixed 96031=0, errors 96032=0"
-        ],
-        "noMatch": [
-          "impressnew result (switch on): would 96030=1, fixed 96031=1, errors 96032=0",
-          "impressnew result (switch off): would 96030=0, fixed 96031=0, errors 96032=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "impressnew result (switch on): would 96030=1, fixed 96031=1, errors 96032=0"
-        ],
-        "noMatch": [
-          "impressnew result (switch off): would 96030=1, fixed 96031=0, errors 96032=0",
-          "impressnew result (switch on): would 96030=1, fixed 96031=1, errors 96032=2",
-          "impressnew result (switch on): would 96030=1, fixed 96031=0, errors 96032=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "papstreet-force",
-    "bug": "the list of lots a paparazzo chooses from holds the world lot, which is all streets together, and every star on his way counts there with his full level (docs/10901)",
-    "fix": "ts3fixes StarNights.cs: papstreet (default on, EA bug fix), docs/10901",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The trip there cannot work, but EA notes that he has chosen: for two hours (shipped kStayOnLotTime) he stands about where he is. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 96033 up). on: 'verdict: FIXED' (fixed 96034 up). errors 96035 = 0.",
-    "switches": [
-      "papstreet"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "papstreet": false
-        },
-        "mustMatch": "\"papstreet\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "papstreet_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a star in the street"
-      },
-      {
-        "cmd": "papstreet_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks EA for the weight of the street"
-      },
-      {
-        "cmd": "papstreet_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PapstreetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "papstreet_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "papstreet": true
-        },
-        "mustMatch": "\"papstreet\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "papstreet_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a star in the street"
-      },
-      {
-        "cmd": "papstreet_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks EA for the weight of the street"
-      },
-      {
-        "cmd": "papstreet_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PapstreetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "papstreet_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "papstreet": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "papstreet": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "papstreet_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"papstreet force (switch off): a star walks in the street, the paparazzo may choose the street as his lot True, weight 5.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"papstreet force (switch on): a star walks in the street, the paparazzo may choose the street as his lot True, weight 5.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"papstreet force (switch off): a star walks in the street, the paparazzo may choose the street as his lot True, weight 5.0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"papstreet force (switch on): a star walks in the street, the paparazzo may choose the street as his lot True, weight 5.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"papstreet force (switch off): a star walks in the street, the paparazzo may choose the street as his lot True, weight 5.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"papstreet force (switch on): a star walks in the street, the paparazzo may choose the street as his lot True, weight 5.0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"papstreet\":false": {
-        "match": [
-          "{\"papstreet\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"papstreet\":true}"
-        ]
-      },
-      "\"papstreet\":true": {
-        "match": [
-          "{\"papstreet\":true}"
-        ],
-        "noMatch": [
-          "{\"papstreet\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "papstreet result (switch off): would 96033=1, fixed 96034=0, errors 96035=0"
-        ],
-        "noMatch": [
-          "papstreet result (switch on): would 96033=1, fixed 96034=1, errors 96035=0",
-          "papstreet result (switch off): would 96033=0, fixed 96034=0, errors 96035=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "papstreet result (switch on): would 96033=1, fixed 96034=1, errors 96035=0"
-        ],
-        "noMatch": [
-          "papstreet result (switch off): would 96033=1, fixed 96034=0, errors 96035=0",
-          "papstreet result (switch on): would 96033=1, fixed 96034=1, errors 96035=2",
-          "papstreet result (switch on): would 96033=1, fixed 96034=0, errors 96035=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "barsvisited-force",
-    "bug": "only dive bars are counted when a Sim arrives; lounges and clubs count only when he used \"Enter\", a bribe or the back way (docs/10901)",
-    "fix": "ts3fixes StarNights.cs: barsvisited (default on, EA counts the other bars only by the ropes), docs/10901",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim who goes out to a lounge every night has no visited bar in his journal. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 96036 up). on: 'verdict: FIXED' (fixed 96037 up). errors 96038 = 0.",
-    "switches": [
-      "barsvisited"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "barsvisited": false
-        },
-        "mustMatch": "\"barsvisited\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "barsvisited_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC"
-      },
-      {
-        "cmd": "barsvisited_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: brings him to a lounge or a dance club"
-      },
-      {
-        "cmd": "barsvisited_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BarsvisitedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "barsvisited_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "barsvisited": true
-        },
-        "mustMatch": "\"barsvisited\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "barsvisited_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC"
-      },
-      {
-        "cmd": "barsvisited_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: brings him to a lounge or a dance club"
-      },
-      {
-        "cmd": "barsvisited_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BarsvisitedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "barsvisited_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "barsvisited": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "barsvisited": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "barsvisited_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"barsvisited force (switch off): a visit to a lounge or a dance club, the fame journal leaves it out True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"barsvisited force (switch on): a visit to a lounge or a dance club, the fame journal leaves it out True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"barsvisited force (switch off): a visit to a lounge or a dance club, the fame journal leaves it out True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"barsvisited force (switch on): a visit to a lounge or a dance club, the fame journal leaves it out True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"barsvisited force (switch off): a visit to a lounge or a dance club, the fame journal leaves it out True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"barsvisited force (switch on): a visit to a lounge or a dance club, the fame journal leaves it out True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"barsvisited\":false": {
-        "match": [
-          "{\"barsvisited\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"barsvisited\":true}"
-        ]
-      },
-      "\"barsvisited\":true": {
-        "match": [
-          "{\"barsvisited\":true}"
-        ],
-        "noMatch": [
-          "{\"barsvisited\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "barsvisited result (switch off): would 96036=1, fixed 96037=0, errors 96038=0"
-        ],
-        "noMatch": [
-          "barsvisited result (switch on): would 96036=1, fixed 96037=1, errors 96038=0",
-          "barsvisited result (switch off): would 96036=0, fixed 96037=0, errors 96038=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "barsvisited result (switch on): would 96036=1, fixed 96037=1, errors 96038=0"
-        ],
-        "noMatch": [
-          "barsvisited result (switch off): would 96036=1, fixed 96037=0, errors 96038=0",
-          "barsvisited result (switch on): would 96036=1, fixed 96037=1, errors 96038=2",
-          "barsvisited result (switch on): would 96036=1, fixed 96037=0, errors 96038=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "impresson-force",
-    "bug": "EA wants 150 points for a star, one topic brings a part of that, and every topic is a new order through three menus (docs/10901)",
-    "fix": "ts3fixes StarNights.cs: impresson (default on, fewer clicks), docs/10901",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Three to six rounds of the same menu for every star. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 96039 up). on: 'verdict: FIXED' (fixed 96040 up). errors 96041 = 0.",
-    "switches": [
-      "impresson"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "impresson": false
-        },
-        "mustMatch": "\"impresson\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "impresson_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a stranger and a star of level 1"
-      },
-      {
-        "cmd": "impresson_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the star take a topic"
-      },
-      {
-        "cmd": "impresson_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ImpressonCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "impresson_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "impresson": true
-        },
-        "mustMatch": "\"impresson\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "impresson_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a stranger and a star of level 1"
-      },
-      {
-        "cmd": "impresson_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the star take a topic"
-      },
-      {
-        "cmd": "impresson_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ImpressonCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "impresson_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "impresson": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "impresson": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "impresson_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"impresson force (switch off): the star liked what he said, he goes on with nothing; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"impresson force (switch on): the star liked what he said, he goes on with nothing; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"impresson force (switch off): the star liked what he said, he goes on with nothing; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"impresson force (switch on): the star liked what he said, he goes on with nothing; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"impresson force (switch off): the star liked what he said, he goes on with nothing; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"impresson force (switch on): the star liked what he said, he goes on with nothing; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"impresson\":false": {
-        "match": [
-          "{\"impresson\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"impresson\":true}"
-        ]
-      },
-      "\"impresson\":true": {
-        "match": [
-          "{\"impresson\":true}"
-        ],
-        "noMatch": [
-          "{\"impresson\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "impresson result (switch off): would 96039=1, fixed 96040=0, errors 96041=0"
-        ],
-        "noMatch": [
-          "impresson result (switch on): would 96039=1, fixed 96040=1, errors 96041=0",
-          "impresson result (switch off): would 96039=0, fixed 96040=0, errors 96041=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "impresson result (switch on): would 96039=1, fixed 96040=1, errors 96041=0"
-        ],
-        "noMatch": [
-          "impresson result (switch off): would 96039=1, fixed 96040=0, errors 96041=0",
-          "impresson result (switch on): would 96039=1, fixed 96040=1, errors 96041=2",
-          "impresson result (switch on): would 96039=1, fixed 96040=0, errors 96041=0"
-        ]
-      }
-    }
   }
 ]
