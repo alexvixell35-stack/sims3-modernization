@@ -782,6 +782,8 @@ namespace Ts3Fixes
                 case "sendhomenull": return EpLive(typeof(NpcPopSendHook), 0);
                 case "sendhomenullhh": return EpLive(typeof(NpcPopSendHook), 0);
                 case "sentiencename": return EpLive(typeof(SentienceNameHook), 0, "sScName", sScName, null);
+                case "serenadeinuse": return EpLive(typeof(SrnQueueHook), 0, "sSrnTool", sSrnTool, null, "sSrnSkillTips", sSrnSkillTips, typeof(bool));
+                case "serenadeputback": return EpJoin(EpLive(typeof(SrnQueueHook), 0, "sSrnTool", sSrnTool, null, "sSrnSkillTips", sSrnSkillTips, typeof(bool)), EpLive(typeof(SrnRunHook), 0, "sSrnTool", sSrnTool, null));
                 case "serviceassignexit": return EpLive(typeof(BSeHook), 1);
                 case "servicechurnlog": return EpLive(typeof(ServiceWarmHook), 1);
                 case "servicefadewalk": return EpLive(typeof(SfwCleanHook), 0, "sSsDestroy", sSsDestroy, null);
@@ -917,6 +919,7 @@ namespace Ts3Fixes
                 case "tileguardhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "timeralarmleak": return EpLive(typeof(W86TimerHook), 1);
                 case "timetravelleave": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwBurAlarmHook), 0), EpLive(typeof(SwBurPetHook), 1)), EpLive(typeof(SwCopKegHook), 0)), EpLive(typeof(SwCopTeenHook), 0)), EpLive(typeof(SwTtLeaveHook), 0)), EpLive(typeof(SwWwHook), 0));
+                case "tipjarqueued": return EpLive(typeof(SrnQueueHook), 0, "sSrnTool", sSrnTool, null, "sSrnSkillTips", sSrnSkillTips, typeof(bool));
                 case "tipsnpcend": return EpLive(typeof(TneLoopHook), 1);
                 case "tooltipthrottle": return EpLive(typeof(TooltipThrottleHook), 0);
                 case "trainboost": return EpLive(typeof(TbHook), 1, "sTbShape", sTbShape, typeof(float), "sTbSkillMult", sTbSkillMult, typeof(float), "sTbSkillMult", sTbSkillMult, "static", "sTbShapeMult", sTbShapeMult, typeof(float), "sTbShapeMult", sTbShapeMult, "static");

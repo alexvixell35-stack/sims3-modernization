@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Core;
@@ -13,6 +14,8 @@ using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.BuildBuy;
+using Guitar = Sims3.Gameplay.Objects.HobbiesSkills.Guitar;
+using Piano = Sims3.Gameplay.Objects.HobbiesSkills.Piano;
 
 namespace Ts3Agent
 {
@@ -64,7 +67,7 @@ namespace Ts3Agent
                 GameObject any = null;
                 try { any = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; o = any as BandInstrument; } catch (Exception) { }
                 if (any == null) continue;
-                if (o == null || o.GetType() != t) { any.Destroy(); continue; }
+                if (o == null || (t == typeof(Piano) ? !(o is Piano) || o is KeyBoard : o.GetType() != t)) { any.Destroy(); continue; }  // a keyboard joins the list only after the walk
                 sFsrnMade.Add(o);
                 if (!GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(at), false)) throw new McpException("setup: no room for the " + t.Name + " near the test Sim");
                 return o;
