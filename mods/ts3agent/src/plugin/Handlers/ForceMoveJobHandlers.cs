@@ -81,17 +81,20 @@ namespace Ts3Agent
         {
             Occupation s = CareerManager.GetStaticOccupation(name);
             if (s == null) throw new McpException("setup: no occupation " + name);
+            if (d.CareerManager == null) throw new McpException("setup: the new Sim has no career manager");
             Occupation o = s.Clone();
             o.OwnerDescription = d;
             MvjfField(typeof(CareerManager), slot).SetValue(d.CareerManager, o);
             Career c = o as Career;
             if (c != null)
             {
-                object shared = typeof(Career).GetProperty("SharedData", kMvjfAll).GetValue(c, null);
-                PropertyInfo lp = shared.GetType().GetProperty("CareerLevels", kMvjfAll);
-                IDictionary levels = (IDictionary)(lp != null ? lp.GetValue(shared, null) : MvjfField(shared.GetType(), "CareerLevels").GetValue(shared));
-                foreach (string branch in levels.Keys) { MvjfField(typeof(Career), "mCurLevelBranchName").SetValue(c, branch); break; }
-                MvjfField(typeof(Career), "mCurLevelVal").SetValue(c, 1);
+                // the first level as EA sets it: the import looks up branch and number together
+                CareerLevel first = c.Level1;
+                if (first == null) throw new McpException("setup: " + name + " has no first level");
+                MvjfField(typeof(Career), "mCurLevel").SetValue(c, first);
+                MvjfField(typeof(Career), "mCurLevelBranchName").SetValue(c, first.BranchName);
+                MvjfField(typeof(Career), "mCurLevelVal").SetValue(c, first.Level);
+                c.HighestCareerLevelAchieved = first;
                 // any place will do: EA looks for the old one, does not find it and takes the first of the town
                 MvjfField(typeof(Career), "mCareerLocOwnerGuid").SetValue(c, new ObjectGuid(1UL));
             }
