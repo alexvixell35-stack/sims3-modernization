@@ -32,7 +32,7 @@ namespace Ts3Agent
         static readonly string[] kFhrSwitch = { "dancegainstop", "drillgnome" };
         static readonly int[] kFhrWould = { 69160, 69163 };
         const BindingFlags kFhrAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFhrBase;
+        static int[] sFhrBase1721;
         static bool sFhrSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
         static Sim FhrPick(params Sim[] not)
@@ -88,11 +88,11 @@ namespace Ts3Agent
             if (!sFhrSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 69165) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFhrBase = (int[])c.Clone(); FhrTrigger(part, r); return r; }
+            if (op == "trigger") { sFhrBase1721 = (int[])c.Clone(); FhrTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFhrBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            if (sFhrBase1721 == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFhrWould[part];
-            int would = c[ws] - sFhrBase[ws], fixd = c[ws + 1] - sFhrBase[ws + 1], err = c[ws + 2] - sFhrBase[ws + 2];
+            int would = c[ws] - sFhrBase1721[ws], fixd = c[ws + 1] - sFhrBase1721[ws + 1], err = c[ws + 2] - sFhrBase1721[ws + 2];
             bool bug;
             string detail = FhrRead(part, out bug);
             bool? on = ModOn(sw);
@@ -183,7 +183,7 @@ namespace Ts3Agent
             foreach (GameObject g in sFhrMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFhrMade.Clear(); sFhrNot.Clear();
             sFhrSim = null; sFhrB = null; sFhrNames = null; sFhrWhat = null; sFhrBug = false; sFhrAdded = false;
-            sFhrSet = false; sFhrBase = null;
+            sFhrSet = false; sFhrBase1721 = null;
         }
     }
 }
