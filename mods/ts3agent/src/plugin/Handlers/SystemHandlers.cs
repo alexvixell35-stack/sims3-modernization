@@ -171,6 +171,7 @@ namespace Ts3Agent
             RegisterTriggerBattery(); // TriggerBatteryHandlers.cs, docs/653
             RegisterForceElev(); // ForceElevHandlers.cs (repros elevgone-force, elevcancelkeep-force)
             RegisterHangStack(); // HangStackHandlers.cs, TEST-ONLY [HangStack] freeze triggers (docs/885)
+            RegisterForceHolidaySeasonLen(); // ForceHolidaySeasonLenHandlers.cs, holidayseasonlen-force (docs/2586)
             RegisterMoveHousehold(); // MoveHouseholdHandlers.cs, repro move-apartment-bp
             RegisterForceLeadfix(); // ForceLeadfixHandlers.cs, forced repros of docs/929 (missingkeyremove, emptylistguard, emptypickend)
         }

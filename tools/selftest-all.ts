@@ -104,6 +104,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/mod-method-diff.ts': { why: 'game script assemblies', needs: 'game-copy/assemblies/ScriptCore.dll' },
   'tools/selftest/eabugs500/run.ts': CSC,
   'tools/selftest/rolecut/run.ts': CSC,
+  'tools/selftest/holidayseasonlen/run.ts': CSC,
   'tools/selftest/waitinglocals/run.ts': { why: 'Windows csc + game script assemblies', needs: 'game-copy/assemblies/ScriptCore.dll' },
   'tools/selftest/svcleavealarm/run.ts': CSC,
   'tools/offload3-closure.ts': { why: 'managed call graph index', needs: 'game-copy/analysis/callgraph/index.json' },

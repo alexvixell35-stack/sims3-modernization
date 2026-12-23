@@ -777,3 +777,4 @@ emptylistguard_force,ForceLeadfixHandlers,Live,none: test step of the docs/929 r
 emptypickend_force,ForceLeadfixHandlers,Live,none: test step of the docs/929 repro; it sets up the case and makes EA's own call,stress,,handler,none
 elevgone_force,ForceElevHandlers,Live,none: test step of the docs/996 repro; it sets up the case and makes EA's own call,stress,,handler,live
 elevcancelkeep_force,ForceElevHandlers,Live,none: test step of the docs/996 repro; it sets up the case and makes EA's own call,stress,,handler,live
+holidayseasonlen_force,ForceHolidaySeasonLenHandlers,Live,"none (forced repro, test set-up): EA's OnHolidayDone on the holiday manager (this season's holiday ran), mCurrentSeason = current season",stress,,handler,none

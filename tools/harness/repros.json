@@ -235876,7 +235876,7 @@
         "cmd": "add_platter",
         "args": {
           "near": "self",
-          "forward": 1,
+          "forward": 1.0,
           "right": 0,
           "recipe": "MacAndCheese"
         },
@@ -244260,7 +244260,7 @@
             },
             {
               "path": "forward",
-              "atMost": -3
+              "atMost": -3.0
             }
           ],
           "failOn": "error",
@@ -382161,5 +382161,205 @@
       "dognospot",
       "dognospothh"
     ]
+  },
+  {
+    "id": "holidayseasonlen-force",
+    "bug": "Lengthening the current season in Options after this season's holiday ran schedules a second holiday (TNS, buff, NPC party, trick-or-treaters, winter work bonus); a change on the holiday itself ends it (docs/2586)",
+    "fix": "ts3fixes HolidaySeasonLen.cs / HolidaySeasonLenCore.cs: holidayseasonlen (default on): prefix on HolidayManager.OnSeasonLengthChanged keeps a running holiday and skips the reschedule after this season's holiday ran; docs/2586",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: SeasonsManager.SetSeasonLength(current) (not while the season is ending) moves mExpectedEndTime and sends kCurrentSeasonLengthChanged synchronously; HolidayManager.OnSeasonLengthChanged (in world) runs SetUpHolidayManager: ClearCurrentHoliday, then CalculateDateTimeOfHoliday = new end - 2 days, Invalid only if past, else mCurrentSeason, SetHoliday and StartAlarms. The step's setup calls EA's own OnHolidayDone (holiday null, date Invalid, alarms off) and sets mCurrentSeason to the current season, the state after this season's holiday ran; lengthening by 7 days puts the new date in the future, so EA schedules a second holiday (off) and the fix skips it (on). The running-holiday case (13661/14551) is not forced here. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. would 14550 >= 1 in the off arm, fixed 13660 >= 1 in the on arm, errors 13663 = 0",
+    "switches": [
+      "holidayseasonlen"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "live mode, clock running"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holidayseasonlen": false
+        },
+        "mustMatch": "\"holidayseasonlen\":false",
+        "waitS": 1,
+        "note": "off arm: the hook stays installed (on at load), the runtime switch is off"
+      },
+      {
+        "cmd": "holidayseasonlen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "EA's OnHolidayDone on the holiday manager (this season's holiday ran), mCurrentSeason = current season"
+      },
+      {
+        "cmd": "holidayseasonlen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "EA's SeasonsManager.SetSeasonLength(current, length + 7, max 28): kCurrentSeasonLengthChanged -> OnSeasonLengthChanged"
+      },
+      {
+        "cmd": "holidayseasonlen_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HolidaySeasonLenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1
+      },
+      {
+        "cmd": "holidayseasonlen_force",
+        "args": {
+          "op": "restore"
+        },
+        "waitS": 1,
+        "note": "season length back to the saved value"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holidayseasonlen": true
+        },
+        "mustMatch": "\"holidayseasonlen\":true",
+        "waitS": 1
+      },
+      {
+        "cmd": "holidayseasonlen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "fresh ran state (clears the holiday EA scheduled in the off arm)"
+      },
+      {
+        "cmd": "holidayseasonlen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "holidayseasonlen_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HolidaySeasonLenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1
+      },
+      {
+        "cmd": "holidayseasonlen_force",
+        "args": {
+          "op": "restore"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holidayseasonlen": true
+        },
+        "waitS": 1,
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "holidayseasonlen_force",
+        "args": {
+          "op": "restore"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holidayseasonlen": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"holidayseasonlen force (switch off): second holiday scheduled=1 holiday=1 date=1 season=Spring length=14; would_skipdone 14550+1, would_keeprunning 14551+0, fixed_skipdone 13660+0, fixed_keeprunning 13661+0, movedpast 13662+0, errors 13663+0; verdict: BROKEN\", \"would_skipdone\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"holidayseasonlen force (switch off): second holiday scheduled=1 holiday=1 date=1 season=Spring length=14; would_skipdone 14550+1, would_keeprunning 14551+0, fixed_skipdone 13660+0, fixed_keeprunning 13661+0, movedpast 13662+0, errors 13663+0; verdict: NOBUG\", \"would_skipdone\": 0}",
+          "{\"line\": \"holidayseasonlen force (switch on): second holiday scheduled=0 holiday=0 date=0 season=Spring length=14; would_skipdone 14550+0, would_keeprunning 14551+0, fixed_skipdone 13660+1, fixed_keeprunning 13661+0, movedpast 13662+0, errors 13663+0; verdict: BROKEN\", \"would_skipdone\": 0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "holidayseasonlen result (switch off): would 14550=1, would 14551=0, fixed 13660=0, fixed 13661=0, errors 13663=0, movedpast 13662=0"
+        ],
+        "noMatch": [
+          "holidayseasonlen result (switch off): would 14550=0, would 14551=0, fixed 13660=0, fixed 13661=0, errors 13663=0, movedpast 13662=0",
+          "holidayseasonlen result (switch on): would 14550=1, would 14551=0, fixed 13660=1, fixed 13661=0, errors 13663=0, movedpast 13662=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"holidayseasonlen force (switch on): second holiday scheduled=0 holiday=0 date=0 season=Spring length=14; would_skipdone 14550+0, would_keeprunning 14551+0, fixed_skipdone 13660+1, fixed_keeprunning 13661+0, movedpast 13662+0, errors 13663+0; verdict: FIXED\", \"would_skipdone\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"holidayseasonlen force (switch on): second holiday scheduled=0 holiday=0 date=0 season=Spring length=14; would_skipdone 14550+0, would_keeprunning 14551+0, fixed_skipdone 13660+1, fixed_keeprunning 13661+0, movedpast 13662+0, errors 13663+0; verdict: BROKEN\", \"would_skipdone\": 0}",
+          "{\"line\": \"holidayseasonlen force (switch off): second holiday scheduled=1 holiday=1 date=1 season=Spring length=14; would_skipdone 14550+1, would_keeprunning 14551+0, fixed_skipdone 13660+0, fixed_keeprunning 13661+0, movedpast 13662+0, errors 13663+0; verdict: BROKEN\", \"would_skipdone\": 0}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "holidayseasonlen result (switch on): would 14550=1, would 14551=0, fixed 13660=1, fixed 13661=0, errors 13663=0, movedpast 13662=0"
+        ],
+        "noMatch": [
+          "holidayseasonlen result (switch on): would 14550=1, would 14551=0, fixed 13660=0, fixed 13661=0, errors 13663=0, movedpast 13662=0",
+          "holidayseasonlen result (switch on): would 14550=1, would 14551=0, fixed 13660=1, fixed 13661=0, errors 13663=2, movedpast 13662=0",
+          "holidayseasonlen result (switch off): would 14550=1, would 14551=0, fixed 13660=0, fixed 13661=0, errors 13663=0, movedpast 13662=0"
+        ]
+      },
+      "\"holidayseasonlen\":false": {
+        "match": [
+          "{\"switches\":{\"holidayseasonlen\":false}}"
+        ],
+        "noMatch": [
+          "{\"switches\":{\"holidayseasonlen\":true}}"
+        ]
+      },
+      "\"holidayseasonlen\":true": {
+        "match": [
+          "{\"switches\":{\"holidayseasonlen\":true}}"
+        ],
+        "noMatch": [
+          "{\"switches\":{\"holidayseasonlen\":false}}"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,79 @@
+{
+  "note": "Forced repro of holidayseasonlen (#1336, docs/2586), 2026-12-21: OnHolidayDone state, then a season length change, off arm then on arm. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-holidayseasonlen",
+      "note": "[est 8 min] holidayseasonlen-force on Baseline-SV-Spring: off arm second holiday scheduled (would 14550), on arm skipped (fixed 13660).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "holidayseasonlen-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHolidaySeasonLen(, |$)": 1,
+        "^ts3fixes: holidayseasonlen result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: holidayseasonlen result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: holidayseasonlen result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHolidaySeasonLen(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kFoo, kHolidaySeasonLen, kBar",
+            "ts3fixes: settings on: kHolidaySeasonLen"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kHolidaySeasonLenX, kBar",
+            "ts3fixes: settings off: kHolidaySeasonLen"
+          ]
+        },
+        "^ts3fixes: holidayseasonlen result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: holidayseasonlen result (switch off): would 14550=1, would 14551=0, fixed 13660=0, fixed 13661=0, errors 13663=0, movedpast 13662=0"
+          ],
+          "noMatch": [
+            "ts3fixes: holidayseasonlen result (switch off): would 14550=0, would 14551=0, fixed 13660=0, fixed 13661=0, errors 13663=0, movedpast 13662=0",
+            "ts3fixes: holidayseasonlen result (switch on): would 14550=1, would 14551=0, fixed 13660=1, fixed 13661=0, errors 13663=0, movedpast 13662=0"
+          ]
+        },
+        "^ts3fixes: holidayseasonlen result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: holidayseasonlen result (switch on): would 14550=1, would 14551=0, fixed 13660=1, fixed 13661=0, errors 13663=0, movedpast 13662=0"
+          ],
+          "noMatch": [
+            "ts3fixes: holidayseasonlen result (switch on): would 14550=1, would 14551=0, fixed 13660=0, fixed 13661=0, errors 13663=0, movedpast 13662=0",
+            "ts3fixes: holidayseasonlen result (switch off): would 14550=1, would 14551=0, fixed 13660=0, fixed 13661=0, errors 13663=0, movedpast 13662=0"
+          ]
+        },
+        "^ts3fixes: holidayseasonlen result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: holidayseasonlen result (switch on): would 14550=1, would 14551=0, fixed 13660=1, fixed 13661=0, errors 13663=2, movedpast 13662=0"
+          ],
+          "noMatch": [
+            "ts3fixes: holidayseasonlen result (switch on): would 14550=1, would 14551=0, fixed 13660=1, fixed 13661=0, errors 13663=0, movedpast 13662=0",
+            "ts3fixes: holidayseasonlen result (switch off): would 14550=1, would 14551=0, fixed 13660=0, fixed 13661=0, errors 13663=0, movedpast 13662=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 5"
+          ],
+          "noMatch": [
+            "PASS all",
+            "FAILED? no"
+          ]
+        }
+      }
+    }
+  ]
+}

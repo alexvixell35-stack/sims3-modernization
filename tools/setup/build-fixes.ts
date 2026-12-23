@@ -1982,6 +1982,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWorkPushRetry value="True" />
     <kWorkTripMeasure value="True" />
     <kBuffPauseLeak value="True" />
+    <kHolidaySeasonLen value="True" />
     <kBarCloseOrphan value="True" />
     <kAntiTvOrder value="True" />
     <kSprinklerBasement value="True" />
