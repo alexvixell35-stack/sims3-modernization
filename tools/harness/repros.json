@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "novelpartpay-force",
+    "bug": "UpdateWritingProgress pays only when a step ends within one percent after a mark; a step that jumps over that percent pays nothing (docs/8203)",
+    "fix": "ts3fixes HobbyWrite.cs: novelpartpay (default on, EA bug fix), docs/8203",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With the shipped tuning a good writer writes up to 0.77 pages a minute, about one percent of an 80-page novel, and each step of the loop covers a minute or more, much more at high game speed. So good and fast writers miss the most payments. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69080 up). on: 'verdict: FIXED' (fixed 69081 up). errors 69082 = 0.",
+    "switches": [
+      "novelpartpay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "novelpartpay": false
+        },
+        "mustMatch": "\"novelpartpay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "novelpartpay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC who does not write yet"
+      },
+      {
+        "cmd": "novelpartpay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: writes a novel in steps of 7.3 percent with EA's own method and counts the part payments"
+      },
+      {
+        "cmd": "novelpartpay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NovelpartpayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "novelpartpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "novelpartpay": true
+        },
+        "mustMatch": "\"novelpartpay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "novelpartpay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC who does not write yet"
+      },
+      {
+        "cmd": "novelpartpay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: writes a novel in steps of 7.3 percent with EA's own method and counts the part payments"
+      },
+      {
+        "cmd": "novelpartpay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NovelpartpayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "novelpartpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "novelpartpay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "novelpartpay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "novelpartpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"novelpartpay force (switch off): part payments for 95 percent of a novel 1 of 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"novelpartpay force (switch on): part payments for 95 percent of a novel 1 of 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"novelpartpay force (switch off): part payments for 95 percent of a novel 1 of 4; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"novelpartpay force (switch on): part payments for 95 percent of a novel 1 of 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"novelpartpay force (switch off): part payments for 95 percent of a novel 1 of 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"novelpartpay force (switch on): part payments for 95 percent of a novel 1 of 4; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"novelpartpay\":false": {
+        "match": [
+          "{\"novelpartpay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"novelpartpay\":true}"
+        ]
+      },
+      "\"novelpartpay\":true": {
+        "match": [
+          "{\"novelpartpay\":true}"
+        ],
+        "noMatch": [
+          "{\"novelpartpay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "novelpartpay result (switch off): would 69080=1, fixed 69081=0, errors 69082=0"
+        ],
+        "noMatch": [
+          "novelpartpay result (switch on): would 69080=1, fixed 69081=1, errors 69082=0",
+          "novelpartpay result (switch off): would 69080=0, fixed 69081=0, errors 69082=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "novelpartpay result (switch on): would 69080=1, fixed 69081=1, errors 69082=0"
+        ],
+        "noMatch": [
+          "novelpartpay result (switch off): would 69080=1, fixed 69081=0, errors 69082=0",
+          "novelpartpay result (switch on): would 69080=1, fixed 69081=1, errors 69082=2",
+          "novelpartpay result (switch on): would 69080=1, fixed 69081=0, errors 69082=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "screenplaytitle-force",
+    "bug": "a screenplay has no author, so its key in the town-wide book list is the title alone, and adding a key twice throws; and CreateNewScreenplay refuses a title this Sim used before without a word (docs/8203)",
+    "fix": "ts3fixes HobbyWrite.cs: screenplaytitle (default on, EA bug fix), docs/8203",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA suggests titles at random from a fixed list. When the key is taken, FinalizeScreenplay throws before it clears the current screenplay: the script is lost, Continue ends at once and throws again, for good. A used title, even of a scrapped screenplay, just turns the computer off. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69083 up). on: 'verdict: FIXED' (fixed 69084 up). errors 69085 = 0.",
+    "switches": [
+      "screenplaytitle"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "screenplaytitle": false
+        },
+        "mustMatch": "\"screenplaytitle\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "screenplaytitle_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC as director"
+      },
+      {
+        "cmd": "screenplaytitle_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: finishes a screenplay whose title another director used, and starts one title twice"
+      },
+      {
+        "cmd": "screenplaytitle_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScreenplaytitleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "screenplaytitle_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "screenplaytitle": true
+        },
+        "mustMatch": "\"screenplaytitle\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "screenplaytitle_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC as director"
+      },
+      {
+        "cmd": "screenplaytitle_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: finishes a screenplay whose title another director used, and starts one title twice"
+      },
+      {
+        "cmd": "screenplaytitle_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScreenplaytitleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "screenplaytitle_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "screenplaytitle": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "screenplaytitle": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "screenplaytitle_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"screenplaytitle force (switch off): screenplay with a taken title finished False, used title started again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"screenplaytitle force (switch on): screenplay with a taken title finished False, used title started again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"screenplaytitle force (switch off): screenplay with a taken title finished False, used title started again False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"screenplaytitle force (switch on): screenplay with a taken title finished False, used title started again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"screenplaytitle force (switch off): screenplay with a taken title finished False, used title started again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"screenplaytitle force (switch on): screenplay with a taken title finished False, used title started again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"screenplaytitle\":false": {
+        "match": [
+          "{\"screenplaytitle\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"screenplaytitle\":true}"
+        ]
+      },
+      "\"screenplaytitle\":true": {
+        "match": [
+          "{\"screenplaytitle\":true}"
+        ],
+        "noMatch": [
+          "{\"screenplaytitle\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "screenplaytitle result (switch off): would 69083=1, fixed 69084=0, errors 69085=0"
+        ],
+        "noMatch": [
+          "screenplaytitle result (switch on): would 69083=1, fixed 69084=1, errors 69085=0",
+          "screenplaytitle result (switch off): would 69083=0, fixed 69084=0, errors 69085=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "screenplaytitle result (switch on): would 69083=1, fixed 69084=1, errors 69085=0"
+        ],
+        "noMatch": [
+          "screenplaytitle result (switch off): would 69083=1, fixed 69084=0, errors 69085=0",
+          "screenplaytitle result (switch on): would 69083=1, fixed 69084=1, errors 69085=2",
+          "screenplaytitle result (switch on): would 69083=1, fixed 69084=0, errors 69085=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bookidclash-force",
+    "bug": "the same list, keyed by title and author: a novel and a comic begun with one title, or two Sims of one name, throw at the end (docs/8203)",
+    "fix": "ts3fixes HobbyWrite.cs: bookidclash (default on, EA bug fix), docs/8203",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The work stays at 100 percent and can never be finished. Rare. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69086 up). on: 'verdict: FIXED' (fixed 69087 up). errors 69088 = 0.",
+    "switches": [
+      "bookidclash"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bookidclash": false
+        },
+        "mustMatch": "\"bookidclash\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bookidclash_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC who does not write yet and a computer"
+      },
+      {
+        "cmd": "bookidclash_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: finishes a novel while a book of the same title and author name exists"
+      },
+      {
+        "cmd": "bookidclash_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BookidclashCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bookidclash_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bookidclash": true
+        },
+        "mustMatch": "\"bookidclash\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bookidclash_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC who does not write yet and a computer"
+      },
+      {
+        "cmd": "bookidclash_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: finishes a novel while a book of the same title and author name exists"
+      },
+      {
+        "cmd": "bookidclash_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BookidclashCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bookidclash_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bookidclash": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bookidclash": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bookidclash_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bookidclash force (switch off): novel with a taken title and author finished False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bookidclash force (switch on): novel with a taken title and author finished False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bookidclash force (switch off): novel with a taken title and author finished False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bookidclash force (switch on): novel with a taken title and author finished False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bookidclash force (switch off): novel with a taken title and author finished False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bookidclash force (switch on): novel with a taken title and author finished False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bookidclash\":false": {
+        "match": [
+          "{\"bookidclash\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bookidclash\":true}"
+        ]
+      },
+      "\"bookidclash\":true": {
+        "match": [
+          "{\"bookidclash\":true}"
+        ],
+        "noMatch": [
+          "{\"bookidclash\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bookidclash result (switch off): would 69086=1, fixed 69087=0, errors 69088=0"
+        ],
+        "noMatch": [
+          "bookidclash result (switch on): would 69086=1, fixed 69087=1, errors 69088=0",
+          "bookidclash result (switch off): would 69086=0, fixed 69087=0, errors 69088=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bookidclash result (switch on): would 69086=1, fixed 69087=1, errors 69088=0"
+        ],
+        "noMatch": [
+          "bookidclash result (switch off): would 69086=1, fixed 69087=0, errors 69088=0",
+          "bookidclash result (switch on): would 69086=1, fixed 69087=1, errors 69088=2",
+          "bookidclash result (switch on): would 69086=1, fixed 69087=0, errors 69088=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "novelpartpay-force",
-    "bug": "UpdateWritingProgress pays only when a step ends within one percent after a mark; a step that jumps over that percent pays nothing (docs/8203)",
-    "fix": "ts3fixes HobbyWrite.cs: novelpartpay (default on, EA bug fix), docs/8203",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: With the shipped tuning a good writer writes up to 0.77 pages a minute, about one percent of an 80-page novel, and each step of the loop covers a minute or more, much more at high game speed. So good and fast writers miss the most payments. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69080 up). on: 'verdict: FIXED' (fixed 69081 up). errors 69082 = 0.",
-    "switches": [
-      "novelpartpay"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "novelpartpay": false
-        },
-        "mustMatch": "\"novelpartpay\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "novelpartpay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC who does not write yet"
-      },
-      {
-        "cmd": "novelpartpay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: writes a novel in steps of 7.3 percent with EA's own method and counts the part payments"
-      },
-      {
-        "cmd": "novelpartpay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NovelpartpayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "novelpartpay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "novelpartpay": true
-        },
-        "mustMatch": "\"novelpartpay\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "novelpartpay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC who does not write yet"
-      },
-      {
-        "cmd": "novelpartpay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: writes a novel in steps of 7.3 percent with EA's own method and counts the part payments"
-      },
-      {
-        "cmd": "novelpartpay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NovelpartpayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "novelpartpay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "novelpartpay": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "novelpartpay": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "novelpartpay_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"novelpartpay force (switch off): part payments for 95 percent of a novel 1 of 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"novelpartpay force (switch on): part payments for 95 percent of a novel 1 of 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"novelpartpay force (switch off): part payments for 95 percent of a novel 1 of 4; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"novelpartpay force (switch on): part payments for 95 percent of a novel 1 of 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"novelpartpay force (switch off): part payments for 95 percent of a novel 1 of 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"novelpartpay force (switch on): part payments for 95 percent of a novel 1 of 4; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"novelpartpay\":false": {
-        "match": [
-          "{\"novelpartpay\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"novelpartpay\":true}"
-        ]
-      },
-      "\"novelpartpay\":true": {
-        "match": [
-          "{\"novelpartpay\":true}"
-        ],
-        "noMatch": [
-          "{\"novelpartpay\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "novelpartpay result (switch off): would 69080=1, fixed 69081=0, errors 69082=0"
-        ],
-        "noMatch": [
-          "novelpartpay result (switch on): would 69080=1, fixed 69081=1, errors 69082=0",
-          "novelpartpay result (switch off): would 69080=0, fixed 69081=0, errors 69082=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "novelpartpay result (switch on): would 69080=1, fixed 69081=1, errors 69082=0"
-        ],
-        "noMatch": [
-          "novelpartpay result (switch off): would 69080=1, fixed 69081=0, errors 69082=0",
-          "novelpartpay result (switch on): would 69080=1, fixed 69081=1, errors 69082=2",
-          "novelpartpay result (switch on): would 69080=1, fixed 69081=0, errors 69082=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "screenplaytitle-force",
-    "bug": "a screenplay has no author, so its key in the town-wide book list is the title alone, and adding a key twice throws; and CreateNewScreenplay refuses a title this Sim used before without a word (docs/8203)",
-    "fix": "ts3fixes HobbyWrite.cs: screenplaytitle (default on, EA bug fix), docs/8203",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: EA suggests titles at random from a fixed list. When the key is taken, FinalizeScreenplay throws before it clears the current screenplay: the script is lost, Continue ends at once and throws again, for good. A used title, even of a scrapped screenplay, just turns the computer off. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69083 up). on: 'verdict: FIXED' (fixed 69084 up). errors 69085 = 0.",
-    "switches": [
-      "screenplaytitle"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "screenplaytitle": false
-        },
-        "mustMatch": "\"screenplaytitle\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "screenplaytitle_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC as director"
-      },
-      {
-        "cmd": "screenplaytitle_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: finishes a screenplay whose title another director used, and starts one title twice"
-      },
-      {
-        "cmd": "screenplaytitle_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ScreenplaytitleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "screenplaytitle_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "screenplaytitle": true
-        },
-        "mustMatch": "\"screenplaytitle\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "screenplaytitle_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC as director"
-      },
-      {
-        "cmd": "screenplaytitle_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: finishes a screenplay whose title another director used, and starts one title twice"
-      },
-      {
-        "cmd": "screenplaytitle_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ScreenplaytitleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "screenplaytitle_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "screenplaytitle": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "screenplaytitle": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "screenplaytitle_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"screenplaytitle force (switch off): screenplay with a taken title finished False, used title started again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"screenplaytitle force (switch on): screenplay with a taken title finished False, used title started again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"screenplaytitle force (switch off): screenplay with a taken title finished False, used title started again False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"screenplaytitle force (switch on): screenplay with a taken title finished False, used title started again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"screenplaytitle force (switch off): screenplay with a taken title finished False, used title started again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"screenplaytitle force (switch on): screenplay with a taken title finished False, used title started again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"screenplaytitle\":false": {
-        "match": [
-          "{\"screenplaytitle\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"screenplaytitle\":true}"
-        ]
-      },
-      "\"screenplaytitle\":true": {
-        "match": [
-          "{\"screenplaytitle\":true}"
-        ],
-        "noMatch": [
-          "{\"screenplaytitle\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "screenplaytitle result (switch off): would 69083=1, fixed 69084=0, errors 69085=0"
-        ],
-        "noMatch": [
-          "screenplaytitle result (switch on): would 69083=1, fixed 69084=1, errors 69085=0",
-          "screenplaytitle result (switch off): would 69083=0, fixed 69084=0, errors 69085=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "screenplaytitle result (switch on): would 69083=1, fixed 69084=1, errors 69085=0"
-        ],
-        "noMatch": [
-          "screenplaytitle result (switch off): would 69083=1, fixed 69084=0, errors 69085=0",
-          "screenplaytitle result (switch on): would 69083=1, fixed 69084=1, errors 69085=2",
-          "screenplaytitle result (switch on): would 69083=1, fixed 69084=0, errors 69085=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "bookidclash-force",
-    "bug": "the same list, keyed by title and author: a novel and a comic begun with one title, or two Sims of one name, throw at the end (docs/8203)",
-    "fix": "ts3fixes HobbyWrite.cs: bookidclash (default on, EA bug fix), docs/8203",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The work stays at 100 percent and can never be finished. Rare. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69086 up). on: 'verdict: FIXED' (fixed 69087 up). errors 69088 = 0.",
-    "switches": [
-      "bookidclash"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bookidclash": false
-        },
-        "mustMatch": "\"bookidclash\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "bookidclash_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC who does not write yet and a computer"
-      },
-      {
-        "cmd": "bookidclash_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: finishes a novel while a book of the same title and author name exists"
-      },
-      {
-        "cmd": "bookidclash_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BookidclashCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bookidclash_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bookidclash": true
-        },
-        "mustMatch": "\"bookidclash\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "bookidclash_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC who does not write yet and a computer"
-      },
-      {
-        "cmd": "bookidclash_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: finishes a novel while a book of the same title and author name exists"
-      },
-      {
-        "cmd": "bookidclash_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BookidclashCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bookidclash_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bookidclash": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "bookidclash": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "bookidclash_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"bookidclash force (switch off): novel with a taken title and author finished False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bookidclash force (switch on): novel with a taken title and author finished False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"bookidclash force (switch off): novel with a taken title and author finished False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"bookidclash force (switch on): novel with a taken title and author finished False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bookidclash force (switch off): novel with a taken title and author finished False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"bookidclash force (switch on): novel with a taken title and author finished False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"bookidclash\":false": {
-        "match": [
-          "{\"bookidclash\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"bookidclash\":true}"
-        ]
-      },
-      "\"bookidclash\":true": {
-        "match": [
-          "{\"bookidclash\":true}"
-        ],
-        "noMatch": [
-          "{\"bookidclash\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "bookidclash result (switch off): would 69086=1, fixed 69087=0, errors 69088=0"
-        ],
-        "noMatch": [
-          "bookidclash result (switch on): would 69086=1, fixed 69087=1, errors 69088=0",
-          "bookidclash result (switch off): would 69086=0, fixed 69087=0, errors 69088=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "bookidclash result (switch on): would 69086=1, fixed 69087=1, errors 69088=0"
-        ],
-        "noMatch": [
-          "bookidclash result (switch off): would 69086=1, fixed 69087=0, errors 69088=0",
-          "bookidclash result (switch on): would 69086=1, fixed 69087=1, errors 69088=2",
-          "bookidclash result (switch on): would 69086=1, fixed 69087=0, errors 69088=0"
-        ]
-      }
-    }
   }
 ]
