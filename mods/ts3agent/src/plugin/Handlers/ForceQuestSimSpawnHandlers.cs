@@ -54,7 +54,7 @@ namespace Ts3Agent
         // The waiting steps of the fix; drop: this one is taken off.
         static bool QsfWaits(OpportunityNames guid, bool drop)
         {
-            FieldInfo f = QsfField("sQssHeld");
+            FieldInfo f = QsfField("sQswHeld");
             IList l = f == null ? null : f.GetValue(null) as IList;
             if (l == null) throw new McpException("setup: the fix's list of waiting steps was not found");
             bool found = false;

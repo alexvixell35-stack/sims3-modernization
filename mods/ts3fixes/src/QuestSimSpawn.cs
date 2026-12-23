@@ -22,105 +22,105 @@ namespace Ts3Fixes
     // questsimspawn (ON by default, docs/12395): a quest step whose own Sim is not in the world brings him in and waits, it is not lost.
     // Order: 1. a Sim that exists as a description only is placed (a role Sim in his shift by EA's own role start, everyone else as EA places
     // him, at home or off screen); 2. an empty role: EA's role task is asked to run now; 3. on a trip, a target that is gone or dead and was
-    // asked for by role or as a local: EA's own target setup picks another; 4. otherwise try again every kQssEvery sim-minutes, and after
-    // kQssGiveUp hours the quest ends with EA's own message.
+    // asked for by role or as a local: EA's own target setup picks another; 4. otherwise try again every kQswEvery sim-minutes, and after
+    // kQswGiveUp hours the quest ends with EA's own message.
     // Nothing of ours is saved. "Still waiting" is read from EA's data: chained step = the finished step is still the last one given in its
     // category, is recorded as completed, and its next step was neither given nor done. Import = the history holds it, the manager does not.
     // 119456 would, 119457 held, 119458 errors, 119459 Sims placed, 119460 role starts asked for, 119461 role task asked for,
     // 119462 other target picked, 119463 held step added, 119464 given up. 119465-119480 spare.
     public static partial class Fixes
     {
-        const int kQss = 119456;
-        const float kQssEvery = 15f;   // sim-minutes between two tries: our number
-        const long kQssGiveUp = 24;    // sim-hours: one full day, so that every merchant's shift starts once: our number
-        delegate void QssVoidFn();
+        const int kQsw = 119456;
+        const float kQswEvery = 15f;   // sim-minutes between two tries: our number
+        const long kQswGiveUp = 24;    // sim-hours: one full day, so that every merchant's shift starts once: our number
+        delegate void QswVoidFn();
 
-        class QssHold
+        class QswHold
         {
             public OpportunityManager Mgr; public OpportunityNames Prev, Next; public List<OpportunityNames> Chain; public bool AllowReject;
             public OpportunityManager.OpportunityPropagateInfo Src, Tgt; public OpportunityHistory.OpportunityExportInfo Import; public long Until;
         }
-        static readonly List<QssHold> sQssHeld = new List<QssHold>();
-        static readonly List<SimDescription> sQssWanted = new List<SimDescription>();  // Sims a held import waits for
-        static AlarmHandle sQssAlarm = AlarmHandle.kInvalidHandle;
-        static bool sQssTrying, sQssRunning;
-        static readonly FieldInfo sQssDone = typeof(OpportunityHistory).GetField("mCompletedOpportunities", BindingFlags.Instance | BindingFlags.NonPublic);
-        static readonly MethodInfo sQssStart = typeof(Role).GetMethod("StartRoleAlarmHandler", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly List<QswHold> sQswHeld = new List<QswHold>();
+        static readonly List<SimDescription> sQswWanted = new List<SimDescription>();  // Sims a held import waits for
+        static AlarmHandle sQswAlarm = AlarmHandle.kInvalidHandle;
+        static bool sQswTrying, sQswRunning;
+        static readonly FieldInfo sQswDone = typeof(OpportunityHistory).GetField("mCompletedOpportunities", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly MethodInfo sQswStart = typeof(Role).GetMethod("StartRoleAlarmHandler", BindingFlags.Instance | BindingFlags.NonPublic);
 
         static void ApplyQuestSimSpawn()
         {
-            World.OnWorldLoadFinishedEventHandler += delegate { QssClear(); if (ShortcutOn("questsimspawn")) QssArm(sVacDefer.Count > 0 ? 1f : kQssEvery); };
-            World.OnWorldQuitEventHandler += delegate { QssClear(); };
+            World.OnWorldLoadFinishedEventHandler += delegate { QswClear(); if (ShortcutOn("questsimspawn")) QswArm(sVacDefer.Count > 0 ? 1f : kQswEvery); };
+            World.OnWorldQuitEventHandler += delegate { QswClear(); };
         }
 
-        static void QssClear() { sQssHeld.Clear(); sQssWanted.Clear(); sQssAlarm = AlarmHandle.kInvalidHandle; sQssTrying = false; sQssRunning = false; }
+        static void QswClear() { sQswHeld.Clear(); sQswWanted.Clear(); sQswAlarm = AlarmHandle.kInvalidHandle; sQswTrying = false; sQswRunning = false; }
 
-        static void QssArm(float minutes)
+        static void QswArm(float minutes)
         {
-            if (sQssAlarm != AlarmHandle.kInvalidHandle || AlarmManager.Global == null) return;
-            sQssAlarm = AlarmManager.Global.AddAlarm(minutes, TimeUnit.Minutes, delegate { sQssAlarm = AlarmHandle.kInvalidHandle; QssStart(); }, "ts3fixes questsimspawn", AlarmType.NeverPersisted, null);
+            if (sQswAlarm != AlarmHandle.kInvalidHandle || AlarmManager.Global == null) return;
+            sQswAlarm = AlarmManager.Global.AddAlarm(minutes, TimeUnit.Minutes, delegate { sQswAlarm = AlarmHandle.kInvalidHandle; QswStart(); }, "ts3fixes questsimspawn", AlarmType.NeverPersisted, null);
         }
 
         // Its own task: placing a Sim and EA's quest dialog may wait.
-        static void QssStart() { if (!sQssRunning) Simulator.AddObject(new OneShotFunction(QssRun)); }
+        static void QswStart() { if (!sQswRunning) Simulator.AddObject(new OneShotFunction(QswRun)); }
 
-        static void QssError(Exception e)
+        static void QswError(Exception e)
         {
-            if (PatchCounters()[kQss + 2]++ < 5) DiagLine("questsimspawn: error " + e.GetType().Name + ": " + e.Message);
+            if (PatchCounters()[kQsw + 2]++ < 5) DiagLine("questsimspawn: error " + e.GetType().Name + ": " + e.Message);
         }
 
-        static void QssRun()
+        static void QswRun()
         {
-            if (sQssRunning || sVacQuitting) return;
-            sQssRunning = true;
-            try { QssTick(); }
+            if (sQswRunning || sVacQuitting) return;
+            sQswRunning = true;
+            try { QswTick(); }
             catch (ResetException) { throw; }
-            catch (Exception e) { QssError(e); }
-            finally { sQssRunning = false; }
-            if (sQssHeld.Count > 0 || sQssWanted.Count > 0) QssArm(kQssEvery);
+            catch (Exception e) { QswError(e); }
+            finally { sQswRunning = false; }
+            if (sQswHeld.Count > 0 || sQswWanted.Count > 0) QswArm(kQswEvery);
         }
 
-        static void QssTick()
+        static void QswTick()
         {
-            if (!ShortcutOn("questsimspawn")) { sQssHeld.Clear(); sQssWanted.Clear(); return; }
-            foreach (SimDescription d in sQssWanted.ToArray())
+            if (!ShortcutOn("questsimspawn")) { sQswHeld.Clear(); sQswWanted.Clear(); return; }
+            foreach (SimDescription d in sQswWanted.ToArray())
             {
-                sQssWanted.Remove(d);  // first: placing may wait, and an error must not bring the same Sim up for ever
-                try { QssPlace(d); }
+                sQswWanted.Remove(d);  // first: placing may wait, and an error must not bring the same Sim up for ever
+                try { QswPlace(d); }
                 catch (ResetException) { throw; }
-                catch (Exception e) { QssError(e); }
+                catch (Exception e) { QswError(e); }
             }
-            try { QssFind(); }
+            try { QswFind(); }
             catch (ResetException) { throw; }
-            catch (Exception e) { QssError(e); }
-            foreach (QssHold h in sQssHeld.ToArray())
+            catch (Exception e) { QswError(e); }
+            foreach (QswHold h in sQswHeld.ToArray())
             {
                 bool keep = false;
-                try { keep = QssStep(h); }
+                try { keep = QswStep(h); }
                 catch (ResetException) { throw; }
-                catch (Exception e) { QssError(e); }  // not tried again: a wait that throws has no end
-                if (!keep) sQssHeld.Remove(h);
+                catch (Exception e) { QswError(e); }  // not tried again: a wait that throws has no end
+                if (!keep) sQswHeld.Remove(h);
             }
         }
 
         // One try. True: go on waiting.
-        static bool QssStep(QssHold h)
+        static bool QswStep(QswHold h)
         {
-            if (!QssStillWaiting(h)) return false;
+            if (!QswStillWaiting(h)) return false;
             Opportunity next = OpportunityManager.GetStaticOpportunity(h.Next);
-            QssBring(h.Mgr.Actor, next);
+            QswBring(h.Mgr.Actor, next);
             if (h.Import != null && VacIsHeld(h.Mgr, h.Next)) return true;  // #1168's wait has it, and that one has its own end
-            bool last = h.Import != null && !QssImportWaits(h.Import, next);  // nobody to wait for any more: EA's import decides, once (its message is not repeated)
-            if (QssTry(h)) { PatchCounters()[kQss + 7]++; return false; }
-            if (last || !QssStillWaiting(h)) return false;  // or the player said no
+            bool last = h.Import != null && !QswImportWaits(h.Import, next);  // nobody to wait for any more: EA's import decides, once (its message is not repeated)
+            if (QswTry(h)) { PatchCounters()[kQsw + 7]++; return false; }
+            if (last || !QswStillWaiting(h)) return false;  // or the player said no
             if (SimClock.CurrentTime().Ticks < h.Until) return true;
-            QssGiveUp(h, next);
+            QswGiveUp(h, next);
             return false;
         }
 
         // ---- what waits ----
 
-        static bool QssStillWaiting(QssHold h)
+        static bool QswStillWaiting(QswHold h)
         {
             Sim sim = h.Mgr.Actor;
             if (sim == null || sim.HasBeenDestroyed || sim.OpportunityManager != h.Mgr) return false;
@@ -133,7 +133,7 @@ namespace Ts3Fixes
                 && !hist.HasRejectedOpportunity(h.Next);
         }
 
-        static bool QssInWorld(Sim sim, Opportunity o)
+        static bool QswInWorld(Sim sim, Opportunity o)
         {
             WorldName w = o.TargetWorldRequired;
             if (w == WorldName.SunsetValley) w = sim.SimDescription.HomeWorld;
@@ -141,22 +141,22 @@ namespace Ts3Fixes
         }
 
         // EA's own question also counts what another member of the household finished.
-        static bool QssDoneByHim(OpportunityHistory hist, OpportunityNames guid)
+        static bool QswDoneByHim(OpportunityHistory hist, OpportunityNames guid)
         {
-            Dictionary<ulong, bool> done = sQssDone == null ? null : sQssDone.GetValue(hist) as Dictionary<ulong, bool>;
+            Dictionary<ulong, bool> done = sQswDone == null ? null : sQswDone.GetValue(hist) as Dictionary<ulong, bool>;
             return done != null && done.ContainsKey((ulong)guid);
         }
 
         // An import with a Sim who can still be brought in (then #1168's wait takes it) or with a target that another Sim can stand in for.
-        static bool QssImportWaits(OpportunityHistory.OpportunityExportInfo info, Opportunity o)
+        static bool QswImportWaits(OpportunityHistory.OpportunityExportInfo info, Opportunity o)
         {
             if (ShortcutOn("vacimportfix") && (VacDeferOf(info.OriginalTarget, info.TargetSimDescriptionId) == EaVacationCore.kImportDefer
                 || VacDeferOf(info.OriginalSource, info.SourceSimDescriptionId) == EaVacationCore.kImportDefer)) return true;
-            return QssTargetGone(info, o);
+            return QswTargetGone(info, o);
         }
 
         // Would EA's import find the source? If not it cancels with its message, whatever the target is.
-        static bool QssSourceThere(OpportunityHistory.OpportunityExportInfo info)
+        static bool QswSourceThere(OpportunityHistory.OpportunityExportInfo info)
         {
             Opportunity.SourceOrTargetInfo s = info.OriginalSource;
             if (s == null || s.ObjectId == ObjectGuid.InvalidObjectGuid || s.WorldId != GameUtils.GetCurrentWorld() || GlobalFunctions.ConvertGuidToObject<GameObject>(s.ObjectId) != null) return true;
@@ -164,14 +164,14 @@ namespace Ts3Fixes
             return (d != null && d.CreatedSim != null) || VacDeferOf(s, info.SourceSimDescriptionId) == EaVacationCore.kImportNotHere;
         }
 
-        static bool QssHas(OpportunityManager m, OpportunityNames next, bool import)
+        static bool QswHas(OpportunityManager m, OpportunityNames next, bool import)
         {
-            foreach (QssHold h in sQssHeld) if (h.Mgr == m && h.Next == next && (h.Import != null) == import) return true;
+            foreach (QswHold h in sQswHeld) if (h.Mgr == m && h.Next == next && (h.Import != null) == import) return true;
             return false;
         }
 
         // After a load or a trip: what waits by EA's own saved data.
-        static void QssFind()
+        static void QswFind()
         {
             if (Household.ActiveHousehold == null) return;
             foreach (Sim sim in Household.ActiveHousehold.AllActors.ToArray())
@@ -186,14 +186,14 @@ namespace Ts3Fixes
                     if (m.GetActiveOpportunity(cat) != null) continue;
                     if (now[i] != null)
                     {
-                        if (VacIsHeld(m, now[i].Guid)) { QssPlace(SimDescription.Find(now[i].TargetSimDescriptionId)); QssPlace(SimDescription.Find(now[i].SourceSimDescriptionId)); continue; }  // held during the load
-                        if (QssHas(m, now[i].Guid, true)) continue;
+                        if (VacIsHeld(m, now[i].Guid)) { QswPlace(SimDescription.Find(now[i].TargetSimDescriptionId)); QswPlace(SimDescription.Find(now[i].SourceSimDescriptionId)); continue; }  // held during the load
+                        if (QswHas(m, now[i].Guid, true)) continue;
                         Opportunity o = OpportunityManager.GetStaticOpportunity(now[i].Guid);
-                        if (o == null || !QssInWorld(sim, o)) continue;
-                        if (!QssImportWaits(now[i], o)) continue;
+                        if (o == null || !QswInWorld(sim, o)) continue;
+                        if (!QswImportWaits(now[i], o)) continue;
                         // After a trip this is only the time the entry was read at; EA would fail the quest as expired. Its own time limit starts with the import.
                         now[i].ExpirationTime = new DateAndTime(long.MaxValue);
-                        QssAdd(m, OpportunityNames.Undefined, now[i].Guid, now[i].Chain, null, null, false, now[i]);
+                        QswAdd(m, OpportunityNames.Undefined, now[i].Guid, now[i].Chain, null, null, false, now[i]);
                         continue;
                     }
                     Opportunity prev = OpportunityManager.GetStaticOpportunity(hist.GetLastOpportunity(cat));
@@ -201,34 +201,34 @@ namespace Ts3Fixes
                     // Only what is certain: EA gives the finished step once, this Sim finished it himself (EA notes that for steps inside a chain),
                     // and nothing was given to him after it. A next step he refused, cancelled, failed or finished was given, so it is not found here.
                     if (next == null || (prev.RepeatLevel != Repeatability.Never && prev.RepeatLevel != Repeatability.OncePerHousehold) || prev.OpportunityCategory != next.OpportunityCategory
-                        || prev.SharedData.mCompletionWinChance < 100 || QssHas(m, next.Guid, false)) continue;
-                    if (!QssDoneByHim(hist, prev.Guid) || hist.HasCompletedOpportunity(sim, next.Guid) || hist.HasRejectedOpportunity(next.Guid)) continue;
-                    if (!QssWaitsForSim(sim, next)) continue;
+                        || prev.SharedData.mCompletionWinChance < 100 || QswHas(m, next.Guid, false)) continue;
+                    if (!QswDoneByHim(hist, prev.Guid) || hist.HasCompletedOpportunity(sim, next.Guid) || hist.HasRejectedOpportunity(next.Guid)) continue;
+                    if (!QswWaitsForSim(sim, next)) continue;
                     List<OpportunityNames> chain = new List<OpportunityNames>();
                     for (Opportunity p = prev; p != null && !chain.Contains(p.Guid); p = OpportunityManager.GetStaticOpportunity(p.SharedData.mParentOpportunity)) chain.Insert(0, p.Guid);
-                    QssAdd(m, prev.Guid, next.Guid, chain, null, null, !prev.TriggerQuietly, null);
+                    QswAdd(m, prev.Guid, next.Guid, chain, null, null, !prev.TriggerQuietly, null);
                 }
             }
         }
 
-        static void QssAdd(OpportunityManager m, OpportunityNames prev, OpportunityNames next, List<OpportunityNames> chain, OpportunityManager.OpportunityPropagateInfo src,
+        static void QswAdd(OpportunityManager m, OpportunityNames prev, OpportunityNames next, List<OpportunityNames> chain, OpportunityManager.OpportunityPropagateInfo src,
             OpportunityManager.OpportunityPropagateInfo tgt, bool allowReject, OpportunityHistory.OpportunityExportInfo import)
         {
-            QssHold h = new QssHold();
+            QswHold h = new QswHold();
             h.Mgr = m; h.Prev = prev; h.Next = next; h.Chain = chain; h.Src = src; h.Tgt = tgt; h.AllowReject = allowReject; h.Import = import;
-            h.Until = SimClock.CurrentTime().Ticks + SimClock.ConvertToTicks(kQssGiveUp, TimeUnit.Hours);
-            sQssHeld.Add(h);
-            PatchCounters()[kQss + 1]++;
+            h.Until = SimClock.CurrentTime().Ticks + SimClock.ConvertToTicks(kQswGiveUp, TimeUnit.Hours);
+            sQswHeld.Add(h);
+            PatchCounters()[kQsw + 1]++;
             ShortcutLog("questsimspawn: " + next + " waits for a Sim who is not here");
         }
 
         // ---- the two places a quest is lost ----
 
         // Is a Sim who is not here the only reason? The step's own lines and the later steps' lines about such a Sim are out while EA's test runs.
-        static bool QssWaitsForSim(Sim sim, Opportunity step)
+        static bool QswWaitsForSim(Sim sim, Opportunity step)
         {
-            if (!QssInWorld(sim, step)) return false;
-            if (step.IsAvailable(sim)) return QssNeeds(step).Count > 0;  // the test passes, the target's setup did not
+            if (!QswInWorld(sim, step)) return false;
+            if (step.IsAvailable(sim)) return QswNeeds(step).Count > 0;  // the test passes, the target's setup did not
             List<QckHeld> held = QckTakeOut(step);
             ArrayList eas = step.SharedData.mRequirementList;
             try
@@ -243,7 +243,7 @@ namespace Ts3Fixes
         }
 
         // A step that follows a finished one was not added.
-        static void QssMissed(OpportunityManager m, OpportunityNames guid, OpportunityManager.OpportunityPropagateInfo src, OpportunityManager.OpportunityPropagateInfo tgt,
+        static void QswMissed(OpportunityManager m, OpportunityNames guid, OpportunityManager.OpportunityPropagateInfo src, OpportunityManager.OpportunityPropagateInfo tgt,
             List<OpportunityNames> chain, bool allowReject)
         {
             if (m.Actor == null || chain == null || chain.Count == 0) return;
@@ -251,66 +251,66 @@ namespace Ts3Fixes
             Opportunity prev = OpportunityManager.GetStaticOpportunity(chain[chain.Count - 1]);
             if (next == null || prev == null || m.GetActiveOpportunity(next.OpportunityCategory) != null) return;
             if (m.Actor.SimDescription.OpportunityHistory.GetLastOpportunity(prev.OpportunityCategory) != prev.Guid) return;  // offered, and the player said no
-            if (QssHas(m, guid, false) || !QssWaitsForSim(m.Actor, next)) return;
-            if (!ShortcutOn("questsimspawn")) { PatchCounters()[kQss]++; return; }
-            QssAdd(m, prev.Guid, guid, new List<OpportunityNames>(chain), src, tgt, allowReject, null);
-            QssStart();
+            if (QswHas(m, guid, false) || !QswWaitsForSim(m.Actor, next)) return;
+            if (!ShortcutOn("questsimspawn")) { PatchCounters()[kQsw]++; return; }
+            QswAdd(m, prev.Guid, guid, new List<OpportunityNames>(chain), src, tgt, allowReject, null);
+            QswStart();
         }
 
         // #1168's wait holds this import: its Sim is brought in a tick later, and the wait's listener then runs the import.
-        static void QssWant(ulong descId)
+        static void QswWant(ulong descId)
         {
             if (descId == 0 || !ShortcutOn("questsimspawn")) return;
             SimDescription d = SimDescription.Find(descId);
             if (d == null || d.CreatedSim != null) return;
-            if (!sQssWanted.Contains(d)) sQssWanted.Add(d);
-            QssStart();
+            if (!sQswWanted.Contains(d)) sQswWanted.Add(d);
+            QswStart();
         }
 
         // The travelled target is gone or dead, and the quest asked for a role or a local, not for this Sim.
-        static bool QssTargetGone(OpportunityHistory.OpportunityExportInfo info, Opportunity o)
+        static bool QswTargetGone(OpportunityHistory.OpportunityExportInfo info, Opportunity o)
         {
             Opportunity.SourceOrTargetInfo t = info.OriginalTarget;
             if (t == null || info.TargetSimDescriptionId == 0 || t.ObjectId == ObjectGuid.InvalidObjectGuid || t.WorldId != GameUtils.GetCurrentWorld()) return false;
             SimDescription d = SimDescription.Find(info.TargetSimDescriptionId);
             if (d != null && d.DeathStyle == SimDescription.DeathType.None) return false;
             if (d == null && GlobalFunctions.ConvertGuidToObject<GameObject>(t.ObjectId) != null) return false;
-            return QssKind(QssTargetData(o)) != null && QssSourceThere(info);
+            return QswKind(QswTargetData(o)) != null && QswSourceThere(info);
         }
 
-        static bool QssImportGone(OpportunityManager m, OpportunityHistory.OpportunityExportInfo info, OpportunityNames guid)
+        static bool QswImportGone(OpportunityManager m, OpportunityHistory.OpportunityExportInfo info, OpportunityNames guid)
         {
             try
             {
                 Opportunity o = OpportunityManager.GetStaticOpportunity(guid);
-                if (o == null || m.Actor == null || m.HasOpportunity(o.OpportunityCategory) || !QssInWorld(m.Actor, o) || !QssTargetGone(info, o)) return false;
+                if (o == null || m.Actor == null || m.HasOpportunity(o.OpportunityCategory) || !QswInWorld(m.Actor, o) || !QswTargetGone(info, o)) return false;
                 if (ShortcutOn("questsimspawn")) return true;
-                PatchCounters()[kQss]++;
+                PatchCounters()[kQsw]++;
                 return false;
             }
             catch (ResetException) { throw; }
-            catch (Exception e) { QssError(e); return false; }
+            catch (Exception e) { QswError(e); return false; }
         }
 
         // The travel export has no expiry time (#1168): an import that waited here must not expire by the wait.
-        static bool QssNotExpired(DateAndTime ends)
+        static bool QswNotExpired(DateAndTime ends)
         {
             if (ends.Ticks == 0) return true;
-            foreach (QssHold h in sQssHeld)
-                if (sQssTrying && h.Import != null && h.Import.ExpirationTime.Ticks == ends.Ticks) return EaVacationCore.HeldNotExpired(ends.Ticks, h.Until - SimClock.ConvertToTicks(kQssGiveUp, TimeUnit.Hours));
+            foreach (QswHold h in sQswHeld)
+                if (sQswTrying && h.Import != null && h.Import.ExpirationTime.Ticks == ends.Ticks) return EaVacationCore.HeldNotExpired(ends.Ticks, h.Until - SimClock.ConvertToTicks(kQswGiveUp, TimeUnit.Hours));
             return false;
         }
 
-        static void QssImportDone(OpportunityManager m, OpportunityHistory.OpportunityExportInfo info, OpportunityNames guid, bool ok)
+        static void QswImportDone(OpportunityManager m, OpportunityHistory.OpportunityExportInfo info, OpportunityNames guid, bool ok)
         {
             try
             {
                 if (!ok)
                 {
-                    if (!QssHas(m, guid, true)) { QssAdd(m, OpportunityNames.Undefined, guid, info.Chain, null, null, false, info); QssStart(); }
+                    if (!QswHas(m, guid, true)) { QswAdd(m, OpportunityNames.Undefined, guid, info.Chain, null, null, false, info); QswStart(); }
                     return;
                 }
-                PatchCounters()[kQss + 6]++;
+                PatchCounters()[kQsw + 6]++;
                 Opportunity o = OpportunityManager.GetStaticOpportunity(guid);
                 Opportunity now = o == null ? null : m.GetActiveOpportunity(o.OpportunityCategory);
                 Sim target = now == null ? null : now.TargetObject as Sim;
@@ -319,12 +319,12 @@ namespace Ts3Fixes
                 now.SavedTargetName = now.GetTargetName();
             }
             catch (ResetException) { throw; }
-            catch (Exception e) { QssError(e); }
+            catch (Exception e) { QswError(e); }
         }
 
         // ---- who is needed ----
 
-        static string QssTargetData(Opportunity o)
+        static string QswTargetData(Opportunity o)
         {
             OpportunityTargetTypes type = o.SharedData.mTargetType; string data = o.SharedData.mTargetData;
             if (type == OpportunityTargetTypes.PreviousTarget || type == OpportunityTargetTypes.PreviousSource)
@@ -333,7 +333,7 @@ namespace Ts3Fixes
         }
 
         // "InRole,<role>[,<register>]", "VacationLocal[,...]": its parts without a leading gender. Else null.
-        static string[] QssKind(string data)
+        static string[] QswKind(string data)
         {
             if (string.IsNullOrEmpty(data)) return null;
             string[] p = data.Split(',');
@@ -344,7 +344,7 @@ namespace Ts3Fixes
             return (r[0] == "InRole" && r.Length > 1) || r[0] == "VacationLocal" ? r : null;
         }
 
-        static List<string[]> QssNeeds(Opportunity o)
+        static List<string[]> QswNeeds(Opportunity o)
         {
             List<string[]> l = new List<string[]>();
             if (o.SharedData.mRequirementList != null)
@@ -355,28 +355,28 @@ namespace Ts3Fixes
                     if (r.mType == RequirementType.HasVacationLocal) l.Add(new string[] { "VacationLocal", r.mData, r.mMinLevel.ToString(), r.mMaxLevel.ToString() });
                     else l.Add(new string[] { "InRole", ((Role.RoleType)r.mGuid).ToString(), r.mData });
                 }
-            string[] t = QssKind(QssTargetData(o));
+            string[] t = QswKind(QswTargetData(o));
             if (t != null) l.Add(t);
             return l;
         }
 
-        static void QssBring(Sim actor, Opportunity o)
+        static void QswBring(Sim actor, Opportunity o)
         {
-            foreach (string[] n in QssNeeds(o))
+            foreach (string[] n in QswNeeds(o))
             {
-                if (n[0] == "InRole") QssBringRole(n);
-                else if (actor.SocialComponent.FindSimsOfRelationshipType(OpportunityRelationshipTypes.VacationLocal, 1, n.Length == 4 ? new object[] { n[1], n[2], n[3] } : null, LongTermRelationshipTypes.Undefined, null).Count == 0) QssBringLocal();
+                if (n[0] == "InRole") QswBringRole(n);
+                else if (actor.SocialComponent.FindSimsOfRelationshipType(OpportunityRelationshipTypes.VacationLocal, 1, n.Length == 4 ? new object[] { n[1], n[2], n[3] } : null, LongTermRelationshipTypes.Undefined, null).Count == 0) QswBringLocal();
             }
         }
 
-        static bool QssRegisterFits(IRoleGiver g, string register)
+        static bool QswRegisterFits(IRoleGiver g, string register)
         {
             if (string.IsNullOrEmpty(register)) return true;
             IShoppingRegister r = g as IShoppingRegister;
             return r != null && r.GetRegisterType.ToString() == register;
         }
 
-        static void QssBringRole(string[] n)
+        static void QswBringRole(string[] n)
         {
             string reg = n.Length > 2 ? n[2] : null;
             Role away = null;
@@ -385,35 +385,35 @@ namespace Ts3Fixes
                 if (t.ToString() != n[1]) continue;
                 foreach (Role r in RoleManager.GetRolesOfType(t))
                 {
-                    if (!QssRegisterFits(r.RoleGivingObject, reg)) continue;
+                    if (!QswRegisterFits(r.RoleGivingObject, reg)) continue;
                     if (r.SimInRole != null) return;
                     if (away == null) away = r;
                 }
             }
             if (away != null)
             {
-                foreach (SimDescription d in Household.EverySimDescription()) if (d.AssignedRole == away) { QssPlace(d); return; }
+                foreach (SimDescription d in Household.EverySimDescription()) if (d.AssignedRole == away) { QswPlace(d); return; }
                 return;
             }
             foreach (IRoleGiver g in Sims3.Gameplay.Queries.GetObjects<IRoleGiver>())
             {
-                if (g.CurrentRole != null || g.RoleType.ToString() != n[1] || !g.InWorld || !QssRegisterFits(g, reg)) continue;
+                if (g.CurrentRole != null || g.RoleType.ToString() != n[1] || !g.InWorld || !QswRegisterFits(g, reg)) continue;
                 RoleManager.sForceSimulate = true;  // EA's role task fills it now instead of in up to two hours (only in the shop's hours, as always)
-                PatchCounters()[kQss + 5]++;
+                PatchCounters()[kQsw + 5]++;
                 return;
             }
         }
 
-        static void QssBringLocal()
+        static void QswBringLocal()
         {
             foreach (SimDescription d in Household.AllSimsLivingInWorld())
             {
                 if (d.AssignedRole != null || d.CreatedSim != null || !d.YoungAdultOrAbove || GameUtils.GetWorldType(d.HomeWorld) != WorldType.Vacation) continue;
-                if (QssPlace(d)) return;
+                if (QswPlace(d)) return;
             }
         }
 
-        static bool QssInShift(Role r)
+        static bool QswInShift(Role r)
         {
             IRoleGiverExtended x = r.RoleGivingObject as IRoleGiverExtended;
             if (x == null) return r.Data != null && r.Data.IsValidTimeForRole();
@@ -424,30 +424,30 @@ namespace Ts3Fixes
 
         // A Sim who exists as a description only. In his shift EA's own role start does it all. Before it he is placed like EA's role start places
         // him, without the role running: he is where he is after any shift, and the shift finds him in the world and makes no second Sim.
-        static bool QssPlace(SimDescription d)
+        static bool QswPlace(SimDescription d)
         {
             if (d == null || !d.IsValidDescription || d.CreatedSim != null || d.DeathStyle != SimDescription.DeathType.None || d.IsServicePerson || d.Household == null || d.Household.IsActive
                 || d.IsEnrolledInBoardingSchool() || d.IsAwayForPassport || d.IsTimeTraveler || d.IsImaginaryFriend) return false;  // away for a reason of EA's
             Role r = d.AssignedRole;
             if (r != null && r.IsTryingToStartRole) return true;
-            if (r != null && !r.IsActive && QssInShift(r) && sQssStart != null)
+            if (r != null && !r.IsActive && QswInShift(r) && sQswStart != null)
             {
-                ((QssVoidFn)Fixes.Bind(typeof(QssVoidFn), r, sQssStart))();
-                PatchCounters()[kQss + 4]++;
+                ((QswVoidFn)Fixes.Bind(typeof(QswVoidFn), r, sQswStart))();
+                PatchCounters()[kQsw + 4]++;
                 return true;
             }
             if (d.LotHome != null) d.SendSimHome();
             else d.Instantiate(LotManager.SelectRandomLotForNPCMoveIn(null));
             if (d.CreatedSim == null) return false;
-            PatchCounters()[kQss + 3]++;
+            PatchCounters()[kQsw + 3]++;
             return true;
         }
 
         // ---- the next try and the end ----
 
-        static bool QssTry(QssHold h)
+        static bool QswTry(QswHold h)
         {
-            sQssTrying = true;
+            sQswTrying = true;
             try
             {
                 if (h.Import != null)
@@ -461,17 +461,17 @@ namespace Ts3Fixes
                 Opportunity added;
                 return h.Mgr.AddOpportunityNow(h.Next, h.Src, h.Tgt, h.Chain, h.AllowReject, out added);
             }
-            finally { sQssTrying = false; }
+            finally { sQswTrying = false; }
         }
 
-        static void QssGiveUp(QssHold h, Opportunity next)
+        static void QswGiveUp(QswHold h, Opportunity next)
         {
             Sim sim = h.Mgr.Actor;
             OpportunityHistory hist = sim.SimDescription.OpportunityHistory;
             // EA's own marks: given (chained step), no longer held (import). So it does not come back after a load.
             if (h.Import != null) hist.RemoveCurrentOpportunity(next.OpportunityCategory);
             else { Opportunity prev = OpportunityManager.GetStaticOpportunity(h.Prev); hist.SetLastOpportunityGiven(h.Next, prev.OpportunityCategory); }
-            PatchCounters()[kQss + 8]++;
+            PatchCounters()[kQsw + 8]++;
             sim.ShowTNSIfSelectable(Localization.LocalizeString(sim.IsFemale, "Gameplay/Opportunities:CannotCompleteOpportunity", sim, next.Name), StyledNotification.NotificationStyle.kGameMessagePositive, ObjectGuid.InvalidObjectGuid, sim.ObjectId);
         }
 
@@ -481,12 +481,12 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             if (what == "result")
             {
-                string s = "questsimspawn result (switch " + (ShortcutOn("questsimspawn") ? "on" : "off") + "): would " + kQss + "=" + c[kQss] + ", fixed " + (kQss + 1) + "=" + c[kQss + 1] + ", errors " + (kQss + 2) + "=" + c[kQss + 2]
-                    + ", placed " + c[kQss + 3] + ", role starts " + c[kQss + 4] + ", role task asked " + c[kQss + 5] + ", other target " + c[kQss + 6] + ", added " + c[kQss + 7] + ", given up " + c[kQss + 8] + ", waiting " + sQssHeld.Count;
+                string s = "questsimspawn result (switch " + (ShortcutOn("questsimspawn") ? "on" : "off") + "): would " + kQsw + "=" + c[kQsw] + ", fixed " + (kQsw + 1) + "=" + c[kQsw + 1] + ", errors " + (kQsw + 2) + "=" + c[kQsw + 2]
+                    + ", placed " + c[kQsw + 3] + ", role starts " + c[kQsw + 4] + ", role task asked " + c[kQsw + 5] + ", other target " + c[kQsw + 6] + ", added " + c[kQsw + 7] + ", given up " + c[kQsw + 8] + ", waiting " + sQswHeld.Count;
                 DiagLine(s);
                 return s;
             }
-            bool ok = EpSwapCount(typeof(QckHook)) == 1 && EpSwapCount(typeof(VacImportHook)) == 1 && sQssStart != null;
+            bool ok = EpSwapCount(typeof(QckHook)) == 1 && EpSwapCount(typeof(VacImportHook)) == 1 && sQswStart != null;
             return "questsimspawn check: hooks and role start " + (ok ? "there" : "missing") + "; verdict: " + (ok ? "OK" : "UNEXPECTED");
         }
     }

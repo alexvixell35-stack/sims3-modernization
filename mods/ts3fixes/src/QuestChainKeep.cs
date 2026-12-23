@@ -118,9 +118,9 @@ namespace Ts3Fixes
                 finally { QckPutBack(held); }
                 if (!added && opportunityChain != null)
                 {
-                    try { QssMissed(self, guid, prevSource, prevTarget, opportunityChain, allowReject); }  // questsimspawn: the step's own Sim is not here
+                    try { QswMissed(self, guid, prevSource, prevTarget, opportunityChain, allowReject); }  // questsimspawn: the step's own Sim is not here
                     catch (ResetException) { throw; }
-                    catch (Exception e) { QssError(e); }
+                    catch (Exception e) { QswError(e); }
                 }
                 return added;
             }
