@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro plumbobkeep-force (2026-12-23): plumbobkeep off then on (runtime switch, default on): another Sim explores a geyser rift, then gets the store wormhole's two steps; off = BROKEN (plumbob gone, would 116846), on = FIXED (plumbob stays, fixed 116847); the same with the played Sim: CONTROL in both arms. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-plumbobkeep",
+      "note": "[est 30 min] plumbobkeep off then on (runtime switch, default on): another Sim explores a geyser rift, then gets the store wormhole's two steps; off = BROKEN (plumbob gone, would 116846), on = FIXED (plumbob stays, fixed 116847); the same with the played Sim: CONTROL in both arms.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "plumbobkeep-force"
+      },
+      "timeoutMin": 40,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPlumbobKeep(, |$)": 1,
+        "^ts3fixes: plumbobkeep result \\(switch off\\): would 116846=[1-9]": 1,
+        "^ts3fixes: plumbobkeep result \\(switch on\\): .*fixed 116847=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: plumbobkeep result .*errors 116848=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPlumbobKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPlumbobKeep, kZzz",
+            "ts3fixes: settings on: kPlumbobKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPlumbobKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: plumbobkeep result \\(switch off\\): would 116846=[1-9]": {
+          "match": [
+            "ts3fixes: plumbobkeep result (switch off): would 116846=4, fixed 116847=0, errors 116848=0"
+          ],
+          "noMatch": [
+            "ts3fixes: plumbobkeep result (switch off): would 116846=0, fixed 116847=0, errors 116848=0",
+            "ts3fixes: plumbobkeep result (switch on): would 116846=4, fixed 116847=4, errors 116848=0",
+            "plumbobkeep result (switch off): would 116846=4, fixed 116847=0, errors 116848=0"
+          ]
+        },
+        "^ts3fixes: plumbobkeep result \\(switch on\\): .*fixed 116847=[1-9]": {
+          "match": [
+            "ts3fixes: plumbobkeep result (switch on): would 116846=4, fixed 116847=4, errors 116848=0"
+          ],
+          "noMatch": [
+            "ts3fixes: plumbobkeep result (switch on): would 116846=4, fixed 116847=0, errors 116848=0",
+            "ts3fixes: plumbobkeep result (switch off): would 116846=4, fixed 116847=4, errors 116848=0",
+            "plumbobkeep result (switch on): would 116846=4, fixed 116847=4, errors 116848=0"
+          ]
+        },
+        "^ts3fixes: plumbobkeep result .*errors 116848=[1-9]": {
+          "match": [
+            "ts3fixes: plumbobkeep result (switch on): would 116846=4, fixed 116847=4, errors 116848=2"
+          ],
+          "noMatch": [
+            "ts3fixes: plumbobkeep result (switch on): would 116846=4, fixed 116847=4, errors 116848=0",
+            "ts3fixes: plumbobkeep result (switch off): would 116846=4, fixed 116847=0, errors 116848=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

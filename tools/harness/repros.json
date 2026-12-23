@@ -270679,6 +270679,998 @@
     ]
   },
   {
+    "id": "plumbobkeep-force",
+    "bug": "the played Sim's plumbob disappears while another Sim explores a geyser rift or goes through the wormhole of the store's stasis chamber (docs/12319)",
+    "fix": "ts3fixes Hideouts1223.cs: plumbobkeep (default on, EA bug fix), docs/12319",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro. rift: a Sim made for the test (a family without a house) gets EA's own order to explore a geyser rift put on the active family's lot. worm: EA's two handlers EnterWormhole / ExitWormhole are called directly for that Sim, because the real order first opens a map dialog; the walk, the animation and the trip are left out. Needs Into the Future; the worm cases need the store's stasis chamber script (Sims3StoreObjects). Our own numbers: 300 s wait. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, rift and worm: 'verdict: BROKEN' (the plumbob was gone although another Sim is played, would 2). on, rift and worm: 'verdict: FIXED' (never gone, fixed 2). ownrift and ownworm, both arms: 'verdict: CONTROL' (gone and back as EA made it, would 0, fixed 0). errors 116848 = 0.",
+    "switches": [
+      "plumbobkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA's steps sleep)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plumbobkeep": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"plumbobkeep\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "setup",
+          "case": "rift"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, another Sim in a geyser rift: setup"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "plumbobkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, another Sim in a geyser rift: EA's order or handlers run to their end"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "plumbobkeep force rift \\(switch off\\).*verdict: BROKEN",
+        "note": "off, another Sim in a geyser rift: verdict"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off, another Sim in a geyser rift: undo"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "setup",
+          "case": "worm"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, another Sim in the store's wormhole: setup"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "plumbobkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, another Sim in the store's wormhole: EA's order or handlers run to their end"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "plumbobkeep force worm \\(switch off\\).*verdict: BROKEN",
+        "note": "off, another Sim in the store's wormhole: verdict"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off, another Sim in the store's wormhole: undo"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "setup",
+          "case": "ownrift"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, control: the played Sim in a geyser rift: setup"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "plumbobkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, control: the played Sim in a geyser rift: EA's order or handlers run to their end"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "plumbobkeep force ownrift \\(switch off\\).*verdict: CONTROL",
+        "note": "off, control: the played Sim in a geyser rift: verdict"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off, control: the played Sim in a geyser rift: undo"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "setup",
+          "case": "ownworm"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, control: the played Sim in the store's wormhole: setup"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "plumbobkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, control: the played Sim in the store's wormhole: EA's order or handlers run to their end"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "plumbobkeep force ownworm \\(switch off\\).*verdict: CONTROL",
+        "note": "off, control: the played Sim in the store's wormhole: verdict"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off, control: the played Sim in the store's wormhole: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlumbobKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "plumbobkeep result \\(switch off\\): would 116846=[1-9]\\d*, fixed 116847=\\d+, errors 116848=0\\b",
+        "note": "off: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plumbobkeep": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"plumbobkeep\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "setup",
+          "case": "rift"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, another Sim in a geyser rift: setup"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "plumbobkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, another Sim in a geyser rift: EA's order or handlers run to their end"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "plumbobkeep force rift \\(switch on\\).*verdict: FIXED",
+        "note": "on, another Sim in a geyser rift: verdict"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on, another Sim in a geyser rift: undo"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "setup",
+          "case": "worm"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, another Sim in the store's wormhole: setup"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "plumbobkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, another Sim in the store's wormhole: EA's order or handlers run to their end"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "plumbobkeep force worm \\(switch on\\).*verdict: FIXED",
+        "note": "on, another Sim in the store's wormhole: verdict"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on, another Sim in the store's wormhole: undo"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "setup",
+          "case": "ownrift"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, control: the played Sim in a geyser rift: setup"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "plumbobkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, control: the played Sim in a geyser rift: EA's order or handlers run to their end"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "plumbobkeep force ownrift \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control: the played Sim in a geyser rift: verdict"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on, control: the played Sim in a geyser rift: undo"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "setup",
+          "case": "ownworm"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, control: the played Sim in the store's wormhole: setup"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "plumbobkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, control: the played Sim in the store's wormhole: EA's order or handlers run to their end"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "plumbobkeep force ownworm \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control: the played Sim in the store's wormhole: verdict"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on, control: the played Sim in the store's wormhole: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlumbobKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "plumbobkeep result \\(switch on\\): would 116846=\\d+, fixed 116847=[1-9]\\d*, errors 116848=0\\b",
+        "note": "on: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plumbobkeep": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"plumbobkeep\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plumbobkeep": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plumbobkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"plumbobkeep\":false": {
+        "match": [
+          "{\"plumbobkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plumbobkeep\":true}"
+        ]
+      },
+      "plumbobkeep force rift \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"plumbobkeep force rift (switch off): another Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"plumbobkeep force rift (switch on): another Sim, finished yes, plumbob gone meanwhile no, there at the end yes; would 0, fixed 2, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"plumbobkeep force rift (switch off): another Sim, finished yes, plumbob gone meanwhile no, there at the end yes; would 2, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "plumbobkeep force worm \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"plumbobkeep force worm (switch off): another Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"plumbobkeep force worm (switch on): another Sim, finished yes, plumbob gone meanwhile no, there at the end yes; would 0, fixed 2, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"plumbobkeep force worm (switch off): another Sim, finished yes, plumbob gone meanwhile no, there at the end yes; would 2, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "plumbobkeep force ownrift \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"plumbobkeep force ownrift (switch off): the played Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"plumbobkeep force ownrift (switch on): the played Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"plumbobkeep force ownrift (switch off): the played Sim, finished yes, plumbob gone meanwhile no, there at the end yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "plumbobkeep force ownworm \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"plumbobkeep force ownworm (switch off): the played Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"plumbobkeep force ownworm (switch on): the played Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"plumbobkeep force ownworm (switch off): the played Sim, finished yes, plumbob gone meanwhile no, there at the end yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "plumbobkeep result \\(switch off\\): would 116846=[1-9]\\d*, fixed 116847=\\d+, errors 116848=0\\b": {
+        "match": [
+          "plumbobkeep result (switch off): would 116846=4, fixed 116847=0, errors 116848=0"
+        ],
+        "noMatch": [
+          "plumbobkeep result (switch off): would 116846=0, fixed 116847=0, errors 116848=0",
+          "plumbobkeep result (switch off): would 116846=4, fixed 116847=4, errors 116848=1",
+          "plumbobkeep result (switch on): would 116846=4, fixed 116847=4, errors 116848=0"
+        ]
+      },
+      "\"plumbobkeep\":true": {
+        "match": [
+          "{\"plumbobkeep\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plumbobkeep\":false}"
+        ]
+      },
+      "plumbobkeep force rift \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"plumbobkeep force rift (switch on): another Sim, finished yes, plumbob gone meanwhile no, there at the end yes; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"plumbobkeep force rift (switch off): another Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 2, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"plumbobkeep force rift (switch on): another Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 0, fixed 2, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "plumbobkeep force worm \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"plumbobkeep force worm (switch on): another Sim, finished yes, plumbob gone meanwhile no, there at the end yes; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"plumbobkeep force worm (switch off): another Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 2, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"plumbobkeep force worm (switch on): another Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 0, fixed 2, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "plumbobkeep force ownrift \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"plumbobkeep force ownrift (switch on): the played Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"plumbobkeep force ownrift (switch off): the played Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"plumbobkeep force ownrift (switch on): the played Sim, finished yes, plumbob gone meanwhile no, there at the end yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "plumbobkeep force ownworm \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"plumbobkeep force ownworm (switch on): the played Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"plumbobkeep force ownworm (switch off): the played Sim, finished yes, plumbob gone meanwhile yes, there at the end yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"plumbobkeep force ownworm (switch on): the played Sim, finished yes, plumbob gone meanwhile no, there at the end yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "plumbobkeep result \\(switch on\\): would 116846=\\d+, fixed 116847=[1-9]\\d*, errors 116848=0\\b": {
+        "match": [
+          "plumbobkeep result (switch on): would 116846=4, fixed 116847=4, errors 116848=0"
+        ],
+        "noMatch": [
+          "plumbobkeep result (switch on): would 116846=4, fixed 116847=0, errors 116848=0",
+          "plumbobkeep result (switch on): would 116846=4, fixed 116847=4, errors 116848=1",
+          "plumbobkeep result (switch off): would 116846=4, fixed 116847=4, errors 116848=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gemcutown-force",
+    "bug": "two Sims cut gems at the same time: the first one's gem gets the cut the second one chose (docs/12319)",
+    "fix": "ts3fixes Hideouts1223.cs: gemcutown (default on, EA bug fix), docs/12319",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: Sims made for the test (a family without a house), each with an emerald and her own gem cutter on the active family's lot. EA's own picker is opened for each and answered with the row chosen for her; then she gets the same cutting order EA's code makes from the answer, put into her queue (EA runs it inside the order at the cutter; that order's walk and the picker for the gem are left out). The second Sim chooses after the first one's order has started and before her gem is cut, otherwise the verdict is VOID. Needs Supernatural. Our own numbers: 8 m walk, 300 s wait, gems-cut count raised to unlock two cuts. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, two: 'verdict: BROKEN' (the first gem has the second Sim's cut, would 2). on, two: 'verdict: FIXED' (each gem has its own Sim's cut, fixed 2). one, both arms: 'verdict: CONTROL' (her own cut; would 1 off, fixed 1 on, the counters count every choice). errors 116851 = 0. VOID: the timing was missed, run it again.",
+    "switches": [
+      "gemcutown"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA's steps sleep)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gemcutown": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"gemcutown\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "setup",
+          "case": "two"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, a second Sim chooses while the first one's order runs: setup"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "gemcutown_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300
+        },
+        "note": "off, a second Sim chooses while the first one's order runs: EA's picker and orders run to their end (each read also answers the picker)"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gemcutown force two \\(switch off\\).*verdict: BROKEN",
+        "note": "off, a second Sim chooses while the first one's order runs: verdict"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off, a second Sim chooses while the first one's order runs: undo"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "setup",
+          "case": "one"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, control: a single Sim: setup"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "gemcutown_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300
+        },
+        "note": "off, control: a single Sim: EA's picker and orders run to their end (each read also answers the picker)"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gemcutown force one \\(switch off\\).*verdict: CONTROL",
+        "note": "off, control: a single Sim: verdict"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off, control: a single Sim: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GemCutOwnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "gemcutown result \\(switch off\\): would 116849=[1-9]\\d*, fixed 116850=\\d+, errors 116851=0\\b",
+        "note": "off: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gemcutown": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"gemcutown\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "setup",
+          "case": "two"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, a second Sim chooses while the first one's order runs: setup"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "gemcutown_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300
+        },
+        "note": "on, a second Sim chooses while the first one's order runs: EA's picker and orders run to their end (each read also answers the picker)"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gemcutown force two \\(switch on\\).*verdict: FIXED",
+        "note": "on, a second Sim chooses while the first one's order runs: verdict"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on, a second Sim chooses while the first one's order runs: undo"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "setup",
+          "case": "one"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, control: a single Sim: setup"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "gemcutown_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300
+        },
+        "note": "on, control: a single Sim: EA's picker and orders run to their end (each read also answers the picker)"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gemcutown force one \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control: a single Sim: verdict"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on, control: a single Sim: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GemCutOwnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "gemcutown result \\(switch on\\): would 116849=\\d+, fixed 116850=[1-9]\\d*, errors 116851=0\\b",
+        "note": "on: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gemcutown": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"gemcutown\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gemcutown": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gemcutown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"gemcutown\":false": {
+        "match": [
+          "{\"gemcutown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gemcutown\":true}"
+        ]
+      },
+      "gemcutown force two \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"gemcutown force two (switch off): first Sim chose CutA and got CutB, second Sim chose CutB and got CutB, finished yes; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"gemcutown force two (switch on): first Sim chose CutA and got CutA, second Sim chose CutB and got CutB, finished yes; would 0, fixed 2, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"gemcutown force two (switch off): first Sim chose CutA and got none, second Sim chose CutB and got CutB, finished yes; would 2, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "gemcutown force one \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"gemcutown force one (switch off): first Sim chose CutA and got CutA, finished yes; would 1, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"gemcutown force one (switch on): first Sim chose CutA and got CutA, finished yes; would 0, fixed 1, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"gemcutown force one (switch off): first Sim chose CutA and got none, finished yes; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "gemcutown result \\(switch off\\): would 116849=[1-9]\\d*, fixed 116850=\\d+, errors 116851=0\\b": {
+        "match": [
+          "gemcutown result (switch off): would 116849=4, fixed 116850=0, errors 116851=0"
+        ],
+        "noMatch": [
+          "gemcutown result (switch off): would 116849=0, fixed 116850=0, errors 116851=0",
+          "gemcutown result (switch off): would 116849=4, fixed 116850=4, errors 116851=1",
+          "gemcutown result (switch on): would 116849=4, fixed 116850=4, errors 116851=0"
+        ]
+      },
+      "\"gemcutown\":true": {
+        "match": [
+          "{\"gemcutown\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gemcutown\":false}"
+        ]
+      },
+      "gemcutown force two \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"gemcutown force two (switch on): first Sim chose CutA and got CutA, second Sim chose CutB and got CutB, finished yes; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"gemcutown force two (switch off): first Sim chose CutA and got CutB, second Sim chose CutB and got CutB, finished yes; would 2, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"gemcutown force two (switch on): first Sim chose CutA and got none, second Sim chose CutB and got CutB, finished yes; would 0, fixed 2, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "gemcutown force one \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"gemcutown force one (switch on): first Sim chose CutA and got CutA, finished yes; would 0, fixed 1, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"gemcutown force one (switch off): first Sim chose CutA and got CutA, finished yes; would 1, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"gemcutown force one (switch on): first Sim chose CutA and got none, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "gemcutown result \\(switch on\\): would 116849=\\d+, fixed 116850=[1-9]\\d*, errors 116851=0\\b": {
+        "match": [
+          "gemcutown result (switch on): would 116849=4, fixed 116850=4, errors 116851=0"
+        ],
+        "noMatch": [
+          "gemcutown result (switch on): would 116849=4, fixed 116850=0, errors 116851=0",
+          "gemcutown result (switch on): would 116849=4, fixed 116850=4, errors 116851=1",
+          "gemcutown result (switch off): would 116849=4, fixed 116850=4, errors 116851=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
