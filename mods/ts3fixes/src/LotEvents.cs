@@ -31,19 +31,26 @@ namespace Ts3Fixes
     //                  [119266] every adult works at that hour, no protest
     //   icecreamlot    [119267-119269] the ice cream truck counts children who are on a community lot
     //
-    // The simler90 core replaces CreateNPCTipsPerformer, ScheduleTodaysprotest and CanProtest. All hooks call the installed body
-    // and only answer its questions or look at what it left, so they work on both.
+    // The simler90 core replaces CreateNPCTipsPerformer, the performance's Test, ScheduleTodaysprotest and CanProtest. All hooks
+    // call the installed body and only answer its questions or look at what it left, so they work on both. simler90 mends the
+    // performer's lost order itself (the trip first, and its Test accepts a waiting trip): there tipsperformer only drops failed trips.
     public static partial class Fixes
     {
         const int kLvtTips = 119251, kLvtLot = 119255, kLvtNews = 119259, kLvtWork = 119262, kLvtIce = 119267;
         const BindingFlags kLvtAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
-        // Set only while EA's (or simler90's) body runs, cleared in its finally.
+        // Set only while EA's (or simler90's) body runs, cleared in its finally and at world load. Both bodies can sleep on the way,
+        // so the scope also belongs to one task: what other Sims' tasks ask meanwhile gets EA's answer.
         static bool sLvtTipsScope, sLvtProtestScope;
+        static ulong sLvtTask;
         static Sim sLvtPerformer;
+
+        static bool LvtMine(bool scope) { return scope && Simulator.CurrentTask.Value == sLvtTask; }
+        static void LvtForget(object sender, EventArgs e) { sLvtTipsScope = sLvtProtestScope = false; sLvtPerformer = null; }
 
         static void ApplyLotEvents()
         {
+            World.OnWorldLoadStartedEventHandler += LvtForget;
             Patch(typeof(NPCShowManager), "CreateNPCTipsPerformer", Type.EmptyTypes, typeof(LvtTipsHook), "CreateHook", "CreateOrig");
             Patch(typeof(PerformanceCareer.PerformerPerformForTips.Definition), "Test", new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, typeof(LvtTestHook), "TestHook", "TestOrig");
             Patch(typeof(ImprovedProtestSituation), "ProtestTNSCallback", Type.EmptyTypes, typeof(LvtProtestHook), "NewsHook", "NewsOrig");
@@ -150,7 +157,7 @@ namespace Ts3Fixes
         {
             public static void CreateHook()
             {
-                sLvtTipsScope = true; sLvtPerformer = null;
+                sLvtTask = Simulator.CurrentTask.Value; sLvtTipsScope = true; sLvtPerformer = null;
                 Sim s = null;
                 try { CreateOrig(); s = sLvtPerformer; }
                 finally { sLvtTipsScope = false; sLvtPerformer = null; }
@@ -173,7 +180,7 @@ namespace Ts3Fixes
                 try
                 {
                     if (a.IsSelectable) return ok;
-                    if (sLvtTipsScope)
+                    if (LvtMine(sLvtTipsScope))
                     {
                         sLvtPerformer = a;
                         if (ok) return true;
@@ -240,7 +247,7 @@ namespace Ts3Fixes
         internal static Sim LvtOrganiser(Sim given, DateAndTime start, out bool skip)
         {
             skip = false;
-            if (!sLvtProtestScope || given == null) return given;
+            if (given == null || given.IsSelectable || !LvtMine(sLvtProtestScope)) return given;
             try
             {
                 if (LvtFree(given.SimDescription, start) == 2) return given;
@@ -267,7 +274,7 @@ namespace Ts3Fixes
         {
             public static void ScheduleHook()
             {
-                sLvtProtestScope = true;
+                sLvtTask = Simulator.CurrentTask.Value; sLvtProtestScope = true;
                 try { ScheduleOrig(); }
                 finally { sLvtProtestScope = false; }
             }

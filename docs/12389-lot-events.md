@@ -48,14 +48,14 @@ No tuning value changes. All code claims are [verified, decompiled] unless marke
 
 ## With the simler90 core
 
-It replaces `CreateNPCTipsPerformer`, `ScheduleTodaysprotest` and `CanProtest` (read in the UPDATE242 version). It has the same fault as EA in the first: both orders at once. It leaves out dive sites, ports and "no visitors" lots; `tipslot` leaves these out, too. Its protest organiser may not be in another situation; ours neither. It keeps police out of protests; its test still runs. None of the five switches stands down.
+It replaces `CreateNPCTipsPerformer`, the performance's `Test`, `ScheduleTodaysprotest` and `CanProtest` (read in the UPDATE242 version). It mends the performer's lost order itself: it adds the trip first, and its `Test` accepts a waiting trip. There `tipsperformer` finds nothing to answer and only drops the order after a failed trip, and `tipsperformer-force` says NOBUG in both arms. It leaves out dive sites, ports and "no visitors" lots; `tipslot` leaves these out, too. Its protest organiser may not be in another situation; ours neither. It keeps police out of protests; its test still runs. None of the five switches stands down.
 
 ## Repros
 
 `tipsperformer-force`, `tipslot-force`, `protestnews-force`, `protestwork-force`, `icecreamlot-force`, queue `lotevents-1223`. Off `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
-- `tipsperformer-force` gives three residents indoors at home a stage job, runs EA's daily start until it takes one of them, and waits until he performs on a community lot. The way home afterwards is not checked. Control: outside EA's start the same order is refused indoors.
+- `tipsperformer-force` gives three residents indoors at home a stage job, runs EA's daily start until it takes one of them, and waits until he performs on a community lot. Residents without a job are taken first; one who had a job loses it and does not get it back. The way home afterwards is not checked. Control: outside EA's start the same order is refused indoors.
 - `tipslot-force` runs EA's start 20 times and takes the orders back. It can say NOBUG when all of EA's draws happen to fit.
 - `protestnews-force` plans a protest and runs its alarm. The text on the screen is not read. Control: the player's own protest shows only EA's reminder.
 - `protestwork-force` runs EA's choice 20 times for 10:00 on a workday (EA's hours are 14:00 to 16:00) and calls one Sim on duty and one free Sim, who is the control. No protest is held.
-- `icecreamlot-force` puts a child in a park and reads the truck's list. The truck does not drive. Control: homes count as before.
+- `icecreamlot-force` puts a child in a park and reads the truck's list. The truck does not drive. The child is put back afterwards. Control: homes count as before.

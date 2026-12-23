@@ -27,6 +27,7 @@ namespace Ts3Agent
         static List<Sim> sFlvCast = new List<Sim>();
         static Sim sFlvSim;
         static Lot sFlvLot;
+        static Vector3 sFlvPos;  // where the child stood before setup
         static string sFlvWhat;
         static bool sFlvBug, sFlvGood, sFlvCtl;
 
@@ -103,10 +104,14 @@ namespace Ts3Agent
         static void FlvPerformers()
         {
             OccupationNames[] jobs = { OccupationNames.SingerCareer, OccupationNames.MagicianCareer, OccupationNames.PerformanceArtistCareer };
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            // Residents without a job first, so that as few as possible lose one.
+            List<Sim> all = new List<Sim>(), employed = new List<Sim>();
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FlvNpc(s)) (s.Occupation == null ? all : employed).Add(s);
+            all.AddRange(employed);
+            foreach (Sim s in all)
             {
                 if (sFlvCast.Count == jobs.Length) break;
-                if (!FlvNpc(s) || !s.SimDescription.YoungAdultOrAbove || s.LotCurrent != s.LotHome || s.IsOutside || s.OccupationAsPerformanceCareer != null || s.SimDescription.IsEP11Bot) continue;
+                if ( !s.SimDescription.YoungAdultOrAbove || s.LotCurrent != s.LotHome || s.IsOutside || s.OccupationAsPerformanceCareer != null || s.SimDescription.IsEP11Bot) continue;
                 if (s.Occupation != null) s.Occupation.LeaveJob(false, Career.LeaveJobReason.kQuit);
                 if (!s.AcquireOccupation(new AcquireOccupationParameters(jobs[sFlvCast.Count], false, false)) || s.OccupationAsPerformanceCareer == null) continue;
                 for (int i = 1; i < s.OccupationAsPerformanceCareer.Tuning.PerformForTipsMinCareerLevel; i++) s.Occupation.PromoteSim();
@@ -151,6 +156,8 @@ namespace Ts3Agent
             return false;
         }
 
+        static bool FlvEmpty(Lot l, Sim not) { foreach (Sim s in l.GetSims()) if (s != null && s != not && s.IsHuman) return false; return true; }
+
         static void FlvLotTrigger()
         {
             int n = 0, shut = 0, empty = 0;
@@ -166,7 +173,7 @@ namespace Ts3Agent
                     community &= l.IsCommunityLot;
                     string kind = typeof(Lot).GetField("mCommercialSubType", kFlvAll).GetValue(l).ToString();
                     if (!l.IsOpenVenue() || kind.Contains("Tomb") || kind.Contains("BaseCamp") || kind.Contains("NoVisitors") || kind.Contains("Diving") || kind.Contains("Port")) shut++;
-                    else if (!FlvVisited(l, s))
+                    else if (FlvEmpty(l, s))
                     {
                         foreach (Lot o in LotManager.AllLots) if (o.IsCommunityLot && o.IsOpenVenue() && (o.CommercialLotSubType == CommercialLotSubType.kSmallPark || o.CommercialLotSubType == CommercialLotSubType.kBigPark) && FlvVisited(o, s)) { empty++; break; }
                     }
@@ -180,9 +187,15 @@ namespace Ts3Agent
 
         static ImprovedProtestSituation FlvProtest(Sim boss)
         {
-            foreach (Lot l in LotManager.AllLots)
-                if (l.IsCommunityLot && ImprovedProtestSituation.FindProtest(l) == null && !string.IsNullOrEmpty(l.Name))
-                    return ImprovedProtestSituation.Create(boss, l, SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, 5f), 100, ImprovedProtestSituationType.StandardProtest, ImprovedProtestCauses.WorldResourcesTooLow);
+            FieldInfo lastF = typeof(ImprovedProtestSituation).GetField("mLastDayHadProtest", kFlvAll);
+            object last = lastF.GetValue(null);
+            try
+            {
+                foreach (Lot l in LotManager.AllLots)
+                    if (l.IsCommunityLot && ImprovedProtestSituation.FindProtest(l) == null && !string.IsNullOrEmpty(l.Name))
+                        return ImprovedProtestSituation.Create(boss, l, SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, 5f), 100, ImprovedProtestSituationType.StandardProtest, ImprovedProtestCauses.WorldResourcesTooLow);
+            }
+            finally { lastF.SetValue(null, last); }  // EA's pause between protests stays as it was
             throw new McpException("setup: no community lot for a protest");
         }
 
@@ -270,9 +283,11 @@ namespace Ts3Agent
                 {
                     if (!FlvNpc(s) || !s.SimDescription.Child || s.SimInRabbitHolePosture || s.LotCurrent == l) continue;
                     Vector3 pos, fwd;
-                    if (!World.FindGoodLocation(l, new World.FindGoodLocationParams(l.EntryPoint()), out pos, out fwd)) break;
+                    if (!World.FindGoodLocation(s.ObjectId, new World.FindGoodLocationParams(l.EntryPoint()), out pos, out fwd)) break;
                     s.InteractionQueue.CancelAllInteractions();
+                    sFlvPos = s.Position;
                     s.SetPosition(pos);
+                    s.SetForward(fwd);
                     sFlvLot = l; sFlvCast.Add(s);
                     return;
                 }
@@ -304,6 +319,7 @@ namespace Ts3Agent
 
         static void FlvUndo()
         {
+            if (sFlvLot != null) foreach (Sim s in sFlvCast) if (s != null && !s.HasBeenDestroyed && s.InWorld) { s.InteractionQueue.CancelAllInteractions(); s.SetPosition(sFlvPos); }
             foreach (Sim s in sFlvCast) if (s != null && !s.HasBeenDestroyed && s.InteractionQueue != null && s.OccupationAsPerformanceCareer != null) { FlvClear(s); s.Occupation.LeaveJob(false, Career.LeaveJobReason.kQuit); }
             sFlvCast.Clear(); sFlvSim = null; sFlvLot = null; sFlvBase = null; sFlvWhat = null; sFlvBug = sFlvGood = sFlvCtl = false;
         }

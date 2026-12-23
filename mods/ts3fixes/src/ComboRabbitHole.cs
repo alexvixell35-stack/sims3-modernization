@@ -290,6 +290,20 @@ namespace Ts3Fixes
                 if (skip) return null;
                 return CreateOrig(organizer, lot, toStart, initialScore, protestType, cause);
             }
+            // The body of v0.3.6, for a Sim's saved stack (docs/1021).
+            public static ImprovedProtestSituation CreateHook_v036(Sim organizer, Lot lot, DateAndTime toStart, int initialScore, ImprovedProtestSituationType protestType, ImprovedProtestCauses cause)
+            {
+                if (lot != null && lot.IsWorldLot && ShortcutOn("comboprotestlot"))
+                {
+                    Lot hall = RhCityHallLot();
+                    if (hall != null)
+                    {
+                        lot = hall;
+                        PatchCounters()[2377]++;
+                    }
+                }
+                return CreateOrig(organizer, lot, toStart, initialScore, protestType, cause);
+            }
             public static ImprovedProtestSituation CreateOrig(Sim organizer, Lot lot, DateAndTime toStart, int initialScore, ImprovedProtestSituationType protestType, ImprovedProtestCauses cause) { return null; } // receives ImprovedProtestSituation.Create's original body
 
             public static List<IMapTagPickerInfo> PickerHook()
