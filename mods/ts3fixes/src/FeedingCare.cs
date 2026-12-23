@@ -174,7 +174,7 @@ namespace Ts3Fixes
             {
                 if (!collect.Remove(s) || s == null || s.HasBeenDestroyed) continue;
                 SimDescription d = s.SimDescription;
-                if (d != null && d.IsValidDescription && !d.IsDead && d.AgingEnabled && d.AgingState != null && AgingManager.Singleton != null) AgingManager.Singleton.AddSimDescription(d);
+                if (d != null && d.IsValidDescription && !d.IsDead && d.AgingEnabled && d.AgingState != null && Sims3.Gameplay.ActorSystems.AgingManager.Singleton != null) Sims3.Gameplay.ActorSystems.AgingManager.Singleton.AddSimDescription(d);
             }
         }
 
