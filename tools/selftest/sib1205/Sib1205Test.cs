@@ -24,6 +24,8 @@ static class Sib1205Test
         Check(!Sib1205Core.WfRemove(true, true, true), "Run watched (true): EA's list left as it is");
         Check(!Sib1205Core.WfRemove(false, true, false), "switch off or gate refuses: EA");
 
+        Check(Sib1205Core.WjDrop(false) && !Sib1205Core.WjDrop(true), "waterjumpgone: a queued Drink's Cleanup leaves the entry while another Drink of the Sim runs (#944)");
+
         Console.WriteLine("sib1205: " + (sRun - sFail) + "/" + sRun + " ok");
         return sFail == 0 ? 0 : 1;
     }

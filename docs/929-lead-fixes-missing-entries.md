@@ -1,7 +1,8 @@
 # 929: the leads of docs/926 and docs/957 fixed (missing entries, empty lists, empty picks)
 
 2026-12-05. Branch `post/leadfix-1205`, on `post/sib3-1205` (#947) merged with `post/emptypick-1205` (#946). Four new
-switches, all default off, built from code, **not yet run in game**. Offline self-check: `node tools/selftest/missingentry/run.ts`
+switches, default on since 2026-12-21 (EA intent), built from code. Run in game 2026-12-21: `emptylistguard` (telescope) and
+`missingkeyremove` proven; `emptypickend` not shown (the test call itself threw), **`fvstandpick` not yet run**. Offline self-check: `node tools/selftest/missingentry/run.ts`
 (76 checks). Harness check: `MissingEntryCheck <switch> run|result` (repros.json `missingentry-check`). Counters 7600-7659
 (docs/registry.md).
 

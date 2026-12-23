@@ -73,7 +73,7 @@ namespace Ts3Fixes
 
         static bool SibActs(bool on, Sim a)
         {
-            return Sib1205Core.Acts(on, ShortcutOn("sibstalehh"), IsPlayerSim(a));
+            return Sib1205Core.Acts(on, true, false);  // docs/1024: EA bug fix for every Sim
         }
 
         // Takes `a` off `list` when the switch (on) acts for it; counts removed / left. Only list work: safe in a Cleanup that
@@ -109,6 +109,16 @@ namespace Ts3Fixes
             InteractionInstance ii = me as InteractionInstance;
             HorseJump j = ii != null ? ii.Target as HorseJump : null;
             if (j == null) return;
+            bool other = false;
+            try
+            {
+                Sim a = ii.InstanceActor;
+                InteractionInstance cur = a != null && a.InteractionQueue != null ? a.InteractionQueue.GetCurrentInteraction() : null;
+                other = cur != null && !object.ReferenceEquals(cur, ii) && (cur.GetType() == sWjDrink || cur.GetType() == sWjMounted) && object.ReferenceEquals(cur.Target, ii.Target);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { other = true; }  // unknown: leave the entry
+            if (!Sib1205Core.WjDrop(other)) return;
             SibDrop(ShortcutOn("waterjumpgone"), j.StartleSims, ii.InstanceActor, 7403);
         }
 

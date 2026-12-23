@@ -51,7 +51,7 @@ namespace Ts3Fixes
         static readonly Type sEp2Serenade = typeof(Violin).GetNestedType("Serenade", kEp2Nested);
         static readonly MethodInfo sEp2Romantic = typeof(Violin).GetMethod("FindPotentialRomanticSims", kInstAll, null, new Type[] { typeof(Sim) }, null);
         static readonly Type sEp2PingPong = typeof(PingPongTable).GetNestedType("PlayPingPong", kEp2Nested);
-        static readonly MethodInfo sEp2OnLot = typeof(PingPongTable).GetMethod("GetSimsOnLotWithSim", kInstAll, null, new Type[] { typeof(Sim), typeof(bool) }, null);
+        static readonly MethodInfo sEp2OnLot = typeof(PingPongTable).GetMethod("GetSimsOnLotWithSim", kInstAll, null, new Type[] { typeof(Sim), typeof(bool) }, null);   // swapinvoke-ok: KNOWN LIMIT of import 946: EpBatch3Logic.cs swaps PingPongTable.GetSimsOnLotWithSim, so this Invoke throws TargetException, is caught (counter 7482), the ping-pong case keeps EA behaviour; fix with Delegate.CreateDelegate (follow-up for the author)
         static readonly Type sEp2Cave = typeof(UnderwaterCave).GetNestedType("WoohooInCave", kEp2Nested);
         static readonly Type sEp2Snuggle = typeof(PetBed).GetNestedType("SnugglePetPicker", kEp2Nested);
         static string sEp2Missing = "";

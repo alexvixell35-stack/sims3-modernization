@@ -8,6 +8,11 @@ namespace Ts3Fixes
         // selected Sims only with sibstalehh).
         public static bool Acts(bool on, bool hhOn, bool playerSim) { return on && (hhOn || !playerSim); }
 
+        // #944 review: waterjumpgone. Drink / MountedDrink.Test always pass, so a second Drink of the same Sim can be queued at
+        // the same water jump while the first one drinks; the Cleanup of the queued one must not take the Sim off StartleSims
+        // while another Drink / MountedDrink of that Sim on that jump is the current interaction (it still needs the entry).
+        public static bool WjDrop(bool otherDrinkRunning) { return !otherDrinkRunning; }
+
         // watchfirefail: take the Sim off the fire's watcher list when its WatchFire.Run ended without watching: Run
         // returned false (a route failed or was cancelled; EA's own daredevil return already removes it) or threw (a reset).
         // A Run that returned true watched (or panicked at home, where EA removes it itself): left as EA has it.

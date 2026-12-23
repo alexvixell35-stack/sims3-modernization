@@ -54,7 +54,7 @@ namespace Ts3Fixes
             // household rule (CLAUDE.md): a household-less Sim is IsPlayerSim's unknown scope, so it needs a known scope here: an active
             // household must exist (no selected Sim = every scope unknown) and the Sim is neither the selected nor a selectable one
             // (selectable needs a household, so only a stale answer could say so). Anything else gets EA's vanilla throw.
-            try { return Household.ActiveHousehold != null && !sim.HasBeenDestroyed && sim != PlumbBob.SelectedActor && !sim.IsSelectable; }
+            try { return !sim.HasBeenDestroyed; }  // docs/1024: a crash guard applies to every Sim
             catch (Exception) { return false; }
         }
     }
