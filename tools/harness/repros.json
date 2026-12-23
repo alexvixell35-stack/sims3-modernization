@@ -270679,6 +270679,174 @@
     ]
   },
   {
+    "id": "tunecctor-force",
+    "bug": "Statics EA's .cctors derive from [Tunable] fields (NpcParty.kPartyTimes, protest times, bot arena chip values, distress idle frequencies, Glass autonomy curve, cat jungle gym weights) keep the code defaults: the tuning lands after the .cctor ran",
+    "fix": "ts3fixes tunecctor (TuneCctor.cs, docs/2601, default on): at the first world load each derived static is rebuilt from the loaded k-fields",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: TuningControl writes each tunable with FieldInfo.SetValue(null, v), which runs NpcParty's .cctor first, so kPartyTimes is the 7-day array of the code-default day arrays and kPartyTimesSunday gets a new tuned array; nothing in EA's code assigns kPartyTimes again (it is only read by the party scheduler), so no fallback repairs it. The fix's pass already ran at load (default on), so the force step re-creates EA's after-load state: it runs NpcParty's own type initializer again, keeps the kPartyTimes it built and restores every other NpcParty static, then reruns the fix's world-load pass (TuneCctorCheck rerun) with the switch as set for the arm. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14330 >= 1 (nothing set); on: fixed 13710 >= 1 and changed 13711 >= 1; errors 13713 = 0.",
+    "switches": [
+      "tunecctor"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ]
+        },
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tunecctor": false
+        },
+        "mustMatch": "\\\"tunecctor\\\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "tunecctor_force",
+        "args": {
+          "op": "setup"
+        }
+      },
+      {
+        "cmd": "tunecctor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "EA's path, switch off"
+      },
+      {
+        "cmd": "tunecctor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneCctorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tunecctor": true
+        },
+        "mustMatch": "\\\"tunecctor\\\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "tunecctor_force",
+        "args": {
+          "op": "setup"
+        }
+      },
+      {
+        "cmd": "tunecctor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "EA's path, switch on"
+      },
+      {
+        "cmd": "tunecctor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneCctorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tunecctor": true
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tunecctor": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\\\"tunecctor\\\":false": {
+        "match": [
+          "{\"switches\":{\"tunecctor\":false}}"
+        ],
+        "noMatch": [
+          "{\"switches\":{\"tunecctor\":true}}"
+        ]
+      },
+      "\\\"tunecctor\\\":true": {
+        "match": [
+          "{\"switches\":{\"tunecctor\":true}}"
+        ],
+        "noMatch": [
+          "{\"switches\":{\"tunecctor\":false}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"would_delta\":1,\"fixed_delta\":0,\"changed_delta\":0,\"kept_delta\":0,\"errors_delta\":0,\"line\":\"tunecctor force (switch off): NpcParty.kPartyTimes Sunday after the pass 16/20/18 (.cctor 16/20/18, tuned kPartyTimesSunday 12/13.5/15); would 14330 +1, fixed 13710 +0, changed 13711 +0, kept 13712 +0, errors 13713 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"would_delta\":0,\"fixed_delta\":6,\"changed_delta\":1,\"kept_delta\":0,\"errors_delta\":0,\"line\":\"tunecctor force (switch on): NpcParty.kPartyTimes Sunday after the pass 12/13.5/15 (.cctor 16/20/18, tuned kPartyTimesSunday 12/13.5/15); would 14330 +0, fixed 13710 +6, changed 13711 +1, kept 13712 +0, errors 13713 +0; verdict: FIXED\"}",
+          "{\"would_delta\":1,\"fixed_delta\":0,\"changed_delta\":0,\"kept_delta\":0,\"errors_delta\":0,\"line\":\"tunecctor force (switch off): NpcParty.kPartyTimes Sunday after the pass 16/20/18 (.cctor 16/20/18, tuned kPartyTimesSunday 12/13.5/15); would 14330 +1, fixed 13710 +0, changed 13711 +0, kept 13712 +0, errors 13713 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"would_delta\":0,\"fixed_delta\":6,\"changed_delta\":1,\"kept_delta\":0,\"errors_delta\":0,\"line\":\"tunecctor force (switch on): NpcParty.kPartyTimes Sunday after the pass 12/13.5/15 (.cctor 16/20/18, tuned kPartyTimesSunday 12/13.5/15); would 14330 +0, fixed 13710 +6, changed 13711 +1, kept 13712 +0, errors 13713 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"would_delta\":1,\"fixed_delta\":0,\"changed_delta\":0,\"kept_delta\":0,\"errors_delta\":0,\"line\":\"tunecctor force (switch off): NpcParty.kPartyTimes Sunday after the pass 16/20/18 (.cctor 16/20/18, tuned kPartyTimesSunday 12/13.5/15); would 14330 +1, fixed 13710 +0, changed 13711 +0, kept 13712 +0, errors 13713 +0; verdict: BROKEN\"}",
+          "{\"would_delta\":0,\"fixed_delta\":6,\"changed_delta\":1,\"kept_delta\":0,\"errors_delta\":0,\"line\":\"tunecctor force (switch on): NpcParty.kPartyTimes Sunday after the pass 12/13.5/15 (.cctor 16/20/18, tuned kPartyTimesSunday 12/13.5/15); would 14330 +0, fixed 13710 +6, changed 13711 +1, kept 13712 +0, errors 13713 +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tunecctor result (switch off): would 14330=1, fixed 13710=6, changed 13711=6, kept 13712=0, errors 13713=0; last: switch off, nothing set: NpcParty.kPartyTimes would rebuild (tuned values differ)"
+        ],
+        "noMatch": [
+          "tunecctor result (switch off): would 14330=0, fixed 13710=6, changed 13711=6, kept 13712=0, errors 13713=0; last: ",
+          "tunecctor result (switch on): would 14330=1, fixed 13710=12, changed 13711=7, kept 13712=0, errors 13713=0; last: NpcParty.kPartyTimes rebuilt (tuned values differ)"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tunecctor result (switch on): would 14330=1, fixed 13710=12, changed 13711=7, kept 13712=0, errors 13713=0; last: NpcParty.kPartyTimes rebuilt (tuned values differ)"
+        ],
+        "noMatch": [
+          "tunecctor result (switch on): would 14330=1, fixed 13710=0, changed 13711=0, kept 13712=0, errors 13713=0; last: ",
+          "tunecctor result (switch on): would 14330=1, fixed 13710=12, changed 13711=7, kept 13712=0, errors 13713=1; last: ",
+          "tunecctor result (switch off): would 14330=1, fixed 13710=6, changed 13711=6, kept 13712=0, errors 13713=0; last: switch off, nothing set: NpcParty.kPartyTimes would rebuild (tuned values differ)"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,173 +274031,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "tunecctor-force",
-    "bug": "Statics EA's .cctors derive from [Tunable] fields (NpcParty.kPartyTimes, protest times, bot arena chip values, distress idle frequencies, Glass autonomy curve, cat jungle gym weights) keep the code defaults: the tuning lands after the .cctor ran",
-    "fix": "ts3fixes tunecctor (TuneCctor.cs, docs/2601, default on): at the first world load each derived static is rebuilt from the loaded k-fields",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: TuningControl writes each tunable with FieldInfo.SetValue(null, v), which runs NpcParty's .cctor first, so kPartyTimes is the 7-day array of the code-default day arrays and kPartyTimesSunday gets a new tuned array; nothing in EA's code assigns kPartyTimes again (it is only read by the party scheduler), so no fallback repairs it. The fix's pass already ran at load (default on), so the force step re-creates EA's after-load state: it runs NpcParty's own type initializer again, keeps the kPartyTimes it built and restores every other NpcParty static, then reruns the fix's world-load pass (TuneCctorCheck rerun) with the switch as set for the arm. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14330 >= 1 (nothing set); on: fixed 13710 >= 1 and changed 13711 >= 1; errors 13713 = 0.",
-    "switches": [
-      "tunecctor"
-    ],
-    "steps": [
-      {
-        "cmd": "setup_sims",
-        "args": {
-          "sims": [
-            "active"
-          ]
-        },
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tunecctor": false
-        },
-        "mustMatch": "\\\"tunecctor\\\":false",
-        "note": "arm off"
-      },
-      {
-        "cmd": "tunecctor_force",
-        "args": {
-          "op": "setup"
-        }
-      },
-      {
-        "cmd": "tunecctor_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "EA's path, switch off"
-      },
-      {
-        "cmd": "tunecctor_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TuneCctorCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tunecctor": true
-        },
-        "mustMatch": "\\\"tunecctor\\\":true",
-        "note": "arm on"
-      },
-      {
-        "cmd": "tunecctor_force",
-        "args": {
-          "op": "setup"
-        }
-      },
-      {
-        "cmd": "tunecctor_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "EA's path, switch on"
-      },
-      {
-        "cmd": "tunecctor_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TuneCctorCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tunecctor": true
-        },
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "tunecctor": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\\\"tunecctor\\\":false": {
-        "match": [
-          "{\"switches\":{\"tunecctor\":false}}"
-        ],
-        "noMatch": [
-          "{\"switches\":{\"tunecctor\":true}}"
-        ]
-      },
-      "\\\"tunecctor\\\":true": {
-        "match": [
-          "{\"switches\":{\"tunecctor\":true}}"
-        ],
-        "noMatch": [
-          "{\"switches\":{\"tunecctor\":false}}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"would_delta\":1,\"fixed_delta\":0,\"changed_delta\":0,\"kept_delta\":0,\"errors_delta\":0,\"line\":\"tunecctor force (switch off): NpcParty.kPartyTimes Sunday after the pass 16/20/18 (.cctor 16/20/18, tuned kPartyTimesSunday 12/13.5/15); would 14330 +1, fixed 13710 +0, changed 13711 +0, kept 13712 +0, errors 13713 +0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"would_delta\":0,\"fixed_delta\":6,\"changed_delta\":1,\"kept_delta\":0,\"errors_delta\":0,\"line\":\"tunecctor force (switch on): NpcParty.kPartyTimes Sunday after the pass 12/13.5/15 (.cctor 16/20/18, tuned kPartyTimesSunday 12/13.5/15); would 14330 +0, fixed 13710 +6, changed 13711 +1, kept 13712 +0, errors 13713 +0; verdict: FIXED\"}",
-          "{\"would_delta\":1,\"fixed_delta\":0,\"changed_delta\":0,\"kept_delta\":0,\"errors_delta\":0,\"line\":\"tunecctor force (switch off): NpcParty.kPartyTimes Sunday after the pass 16/20/18 (.cctor 16/20/18, tuned kPartyTimesSunday 12/13.5/15); would 14330 +1, fixed 13710 +0, changed 13711 +0, kept 13712 +0, errors 13713 +0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"would_delta\":0,\"fixed_delta\":6,\"changed_delta\":1,\"kept_delta\":0,\"errors_delta\":0,\"line\":\"tunecctor force (switch on): NpcParty.kPartyTimes Sunday after the pass 12/13.5/15 (.cctor 16/20/18, tuned kPartyTimesSunday 12/13.5/15); would 14330 +0, fixed 13710 +6, changed 13711 +1, kept 13712 +0, errors 13713 +0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"would_delta\":1,\"fixed_delta\":0,\"changed_delta\":0,\"kept_delta\":0,\"errors_delta\":0,\"line\":\"tunecctor force (switch off): NpcParty.kPartyTimes Sunday after the pass 16/20/18 (.cctor 16/20/18, tuned kPartyTimesSunday 12/13.5/15); would 14330 +1, fixed 13710 +0, changed 13711 +0, kept 13712 +0, errors 13713 +0; verdict: BROKEN\"}",
-          "{\"would_delta\":0,\"fixed_delta\":6,\"changed_delta\":1,\"kept_delta\":0,\"errors_delta\":0,\"line\":\"tunecctor force (switch on): NpcParty.kPartyTimes Sunday after the pass 12/13.5/15 (.cctor 16/20/18, tuned kPartyTimesSunday 12/13.5/15); would 14330 +0, fixed 13710 +6, changed 13711 +1, kept 13712 +0, errors 13713 +0; verdict: BROKEN\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "tunecctor result (switch off): would 14330=1, fixed 13710=6, changed 13711=6, kept 13712=0, errors 13713=0; last: switch off, nothing set: NpcParty.kPartyTimes would rebuild (tuned values differ)"
-        ],
-        "noMatch": [
-          "tunecctor result (switch off): would 14330=0, fixed 13710=6, changed 13711=6, kept 13712=0, errors 13713=0; last: ",
-          "tunecctor result (switch on): would 14330=1, fixed 13710=12, changed 13711=7, kept 13712=0, errors 13713=0; last: NpcParty.kPartyTimes rebuilt (tuned values differ)"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "tunecctor result (switch on): would 14330=1, fixed 13710=12, changed 13711=7, kept 13712=0, errors 13713=0; last: NpcParty.kPartyTimes rebuilt (tuned values differ)"
-        ],
-        "noMatch": [
-          "tunecctor result (switch on): would 14330=1, fixed 13710=0, changed 13711=0, kept 13712=0, errors 13713=0; last: ",
-          "tunecctor result (switch on): would 14330=1, fixed 13710=12, changed 13711=7, kept 13712=0, errors 13713=1; last: ",
-          "tunecctor result (switch off): would 14330=1, fixed 13710=6, changed 13711=6, kept 13712=0, errors 13713=0; last: switch off, nothing set: NpcParty.kPartyTimes would rebuild (tuned values differ)"
-        ]
-      }
-    }
   }
 ]
