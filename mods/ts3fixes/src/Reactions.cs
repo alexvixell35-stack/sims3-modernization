@@ -47,6 +47,10 @@ namespace Ts3Fixes
     //    re-add it goes on the ex when the ex is instantiated, otherwise none is made.
     public static partial class Fixes
     {
+        static int sRxErrors;  // of v0.3.6, used only by the kept released bodies
+        static int sRxHbEx;  // of v0.3.6, used only by the kept released bodies
+        static int sRxHbNone;  // of v0.3.6, used only by the kept released bodies
+        static int sRxVamp;  // of v0.3.6, used only by the kept released bodies
         static readonly FieldInfo sRxUpdSim = typeof(SimUpdate).GetField("mSim", kInstAll);
         static readonly FieldInfo sRxShyCount = typeof(BuffFeelingShy).GetField("kFeelingShySimCount", kStaticAll);
         static readonly Type sRxMournType = typeof(Urnstone).GetNestedType("Mourn", BindingFlags.Public | BindingFlags.NonPublic);
@@ -109,6 +113,23 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { RxCount(kRxVamp + 2); }
             }
+
+            // EnterHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void EnterHook_v036(Sim s, ReactionBroadcaster rb)
+            {
+                bool on = false, had = true;
+                try { on = RxVampOn(s, rb); had = !on || s.BuffManager.HasElement(BuffNames.Hunted); } catch (Exception) { sRxErrors++; on = false; had = true; }
+                EnterOrig(s, rb);
+                if (!on || had) return;
+                try
+                {
+                    if (!ReactionsCore.VampReact(had, s.BuffManager.HasElement(BuffNames.Hunted))) return;
+                    sRxVamp++;
+                    TraitFunctions.TraitReactionToDanger(s, ReactionSpeed.Immediate);  // EA's exit-callback line, at the moment Hunted is added
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { sRxErrors++; }
+            }
             public void EnterOrig(Sim s, ReactionBroadcaster rb) { } // receives OccultVampire.VampireOnEnterCallback's original header
 
             public void ExitHook(Sim s, ReactionBroadcaster rb)
@@ -117,6 +138,20 @@ namespace Ts3Fixes
                 try { on = RxVampOn(s, rb); }
                 catch (ResetException) { throw; }
                 catch (Exception) { RxCount(kRxVamp + 2); on = false; }
+                if (!on) { ExitOrig(s, rb); return; }
+                // EA's exit callback without TraitReactionToDanger (it ran on entry)
+                Sim sim = rb.BroadcastingObject as Sim;
+                if (s.BuffManager.HasElement(BuffNames.Hunted))
+                {
+                    s.BuffManager.RemoveElement(BuffNames.Hunted, sim.SimDescription.SimDescriptionId);
+                }
+            }
+
+            // ExitHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void ExitHook_v036(Sim s, ReactionBroadcaster rb)
+            {
+                bool on = false;
+                try { on = RxVampOn(s, rb); } catch (Exception) { sRxErrors++; on = false; }
                 if (!on) { ExitOrig(s, rb); return; }
                 // EA's exit callback without TraitReactionToDanger (it ran on entry)
                 Sim sim = rb.BroadcastingObject as Sim;
@@ -177,6 +212,18 @@ namespace Ts3Fixes
                 try { EnvOrig(); }
                 finally { sRxShyCount.SetValue(null, count); }
             }
+
+            // EnvHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void EnvHook_v036()
+            {
+                bool hold = false;
+                try { hold = RxShyHold((SimUpdate)(object)this); } catch (Exception) { sRxErrors++; hold = false; }
+                if (!hold) { EnvOrig(); return; }
+                object count = sRxShyCount.GetValue(null);
+                sRxShyCount.SetValue(null, int.MaxValue);  // EA's else branch: AmongFriends and FeelingShy removed
+                try { EnvOrig(); }
+                finally { sRxShyCount.SetValue(null, count); }
+            }
             public void EnvOrig() { } // receives SimUpdate.CalculateSimEnvironmentBuffs's original header
         }
 
@@ -199,6 +246,15 @@ namespace Ts3Fixes
                 try { skip = RxFireSkip(s); }
                 catch (ResetException) { throw; }
                 catch (Exception) { RxCount(kRxFire + 2); skip = false; }
+                if (skip) return false;  // EA's first test's answer, once the Sim has laughed
+                return ShouldOrig(s, broadcaster);
+            }
+
+            // ShouldHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static bool ShouldHook_v036(Sim s, ReactionBroadcaster broadcaster)
+            {
+                bool skip = false;
+                try { skip = RxFireSkip(s); } catch (Exception) { sRxErrors++; skip = false; }
                 if (skip) return false;  // EA's first test's answer, once the Sim has laughed
                 return ShouldOrig(s, broadcaster);
             }
@@ -227,6 +283,24 @@ namespace Ts3Fixes
                 try { keep = RxDanceKeep(mi, s, rb); }
                 catch (ResetException) { throw; }
                 catch (Exception) { RxCount(kRxDance + 2); keep = false; }
+                if (!keep) { ExitOrig(s, rb); return; }
+                // EA's callback for a human Sim without its last test: the dance is to another instrument
+                s.RemoveInteractionByType(typeof(Stereo.DanceTogetherA.Definition));
+                s.BuffManager.RemoveElement(BuffNames.EnjoyingMusic, mi.ObjectId.Value);
+                Stereo.DanceTogetherA danceTogetherA = s.CurrentInteraction as Stereo.DanceTogetherA;
+                if (!s.BuffManager.HasElement(BuffNames.EnjoyingMusic) && danceTogetherA != null)
+                {
+                    danceTogetherA.Actor.AddExitReason(ExitReason.Finished);
+                    danceTogetherA.Target.AddExitReason(ExitReason.Finished);
+                }
+            }
+
+            // ExitHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void ExitHook_v036(Sim s, ReactionBroadcaster rb)
+            {
+                MusicalInstrument mi = (MusicalInstrument)(object)this;
+                bool keep = false;
+                try { keep = RxDanceKeep(mi, s, rb); } catch (Exception) { sRxErrors++; keep = false; }
                 if (!keep) { ExitOrig(s, rb); return; }
                 // EA's callback for a human Sim without its last test: the dance is to another instrument
                 s.RemoveInteractionByType(typeof(Stereo.DanceTogetherA.Definition));
@@ -270,6 +344,20 @@ namespace Ts3Fixes
                 iv.AnimateNoYield("x", "interviewee");
                 iv.Animate("y", "interviewer");
             }
+
+            // LoopHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void LoopHook_v036(StateMachineClient smc, InteractionInstance.LoopData loopData)
+            {
+                LoopOrig(smc, loopData);
+                Sim.Interview iv = (Sim.Interview)(object)this;
+                bool ask = false;
+                try { ask = RxInterviewAsk(iv); } catch (Exception) { sRxErrors++; ask = false; }
+                if (!ask) return;
+                // EA's AskQuestion lines (LoopDel's last branch), after the trait EA's not-interrupted branch learned
+                iv.AnimateJoinSims("AskQuestion");
+                iv.AnimateNoYield("x", "interviewee");
+                iv.Animate("y", "interviewer");
+            }
             public void LoopOrig(StateMachineClient smc, InteractionInstance.LoopData loopData) { } // receives Sim+Interview.LoopDel's original header
         }
 
@@ -295,6 +383,15 @@ namespace Ts3Fixes
                 try { skip = RxMournSkip(sim); }
                 catch (ResetException) { throw; }
                 catch (Exception) { RxCount(kRxMourn + 2); skip = false; }
+                if (skip) return;  // EA's first line, with the definition compared
+                ReactOrig(sim, broadcaster);
+            }
+
+            // ReactHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void ReactHook_v036(Sim sim, ReactionBroadcaster broadcaster)
+            {
+                bool skip = false;
+                try { skip = RxMournSkip(sim); } catch (Exception) { sRxErrors++; skip = false; }
                 if (skip) return;  // EA's first line, with the definition compared
                 ReactOrig(sim, broadcaster);
             }
@@ -342,6 +439,27 @@ namespace Ts3Fixes
                     }
                     catch (ResetException) { throw; }
                     catch (Exception) { RxCount(kRxHbErrors); }
+                }
+                AddOrig(bm, bi, travelReaddition);
+            }
+
+            // AddHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void AddHook_v036(BuffManager bm, BuffInstance bi, bool travelReaddition)
+            {
+                int what = 0;
+                Sim ex = null;
+                try { what = RxHbTravel(bm, bi, travelReaddition, out ex); } catch (Exception) { sRxErrors++; what = 0; ex = null; }
+                if (what != 0)
+                {
+                    try
+                    {
+                        BuffHeartBroken.BuffInstanceHeartBroken hb = (BuffHeartBroken.BuffInstanceHeartBroken)bi;
+                        // EA's AddHeartBroken line (broadcaster on the ex); EA's re-add below then skips its own (AddBroadcaster false)
+                        if (what == 1) { hb.HeartBrokenBroadcaster = new ReactionBroadcaster(ex, BuffHeartBroken.HeartBrokenParams, BuffHeartBroken.HeartBrokenReaction); sRxHbEx++; }
+                        else sRxHbNone++;
+                        hb.AddBroadcaster = false;
+                    }
+                    catch (Exception) { sRxErrors++; }
                 }
                 AddOrig(bm, bi, travelReaddition);
             }

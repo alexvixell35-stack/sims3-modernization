@@ -36,8 +36,8 @@ namespace Ts3Fixes
     // Nothing is teleported or skipped and no check is dropped; a wait whose plan also fails without people (locked door,
     // object in the way) keeps the game's wait.
     //
-    // Scope: standwaitfix covers Sims the player does not control; household and selected Sims (as waiter or as the
-    // pushed Sim) need standwaitfixhh as well. With the switches off the hooks only
+    // Scope: standwaitfix covers every Sim, household and selected too, as waiter or as the pushed Sim (docs/1024;
+    // standwaitfixhh no longer read). With the switches off the hooks only
     // count: blocked cycles, waits that ran to the timeout, and what the fix would have done (compare mode).
     // standwaitlog writes one line per wait that had blocked cycles. Counters 4300-4319. Check: StandWaitCheck.
     // A blocked cycle whose plan failed on a locked destination portal goes to StandWaitLocked.cs first (standwaitlocked,
@@ -245,7 +245,7 @@ namespace Ts3Fixes
                 if (st.Blocked > c[kSwfLongest]) c[kSwfLongest] = st.Blocked;
                 st.Plan = res.mType + " blocker " + res.mBlockerType;
 
-                bool fixOn = ShortcutOn("standwaitfix"), hhOn = ShortcutOn("standwaitfixhh");
+                bool fixOn = ShortcutOn("standwaitfix"), hhOn = true;  // docs/1024: wait resolution, no teleport, so every Sim (standwaitfixhh unused)
                 bool on = fixOn && SwfInScope(sim, hhOn);
                 st.On = on;
                 if (fixOn && !on) { st.Exempt = true; c[kSwfExempt]++; }

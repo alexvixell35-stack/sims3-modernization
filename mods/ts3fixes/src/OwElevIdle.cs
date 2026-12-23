@@ -86,7 +86,7 @@ namespace Ts3Fixes
                         bool sleeping = (bool)sErSleeping.GetValue(e.Value), live = ErLiveTask(e.Value);
                         bool routing = s != null && s.IsRouting, usingIt = s != null && ei.IsActorUsingMe(s);
                         bool inside = s != null && ElevatorInterior.IsSimInsideElevator(s);
-                        int r = OwElevIdleCore.Decide(s != null, sleeping, live, routing, usingIt, inside, s != null && IsPlayerSim(s));
+                        int r = OwElevIdleCore.Decide(s != null, sleeping, live, routing, usingIt, inside, false);  // docs/1024: EA bug fix for every Sim
                         if (r == OwElevIdleCore.kNotCase) continue;
                         string why = "sleeping " + sleeping + " task " + live + " routing " + routing + " using " + usingIt + " inside " + inside;
                         if (r == OwElevIdleCore.kRiding) { c[4151]++; OeiLog(s.FullName + ", elevator " + ei.ObjectId + ": riding (" + why + "), left to Overwatch"); continue; }
