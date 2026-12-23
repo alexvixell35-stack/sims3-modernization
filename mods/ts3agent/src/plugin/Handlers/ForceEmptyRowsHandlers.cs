@@ -108,7 +108,7 @@ namespace Ts3Agent
             {
                 case "futuretub":
                 {
-                    sFerObj = FerMake<Sims3.Gameplay.Objects.Plumbing.Mimics.BathtubFuture>(0x1UL, 0u);
+                    sFerObj = FerMake<Sims3.Gameplay.Objects.Plumbing.Mimics.BathtubFuture>(0x98DFC5UL, 0xA0000000u);
                     sFerMap = new CommodityInteractionMap(sFerObj, "rows test");
                     sFerObj.SetCommodityInteractionMap(sFerMap);
                     r["object"] = sFerObj.GetType().Name;
@@ -116,7 +116,7 @@ namespace Ts3Agent
                 }
                 case "holoforum":
                 {
-                    sFerObj = FerMake<Sims3.Gameplay.Objects.Electronics.HoloComputer>(0x1UL, 0u);
+                    sFerObj = FerMake<Sims3.Gameplay.Objects.Electronics.HoloComputer>(0x98DE2DUL, 0xA0000000u);
                     sFerMap = new CommodityInteractionMap(sFerObj, "rows test");
                     sFerObj.SetCommodityInteractionMap(sFerMap);
                     r["object"] = sFerObj.GetType().Name;
@@ -124,7 +124,7 @@ namespace Ts3Agent
                 }
                 case "teddyauto":
                 {
-                    sFerObj = FerMake<StuffedAnimal>(0x1UL, 0u);
+                    sFerObj = FerMake<StuffedAnimal>(0x592UL, 0u);
                     sFerMap = new CommodityInteractionMap(sFerObj, "rows test");
                     sFerObj.SetCommodityInteractionMap(sFerMap);
                     r["object"] = sFerObj.GetType().Name;
