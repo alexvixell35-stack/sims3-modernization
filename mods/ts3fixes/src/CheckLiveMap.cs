@@ -829,10 +829,14 @@ namespace Ts3Fixes
                 case "oldsibhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDb2BowlHook), 1), EpLive(typeof(BDb2FvRegisterHook), 1)), EpLive(typeof(BDb2PedestalHook), 1)), EpLive(typeof(BDb2RepellentHook), 1)), EpLive(typeof(OsGrabCleanupHook), 0)), EpLive(typeof(OsGrabRunHook), 0)), EpLive(typeof(OsSnoopCleanupHook), 0)), EpLive(typeof(OsSnoopRunHook), 0, "sOsSnoopStyle", sOsSnoopStyle, null, "sOsSnoopStyle", sOsSnoopStyle, "static"));
                 case "oppcategoryprotect": return EpLive(typeof(BOaHook), 1, "sOaShared", sOaShared, null, "sOaShared", sOaShared, "static", "sOaValues", sOaValues, null);
                 case "oppchainworld": return EpLive(typeof(BOcHook), 1, "sOcReqWorld", sOcReqWorld, 0);
+                case "oppcheapest": return EpLive(typeof(OpiTakeHook), 0);
                 case "oppdeadlisteners": return EpLive(typeof(OdlHook), 1);
+                case "oppdoubleall": return EpLive(typeof(OpiRewardHook), 0);
                 case "oppfailcharge": return EpLive(typeof(B13OfHook), 1);
                 case "oppskillmax": return EpLive(typeof(Rp3StepHook), 0);
                 case "oppgiverback": return EpJoin(EpLive(typeof(OtxEndHook), 0), EpLive(typeof(OtxUpdateHook), 0));
+                case "oppphotocount": return EpLive(typeof(OpiPhotoHook), 0, "sOpiChanged", sOpiChanged, null);
+                case "oppstaylateagain": return EpLive(typeof(OpiStayHook), 0);
                 case "opptrackerrelisten": return EpLive(typeof(BOtHook), 1);
                 case "oppturninown": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OtxBuildingHook), 0), EpLive(typeof(OtxComputerHook), 0)), EpLive(typeof(OtxEndHook), 0)), EpLive(typeof(OtxImportHook), 0)), EpLive(typeof(OtxUpdateHook), 0));
                 case "oppworkmoved": return EpJoin(EpJoin(EpLive(typeof(OtxEndHook), 0), EpLive(typeof(OtxUpdateHook), 0)), EpLive(typeof(OtxWorkHook), 0));

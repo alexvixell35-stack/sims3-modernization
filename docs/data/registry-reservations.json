@@ -16855,6 +16855,26 @@
       "what": "oppturninown 116353-116357, oppworkmoved 116358-116360, oppgiverback 116361-116364, the rest spare",
       "at": "2026-12-23T17:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12297",
+      "kind": "doc",
+      "from": 12297,
+      "to": 12297,
+      "by": "oppitems-build-1223",
+      "what": "oppphotocount, oppstaylateagain, oppdoubleall, oppcheapest",
+      "at": "2026-12-23T17:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-116423",
+      "kind": "fixes",
+      "from": 116423,
+      "to": 116452,
+      "by": "oppitems-build-1223",
+      "what": "oppphotocount 116423-116425, oppstaylateagain 116426-116428, oppdoubleall 116429-116431, oppcheapest 116432-116434, the rest spare",
+      "at": "2026-12-23T17:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -1086,6 +1086,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kOppturninown = true;  // oppturninown (docs/12294): an opportunity that ends or is refused takes only its own hand-in entry off the building or computer
         [Tunable] public static bool kOppworkmoved = true;  // oppworkmoved (docs/12294): "go to work" counts at the career's current workplace
         [Tunable] public static bool kOppgiverback = true;  // oppgiverback (docs/12294): a giver or target who is already there is found again by SimDescription
+        [Tunable] public static bool kOppphotocount = true;  // oppphotocount (docs/12297): photos in a camera or phone count at every check
+        [Tunable] public static bool kOppstaylateagain = true;  // oppstaylateagain (docs/12297): a stay-late opportunity left open can be finished at a later shift
+        [Tunable] public static bool kOppdoubleall = true;  // oppdoubleall (docs/12297): the Opportunistic reward doubles campus performance and gig pay too
+        [Tunable] public static bool kOppcheapest = true;  // oppcheapest (docs/12297): a hand-in without a sort order takes the item of the lowest value
         [Tunable] public static bool kOppDeadListeners = true;  // oppdeadlisteners (docs/562 §1): an ended Sim-target opportunity's global Sim died / disposed / instantiated listeners are removed
         [Tunable] public static bool kDaycareQuit = true;       // daycarequit (docs/562 §2): quitting daycare outside work hours removes the child managers and their listeners
         [Tunable] public static bool kPrivateEyeCase = true;    // privateeyecase (docs/562 §5): Investigator mail on apartment mailboxes, garbage search after the case ended, stale snoop alarm, break-in door lock
