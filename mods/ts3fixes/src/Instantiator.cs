@@ -1692,6 +1692,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kMovePension = true;  // ON by default; movepension (docs/12364): a job on the map keeps the earnings its pension is made of, every job the age at hire, after a move to another town or the library
+        [Tunable] public static bool kMoveHireDate = true;  // ON by default; movehiredate (docs/12364): hire dates and other dates are counted in the clock of the new town
+        [Tunable] public static bool kMoveSchool = true;  // ON by default; moveschool (docs/12364): the school grade and the after-school classes come along to another town
 
         public const string Version = "0.1.1";
 
