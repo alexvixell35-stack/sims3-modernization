@@ -785,6 +785,7 @@ namespace Ts3Fixes
             ApplyTraitCancel();        // TraitCancel.cs (docs/12246): traitcancel, fundraiserhost; hooks only when on at load
             ApplyTripGrow();           // TripGrow.cs (docs/12248): tripgrowwish, tripgrowpreg, tripgrowbed; hooks only when on at load
             ApplySharedCredit();       // SharedCredit.cs (docs/12250): woohoobathboth, photoboothboth, fireworkcancel, routinegnome, boothrefund; hooks only when on at load
+            ApplyMoodlets4();          // Moodlets4.cs (docs/12251): fleawash, singedtwin, magnetroof; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2134,7 +2135,8 @@ namespace Ts3Fixes
         // [115080-115085] traitcancel / fundraiserhost (TraitCancel.cs, docs/12246; block 115080-115109): would / fixed / errors each, in that order.
         // [115140-115148] tripgrowwish / tripgrowpreg / tripgrowbed (TripGrow.cs, docs/12248; block 115140-115169): would / fixed / errors each, in that order.
         // [115190-115204] woohoobathboth / photoboothboth / fireworkcancel / routinegnome / boothrefund (SharedCredit.cs, docs/12250; block 115190-115219): would / fixed / errors each, in that order.
-        const int kCounterSlots = 115220;
+        // [115220-115228] fleawash / singedtwin / magnetroof (Moodlets4.cs, docs/12251; block 115220-115249): would / fixed / errors each, in that order.
+        const int kCounterSlots = 115250;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3072,6 +3074,9 @@ namespace Ts3Fixes
                 case "fireworkcancel": return Instantiator.kFireworkcancel;  // SharedCredit.cs (docs/12250): a firework show whose order is cancelled is not booked and not paid, ON (EA bug fix)
                 case "routinegnome": return Instantiator.kRoutinegnome;  // SharedCredit.cs (docs/12250): the Egyptian gnome from the routine machine is really made, ON (EA bug fix)
                 case "boothrefund": return Instantiator.kBoothrefund;  // SharedCredit.cs (docs/12250): the fee comes back when the partner does not join in (photo booth, love tester), ON (EA bug fix)
+                case "fleawash": return Instantiator.kFleawash;  // Moodlets4.cs (docs/12251): the sonic shower and the Routine Machine also wash fleas off a Sim, ON (EA bug fix, as in all other showers)
+                case "singedtwin": return Instantiator.kSingedtwin;  // Moodlets4.cs (docs/12251): a makeover and the change to a werewolf also end the Singed that comes from electricity, ON (EA bug fix, as in EA's showers and pools)
+                case "magnetroof": return Instantiator.kMagnetroof;  // Moodlets4.cs (docs/12251): the bolt of Lightning Magnet does not strike while the Sim is indoors or in a rabbit hole, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

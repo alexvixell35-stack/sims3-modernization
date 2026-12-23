@@ -328435,5 +328435,617 @@
         ]
       }
     }
+  },
+  {
+    "id": "fleawash-force",
+    "bug": "the sonic shower and the Routine Machine wash a Sim without removing his fleas. Every other shower, the bathtub, the sponge bath and the sauna remove them (docs/12251)",
+    "fix": "ts3fixes Moodlets4.cs: fleawash (default on, EA bug fix, as in all other showers), docs/12251",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with fleas uses the sonic shower (Into the Future) or the Routine Machine (Store), is clean, and itches on for up to 2160 minutes. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115220 up). on: 'verdict: FIXED' (fixed 115221 up). errors 115222 = 0.",
+    "switches": [
+      "fleawash"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fleawash": false
+        },
+        "mustMatch": "\"fleawash\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fleawash_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "fleawash_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own steps run for a townsperson with fleas: the sonic shower's stopped, then finished; the Routine Machine's with Hygiene full"
+      },
+      {
+        "cmd": "fleawash_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FleawashCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fleawash_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fleawash": true
+        },
+        "mustMatch": "\"fleawash\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fleawash_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "fleawash_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own steps run for a townsperson with fleas: the sonic shower's stopped, then finished; the Routine Machine's with Hygiene full"
+      },
+      {
+        "cmd": "fleawash_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FleawashCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fleawash_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fleawash": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fleawash": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fleawash_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fleawash force (switch off): fleas still there: after a stopped sonic shower True, after a full one False, after the Routine Machine False; a pet's own fleas stay none here; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fleawash force (switch on): fleas still there: after a stopped sonic shower True, after a full one False, after the Routine Machine False; a pet's own fleas stay none here; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fleawash force (switch off): fleas still there: after a stopped sonic shower True, after a full one False, after the Routine Machine False; a pet's own fleas stay none here; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fleawash force (switch on): fleas still there: after a stopped sonic shower True, after a full one False, after the Routine Machine False; a pet's own fleas stay none here; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fleawash force (switch off): fleas still there: after a stopped sonic shower True, after a full one False, after the Routine Machine False; a pet's own fleas stay none here; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fleawash force (switch on): fleas still there: after a stopped sonic shower True, after a full one False, after the Routine Machine False; a pet's own fleas stay none here; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fleawash\":false": {
+        "match": [
+          "{\"fleawash\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fleawash\":true}"
+        ]
+      },
+      "\"fleawash\":true": {
+        "match": [
+          "{\"fleawash\":true}"
+        ],
+        "noMatch": [
+          "{\"fleawash\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fleawash result (switch off): would 115220=1, fixed 115221=0, errors 115222=0"
+        ],
+        "noMatch": [
+          "fleawash result (switch on): would 115220=1, fixed 115221=1, errors 115222=0",
+          "fleawash result (switch off): would 115220=0, fixed 115221=0, errors 115222=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fleawash result (switch on): would 115220=1, fixed 115221=1, errors 115222=0"
+        ],
+        "noMatch": [
+          "fleawash result (switch off): would 115220=1, fixed 115221=0, errors 115222=0",
+          "fleawash result (switch on): would 115220=1, fixed 115221=1, errors 115222=2",
+          "fleawash result (switch on): would 115220=1, fixed 115221=0, errors 115222=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "singedtwin-force",
+    "bug": "EA has two Singed moodlets, one from fire and one from electricity. The magic mirror, the university kit and the change to a werewolf remove only the one from fire (docs/12251)",
+    "fix": "ts3fixes Moodlets4.cs: singedtwin (default on, EA bug fix, as in EA's showers and pools), docs/12251",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim shocked by a repair takes a makeover, stands there in new clothes, and is still Singed (-40, no time limit) until he washes. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115223 up). on: 'verdict: FIXED' (fixed 115224 up). errors 115225 = 0.",
+    "switches": [
+      "singedtwin"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singedtwin": false
+        },
+        "mustMatch": "\"singedtwin\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "singedtwin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "singedtwin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a townsperson gets the electric Singed; EA's own steps of the magic mirror, the university kit and the werewolf change run"
+      },
+      {
+        "cmd": "singedtwin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingedtwinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "singedtwin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singedtwin": true
+        },
+        "mustMatch": "\"singedtwin\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "singedtwin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "singedtwin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a townsperson gets the electric Singed; EA's own steps of the magic mirror, the university kit and the werewolf change run"
+      },
+      {
+        "cmd": "singedtwin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingedtwinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "singedtwin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singedtwin": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "singedtwin": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "singedtwin_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"singedtwin force (switch off): electric Singed still there: after the magic mirror False, the university kit False, the werewolf change False (outfit then Everyday); in sleepwear the werewolf change leaves Sleepwear; the fire one after the mirror False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"singedtwin force (switch on): electric Singed still there: after the magic mirror False, the university kit False, the werewolf change False (outfit then Everyday); in sleepwear the werewolf change leaves Sleepwear; the fire one after the mirror False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"singedtwin force (switch off): electric Singed still there: after the magic mirror False, the university kit False, the werewolf change False (outfit then Everyday); in sleepwear the werewolf change leaves Sleepwear; the fire one after the mirror False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"singedtwin force (switch on): electric Singed still there: after the magic mirror False, the university kit False, the werewolf change False (outfit then Everyday); in sleepwear the werewolf change leaves Sleepwear; the fire one after the mirror False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"singedtwin force (switch off): electric Singed still there: after the magic mirror False, the university kit False, the werewolf change False (outfit then Everyday); in sleepwear the werewolf change leaves Sleepwear; the fire one after the mirror False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"singedtwin force (switch on): electric Singed still there: after the magic mirror False, the university kit False, the werewolf change False (outfit then Everyday); in sleepwear the werewolf change leaves Sleepwear; the fire one after the mirror False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"singedtwin\":false": {
+        "match": [
+          "{\"singedtwin\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"singedtwin\":true}"
+        ]
+      },
+      "\"singedtwin\":true": {
+        "match": [
+          "{\"singedtwin\":true}"
+        ],
+        "noMatch": [
+          "{\"singedtwin\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "singedtwin result (switch off): would 115223=1, fixed 115224=0, errors 115225=0"
+        ],
+        "noMatch": [
+          "singedtwin result (switch on): would 115223=1, fixed 115224=1, errors 115225=0",
+          "singedtwin result (switch off): would 115223=0, fixed 115224=0, errors 115225=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "singedtwin result (switch on): would 115223=1, fixed 115224=1, errors 115225=0"
+        ],
+        "noMatch": [
+          "singedtwin result (switch off): would 115223=1, fixed 115224=0, errors 115225=0",
+          "singedtwin result (switch on): would 115223=1, fixed 115224=1, errors 115225=2",
+          "singedtwin result (switch on): would 115223=1, fixed 115224=0, errors 115225=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "magnetroof-force",
+    "bug": "Lightning Magnet looks for a Sim outside only when it queues the bolt. The bolt runs after the current action, which can end indoors, and a Sim in a rabbit hole counts as outside (docs/12251)",
+    "fix": "ts3fixes Moodlets4.cs: magnetroof (default on, EA bug fix), docs/12251",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with Lightning Magnet goes inside; the bolt that was queued outside hits him in the living room. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115226 up). on: 'verdict: FIXED' (fixed 115227 up). errors 115228 = 0.",
+    "switches": [
+      "magnetroof"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magnetroof": false
+        },
+        "mustMatch": "\"magnetroof\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "magnetroof_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "magnetroof_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's queue test for the bolt is asked for a Sim in a room, one in a rabbit hole and one outside"
+      },
+      {
+        "cmd": "magnetroof_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MagnetroofCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "magnetroof_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magnetroof": true
+        },
+        "mustMatch": "\"magnetroof\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "magnetroof_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "magnetroof_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's queue test for the bolt is asked for a Sim in a room, one in a rabbit hole and one outside"
+      },
+      {
+        "cmd": "magnetroof_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MagnetroofCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "magnetroof_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magnetroof": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "magnetroof": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "magnetroof_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"magnetroof force (switch off): the bolt may strike: a Sim in a room False, in a rabbit hole none here, outside True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"magnetroof force (switch on): the bolt may strike: a Sim in a room False, in a rabbit hole none here, outside True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"magnetroof force (switch off): the bolt may strike: a Sim in a room False, in a rabbit hole none here, outside True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"magnetroof force (switch on): the bolt may strike: a Sim in a room False, in a rabbit hole none here, outside True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"magnetroof force (switch off): the bolt may strike: a Sim in a room False, in a rabbit hole none here, outside True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"magnetroof force (switch on): the bolt may strike: a Sim in a room False, in a rabbit hole none here, outside True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"magnetroof\":false": {
+        "match": [
+          "{\"magnetroof\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"magnetroof\":true}"
+        ]
+      },
+      "\"magnetroof\":true": {
+        "match": [
+          "{\"magnetroof\":true}"
+        ],
+        "noMatch": [
+          "{\"magnetroof\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "magnetroof result (switch off): would 115226=1, fixed 115227=0, errors 115228=0"
+        ],
+        "noMatch": [
+          "magnetroof result (switch on): would 115226=1, fixed 115227=1, errors 115228=0",
+          "magnetroof result (switch off): would 115226=0, fixed 115227=0, errors 115228=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "magnetroof result (switch on): would 115226=1, fixed 115227=1, errors 115228=0"
+        ],
+        "noMatch": [
+          "magnetroof result (switch off): would 115226=1, fixed 115227=0, errors 115228=0",
+          "magnetroof result (switch on): would 115226=1, fixed 115227=1, errors 115228=2",
+          "magnetroof result (switch on): would 115226=1, fixed 115227=0, errors 115228=0"
+        ]
+      }
+    }
   }
 ]

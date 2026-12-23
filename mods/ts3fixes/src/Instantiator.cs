@@ -225,6 +225,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kTripgrowwish = true;  // ON by default (EA bug fix); tripgrowwish (docs/12248): promised wishes survive when a Sim changed age on a trip or joined the family there
         [Tunable] public static bool kTripgrowpreg = true;  // ON by default (EA bug fix); tripgrowpreg (docs/12248): a pregnancy survives when the Sim changed age on the trip
         [Tunable] public static bool kTripgrowbed = true;  // ON by default (EA bug fix); tripgrowbed (docs/12248): the bed of a Sim who changed age on a trip is still his
+        [Tunable] public static bool kFleawash = true;  // ON by default (EA bug fix, as in all other showers); fleawash (docs/12251): the sonic shower and the Routine Machine also wash fleas off a Sim
+        [Tunable] public static bool kSingedtwin = true;  // ON by default (EA bug fix, as in EA's showers and pools); singedtwin (docs/12251): a makeover and the change to a werewolf also end the Singed that comes from electricity
+        [Tunable] public static bool kMagnetroof = true;  // ON by default (EA bug fix); magnetroof (docs/12251): the bolt of Lightning Magnet does not strike while the Sim is indoors or in a rabbit hole
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

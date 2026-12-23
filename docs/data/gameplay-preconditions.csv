@@ -437,3 +437,6 @@ photoboothboth_force,ForceSharedCreditHandlers,Live,none: two NPCs are placed at
 fireworkcancel_force,ForceSharedCreditHandlers,Live,none: EA's firework order is started at city hall and cancelled (docs/12250 repro),stress,,handler,none
 routinegnome_force,ForceSharedCreditHandlers,Live,none: EA's gnome choice of the routine machine is called (docs/12250 repro),stress,,handler,none
 boothrefund_force,ForceSharedCreditHandlers,Live,none: a love tester order is started and its partner drops out (docs/12250 repro),stress,,handler,none
+fleawash_force,ForceMoodlets4Handlers,Live,none: a flea moodlet is given and EA's wash step of the sonic shower and the routine machine is called (docs/12251 repro),stress,,handler,none
+singedtwin_force,ForceMoodlets4Handlers,Live,none: the electric Singed moodlet is given and EA's change of clothes is called (docs/12251 repro),stress,,handler,none
+magnetroof_force,ForceMoodlets4Handlers,Live,none: EA's lightning order is run for a Sim who is no longer outside (docs/12251 repro),stress,,handler,none
