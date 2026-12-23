@@ -18,9 +18,9 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // SimBot, water and forced-trait fixes (docs/2025). Four EA defects, each behind a base switch (default on, never a
-    // household, selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug) that widens it to
-    // those Sims. Rules: SimbotWaterCore.cs, tools/selftest/simbotwater.
+    // SimBot, water and forced-trait fixes (docs/2025). Four EA defects, each behind a base switch and an `...hh` switch that
+    // widens it to household, selected and unknown-scope Sims. Defaults: Instantiator.cs. Rules: SimbotWaterCore.cs,
+    // tools/selftest/simbotwater.
     //
     // Counters (PatchCounters, block 21960-21999; would = the bug case seen with the switch off for the Sim's scope, by
     // the same read-only test the on path makes; fixed = the fix acted, NPC / household):
@@ -58,6 +58,25 @@ namespace Ts3Fixes
     //    SimDescription.RemoveTrait (what EA's method uses for its Evil conflict).
     public static partial class Fixes
     {
+        static int sFtrUndone;  // of v0.3.6, used only by the kept released bodies
+        // FtrCursedAfter of v0.3.6, used only by the kept released bodies
+        static void FtrCursedAfter(SimDescription sd, List<TraitNames> before, bool evilBefore)
+        {
+            TraitManager tm = sd.TraitManager;
+            bool lost = false;
+            foreach (TraitNames g in before) if (!tm.HasElement(g)) { lost = true; break; }
+            bool evilNow = tm.HasElement(TraitNames.Evil);
+            if (!SimbotWaterCore.EvilBranchRan(evilBefore, evilNow, lost)) return;
+            if (lost)
+            {
+                if (evilNow) tm.RemoveElement(TraitNames.Evil);
+                foreach (TraitNames g in before) if (!tm.HasElement(g) && FtrReadd(tm, g)) sFtrUndone++;
+            }
+            FtrLand(sd, TraitNames.Evil, null, null, "cursed sarcophagus");
+        }
+
+        static int sFtrErrors;  // of v0.3.6, used only by the kept released bodies
+        static int sXmhDropped;  // of v0.3.6, used only by the kept released bodies
         const BindingFlags kXwgNested = BindingFlags.Public | BindingFlags.NonPublic;
         static string sFtrMissing = "";
         static readonly FieldInfo sFtrMaidRude = typeof(MaidSituation).GetField("IsInappropriate", kInstAll);
@@ -156,8 +175,18 @@ namespace Ts3Fixes
             if (tm.HasElement(guid)) return true;
             List<ulong> plan = FtrPlan(sd, t, prefer, keep);
             if (plan == null) { SbwCount(kFtrBlocked); return false; }
-            foreach (ulong g in plan) tm.RemoveElement((TraitNames)g);
-            bool ok = tm.AddElement(guid, SimbotWaterCore.HiddenFlag(t.IsHidden));
+            bool ok;
+            try
+            {
+                foreach (ulong g in plan) tm.RemoveElement((TraitNames)g);
+                ok = tm.AddElement(guid, SimbotWaterCore.HiddenFlag(t.IsHidden));
+            }
+            catch (Exception)
+            {
+                // an exception between the removals and the add: put back every removed trait still missing, then let it go on
+                foreach (ulong g in plan) { try { if (!tm.HasElement((TraitNames)g)) FtrReadd(tm, (TraitNames)g); } catch (Exception) { SbwCount(kFtrErr); } }
+                throw;
+            }
             if (!ok)
             {
                 // put back what was removed: no trait is lost for a trait that did not land
@@ -208,6 +237,22 @@ namespace Ts3Fixes
                 catch (Exception) { SbwCount(kFtrErr); }
                 AddOrig(simDes, addOutfit, isReward, fromRestore);
             }
+
+            // AddHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void AddHook_v036(SimDescription simDes, bool addOutfit, bool isReward, bool fromRestore)
+            {
+                try
+                {
+                    // EA's two blocks start with "has the trait": a trait the rule landed skips EA's random removal
+                    if (!fromRestore && simDes != null && simDes.TraitManager != null && FtrOn(simDes))
+                    {
+                        FtrLand(simDes, TraitNames.Brave, null, new TraitNames[] { TraitNames.Hydrophobic }, "SimBot");
+                        FtrLand(simDes, TraitNames.Hydrophobic, null, new TraitNames[] { TraitNames.Brave }, "SimBot");
+                    }
+                }
+                catch (Exception) { sFtrErrors++; }
+                AddOrig(simDes, addOutfit, isReward, fromRestore);
+            }
             public void AddOrig(SimDescription simDes, bool addOutfit, bool isReward, bool fromRestore) { } // receives OccultFrankenstein.OnAddition's original header
         }
 
@@ -229,6 +274,26 @@ namespace Ts3Fixes
                     }
                 }
                 catch (Exception) { SbwCount(kFtrErr); }
+                DeathOrig(deadSim, originalHousehold, requestSocialWorkerIfNeeded);
+            }
+
+            // DeathHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void DeathHook_v036(SimDescription deadSim, Household originalHousehold, bool requestSocialWorkerIfNeeded)
+            {
+                try
+                {
+                    if (deadSim != null && deadSim.TraitManager != null && FtrOn(deadSim))
+                    {
+                        if (deadSim.DeathStyle == SimDescription.DeathType.MummyCurse)
+                            FtrLand(deadSim, TraitNames.Evil, null, null, "mummy-curse death");
+                        else if (deadSim.DeathStyle == SimDescription.DeathType.PetOldAgeBad)
+                        {
+                            FtrLand(deadSim, TraitNames.NoisyPet, null, new TraitNames[] { TraitNames.AggressivePet }, "bad pet death");
+                            FtrLand(deadSim, TraitNames.AggressivePet, null, new TraitNames[] { TraitNames.NoisyPet }, "bad pet death");
+                        }
+                    }
+                }
+                catch (Exception) { sFtrErrors++; }
                 DeathOrig(deadSim, originalHousehold, requestSocialWorkerIfNeeded);
             }
             public static void DeathOrig(SimDescription deadSim, Household originalHousehold, bool requestSocialWorkerIfNeeded) { } // receives Urnstone.FinalizeSimDeath's original header
@@ -271,6 +336,14 @@ namespace Ts3Fixes
             {
                 bool done = false;
                 try { done = FtrTrash(bm, bi); } catch (Exception) { SbwCount(kFtrErr); }
+                if (!done) AddOrig(bm, bi, travelReaddition);
+            }
+
+            // AddHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void AddHook_v036(BuffManager bm, BuffInstance bi, bool travelReaddition)
+            {
+                bool done = false;
+                try { done = FtrTrash(bm, bi); } catch (Exception) { sFtrErrors++; }
                 if (!done) AddOrig(bm, bi, travelReaddition);
             }
             public void AddOrig(BuffManager bm, BuffInstance bi, bool travelReaddition) { } // receives BuffTraumatizedByTrash.OnAddition's original header
@@ -316,6 +389,27 @@ namespace Ts3Fixes
                 SleepOrig(Actor, minutesSlept, fromCleanup);
                 try { if (before != null) FtrCursedAfter(sd, before, evilBefore, on); } catch (Exception) { SbwCount(kFtrErr); }
             }
+
+            // SleepHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void SleepHook_v036(Sim Actor, float minutesSlept, bool fromCleanup)
+            {
+                SimDescription sd = null;
+                List<TraitNames> before = null;
+                bool evilBefore = false;
+                try
+                {
+                    sd = Actor == null ? null : Actor.SimDescription;
+                    if (sd != null && sd.TraitManager != null && FtrOn(sd))
+                    {
+                        before = new List<TraitNames>();
+                        foreach (Trait t in sd.TraitManager.List) before.Add(t.Guid);
+                        evilBefore = sd.TraitManager.HasElement(TraitNames.Evil);
+                    }
+                }
+                catch (Exception) { sFtrErrors++; before = null; }
+                SleepOrig(Actor, minutesSlept, fromCleanup);
+                try { if (before != null) FtrCursedAfter(sd, before, evilBefore); } catch (Exception) { sFtrErrors++; }
+            }
             public void SleepOrig(Sim Actor, float minutesSlept, bool fromCleanup) { } // receives SarcophagusOfTheKingsCursed.PostSleepBehavior's original header
         }
 
@@ -336,6 +430,23 @@ namespace Ts3Fixes
                 catch (Exception) { SbwCount(kFtrErr); }
                 return r;
             }
+
+            // GhostHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool GhostHook_v036(Vector3 position, out SimDescription ghost)
+            {
+                bool r = GhostOrig(position, out ghost);
+                try
+                {
+                    // EA: AddHiddenElement(Hydrophobic / AntiTV), refused because both are visible traits
+                    if (r && ghost != null && ghost.TraitManager != null && FtrOn(ghost))
+                    {
+                        if (ghost.DeathStyle == SimDescription.DeathType.Drown) FtrLand(ghost, TraitNames.Hydrophobic, null, null, "angry ghost");
+                        else if (ghost.DeathStyle == SimDescription.DeathType.Electrocution) FtrLand(ghost, TraitNames.AntiTV, null, null, "angry ghost");
+                    }
+                }
+                catch (Exception) { sFtrErrors++; }
+                return r;
+            }
             public bool GhostOrig(Vector3 position, out SimDescription ghost) { ghost = null; return false; } // receives GhostHunterJob.CreateAngryGhost's original header
         }
 
@@ -347,6 +458,15 @@ namespace Ts3Fixes
                 // EA adds 0-2 random traits first; NervousPet among them refuses BravePet
                 try { if (pet != null && pet.TraitManager != null) FtrGo(pet, TraitNames.BravePet, null, null, "wild unicorn", true); }
                 catch (Exception) { SbwCount(kFtrErr); }
+            }
+
+            // AddHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void AddHook_v036(SimDescription pet)
+            {
+                AddOrig(pet);
+                // EA adds 0-2 random traits first; NervousPet among them refuses BravePet
+                try { if (pet != null && pet.TraitManager != null && FtrOn(pet)) FtrLand(pet, TraitNames.BravePet, null, null, "wild unicorn"); }
+                catch (Exception) { sFtrErrors++; }
             }
             public void AddOrig(SimDescription pet) { } // receives UnicornCreator.AddCharacteristics's original header
         }
@@ -364,6 +484,21 @@ namespace Ts3Fixes
                         FtrGo(sd, TraitNames.Inappropriate, null, new TraitNames[] { TraitNames.Neat, TraitNames.Brave }, "inappropriate maid", false);
                 }
                 catch (Exception) { SbwCount(kFtrErr); }
+                InitOrig(parent);
+            }
+
+            // InitHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void InitHook_v036(MaidSituation parent)
+            {
+                try
+                {
+                    // EA adds Inappropriate to a maid whose traits Service.SetRandomTraits filled to the cap
+                    Sim maid = parent == null ? null : parent.Worker;
+                    SimDescription sd = maid == null ? null : maid.SimDescription;
+                    if (sd != null && (bool)sFtrMaidRude.GetValue(parent) && FtrOn(sd))
+                        FtrLand(sd, TraitNames.Inappropriate, null, new TraitNames[] { TraitNames.Neat, TraitNames.Brave }, "inappropriate maid");
+                }
+                catch (Exception) { sFtrErrors++; }
                 InitOrig(parent);
             }
             public void InitOrig(MaidSituation parent) { } // receives MaidSituation.HangAroundBeforeLeaving.Init's original header
@@ -506,6 +641,25 @@ namespace Ts3Fixes
                     ShortcutLog("mermaidhydrophobic: a new mermaid lost Hydrophobic");
                 }
                 catch (Exception) { SbwCount(kXmhErr); }
+            }
+
+            // AddHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void AddHook_v036(SimDescription simDesc, bool addOutfit, bool isReward, bool fromRestore)
+            {
+                bool before = true;
+                try { before = simDesc == null || simDesc.TraitManager == null || simDesc.TraitManager.HasElement(TraitNames.MermaidHiddenTrait); } catch (Exception) { sFtrErrors++; }
+                AddOrig(simDesc, addOutfit, isReward, fromRestore);
+                try
+                {
+                    if (before || !GameUtils.IsInstalled(ProductVersion.EP10)) return;
+                    TraitManager tm = simDesc.TraitManager;
+                    if (!SimbotWaterCore.MermaidDrops(fromRestore, before, tm.HasElement(TraitNames.Hydrophobic))) return;
+                    if (!SimbotWaterCore.Applies(ShortcutOn("mermaidhydrophobic"), ShortcutOn("mermaidhydrophobichh"), IsPlayerDesc(simDesc))) return;
+                    simDesc.RemoveTrait(TraitManager.GetTraitFromDictionary(TraitNames.Hydrophobic));
+                    sXmhDropped++;
+                    ShortcutLog("mermaidhydrophobic: a new mermaid lost Hydrophobic");
+                }
+                catch (Exception) { sFtrErrors++; }
             }
             public void AddOrig(SimDescription simDesc, bool addOutfit, bool isReward, bool fromRestore) { } // receives OccultMermaid.OnAddition's original header
         }

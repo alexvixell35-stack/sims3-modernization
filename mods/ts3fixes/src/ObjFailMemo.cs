@@ -47,7 +47,7 @@ namespace Ts3Fixes
             if (sOfmLogged++ < 10) DiagLine("objfailmemo: " + s);
         }
 
-        static bool OfmExempt(Sim s) { return HouseholdExempt(s) || IsPlayerSim(s); }
+        static bool OfmExempt(Sim s) { return false; }  // docs/1024: a memo applies to every Sim
 
         // objects another switch owns, or that hold far more than one interaction (Terrain, Lot)
         static bool OfmOwnedElsewhere(InteractionInstance ia, IGameObject t)

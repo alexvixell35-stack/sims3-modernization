@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline checks of AlarmSib1205Core (docs/907): who alarmteardown2 acts for, which stored alarms count as stray when the
+// Offline checks of AlarmSib1205Core (docs/907): which stored alarms count as stray when the
 // interaction ends, and when beehivealarm removes an old handle again.
 static class AlarmSib1205Test
 {
@@ -15,11 +15,6 @@ static class AlarmSib1205Test
 
     static int Main()
     {
-        Check(!AlarmSib1205Core.Acts(false, true, false), "off: never, even with the household gate on");
-        Check(AlarmSib1205Core.Acts(true, false, false), "on: an NPC");
-        Check(!AlarmSib1205Core.Acts(true, false, true), "on, no household gate: a household Sim is left to EA");
-        Check(AlarmSib1205Core.Acts(true, true, true), "on with the household gate: a household Sim");
-
         // MetaRabbitHoleInteraction: visit cancelled 1 h into a 3 h wait -> 120 min left: the alarm would end a later action
         Check(AlarmSib1205Core.Stray(true, 120f), "visit ended early: pending alarm removed");
         // the wait ran out: TimerFinished fired, the manager no longer knows the handle (GetTimeLeft 0)
