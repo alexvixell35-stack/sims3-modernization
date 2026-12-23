@@ -463,6 +463,7 @@ namespace Ts3Fixes
             ApplyLifeEventIdFirst();   // docs/622 §5 (Hitch622.cs)
             ApplyBuffPausedTimeout();   // docs/622 §7 (Hitch622.cs)
             ApplyTimerAlarmLeak();   // docs/623 §1 (Wishes86.cs)
+            ApplyBabyCribScore();  // BabyNights.cs (docs/9600): the crib score of babyneedfirst, before EA binds the scoring functions
             ApplyWishFeedbackKeep();   // docs/623 §2 (Wishes86.cs)
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
@@ -857,6 +858,7 @@ namespace Ts3Fixes
             ApplyPetWeek();            // PetWeek.cs (docs/11000): petwayout, petpeeoutside, sniffclock, tricktraits, ledhorsestays, puppybowlsound, grazefull, dogfindpickup, feedpetaway; hooks only when on at load
             ApplyTalkOrders();         // TalkOrders.cs (docs/10000): socialorders, petjoinstalk, hugkeepsgroup; hooks only when on at load
             ApplyFamilyBoats();        // FamilyBoats.cs (docs/11100): gohomeboat, boathomereturn, boathomepark, boatreboard, diveboatwait, boatkidshome, shorehouseboat, npcboatowner; hooks only when on at load
+            ApplyBabyNights();         // BabyNights.cs (docs/9600): babyneedfirst, babyoneclaim, babywalkone, backtobed; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2290,6 +2292,7 @@ namespace Ts3Fixes
         // [97000-97026] petwayout / petpeeoutside / sniffclock / tricktraits / ledhorsestays / puppybowlsound / grazefull / dogfindpickup / feedpetaway (PetWeek.cs, docs/11000; block 97000-97029): would / fixed / errors each, in that order.
         // [87000-87008] socialorders / petjoinstalk / hugkeepsgroup (TalkOrders.cs, docs/10000; block 87000-87059): would / fixed / errors each, in that order.
         // [98000-98023] gohomeboat / boathomereturn / boathomepark / boatreboard / diveboatwait / boatkidshome / shorehouseboat / npcboatowner (FamilyBoats.cs, docs/11100; block 98000-98029): would / fixed / errors each, in that order; [98024] boathomepark: no mooring post after EA's Park.
+        // [83000-83011] babyneedfirst / babyoneclaim / babywalkone / backtobed (BabyNights.cs, docs/9600; block 83000-83059): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3518,6 +3521,10 @@ namespace Ts3Fixes
                 case "boatkidshome": return Instantiator.kBoatkidshome;  // FamilyBoats.cs (docs/11100): who waits in a boat whose driver does not come back gets home, ON (nobody is left at sea; EA's own Go Home, helm change and park)
                 case "shorehouseboat": return Instantiator.kShorehouseboat;  // FamilyBoats.cs (docs/11100): "Return to Shore" goes to the houseboat the boat came from, ON (EA's own way from a boat onto a houseboat)
                 case "npcboatowner": return Instantiator.kNpcboatowner;  // FamilyBoats.cs (docs/11100): the new boat of an NPC belongs to his home from the first trip on, ON (EA bug fix)
+                case "babyneedfirst": return Instantiator.kBabyneedfirst;  // BabyNights.cs (docs/9600): a hungry, dirty or lonely baby on the floor is cared for first, the crib comes after, ON (EA bug fix)
+                case "babyoneclaim": return Instantiator.kBabyoneclaim;  // BabyNights.cs (docs/9600): while one teen or adult takes care of a baby or toddler, the others neither go there on their own nor stop what they chose themselves because of it, ON (EA bug fix)
+                case "babywalkone": return Instantiator.kBabywalkone;  // BabyNights.cs (docs/9600): at night one teen or adult walks over to the crying baby, not everyone who was woken, ON (EA bug fix)
+                case "backtobed": return Instantiator.kBacktobed;  // BabyNights.cs (docs/9600): a Sim woken by noise at night goes back to the same bed when it is quiet, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

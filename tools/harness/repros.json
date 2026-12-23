@@ -403665,5 +403665,2042 @@
         ]
       }
     }
+  },
+  {
+    "id": "babyneedfirst-force",
+    "bug": "care of a baby is scored by how bad the need is, but the crib gets the full score for every baby on the floor (docs/9600)",
+    "fix": "ts3fixes BabyNights.cs: babyneedfirst (default on, EA bug fix), docs/9600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The factor is 0.2 for a hungry baby, 0.5 for a very hungry one or a full diaper, and always 1 for the crib. So the baby is picked up, put into the crib, picked up again for the bottle, and so on. It cries through all of it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83000 up). on: 'verdict: FIXED' (fixed 83001 up). errors 83002 = 0.",
+    "switches": [
+      "babyneedfirst"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Crib",
+          "name": "crib",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a crib on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyneedfirst": false
+        },
+        "mustMatch": "\"babyneedfirst\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "babyneedfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a very hungry baby on the floor next to a free crib, and a grown Sim"
+      },
+      {
+        "cmd": "babyneedfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks how much the Sim wants the crib and the bottle"
+      },
+      {
+        "cmd": "babyneedfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyneedfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "babyneedfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyneedfirst": true
+        },
+        "mustMatch": "\"babyneedfirst\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "babyneedfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a very hungry baby on the floor next to a free crib, and a grown Sim"
+      },
+      {
+        "cmd": "babyneedfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks how much the Sim wants the crib and the bottle"
+      },
+      {
+        "cmd": "babyneedfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyneedfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "babyneedfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyneedfirst": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babyneedfirst": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "babyneedfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"babyneedfirst force (switch off): for a very hungry baby on the floor the crib comes before the bottle True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babyneedfirst force (switch on): for a very hungry baby on the floor the crib comes before the bottle True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"babyneedfirst force (switch off): for a very hungry baby on the floor the crib comes before the bottle True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"babyneedfirst force (switch on): for a very hungry baby on the floor the crib comes before the bottle True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babyneedfirst force (switch off): for a very hungry baby on the floor the crib comes before the bottle True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"babyneedfirst force (switch on): for a very hungry baby on the floor the crib comes before the bottle True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"babyneedfirst\":false": {
+        "match": [
+          "{\"babyneedfirst\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"babyneedfirst\":true}"
+        ]
+      },
+      "\"babyneedfirst\":true": {
+        "match": [
+          "{\"babyneedfirst\":true}"
+        ],
+        "noMatch": [
+          "{\"babyneedfirst\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "babyneedfirst result (switch off): would 83000=1, fixed 83001=0, errors 83002=0"
+        ],
+        "noMatch": [
+          "babyneedfirst result (switch on): would 83000=1, fixed 83001=1, errors 83002=0",
+          "babyneedfirst result (switch off): would 83000=0, fixed 83001=0, errors 83002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babyneedfirst result (switch on): would 83000=1, fixed 83001=1, errors 83002=0"
+        ],
+        "noMatch": [
+          "babyneedfirst result (switch off): would 83000=1, fixed 83001=0, errors 83002=0",
+          "babyneedfirst result (switch on): would 83000=1, fixed 83001=1, errors 83002=2",
+          "babyneedfirst result (switch on): would 83000=1, fixed 83001=0, errors 83002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "babyoneclaim-force",
+    "bug": "a child is refused only when somebody holds it already; until then every free teen and adult picks the same child, and EA ends whatever they chose themselves so that they can (docs/9600)",
+    "fix": "ts3fixes BabyNights.cs: babyoneclaim (default on, EA bug fix), docs/9600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: All grown Sims stop what they do and walk to the same baby, one picks it up, and the others have walked for nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83003 up). on: 'verdict: FIXED' (fixed 83004 up). errors 83005 = 0.",
+    "switches": [
+      "babyoneclaim"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Crib",
+          "name": "crib",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a crib on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": false
+        },
+        "mustMatch": "\"babyoneclaim\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "babyoneclaim_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a hungry baby and two grown Sims"
+      },
+      {
+        "cmd": "babyoneclaim_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sends one Sim to the baby and asks the other one"
+      },
+      {
+        "cmd": "babyoneclaim_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyoneclaimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "babyoneclaim_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": true
+        },
+        "mustMatch": "\"babyoneclaim\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "babyoneclaim_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a hungry baby and two grown Sims"
+      },
+      {
+        "cmd": "babyoneclaim_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sends one Sim to the baby and asks the other one"
+      },
+      {
+        "cmd": "babyoneclaim_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyoneclaimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "babyoneclaim_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "babyoneclaim_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"babyoneclaim force (switch off): a second Sim still wants to go to the same baby True and stops his own activity for it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babyoneclaim force (switch on): a second Sim still wants to go to the same baby True and stops his own activity for it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"babyoneclaim force (switch off): a second Sim still wants to go to the same baby True and stops his own activity for it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"babyoneclaim force (switch on): a second Sim still wants to go to the same baby True and stops his own activity for it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babyoneclaim force (switch off): a second Sim still wants to go to the same baby True and stops his own activity for it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"babyoneclaim force (switch on): a second Sim still wants to go to the same baby True and stops his own activity for it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"babyoneclaim\":false": {
+        "match": [
+          "{\"babyoneclaim\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"babyoneclaim\":true}"
+        ]
+      },
+      "\"babyoneclaim\":true": {
+        "match": [
+          "{\"babyoneclaim\":true}"
+        ],
+        "noMatch": [
+          "{\"babyoneclaim\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "babyoneclaim result (switch off): would 83003=1, fixed 83004=0, errors 83005=0"
+        ],
+        "noMatch": [
+          "babyoneclaim result (switch on): would 83003=1, fixed 83004=1, errors 83005=0",
+          "babyoneclaim result (switch off): would 83003=0, fixed 83004=0, errors 83005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babyoneclaim result (switch on): would 83003=1, fixed 83004=1, errors 83005=0"
+        ],
+        "noMatch": [
+          "babyoneclaim result (switch off): would 83003=1, fixed 83004=0, errors 83005=0",
+          "babyoneclaim result (switch on): would 83003=1, fixed 83004=1, errors 83005=2",
+          "babyoneclaim result (switch on): would 83003=1, fixed 83004=0, errors 83005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "babywalkone-force",
+    "bug": "every Sim whom the crying wakes walks up to the baby to be angry at it, however many are there (docs/9600)",
+    "fix": "ts3fixes BabyNights.cs: babywalkone (default on, EA bug fix), docs/9600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Six Sims stand around one crib at three in the morning. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83006 up). on: 'verdict: FIXED' (fixed 83007 up). errors 83008 = 0.",
+    "switches": [
+      "babywalkone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Crib",
+          "name": "crib",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a crib on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babywalkone": false
+        },
+        "mustMatch": "\"babywalkone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "babywalkone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a baby, a Sim next to it and one at the edge of the lot"
+      },
+      {
+        "cmd": "babywalkone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: lets one Sim go to the baby and the noise call the other one"
+      },
+      {
+        "cmd": "babywalkone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabywalkoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "babywalkone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babywalkone": true
+        },
+        "mustMatch": "\"babywalkone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "babywalkone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a baby, a Sim next to it and one at the edge of the lot"
+      },
+      {
+        "cmd": "babywalkone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: lets one Sim go to the baby and the noise call the other one"
+      },
+      {
+        "cmd": "babywalkone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabywalkoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "babywalkone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babywalkone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babywalkone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "babywalkone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"babywalkone force (switch off): the second Sim walked to the baby too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babywalkone force (switch on): the second Sim walked to the baby too True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"babywalkone force (switch off): the second Sim walked to the baby too True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"babywalkone force (switch on): the second Sim walked to the baby too True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babywalkone force (switch off): the second Sim walked to the baby too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"babywalkone force (switch on): the second Sim walked to the baby too True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"babywalkone\":false": {
+        "match": [
+          "{\"babywalkone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"babywalkone\":true}"
+        ]
+      },
+      "\"babywalkone\":true": {
+        "match": [
+          "{\"babywalkone\":true}"
+        ],
+        "noMatch": [
+          "{\"babywalkone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "babywalkone result (switch off): would 83006=1, fixed 83007=0, errors 83008=0"
+        ],
+        "noMatch": [
+          "babywalkone result (switch on): would 83006=1, fixed 83007=1, errors 83008=0",
+          "babywalkone result (switch off): would 83006=0, fixed 83007=0, errors 83008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babywalkone result (switch on): would 83006=1, fixed 83007=1, errors 83008=0"
+        ],
+        "noMatch": [
+          "babywalkone result (switch off): would 83006=1, fixed 83007=0, errors 83008=0",
+          "babywalkone result (switch on): would 83006=1, fixed 83007=1, errors 83008=2",
+          "babywalkone result (switch on): would 83006=1, fixed 83007=0, errors 83008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "backtobed-force",
+    "bug": "the noise gets everybody out of bed, but going to bed without being tired is allowed only with Energy at 50 or less (docs/9600)",
+    "fix": "ts3fixes BabyNights.cs: backtobed (default on, EA bug fix), docs/9600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Whoever has slept for half the night is above that: the whole family stays up after the first cry, and the player sends each of them back to bed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83009 up). on: 'verdict: FIXED' (fixed 83010 up). errors 83011 = 0.",
+    "switches": [
+      "backtobed"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BedSingle",
+          "name": "bed",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a bed on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "backtobed": false
+        },
+        "mustMatch": "\"backtobed\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "backtobed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 60,
+        "note": "off arm: a Sim who sleeps with Energy 60, and a baby"
+      },
+      {
+        "cmd": "backtobed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "off arm: lets the baby cry once and waits"
+      },
+      {
+        "cmd": "backtobed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BacktobedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "backtobed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "backtobed": true
+        },
+        "mustMatch": "\"backtobed\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "backtobed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 60,
+        "note": "on arm: a Sim who sleeps with Energy 60, and a baby"
+      },
+      {
+        "cmd": "backtobed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "on arm: lets the baby cry once and waits"
+      },
+      {
+        "cmd": "backtobed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BacktobedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "backtobed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "backtobed": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "backtobed": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "backtobed_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"backtobed force (switch off): two hours after one cry the Sim is still up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"backtobed force (switch on): two hours after one cry the Sim is still up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"backtobed force (switch off): two hours after one cry the Sim is still up True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"backtobed force (switch on): two hours after one cry the Sim is still up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"backtobed force (switch off): two hours after one cry the Sim is still up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"backtobed force (switch on): two hours after one cry the Sim is still up True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"backtobed\":false": {
+        "match": [
+          "{\"backtobed\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"backtobed\":true}"
+        ]
+      },
+      "\"backtobed\":true": {
+        "match": [
+          "{\"backtobed\":true}"
+        ],
+        "noMatch": [
+          "{\"backtobed\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "backtobed result (switch off): would 83009=1, fixed 83010=0, errors 83011=0"
+        ],
+        "noMatch": [
+          "backtobed result (switch on): would 83009=1, fixed 83010=1, errors 83011=0",
+          "backtobed result (switch off): would 83009=0, fixed 83010=0, errors 83011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "backtobed result (switch on): would 83009=1, fixed 83010=1, errors 83011=0"
+        ],
+        "noMatch": [
+          "backtobed result (switch off): would 83009=1, fixed 83010=0, errors 83011=0",
+          "backtobed result (switch on): would 83009=1, fixed 83010=1, errors 83011=2",
+          "backtobed result (switch on): would 83009=1, fixed 83010=0, errors 83011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "babynight-off",
+    "bug": "nights with a baby: crib first, everybody up, nobody goes back to bed (docs/9600)",
+    "fix": "ts3fixes BabyNights.cs, all four switches off, docs/9600",
+    "save": "Baseline-BP-Spring",
+    "note": "Soak, one night, family of six with a baby. Counts only; compare babynight-off with babynight-on. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "one line with the counts. Expected from the code: on = fewer crib trips, fewer grown Sims up, more hours slept.",
+    "switches": [
+      "babyneedfirst",
+      "babyoneclaim",
+      "babywalkone",
+      "backtobed"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Nightly",
+          "funds": 120000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ann",
+              "last": "Nightly",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            },
+            {
+              "key": "d",
+              "first": "Dan",
+              "last": "Nightly",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            },
+            {
+              "key": "t",
+              "first": "Ted",
+              "last": "Nightly",
+              "age": "Teen",
+              "gender": "Male",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            },
+            {
+              "key": "s",
+              "first": "Tess",
+              "last": "Nightly",
+              "age": "Teen",
+              "gender": "Female",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            },
+            {
+              "key": "k",
+              "first": "Kim",
+              "last": "Nightly",
+              "age": "Child",
+              "gender": "Female",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            }
+          ],
+          "relations": [
+            {
+              "a": "a",
+              "b": "d",
+              "type": "spouse"
+            },
+            {
+              "a": "a",
+              "b": "t",
+              "type": "parent"
+            },
+            {
+              "a": "d",
+              "b": "t",
+              "type": "parent"
+            },
+            {
+              "a": "a",
+              "b": "s",
+              "type": "parent"
+            },
+            {
+              "a": "d",
+              "b": "s",
+              "type": "parent"
+            },
+            {
+              "a": "a",
+              "b": "k",
+              "type": "parent"
+            },
+            {
+              "a": "d",
+              "b": "k",
+              "type": "parent"
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: a family of five moves into a furnished house (no Heavy Sleeper, no Slob)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Nightly"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyneedfirst": false,
+          "babyoneclaim": false,
+          "babywalkone": false,
+          "backtobed": false
+        },
+        "mustMatch": "\"backtobed\":false",
+        "waitS": 1,
+        "note": "the four switches off"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Crib",
+          "name": "crib",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "crib on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BedDouble",
+          "name": "bed for the parents",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "bed for the parents on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BedSingle",
+          "name": "bed 1",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "bed 1 on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BedSingle",
+          "name": "bed 2",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "bed 2 on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BedSingle",
+          "name": "bed 3",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "bed 3 on the home lot"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 21
+        },
+        "waitS": 2,
+        "note": "evening"
+      },
+      {
+        "cmd": "babynight",
+        "args": {
+          "op": "prepare"
+        },
+        "waitS": 3,
+        "timeoutS": 60,
+        "mustMatch": "\"household\":\\s*6\\b",
+        "note": "the baby (EA's MakeBaby) next to the crib, hungry in some hours; everybody else fed and tired"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "free will on: nobody is ordered to do anything"
+      },
+      {
+        "cmd": "babynight",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 1,
+        "note": "count from now"
+      },
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "babynight",
+          "args": {
+            "op": "read",
+            "hour": 7
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 10,
+          "maxS": 2400
+        },
+        "note": "x3 until 7 in the morning"
+      },
+      {
+        "cmd": "babynight",
+        "args": {
+          "op": "read",
+          "hour": 7
+        },
+        "mustMatch": "babynight \\(babyneedfirst off, backtobed off\\): minutes [5-9]\\d\\d",
+        "note": "the night in one line (also in ts3native.log): crib trips, grown Sims who got up, hours slept"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyneedfirst": true,
+          "babyoneclaim": true,
+          "babywalkone": true,
+          "backtobed": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "normal speed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyneedfirst": true,
+          "babyoneclaim": true,
+          "babywalkone": true,
+          "backtobed": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "babynight \\(babyneedfirst off, backtobed off\\): minutes [5-9]\\d\\d": {
+        "match": [
+          "{\"line\": \"babynight (babyneedfirst off, backtobed off): minutes 601, crib trips 6, picked up 9, grown Sims who got up 4 (11 times), hours slept 21.5, baby cried 95 min, hungry 60 min; each: Ann 4.0 h/3\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babynight (babyneedfirst on, backtobed on): minutes 601, crib trips 6, picked up 9, grown Sims who got up 4 (11 times), hours slept 21.5, baby cried 95 min, hungry 60 min; each: Ann 4.0 h/3\"}",
+          "{\"line\": \"babynight (babyneedfirst off, backtobed off): minutes 40, crib trips 6, picked up 9, grown Sims who got up 4 (11 times), hours slept 21.5, baby cried 95 min, hungry 60 min; each: Ann 4.0 h/3\"}"
+        ]
+      },
+      "\"backtobed\":false": {
+        "match": [
+          "{\"backtobed\":false}"
+        ],
+        "noMatch": [
+          "{\"backtobed\":true}"
+        ]
+      },
+      "\"household\":\\s*6\\b": {
+        "match": [
+          "{\"baby\": \"Baby Nightly\", \"household\": 6}"
+        ],
+        "noMatch": [
+          "{\"household\": 5}",
+          "{\"household\": 60}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "babynight-on",
+    "bug": "nights with a baby: crib first, everybody up, nobody goes back to bed (docs/9600)",
+    "fix": "ts3fixes BabyNights.cs, all four switches on, docs/9600",
+    "save": "Baseline-BP-Spring",
+    "note": "Soak, one night, family of six with a baby. Counts only; compare babynight-off with babynight-on. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "one line with the counts. Expected from the code: on = fewer crib trips, fewer grown Sims up, more hours slept.",
+    "switches": [
+      "babyneedfirst",
+      "babyoneclaim",
+      "babywalkone",
+      "backtobed"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Nightly",
+          "funds": 120000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ann",
+              "last": "Nightly",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            },
+            {
+              "key": "d",
+              "first": "Dan",
+              "last": "Nightly",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            },
+            {
+              "key": "t",
+              "first": "Ted",
+              "last": "Nightly",
+              "age": "Teen",
+              "gender": "Male",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            },
+            {
+              "key": "s",
+              "first": "Tess",
+              "last": "Nightly",
+              "age": "Teen",
+              "gender": "Female",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            },
+            {
+              "key": "k",
+              "first": "Kim",
+              "last": "Nightly",
+              "age": "Child",
+              "gender": "Female",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            }
+          ],
+          "relations": [
+            {
+              "a": "a",
+              "b": "d",
+              "type": "spouse"
+            },
+            {
+              "a": "a",
+              "b": "t",
+              "type": "parent"
+            },
+            {
+              "a": "d",
+              "b": "t",
+              "type": "parent"
+            },
+            {
+              "a": "a",
+              "b": "s",
+              "type": "parent"
+            },
+            {
+              "a": "d",
+              "b": "s",
+              "type": "parent"
+            },
+            {
+              "a": "a",
+              "b": "k",
+              "type": "parent"
+            },
+            {
+              "a": "d",
+              "b": "k",
+              "type": "parent"
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: a family of five moves into a furnished house (no Heavy Sleeper, no Slob)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Nightly"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyneedfirst": true,
+          "babyoneclaim": true,
+          "babywalkone": true,
+          "backtobed": true
+        },
+        "mustMatch": "\"backtobed\":true",
+        "waitS": 1,
+        "note": "the four switches on"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Crib",
+          "name": "crib",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "crib on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BedDouble",
+          "name": "bed for the parents",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "bed for the parents on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BedSingle",
+          "name": "bed 1",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "bed 1 on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BedSingle",
+          "name": "bed 2",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "bed 2 on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BedSingle",
+          "name": "bed 3",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "bed 3 on the home lot"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 21
+        },
+        "waitS": 2,
+        "note": "evening"
+      },
+      {
+        "cmd": "babynight",
+        "args": {
+          "op": "prepare"
+        },
+        "waitS": 3,
+        "timeoutS": 60,
+        "mustMatch": "\"household\":\\s*6\\b",
+        "note": "the baby (EA's MakeBaby) next to the crib, hungry in some hours; everybody else fed and tired"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "free will on: nobody is ordered to do anything"
+      },
+      {
+        "cmd": "babynight",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 1,
+        "note": "count from now"
+      },
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "babynight",
+          "args": {
+            "op": "read",
+            "hour": 7
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 10,
+          "maxS": 2400
+        },
+        "note": "x3 until 7 in the morning"
+      },
+      {
+        "cmd": "babynight",
+        "args": {
+          "op": "read",
+          "hour": 7
+        },
+        "mustMatch": "babynight \\(babyneedfirst on, backtobed on\\): minutes [5-9]\\d\\d",
+        "note": "the night in one line (also in ts3native.log): crib trips, grown Sims who got up, hours slept"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyneedfirst": true,
+          "babyoneclaim": true,
+          "babywalkone": true,
+          "backtobed": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "normal speed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyneedfirst": true,
+          "babyoneclaim": true,
+          "babywalkone": true,
+          "backtobed": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "babynight \\(babyneedfirst on, backtobed on\\): minutes [5-9]\\d\\d": {
+        "match": [
+          "{\"line\": \"babynight (babyneedfirst on, backtobed on): minutes 601, crib trips 6, picked up 9, grown Sims who got up 4 (11 times), hours slept 21.5, baby cried 95 min, hungry 60 min; each: Ann 4.0 h/3\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babynight (babyneedfirst off, backtobed off): minutes 601, crib trips 6, picked up 9, grown Sims who got up 4 (11 times), hours slept 21.5, baby cried 95 min, hungry 60 min; each: Ann 4.0 h/3\"}",
+          "{\"line\": \"babynight (babyneedfirst on, backtobed on): minutes 40, crib trips 6, picked up 9, grown Sims who got up 4 (11 times), hours slept 21.5, baby cried 95 min, hungry 60 min; each: Ann 4.0 h/3\"}"
+        ]
+      },
+      "\"backtobed\":true": {
+        "match": [
+          "{\"backtobed\":true}"
+        ],
+        "noMatch": [
+          "{\"backtobed\":false}"
+        ]
+      },
+      "\"household\":\\s*6\\b": {
+        "match": [
+          "{\"baby\": \"Baby Nightly\", \"household\": 6}"
+        ],
+        "noMatch": [
+          "{\"household\": 5}",
+          "{\"household\": 60}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "babyoneclaim-chair-force",
+    "bug": "several adults go to one toddler in a high chair, because feeding there is an action on the chair (docs/9600)",
+    "fix": "ts3fixes BabyNights.cs: babyoneclaim (default on), docs/9600",
+    "save": "Baseline-BP-Spring",
+    "note": "One Sim gives baby food at the chair; what may the other one do? Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: may go there True, stops True. on: both False.",
+    "switches": [
+      "babyoneclaim"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "HighChair",
+          "name": "high chair",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a high chair on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": false
+        },
+        "mustMatch": "\"babyoneclaim\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "setup",
+          "child": "chair"
+        },
+        "waitS": 75,
+        "timeoutS": 30,
+        "note": "a hungry toddler, put into the high chair by the first Sim"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "claim"
+        },
+        "waitS": 1,
+        "note": "the first Sim is told to give baby food; the action is about the chair, not the child"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "babyclaim \\(switch off\\): first Sim busy with the child True; the other one may go there True, stops his own activity for it True",
+        "waitS": 1,
+        "note": "off: the other Sim wants to go there too and stops what he does"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": true
+        },
+        "mustMatch": "\"babyoneclaim\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "setup",
+          "child": "chair"
+        },
+        "waitS": 75,
+        "timeoutS": 30,
+        "note": "a hungry toddler, put into the high chair by the first Sim"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "claim"
+        },
+        "waitS": 1,
+        "note": "the first Sim is told to give baby food; the action is about the chair, not the child"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
+        "waitS": 1,
+        "note": "on: the other Sim is left alone"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"babyoneclaim\":false": {
+        "match": [
+          "{\"babyoneclaim\":false}"
+        ],
+        "noMatch": [
+          "{\"babyoneclaim\":true}"
+        ]
+      },
+      "babyclaim \\(switch off\\): first Sim busy with the child True; the other one may go there True, stops his own activity for it True": {
+        "match": [
+          "{\"line\": \"babyclaim (switch off): first Sim busy with the child True; the other one may go there True, stops his own activity for it True\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babyclaim (switch on): first Sim busy with the child True; the other one may go there False, stops his own activity for it False\"}",
+          "{\"line\": \"babyclaim (switch off): first Sim busy with the child False; the other one may go there True, stops his own activity for it True\"}"
+        ]
+      },
+      "\"babyoneclaim\":true": {
+        "match": [
+          "{\"babyoneclaim\":true}"
+        ],
+        "noMatch": [
+          "{\"babyoneclaim\":false}"
+        ]
+      },
+      "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False": {
+        "match": [
+          "{\"line\": \"babyclaim (switch on): first Sim busy with the child True; the other one may go there False, stops his own activity for it False\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babyclaim (switch off): first Sim busy with the child True; the other one may go there True, stops his own activity for it True\"}",
+          "{\"line\": \"babyclaim (switch on): first Sim busy with the child True; the other one may go there True, stops his own activity for it False\"}",
+          "{\"line\": \"babyclaim (switch on): first Sim busy with the child False; the other one may go there True, stops his own activity for it True\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "babyoneclaim-free-force",
+    "bug": "a claim must end with the action, or the child is left alone (docs/9600)",
+    "fix": "ts3fixes BabyNights.cs: babyoneclaim (default on), docs/9600",
+    "save": "Baseline-BP-Spring",
+    "note": "The claim is taken and then ended four ways: interrupted, reset, off the lot, no way there. After each the other Sim must be free to go and called by EA's rule again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "held each time first, free each time after; on arm only, the off arm has no claim.",
+    "switches": [
+      "babyoneclaim"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Crib",
+          "name": "crib",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a crib on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": true
+        },
+        "mustMatch": "\"babyoneclaim\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "setup",
+          "child": "baby"
+        },
+        "waitS": 2,
+        "timeoutS": 30,
+        "note": "a hungry baby on the floor, the first Sim at the edge of the lot"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "claim"
+        },
+        "waitS": 1,
+        "note": "the first Sim goes to the baby"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
+        "waitS": 1,
+        "note": "the claim holds (else the next check proves nothing)"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "break",
+          "how": "cancel"
+        },
+        "waitS": 3,
+        "note": "the action is interrupted"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child False; the other one may go there True, stops his own activity for it True",
+        "waitS": 1,
+        "note": "the claim is free at once: the other Sim may go and is called again"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "break",
+          "how": "back"
+        },
+        "waitS": 3,
+        "note": "everybody back to the start"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "claim"
+        },
+        "waitS": 1,
+        "note": "the first Sim goes to the baby"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
+        "waitS": 1,
+        "note": "the claim holds (else the next check proves nothing)"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "break",
+          "how": "reset"
+        },
+        "waitS": 5,
+        "note": "the first Sim is reset"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child False; the other one may go there True, stops his own activity for it True",
+        "waitS": 1,
+        "note": "the claim is free at once: the other Sim may go and is called again"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "break",
+          "how": "back"
+        },
+        "waitS": 3,
+        "note": "everybody back to the start"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "claim"
+        },
+        "waitS": 1,
+        "note": "the first Sim goes to the baby"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
+        "waitS": 1,
+        "note": "the claim holds (else the next check proves nothing)"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "break",
+          "how": "leave"
+        },
+        "waitS": 1,
+        "note": "the first Sim is on another lot, his action still in the queue"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child False; the other one may go there True, stops his own activity for it True",
+        "waitS": 1,
+        "note": "the claim is free at once: the other Sim may go and is called again"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "break",
+          "how": "back"
+        },
+        "waitS": 3,
+        "note": "everybody back to the start"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "claim"
+        },
+        "waitS": 1,
+        "note": "the first Sim goes to the baby"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
+        "waitS": 1,
+        "note": "the claim holds (else the next check proves nothing)"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "break",
+          "how": "noroute"
+        },
+        "waitS": 45,
+        "note": "there is no way to the baby"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child False; the other one may go there True, stops his own activity for it True",
+        "waitS": 1,
+        "note": "the claim is free at once: the other Sim may go and is called again"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "break",
+          "how": "back"
+        },
+        "waitS": 3,
+        "note": "everybody back to the start"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "babyclaim",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"babyoneclaim\":true": {
+        "match": [
+          "{\"babyoneclaim\":true}"
+        ],
+        "noMatch": [
+          "{\"babyoneclaim\":false}"
+        ]
+      },
+      "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False": {
+        "match": [
+          "{\"line\": \"babyclaim (switch on): first Sim busy with the child True; the other one may go there False, stops his own activity for it False\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babyclaim (switch off): first Sim busy with the child True; the other one may go there True, stops his own activity for it True\"}",
+          "{\"line\": \"babyclaim (switch on): first Sim busy with the child True; the other one may go there True, stops his own activity for it False\"}",
+          "{\"line\": \"babyclaim (switch on): first Sim busy with the child False; the other one may go there True, stops his own activity for it True\"}"
+        ]
+      },
+      "babyclaim \\(switch on\\): first Sim busy with the child False; the other one may go there True, stops his own activity for it True": {
+        "match": [
+          "{\"line\": \"babyclaim (switch on): first Sim busy with the child False; the other one may go there True, stops his own activity for it True\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babyclaim (switch on): first Sim busy with the child True; the other one may go there False, stops his own activity for it False\"}",
+          "{\"line\": \"babyclaim (switch on): first Sim busy with the child False; the other one may go there False, stops his own activity for it True\"}"
+        ]
+      }
+    }
   }
 ]

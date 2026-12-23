@@ -506,6 +506,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBoatkidshome value="True" />
     <kShorehouseboat value="True" />
     <kNpcboatowner value="True" />
+    <kBabyneedfirst value="True" />
+    <kBabyoneclaim value="True" />
+    <kBabywalkone value="True" />
+    <kBacktobed value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

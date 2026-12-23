@@ -17115,6 +17115,26 @@
       "what": "gohomeboat 98000-98002, boathomereturn 98003-98005, boathomepark 98006-98008, boatreboard 98009-98011, diveboatwait 98012-98014, boatkidshome 98015-98017, shorehouseboat 98018-98020, npcboatowner 98021-98023, boathomepark no post 98024, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-9600",
+      "kind": "doc",
+      "from": 9600,
+      "to": 9600,
+      "by": "household-build-1222",
+      "what": "babyneedfirst, babyoneclaim, babywalkone, backtobed",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-83000",
+      "kind": "fixes",
+      "from": 83000,
+      "to": 83059,
+      "by": "household-build-1222",
+      "what": "babyneedfirst 83000-83002, babyoneclaim 83003-83005, babywalkone 83006-83008, backtobed 83009-83011, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -866,3 +866,10 @@ diveboatwait_force,ForceFamilyBoatsHandlers,Live,"none: stages a dive from an oc
 boatkidshome_force,ForceFamilyBoatsHandlers,Live,"none: stages a child alone in a boat at sea (test set-up, docs/11100)",cheat,,handler,none
 shorehouseboat_force,ForceFamilyBoatsHandlers,Live,"none: stages Return to Shore in a boat of a houseboat (test set-up, docs/11100)",cheat,,handler,none
 npcboatowner_force,ForceFamilyBoatsHandlers,Live,"none: stages the first boat of an NPC (test set-up, docs/11100)",cheat,,handler,none
+babyclaim,ForceBabyNightsHandlers,Live,"none: a toddler made hungry and put into the high chair, a grown Sim ordered to feed it (test set-up)",stress,,handler,live
+babyneedfirst_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up): a very hungry baby on the floor next to a free crib, and a grown Sim; asks how much the Sim wants the crib and the bottle",stress,,handler,none
+babynight,ForceBabyNightsHandlers,Live,"none: a baby made with EA's MakeBaby next to the crib, needs of all set, one night counted (test set-up)",stress,,handler,live
+babyoneclaim_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up): a hungry baby and two grown Sims; sends one Sim to the baby and asks the other one",stress,,handler,none
+babywalkone_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up): a baby, a Sim next to it and one at the edge of the lot; lets one Sim go to the baby and the noise call the other one",stress,,handler,none
+backtobed_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up): a Sim who sleeps with Energy 60, and a baby; lets the baby cry once and waits",stress,,handler,none
+

@@ -500,6 +500,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoatkidshome = true;  // ON by default (nobody is left at sea; EA's own Go Home, helm change and park); boatkidshome (docs/11100): who waits in a boat whose driver does not come back gets home
         [Tunable] public static bool kShorehouseboat = true;  // ON by default (EA's own way from a boat onto a houseboat); shorehouseboat (docs/11100): "Return to Shore" goes to the houseboat the boat came from
         [Tunable] public static bool kNpcboatowner = true;  // ON by default (EA bug fix); npcboatowner (docs/11100): the new boat of an NPC belongs to his home from the first trip on
+        [Tunable] public static bool kBabyneedfirst = true;  // ON by default (EA bug fix); babyneedfirst (docs/9600): a hungry, dirty or lonely baby on the floor is cared for first, the crib comes after
+        [Tunable] public static bool kBabyoneclaim = true;  // ON by default (EA bug fix); babyoneclaim (docs/9600): while one teen or adult takes care of a baby or toddler, the others neither go there on their own nor stop what they chose themselves because of it
+        [Tunable] public static bool kBabywalkone = true;  // ON by default (EA bug fix); babywalkone (docs/9600): at night one teen or adult walks over to the crying baby, not everyone who was woken
+        [Tunable] public static bool kBacktobed = true;  // ON by default (EA bug fix); backtobed (docs/9600): a Sim woken by noise at night goes back to the same bed when it is quiet
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

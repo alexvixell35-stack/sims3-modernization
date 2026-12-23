@@ -231,6 +231,7 @@ reachmemofirehh
 # hugkeepsgroup (docs/10000), built 2026-12-22, default off, not yet run in game:
 #   hugkeepsgroup
 # gohomeboat, boathomereturn, boathomepark, boatreboard, diveboatwait, boatkidshome, shorehouseboat, npcboatowner (docs/11100), built 2026-12-22: default ON, so not listed.
+# babyneedfirst, babyoneclaim, babywalkone, backtobed (docs/9600), built 2026-12-22: default ON, so not listed.
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
