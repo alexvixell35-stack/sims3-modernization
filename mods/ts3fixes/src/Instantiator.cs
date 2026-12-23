@@ -9,6 +9,8 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kStayfamily = true;  // ON by default (EA bug fix); stayfamily (docs/12240): who may stay the night stays when the visit of a relative ends by the hour or by distress
+        [Tunable] public static bool kRudeasleep = true;  // ON by default (EA bug fix); rudeasleep (docs/12240): a host who sleeps is not sent to a guest who misbehaves
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

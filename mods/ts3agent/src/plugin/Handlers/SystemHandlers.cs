@@ -87,6 +87,7 @@ namespace Ts3Agent
             RegisterForceSnowman2(); // ForceSnowman2Handlers.cs, repros snowtogether-force, snowhelper-force, partychairs-force (docs/12237)
             RegisterForceMoodlets3(); // ForceMoodlets3Handlers.cs, repros mosquitocount-force, kelpplague-force, plaguehoneychili-force, plagueonecure-force (docs/12247)
             RegisterForceMoodlets2(); // ForceMoodlets2Handlers.cs, repros massagebackache-force, vibrateamused-force (docs/12245)
+            RegisterForceStayFamily(); // ForceStayFamilyHandlers.cs, repros stayfamily-force, rudeasleep-force (docs/12240)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)
