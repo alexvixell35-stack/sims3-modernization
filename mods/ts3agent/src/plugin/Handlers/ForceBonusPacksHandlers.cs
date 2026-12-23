@@ -449,7 +449,12 @@ namespace Ts3Agent
             }
         }
 
-        static int BnpfAsked(ShoppingPedestal shop, Sim s) { return (int)typeof(ShoppingPedestal).GetMethod("GetObjectCostForSim", kBnpfAll).Invoke(shop, new object[] { s }); }
+        delegate int BnpfCost(Sim s);
+
+        static int BnpfAsked(ShoppingPedestal shop, Sim s)
+        {
+            return ((BnpfCost)Delegate.CreateDelegate(typeof(BnpfCost), shop, typeof(ShoppingPedestal).GetMethod("GetObjectCostForSim", kBnpfAll)))(s);  // bind-ok
+        }
 
         static bool BnpfMay(ShoppingPedestal shop, Sim s, int money)
         {

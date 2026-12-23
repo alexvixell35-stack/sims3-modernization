@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+wellfishing_force,ForceBonusPacksHandlers,Live,"none (forced repro, test set-up): a resident gets a new wishing well and many fish caught",stress,,handler,live
+climbfitnessnut_force,ForceBonusPacksHandlers,Live,"none (forced repro, test set-up): a resident gets a new climbing wall and many hours of cardio",stress,,handler,live
+hagglerpedestal_force,ForceBonusPacksHandlers,Live,"none (forced repro, test set-up): a played grown-up buys twice at a new pedestal",stress,,handler,live
+laptopwhiz_force,ForceBonusPacksHandlers,Live,"none (forced repro, test set-up): a resident gets a laptop and the trait Computer Whiz",stress,,handler,live
+laptopwebstate_force,ForceBonusPacksHandlers,Live,"none (forced repro, test set-up): a resident uses a new laptop for one step",stress,,handler,live

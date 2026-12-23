@@ -1785,3 +1785,13 @@ RabbitHoleHook.OutsideHook,RabbitHole,RouteOutside,Fixes.cs,OutsideOrig,yes,"Rab
 RpCatchHook.JigHook,PlayCatchObject.PlayCatchInteraction,CreateJig,ReachPlay.cs,JigOrig,yes,PlayCatchObject+PlayCatchInteraction::CreateJig > PlayCatchObject+PlayCatchInteraction::TryCreateJig > .. 2 .. > Simulator::Sleep,reachplay catch meeting place (docs/733),"keep, stub remap (SavedStacks.cs)"
 FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOrig,no,not recomputed (no call graph here),frontroomonce (docs/737; swapped only when on at load),keep
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
+BnpqWellHook.Hook,sBnpqFish,LoopFunc,BonusPacks.cs,Orig,yes,WishingWell+FishHere::LoopFunc > InteractionInstance::AnimateSim (read in code),BonusPacks,"keep, stub remap (SavedStacks.cs)"
+BnpqTiredHook.Hook,BuffFatigued,ShouldAdd,BonusPacks.cs,Orig,no,no path to a yield (read in code),BonusPacks,keep
+BnpqThingHook.Hook,ObjectPedestal,get_ObjectCost,BonusPacks.cs,Orig,no,no path to a yield (read in code),BonusPacks,keep
+BnpqClothesHook.Hook,ClothingPedestal,get_ObjectCost,BonusPacks.cs,Orig,no,no path to a yield (read in code),BonusPacks,keep
+BnpqBotHook.Hook,ServoBotPedestal,get_ObjectCost,BonusPacks.cs,Orig,no,no path to a yield (read in code),BonusPacks,keep
+BnpqNameHook.Hook,ShoppingPedestal,GetObjectCostForSim,BonusPacks.cs,Orig,no,no path to a yield (read in code),BonusPacks,keep
+BnpqClothesNameHook.Hook,ClothingPedestal,GetObjectCostForSim,BonusPacks.cs,Orig,no,no path to a yield (read in code),BonusPacks,keep
+BnpqBotNameHook.Hook,ServoBotPedestal.PurchaseBot.Definition,GetInteractionName,BonusPacks.cs,Orig,no,no path to a yield (read in code),BonusPacks,keep
+BnpqTestHook.Hook,ShoppingPedestal,CustomPurchaseTest,BonusPacks.cs,Orig,no,no path to a yield (read in code),BonusPacks,keep
+BnpqLaptopHook.Hook,Sim.UseLaptopHere,LoopFunction,BonusPacks.cs,Orig,yes,Sim+UseLaptopHere::LoopFunction > InteractionInstance::AnimateSim (read in code),BonusPacks,"keep, stub remap (SavedStacks.cs)"

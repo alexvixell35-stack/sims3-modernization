@@ -270679,6 +270679,1211 @@
     ]
   },
   {
+    "id": "wellfishing-force",
+    "bug": "a Commercial Fisherman's title does nothing at the Store wishing well (docs/12353)",
+    "fix": "ts3fixes BonusPacks.cs: wellfishing (default on, EA's intent), docs/12353",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's fishing loop at the well is called with a time, for a bite without a fish; EA's class stands on the body of a toy. Control: the same Sim without the title. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118081 up). on: 'verdict: FIXED' (118082 up).",
+    "switches": [
+      "wellfishing"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wellfishing": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"wellfishing\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wellfishing_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "wellfishing_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: an order at the well is looked at"
+      },
+      {
+        "cmd": "wellfishing_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "wellfishing force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "wellfishing result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wellfishing_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wellfishing": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"wellfishing\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wellfishing_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "wellfishing_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: an order at the well is looked at"
+      },
+      {
+        "cmd": "wellfishing_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "wellfishing force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "wellfishing result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wellfishing_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wellfishing": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wellfishing_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "bonuspack check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "bonuspack check: hooks missing: BnpqWellHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"wellfishing\":false": {
+        "match": [
+          "{\"wellfishing\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wellfishing\":true}"
+        ]
+      },
+      "\"wellfishing\":true": {
+        "match": [
+          "{\"wellfishing\":true}"
+        ],
+        "noMatch": [
+          "{\"wellfishing\":false}"
+        ]
+      },
+      "wellfishing force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wellfishing force (switch off): a Commercial Fisherman at the well: first wait 40 of 40, next wait 45 of 45 (pond's share 0.6); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wellfishing force (switch off): a Commercial Fisherman at the well: first wait 40 of 40, next wait 45 of 45 (pond's share 0.6); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"wellfishing force (switch on): a Commercial Fisherman at the well: first wait 24 of 40, next wait 27 of 45 (pond's share 0.6); controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "wellfishing force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wellfishing force (switch on): a Commercial Fisherman at the well: first wait 24 of 40, next wait 27 of 45 (pond's share 0.6); controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wellfishing force (switch on): a Commercial Fisherman at the well: first wait 24 of 40, next wait 27 of 45 (pond's share 0.6); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"wellfishing force (switch off): a Commercial Fisherman at the well: first wait 40 of 40, next wait 45 of 45 (pond's share 0.6); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "wellfishing result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"wellfishing result (switch off): would 118081=1, fixed 118082=0, errors 118083=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"wellfishing result (switch off): would 118081=0, fixed 118082=0, errors 118083=0\"}",
+          "{\"result\": \"wellfishing result (switch on): would 118081=1, fixed 118082=0, errors 118083=0\"}"
+        ]
+      },
+      "wellfishing result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"wellfishing result (switch on): would 118081=0, fixed 118082=1, errors 118083=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"wellfishing result (switch on): would 118081=0, fixed 118082=0, errors 118083=0\"}",
+          "{\"result\": \"wellfishing result (switch off): would 118081=0, fixed 118082=1, errors 118083=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "climbfitnessnut-force",
+    "bug": "a Fitness Nut is fatigued by the Store climbing wall (docs/12353)",
+    "fix": "ts3fixes BonusPacks.cs: climbfitnessnut (default on, EA's intent), docs/12353",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's Fatigued is given while the wall's order is the Sim's current one; no climb runs. Controls: a Sim without the title at the wall, a Fitness Nut in another order. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118084 up). on: 'verdict: FIXED' (118085 up).",
+    "switches": [
+      "climbfitnessnut"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "climbfitnessnut": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"climbfitnessnut\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "climbfitnessnut_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "climbfitnessnut_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: the Fatigued at the end of a training is given"
+      },
+      {
+        "cmd": "climbfitnessnut_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "climbfitnessnut force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "climbfitnessnut result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "climbfitnessnut_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "climbfitnessnut": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"climbfitnessnut\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "climbfitnessnut_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "climbfitnessnut_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: the Fatigued at the end of a training is given"
+      },
+      {
+        "cmd": "climbfitnessnut_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "climbfitnessnut force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "climbfitnessnut result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "climbfitnessnut_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "climbfitnessnut": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "climbfitnessnut_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "bonuspack check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "bonuspack check: hooks missing: BnpqWellHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"climbfitnessnut\":false": {
+        "match": [
+          "{\"climbfitnessnut\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"climbfitnessnut\":true}"
+        ]
+      },
+      "\"climbfitnessnut\":true": {
+        "match": [
+          "{\"climbfitnessnut\":true}"
+        ],
+        "noMatch": [
+          "{\"climbfitnessnut\":false}"
+        ]
+      },
+      "climbfitnessnut force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"climbfitnessnut force (switch off): a Fitness Nut at the end of a training on the wall: Fatigued True; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"climbfitnessnut force (switch off): a Fitness Nut at the end of a training on the wall: Fatigued True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"climbfitnessnut force (switch on): a Fitness Nut at the end of a training on the wall: Fatigued False; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "climbfitnessnut force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"climbfitnessnut force (switch on): a Fitness Nut at the end of a training on the wall: Fatigued False; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"climbfitnessnut force (switch on): a Fitness Nut at the end of a training on the wall: Fatigued False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"climbfitnessnut force (switch off): a Fitness Nut at the end of a training on the wall: Fatigued True; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "climbfitnessnut result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"climbfitnessnut result (switch off): would 118084=1, fixed 118085=0, errors 118086=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"climbfitnessnut result (switch off): would 118084=0, fixed 118085=0, errors 118086=0\"}",
+          "{\"result\": \"climbfitnessnut result (switch on): would 118084=1, fixed 118085=0, errors 118086=0\"}"
+        ]
+      },
+      "climbfitnessnut result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"climbfitnessnut result (switch on): would 118084=0, fixed 118085=1, errors 118086=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"climbfitnessnut result (switch on): would 118084=0, fixed 118085=0, errors 118086=0\"}",
+          "{\"result\": \"climbfitnessnut result (switch off): would 118084=0, fixed 118085=1, errors 118086=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hagglerpedestal-force",
+    "bug": "the trait Haggler does nothing at a shopping pedestal (docs/12353)",
+    "fix": "ts3fixes BonusPacks.cs: hagglerpedestal (default on, EA's intent), docs/12353",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's pedestal class on the body of an end table; menu price, money check and payment of one purchase without walk and animation. Controls: the same buyer without the trait, a Haggler nobody plays. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118087 up). on: 'verdict: FIXED' (118088 up).",
+    "switches": [
+      "hagglerpedestal"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hagglerpedestal": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"hagglerpedestal\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hagglerpedestal_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "hagglerpedestal_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Haggler buys at a pedestal"
+      },
+      {
+        "cmd": "hagglerpedestal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "hagglerpedestal force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "hagglerpedestal result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hagglerpedestal_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hagglerpedestal": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"hagglerpedestal\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hagglerpedestal_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "hagglerpedestal_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Haggler buys at a pedestal"
+      },
+      {
+        "cmd": "hagglerpedestal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "hagglerpedestal force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "hagglerpedestal result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hagglerpedestal_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hagglerpedestal": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hagglerpedestal_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "bonuspack check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "bonuspack check: hooks missing: BnpqWellHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"hagglerpedestal\":false": {
+        "match": [
+          "{\"hagglerpedestal\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hagglerpedestal\":true}"
+        ]
+      },
+      "\"hagglerpedestal\":true": {
+        "match": [
+          "{\"hagglerpedestal\":true}"
+        ],
+        "noMatch": [
+          "{\"hagglerpedestal\":false}"
+        ]
+      },
+      "hagglerpedestal force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hagglerpedestal force (switch off): a Haggler at a pedestal: full price 1000, menu 1000, may buy with 850 False, paid 1000; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hagglerpedestal force (switch off): a Haggler at a pedestal: full price 1000, menu 1000, may buy with 850 False, paid 1000; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"hagglerpedestal force (switch on): a Haggler at a pedestal: full price 1000, menu 850, may buy with 850 True, paid 850; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "hagglerpedestal force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hagglerpedestal force (switch on): a Haggler at a pedestal: full price 1000, menu 850, may buy with 850 True, paid 850; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hagglerpedestal force (switch on): a Haggler at a pedestal: full price 1000, menu 850, may buy with 850 True, paid 850; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"hagglerpedestal force (switch off): a Haggler at a pedestal: full price 1000, menu 1000, may buy with 850 False, paid 1000; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "hagglerpedestal result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"hagglerpedestal result (switch off): would 118087=1, fixed 118088=0, errors 118089=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"hagglerpedestal result (switch off): would 118087=0, fixed 118088=0, errors 118089=0\"}",
+          "{\"result\": \"hagglerpedestal result (switch on): would 118087=1, fixed 118088=0, errors 118089=0\"}"
+        ]
+      },
+      "hagglerpedestal result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"hagglerpedestal result (switch on): would 118087=0, fixed 118088=1, errors 118089=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"hagglerpedestal result (switch on): would 118087=0, fixed 118088=0, errors 118089=0\"}",
+          "{\"result\": \"hagglerpedestal result (switch off): would 118087=0, fixed 118088=1, errors 118089=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "laptopwhiz-force",
+    "bug": "a Computer Whiz has no extra fun with games on Use laptop here (docs/12353)",
+    "fix": "ts3fixes BonusPacks.cs: laptopwhiz (default on, EA's intent), docs/12353",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's order step is called with games chosen, then with the web. Control: a Sim without the trait. The Night Owl's part is not covered. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118090 up). on: 'verdict: FIXED' (118091 up).",
+    "switches": [
+      "laptopwhiz"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopwhiz": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"laptopwhiz\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "laptopwhiz_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "laptopwhiz_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: one step with games and one with the web"
+      },
+      {
+        "cmd": "laptopwhiz_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "laptopwhiz force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "laptopwhiz result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laptopwhiz_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopwhiz": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"laptopwhiz\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "laptopwhiz_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "laptopwhiz_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: one step with games and one with the web"
+      },
+      {
+        "cmd": "laptopwhiz_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "laptopwhiz force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "laptopwhiz result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laptopwhiz_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopwhiz": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "laptopwhiz_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "bonuspack check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "bonuspack check: hooks missing: BnpqWellHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"laptopwhiz\":false": {
+        "match": [
+          "{\"laptopwhiz\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"laptopwhiz\":true}"
+        ]
+      },
+      "\"laptopwhiz\":true": {
+        "match": [
+          "{\"laptopwhiz\":true}"
+        ],
+        "noMatch": [
+          "{\"laptopwhiz\":false}"
+        ]
+      },
+      "laptopwhiz force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"laptopwhiz force (switch off): a Computer Whiz on the laptop: fun factor in games 1, on the web 1 (desk computer 1.5); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laptopwhiz force (switch off): a Computer Whiz on the laptop: fun factor in games 1, on the web 1 (desk computer 1.5); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"laptopwhiz force (switch on): a Computer Whiz on the laptop: fun factor in games 1.5, on the web 1 (desk computer 1.5); controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "laptopwhiz force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"laptopwhiz force (switch on): a Computer Whiz on the laptop: fun factor in games 1.5, on the web 1 (desk computer 1.5); controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laptopwhiz force (switch on): a Computer Whiz on the laptop: fun factor in games 1.5, on the web 1 (desk computer 1.5); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"laptopwhiz force (switch off): a Computer Whiz on the laptop: fun factor in games 1, on the web 1 (desk computer 1.5); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "laptopwhiz result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"laptopwhiz result (switch off): would 118090=1, fixed 118091=0, errors 118092=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"laptopwhiz result (switch off): would 118090=0, fixed 118091=0, errors 118092=0\"}",
+          "{\"result\": \"laptopwhiz result (switch on): would 118090=1, fixed 118091=0, errors 118092=0\"}"
+        ]
+      },
+      "laptopwhiz result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"laptopwhiz result (switch on): would 118090=0, fixed 118091=1, errors 118092=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"laptopwhiz result (switch on): would 118090=0, fixed 118091=0, errors 118092=0\"}",
+          "{\"result\": \"laptopwhiz result (switch off): would 118090=0, fixed 118091=1, errors 118092=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "laptopwebstate-force",
+    "bug": "back to the web on Use laptop here is marked as games (docs/12353)",
+    "fix": "ts3fixes BonusPacks.cs: laptopwebstate (default on, EA's intent), docs/12353",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's order step is called after study with the web chosen, with EA's animation (University Life). Control: web chosen and web shown. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118093 up). on: 'verdict: FIXED' (118094 up).",
+    "switches": [
+      "laptopwebstate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopwebstate": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"laptopwebstate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "laptopwebstate_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "laptopwebstate_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: one step from study back to the web"
+      },
+      {
+        "cmd": "laptopwebstate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "laptopwebstate force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "laptopwebstate result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laptopwebstate_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopwebstate": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"laptopwebstate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "laptopwebstate_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "laptopwebstate_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: one step from study back to the web"
+      },
+      {
+        "cmd": "laptopwebstate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "laptopwebstate force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "laptopwebstate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laptopwebstate_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopwebstate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "laptopwebstate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "bonuspack check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "bonuspack check: hooks missing: BnpqWellHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"laptopwebstate\":false": {
+        "match": [
+          "{\"laptopwebstate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"laptopwebstate\":true}"
+        ]
+      },
+      "\"laptopwebstate\":true": {
+        "match": [
+          "{\"laptopwebstate\":true}"
+        ],
+        "noMatch": [
+          "{\"laptopwebstate\":false}"
+        ]
+      },
+      "laptopwebstate force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"laptopwebstate force (switch off): back to the web on the laptop: marked as games; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laptopwebstate force (switch off): back to the web on the laptop: marked as games; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"laptopwebstate force (switch on): back to the web on the laptop: marked as web; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "laptopwebstate force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"laptopwebstate force (switch on): back to the web on the laptop: marked as web; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laptopwebstate force (switch on): back to the web on the laptop: marked as web; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"laptopwebstate force (switch off): back to the web on the laptop: marked as games; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "laptopwebstate result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"laptopwebstate result (switch off): would 118093=1, fixed 118094=0, errors 118095=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"laptopwebstate result (switch off): would 118093=0, fixed 118094=0, errors 118095=0\"}",
+          "{\"result\": \"laptopwebstate result (switch on): would 118093=1, fixed 118094=0, errors 118095=0\"}"
+        ]
+      },
+      "laptopwebstate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"laptopwebstate result (switch on): would 118093=0, fixed 118094=1, errors 118095=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"laptopwebstate result (switch on): would 118093=0, fixed 118094=0, errors 118095=0\"}",
+          "{\"result\": \"laptopwebstate result (switch off): would 118093=0, fixed 118094=1, errors 118095=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
