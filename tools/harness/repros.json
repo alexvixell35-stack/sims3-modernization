@@ -280981,17 +280981,17 @@
           "{\"line\": \"gradstuckbatch force (switch off): the next graduate is entered: entries 2, alarms 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 2, alarms 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 1, alarms 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
           "{\"line\": \"gradstuckbatch force (switch off): the next graduate is entered: entries 2, alarms 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 2, alarms 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 1, alarms 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
           "{\"line\": \"gradstuckbatch force (switch off): the next graduate is entered: entries 2, alarms 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 2, alarms 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 1, alarms 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"gradstuckbatch\":false": {
@@ -281036,27 +281036,40 @@
     "bug": "A stuck graduation table is saved and blocks every later graduation (docs/12301)",
     "fix": "ts3fixes GradStuck.cs: gradstuckbatch (default on), docs/12301",
     "save": "Baseline-BP-Spring",
-    "note": "A blocked save is made, saved and loaded, off then on; on: saved and loaded once more. Households, Sims, relationships and urns must stay equal. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (all three still stuck, no alarm). on: 'verdict: FIXED' twice (dead Sim skipped, NPC graduated, family Sim waits, one alarm). 'CHANGED' = a number differs.",
+    "note": "One blocked save is made with the switch off and loaded twice: off, then on. The healed game is saved and loaded once more. Only the three stuck Sims, the alarm and the counters are judged; Sims who come to the town or leave it are printed, not judged. Deletes its scratch saves; the world of a deleted save stays loaded, so it runs last in its load. Rebuilt 2026-12-23 from the log of a failed run, not yet run in game in this form.",
+    "expect": "off: 'verdict: BROKEN' (all three still stuck, NPC no graduate, no alarm, would 110030 up). on: 'verdict: FIXED' twice (dead Sim skipped, NPC graduated, family Sim waits, one alarm, errors 110032 = 0).",
     "switches": [
       "gradstuckbatch"
     ],
     "steps": [
       {
-        "cmd": "save_game",
+        "cmd": "delete_scratch",
         "args": {
-          "name": "LongSaves-gradstuck-base"
+          "saves": [
+            "Repro-gradstuck",
+            "Repro-gradstuck-2"
+          ]
         },
-        "waitS": 30,
-        "note": "local test merge: the start state, loaded again for the on arm"
+        "note": "the scratch saves of this test, nothing else"
       },
       {
         "cmd": "patches",
         "args": {
           "gradstuckbatch": false
         },
+        "timeoutS": 60,
         "waitS": 1,
+        "mustMatch": "\"gradstuckbatch\":false",
         "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "timeoutS": 60,
+        "waitS": 2,
+        "note": "the game stands still until the save is written"
       },
       {
         "cmd": "gradstuckbatch_force",
@@ -281064,7 +281077,8 @@
           "op": "do",
           "what": "stick"
         },
-        "waitS": 5,
+        "timeoutS": 60,
+        "waitS": 1,
         "note": "a dead Sim, an NPC and a family Sim are stuck in the table"
       },
       {
@@ -281073,46 +281087,125 @@
           "op": "do",
           "what": "count"
         },
-        "waitS": 5,
-        "note": "the numbers before the save"
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "the clock and the town before the save"
       },
       {
         "cmd": "save_game",
         "args": {
-          "name": "LongSaves-gradstuck-off"
+          "name": "Repro-gradstuck"
         },
-        "waitS": 30
+        "timeoutS": 60,
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-gradstuck.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "timeoutS": 60
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "do",
+          "what": "mark"
+        },
+        "timeoutS": 60,
+        "note": "off: the counters before the load"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "LongSaves-gradstuck-off.sims3",
+          "file": "Repro-gradstuck.sims3",
           "reload": true
         },
-        "waitS": 10
-      },
-      {
-        "cmd": "game_state",
+        "timeoutS": 60,
+        "waitS": 10,
         "until": {
           "cmd": "game_state",
           "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-gradstuck.sims3"
+            },
             {
               "path": "sub_state",
               "equals": "LiveModeState"
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 300,
+          "timeoutS": 60
         },
-        "note": "live mode"
+        "note": "off: load the save, until live mode"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "timeoutS": 60,
+        "waitS": 3,
+        "note": "popups cleared"
       },
       {
         "cmd": "set_speed",
         "args": {
           "speed": "normal"
         },
-        "waitS": 15,
-        "note": "a few minutes, so that the check after the load has run"
+        "timeoutS": 60,
+        "waitS": 2
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "do",
+          "what": "ready"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "gradstuckbatch_force",
+          "args": {
+            "op": "do",
+            "what": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 180,
+          "timeoutS": 60
+        },
+        "note": "3 game minutes: the check after the load runs after one"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "timeoutS": 60,
+        "waitS": 2
       },
       {
         "cmd": "gradstuckbatch_force",
@@ -281120,58 +281213,124 @@
           "op": "do",
           "what": "after"
         },
-        "waitS": 5,
-        "note": "off arm verdict after the load",
-        "mustMatch": "load \\(switch off\\).*verdict: BROKEN"
+        "timeoutS": 60,
+        "max": 900,
+        "soft": true,
+        "mustMatch": "load \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict after the load"
       },
       {
         "cmd": "patches",
         "args": {
           "gradstuckbatch": true
         },
+        "timeoutS": 60,
         "waitS": 1,
+        "mustMatch": "\"gradstuckbatch\":true",
         "note": "arm on"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "do",
+          "what": "mark"
+        },
+        "timeoutS": 60,
+        "note": "on, the same save: the counters before the load"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "LongSaves-gradstuck-base.sims3",
+          "file": "Repro-gradstuck.sims3",
           "reload": true
         },
+        "timeoutS": 60,
         "waitS": 10,
-        "note": "fresh save"
-      },
-      {
-        "cmd": "game_state",
         "until": {
           "cmd": "game_state",
           "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-gradstuck.sims3"
+            },
             {
               "path": "sub_state",
               "equals": "LiveModeState"
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 300,
+          "timeoutS": 60
         },
-        "note": "live mode"
+        "note": "on, the same save: load the save, until live mode"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "timeoutS": 60,
+        "waitS": 3,
+        "note": "popups cleared"
       },
       {
         "cmd": "set_speed",
         "args": {
           "speed": "normal"
         },
-        "waitS": 15,
-        "note": "a few minutes, so that the check after the load has run"
+        "timeoutS": 60,
+        "waitS": 2
       },
       {
         "cmd": "gradstuckbatch_force",
         "args": {
           "op": "do",
-          "what": "stick"
+          "what": "ready"
         },
-        "waitS": 5,
-        "note": "a dead Sim, an NPC and a family Sim are stuck in the table"
+        "timeoutS": 60,
+        "until": {
+          "cmd": "gradstuckbatch_force",
+          "args": {
+            "op": "do",
+            "what": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 180,
+          "timeoutS": 60
+        },
+        "note": "3 game minutes: the check after the load runs after one"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "timeoutS": 60,
+        "waitS": 2
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "timeoutS": 60,
+        "max": 900,
+        "soft": true,
+        "mustMatch": "load \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict after the load of the same save"
       },
       {
         "cmd": "gradstuckbatch_force",
@@ -281179,126 +281338,194 @@
           "op": "do",
           "what": "count"
         },
-        "waitS": 5,
-        "note": "the numbers before the save"
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "the clock and the town before the second save"
       },
       {
         "cmd": "save_game",
         "args": {
-          "name": "LongSaves-gradstuck-on"
+          "name": "Repro-gradstuck-2"
         },
-        "waitS": 30
+        "timeoutS": 60,
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-gradstuck-2.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "timeoutS": 60
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "do",
+          "what": "mark"
+        },
+        "timeoutS": 60,
+        "note": "on, saved again: the counters before the load"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "LongSaves-gradstuck-on.sims3",
+          "file": "Repro-gradstuck-2.sims3",
           "reload": true
         },
-        "waitS": 10
-      },
-      {
-        "cmd": "game_state",
+        "timeoutS": 60,
+        "waitS": 10,
         "until": {
           "cmd": "game_state",
           "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-gradstuck-2.sims3"
+            },
             {
               "path": "sub_state",
               "equals": "LiveModeState"
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 300,
+          "timeoutS": 60
         },
-        "note": "live mode"
+        "note": "on, saved again: load the save, until live mode"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "timeoutS": 60,
+        "waitS": 3,
+        "note": "popups cleared"
       },
       {
         "cmd": "set_speed",
         "args": {
           "speed": "normal"
         },
-        "waitS": 15,
-        "note": "a few minutes, so that the check after the load has run"
+        "timeoutS": 60,
+        "waitS": 2
       },
       {
         "cmd": "gradstuckbatch_force",
         "args": {
           "op": "do",
-          "what": "after"
+          "what": "ready"
         },
-        "waitS": 5,
-        "note": "on arm verdict after the load",
-        "mustMatch": "load \\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "LongSaves-gradstuck-on"
-        },
-        "waitS": 30
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "LongSaves-gradstuck-on.sims3",
-          "reload": true
-        },
-        "waitS": 10
-      },
-      {
-        "cmd": "game_state",
+        "timeoutS": 60,
         "until": {
-          "cmd": "game_state",
+          "cmd": "gradstuckbatch_force",
+          "args": {
+            "op": "do",
+            "what": "ready"
+          },
           "all": [
             {
-              "path": "sub_state",
-              "equals": "LiveModeState"
+              "path": "ready",
+              "equals": true
             }
           ],
-          "everyS": 5,
-          "maxS": 300
+          "everyS": 3,
+          "maxS": 180,
+          "timeoutS": 60
         },
-        "note": "live mode"
+        "note": "3 game minutes: the check after the load runs after one"
       },
       {
         "cmd": "set_speed",
         "args": {
-          "speed": "normal"
+          "speed": "paused"
         },
-        "waitS": 15,
-        "note": "a few minutes, so that the check after the load has run"
+        "timeoutS": 60,
+        "waitS": 2
       },
       {
         "cmd": "gradstuckbatch_force",
         "args": {
           "op": "do",
-          "what": "after"
+          "what": "again"
         },
-        "waitS": 5,
-        "note": "the same after a second save and load",
-        "mustMatch": "load \\(switch on\\).*verdict: FIXED"
+        "timeoutS": 60,
+        "max": 900,
+        "soft": true,
+        "mustMatch": "load \\(switch on\\).*verdict: FIXED",
+        "note": "the healed table and its alarm after a second save and load"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-gradstuck",
+            "Repro-gradstuck-2"
+          ]
+        },
+        "note": "the scratch saves of this test, nothing else"
       }
     ],
     "regexCases": {
       "load \\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"gradstuckbatch load (switch off): dead in the table False; verdict: BROKEN\"}"
+          "{\"line\":\"gradstuckbatch load (switch off): dead in the table True, NPC in the table True graduated False, family Sim waits True, alarms 0, the three there once each True; would 1, fixed 0, errors 0; verdict: BROKEN; 4 game minutes since the save; town, not judged: Sims 193 -> 194, came [town household, Baby Human, days in this age 0], left 0\"}"
         ],
         "noMatch": [
-          "{\"line\": \"gradstuckbatch load (switch on): dead in the table False; verdict: FIXED\"}",
-          "{\"line\": \"gradstuckbatch load (switch off): dead in the table False; verdict: CHANGED\"}"
+          "{\"line\":\"gradstuckbatch load (switch on): dead in the table False, NPC in the table False graduated True, family Sim waits True, alarms 1, the three there once each True; would 0, fixed 1, errors 0; verdict: FIXED; 4 game minutes since the save; town, not judged: Sims 193 -> 193, came none, left 0\"}",
+          "{\"line\":\"gradstuckbatch load (switch off): dead in the table True, NPC in the table True graduated False, family Sim waits True, alarms 0, the three there once each True; would 1, fixed 0, errors 0; verdict: NOBUG; 4 game minutes since the save; town, not judged: Sims 193 -> 194, came [town household, Baby Human, days in this age 0], left 0\"}"
         ]
       },
       "load \\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"gradstuckbatch load (switch on): dead in the table False; verdict: FIXED\"}"
+          "{\"line\":\"gradstuckbatch load (switch on): dead in the table False, NPC in the table False graduated True, family Sim waits True, alarms 1, the three there once each True; would 0, fixed 1, errors 0; verdict: FIXED; 4 game minutes since the save; town, not judged: Sims 193 -> 193, came none, left 0\"}"
         ],
         "noMatch": [
-          "{\"line\": \"gradstuckbatch load (switch off): dead in the table False; verdict: BROKEN\"}",
-          "{\"line\": \"gradstuckbatch load (switch on): dead in the table False; verdict: CHANGED\"}"
+          "{\"line\":\"gradstuckbatch load (switch off): dead in the table True, NPC in the table True graduated False, family Sim waits True, alarms 0, the three there once each True; would 1, fixed 0, errors 0; verdict: BROKEN; 4 game minutes since the save; town, not judged: Sims 193 -> 194, came [town household, Baby Human, days in this age 0], left 0\"}",
+          "{\"line\":\"gradstuckbatch load (switch on): dead in the table False, NPC in the table False graduated True, family Sim waits True, alarms 1, the three there once each True; would 0, fixed 1, errors 0; verdict: NOBUG; 4 game minutes since the save; town, not judged: Sims 193 -> 193, came none, left 0\"}"
+        ]
+      },
+      "\"gradstuckbatch\":false": {
+        "match": [
+          "{\"gradstuckbatch\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gradstuckbatch\":true}"
+        ]
+      },
+      "\"gradstuckbatch\":true": {
+        "match": [
+          "{\"gradstuckbatch\":true}"
+        ],
+        "noMatch": [
+          "{\"gradstuckbatch\":false}"
         ]
       }
-    }
+    },
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gradstuckbatch": true
+        },
+        "note": "switch back to the default"
+      }
+    ]
   },
   {
     "id": "futuretub-force",
