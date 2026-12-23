@@ -27,18 +27,18 @@ namespace Ts3Agent
     {
         static void RegisterForceMoneyTree()
         {
-            Dispatcher.Register("moneytree_saveload", FmtSaveLoad);
-            Dispatcher.Register("moneytreeseed_force", delegate (Args a) { return FmtRun(a, 0); });
-            Dispatcher.Register("moneytreestuck_force", delegate (Args a) { return FmtRun(a, 1); });
+            Dispatcher.Register("moneytree_saveload", FmtqSaveLoad);
+            Dispatcher.Register("moneytreeseed_force", delegate (Args a) { return FmtqRun(a, 0); });
+            Dispatcher.Register("moneytreestuck_force", delegate (Args a) { return FmtqRun(a, 1); });
         }
 
-        static readonly string[] kFmtSwitch = { "moneytreeseed", "moneytreestuck" };
-        static readonly int[] kFmtWould = { 109000, 109003 };
-        const BindingFlags kFmtAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFmtBase;
-        static bool sFmtSet;
+        static readonly string[] kFmtqSwitch = { "moneytreeseed", "moneytreestuck" };
+        static readonly int[] kFmtqWould = { 109000, 109003 };
+        const BindingFlags kFmtqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFmtqBase;
+        static bool sFmtqSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FmtPick(params Sim[] not)
+        static Sim FmtqPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -51,21 +51,21 @@ namespace Ts3Agent
             throw new McpException("no idle adult NPC on a lot");
         }
 
-        static readonly List<GameObject> sFmtMade = new List<GameObject>();
-        static readonly List<GameObject> sFmtHad = new List<GameObject>();
-        static MoneyTree[] sFmtTree;
-        static HarvestPlant sFmtApple;
-        static Sim sFmtSim;
-        static bool sFmtTrait, sFmtSkill;
-        static readonly List<TraitNames> sFmtOut = new List<TraitNames>();   // his own traits that made room for the Gatherer trait
-        static string sFmtWhat;
-        static readonly FieldInfo sFmtChance = typeof(TraitTuning).GetField("kGathererTraitExtraHarvestablesChance", kFmtAll);
-        static float sFmtWas = -1f;
+        static readonly List<GameObject> sFmtqMade = new List<GameObject>();
+        static readonly List<GameObject> sFmtqHad = new List<GameObject>();
+        static MoneyTree[] sFmtqTree;
+        static HarvestPlant sFmtqApple;
+        static Sim sFmtqSim;
+        static bool sFmtqTrait, sFmtqSkill;
+        static readonly List<TraitNames> sFmtqOut = new List<TraitNames>();   // his own traits that made room for the Gatherer trait
+        static string sFmtqWhat;
+        static readonly FieldInfo sFmtqChance = typeof(TraitTuning).GetField("kGathererTraitExtraHarvestablesChance", kFmtqAll);
+        static float sFmtqWas = -1f;
 
-        static void FmtWhat(string s) { sFmtWhat = s; }
+        static void FmtqWhat(string s) { sFmtqWhat = s; }
 
         // A plant in new soil on the active household's lot. The plant keeps the seed.
-        static HarvestPlant FmtPlant(IGameObject seed)
+        static HarvestPlant FmtqPlant(IGameObject seed)
         {
             Lot lot = Sim.ActiveActor.LotHome;
             Soil soil = GlobalFunctions.CreateObjectOutOfWorld("GardenSoil") as Soil;
@@ -74,21 +74,21 @@ namespace Ts3Agent
             soil.AddToWorld();
             soil.SetOwnerLot(lot);
             soil.SetPlanted();
-            sFmtMade.Add(soil);
+            sFmtqMade.Add(soil);
             HarvestPlant p = Plant.CreatePlantFromSeed(seed, soil, null) as HarvestPlant;
             if (p == null) throw new McpException("no plant");
-            sFmtMade.Insert(0, p);
+            sFmtqMade.Insert(0, p);
             return p;
         }
 
-        static int FmtHanging(HarvestPlant p)
+        static int FmtqHanging(HarvestPlant p)
         {
             int n = 0;
             foreach (Slot s in p.GetContainmentSlots()) if (p.GetContainedObject(s) != null) n++;
             return n;
         }
 
-        static void FmtEmpty(HarvestPlant p)
+        static void FmtqEmpty(HarvestPlant p)
         {
             p.RemoveHarvestStateTimeoutAlarm();
             foreach (Slot s in p.GetContainmentSlots())
@@ -99,90 +99,90 @@ namespace Ts3Agent
         }
 
         // Two ripe money trees with bags on them.
-        static void FmtMake()
+        static void FmtqMake()
         {
-            sFmtTree = new MoneyTree[2];
+            sFmtqTree = new MoneyTree[2];
             for (int i = 0; i < 2; i++)
             {
-                sFmtTree[i] = FmtPlant(PlantableNonIngredient.Create(PlantableNonIngredientData.NameToDataMap["Money Tree Seed"])) as MoneyTree;
-                if (sFmtTree[i] == null) throw new McpException("the money tree seed gave another plant");
-                sFmtTree[i].SetGrowthState(PlantGrowthState.Harvest);
-                if (FmtHanging(sFmtTree[i]) == 0) throw new McpException("a ripe money tree without bags");
+                sFmtqTree[i] = FmtqPlant(PlantableNonIngredient.Create(PlantableNonIngredientData.NameToDataMap["Money Tree Seed"])) as MoneyTree;
+                if (sFmtqTree[i] == null) throw new McpException("the money tree seed gave another plant");
+                sFmtqTree[i].SetGrowthState(PlantGrowthState.Harvest);
+                if (FmtqHanging(sFmtqTree[i]) == 0) throw new McpException("a ripe money tree without bags");
             }
         }
 
         // EA refuses a trait that conflicts with one he has, or when he has all the traits of his age (most adults do): those that are in
         // the way go out until undo.
-        static void FmtGatherer(TraitManager m)
+        static void FmtqGatherer(TraitManager m)
         {
             Trait other;
-            while (m.IsConflictingTrait(TraitNames.GathererTrait, out other)) FmtTakeOut(m, other);
+            while (m.IsConflictingTrait(TraitNames.GathererTrait, out other)) FmtqTakeOut(m, other);
             foreach (Trait t in new List<Trait>(m.List))
             {
                 if (!m.TraitsMaxed()) break;
-                if (t.IsVisible && !t.IsReward) FmtTakeOut(m, t);
+                if (t.IsVisible && !t.IsReward) FmtqTakeOut(m, t);
             }
             m.AddElement(TraitNames.GathererTrait);
         }
 
-        static void FmtTakeOut(TraitManager m, Trait t)
+        static void FmtqTakeOut(TraitManager m, Trait t)
         {
-            sFmtOut.Add(t.Guid);
+            sFmtqOut.Add(t.Guid);
             m.RemoveElement(t.Guid);
             if (m.HasElement(t.Guid)) throw new McpException("a trait could not be taken out");
         }
 
         // A Gatherer harvests both, the first with harvestextras on, the second with EA's own harvest. The chance for extras is 1 meanwhile.
-        static string FmtHarvestBoth()
+        static string FmtqHarvestBoth()
         {
-            sFmtSim = FmtPick();
-            sFmtHad.Clear();
-            sFmtHad.AddRange(sFmtSim.Inventory.FindAll<GameObject>(false));
-            sFmtTrait = !sFmtSim.TraitManager.HasElement(TraitNames.GathererTrait);
-            if (sFmtTrait) FmtGatherer(sFmtSim.TraitManager);
-            sFmtSkill = sFmtSim.SkillManager.GetElement(SkillNames.Gardening) == null;
-            if (sFmtSkill) sFmtSim.SkillManager.AddElement(SkillNames.Gardening);
-            if (!sFmtSim.TraitManager.HasElement(TraitNames.GathererTrait)) throw new McpException("no Gatherer trait, " + sFmtOut.Count + " traits taken out");
-            if (sFmtSim.SkillManager.GetElement(SkillNames.Gardening) == null) throw new McpException("no Gardening skill");
+            sFmtqSim = FmtqPick();
+            sFmtqHad.Clear();
+            sFmtqHad.AddRange(sFmtqSim.Inventory.FindAll<GameObject>(false));
+            sFmtqTrait = !sFmtqSim.TraitManager.HasElement(TraitNames.GathererTrait);
+            if (sFmtqTrait) FmtqGatherer(sFmtqSim.TraitManager);
+            sFmtqSkill = sFmtqSim.SkillManager.GetElement(SkillNames.Gardening) == null;
+            if (sFmtqSkill) sFmtqSim.SkillManager.AddElement(SkillNames.Gardening);
+            if (!sFmtqSim.TraitManager.HasElement(TraitNames.GathererTrait)) throw new McpException("no Gatherer trait, " + sFmtqOut.Count + " traits taken out");
+            if (sFmtqSim.SkillManager.GetElement(SkillNames.Gardening) == null) throw new McpException("no Gardening skill");
             System.Collections.IDictionary sw = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as System.Collections.IDictionary;
             if (sw == null) throw new McpException("ts3fixes switches missing");
             bool had = sw.Contains("harvestextras");
             object was = had ? sw["harvestextras"] : null;
             string said = "";
-            sFmtWas = (float)sFmtChance.GetValue(null);
+            sFmtqWas = (float)sFmtqChance.GetValue(null);
             try
             {
-                sFmtChance.SetValue(null, 1f);
+                sFmtqChance.SetValue(null, 1f);
                 for (int i = 0; i < 2; i++)
                 {
                     sw["harvestextras"] = i == 0;
-                    MoneyTree t = sFmtTree[i];
-                    int bags = FmtHanging(t);
+                    MoneyTree t = sFmtqTree[i];
+                    int bags = FmtqHanging(t);
                     string error = "none";
                     t.RemoveHarvestStateTimeoutAlarm();   // EA's interaction does this first
-                    try { t.DoHarvest(sFmtSim, true, null); } catch (NullReferenceException e) { error = e.GetType().Name; }
+                    try { t.DoHarvest(sFmtqSim, true, null); } catch (NullReferenceException e) { error = e.GetType().Name; }
                     said += (i == 0 ? "harvestextras: " : "; EA's harvest: ") + bags + " bags, script error " + error;
                 }
             }
             finally
             {
-                sFmtChance.SetValue(null, sFmtWas);
+                sFmtqChance.SetValue(null, sFmtqWas);
                 if (had) sw["harvestextras"] = was; else sw.Remove("harvestextras");
             }
             int seeds = 0;
-            foreach (GameObject g in sFmtSim.Inventory.FindAll<GameObject>(false)) if (g is PlantableNonIngredient && !sFmtHad.Contains(g)) seeds++;
+            foreach (GameObject g in sFmtqSim.Inventory.FindAll<GameObject>(false)) if (g is PlantableNonIngredient && !sFmtqHad.Contains(g)) seeds++;
             return said + "; bonus seeds in the pockets " + seeds;
         }
 
-        static bool FmtStuck(HarvestPlant p)
+        static bool FmtqStuck(HarvestPlant p)
         {
-            return p != null && !p.HasBeenDestroyed && p.Alive && p.GrowthState == PlantGrowthState.Harvest && FmtHanging(p) == 0 && !p.HarvestableDeletionInProgress
-                && (AlarmHandle)typeof(HarvestPlant).GetField("mHarvestStateTimeoutAlarm", kFmtAll).GetValue(p) == AlarmHandle.kInvalidHandle;
+            return p != null && !p.HasBeenDestroyed && p.Alive && p.GrowthState == PlantGrowthState.Harvest && FmtqHanging(p) == 0 && !p.HarvestableDeletionInProgress
+                && (AlarmHandle)typeof(HarvestPlant).GetField("mHarvestStateTimeoutAlarm", kFmtqAll).GetValue(p) == AlarmHandle.kInvalidHandle;
         }
 
         // moneytree_saveload: census = the money trees of the world (after a load the old references are dead, so all are counted);
         // cansave = EA would write a save without asking first.
-        static object FmtSaveLoad(Args a)
+        static object FmtqSaveLoad(Args a)
         {
             RequireLive();
             Dictionary<string, object> r = Util.Obj();
@@ -202,7 +202,7 @@ namespace Ts3Agent
             {
                 if (t == null || t.HasBeenDestroyed) continue;
                 all++;
-                if (FmtStuck(t)) stuck++;
+                if (FmtqStuck(t)) stuck++;
                 if (t.GrowthState == PlantGrowthState.Mature) young++;
             }
             r["line"] = "moneytree_saveload census (switch " + (ModOn("moneytreestuck") == true ? "on" : "off") + "): money trees " + all + ", stuck " + stuck + ", growing the next bags " + young
@@ -210,23 +210,23 @@ namespace Ts3Agent
             return r;
         }
 
-        static object FmtRun(Args a, int part)
+        static object FmtqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFmtSwitch[part], op = a.Str("op", "read");
+            string sw = kFmtqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FmtUndo(); sFmtSet = true; FmtSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFmtSet; FmtUndo(); return r; }
-            if (!sFmtSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FmtqUndo(); sFmtqSet = true; FmtqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFmtqSet; FmtqUndo(); return r; }
+            if (!sFmtqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 109005) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFmtBase = (int[])c.Clone(); FmtTrigger(part, r); return r; }
+            if (op == "trigger") { sFmtqBase = (int[])c.Clone(); FmtqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFmtBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFmtWould[part];
-            int would = c[ws] - sFmtBase[ws], fixd = c[ws + 1] - sFmtBase[ws + 1], err = c[ws + 2] - sFmtBase[ws + 2];
+            if (sFmtqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFmtqWould[part];
+            int would = c[ws] - sFmtqBase[ws], fixd = c[ws + 1] - sFmtqBase[ws + 1], err = c[ws + 2] - sFmtqBase[ws + 2];
             bool bug;
-            string detail = FmtRead(part, out bug);
+            string detail = FmtqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -234,81 +234,81 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FmtSetup(int part, Dictionary<string, object> r)
+        static void FmtqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFmtSwitch[part];
+            string sw = kFmtqSwitch[part];
             switch (sw)
             {
                 case "moneytreeseed":
                 {
-                    FmtMake();
+                    FmtqMake();
                     r["trees"] = 2;
                     break;
                 }
                 case "moneytreestuck":
                 {
-                    FmtMake();
-                    FmtEmpty(sFmtTree[0]);   // as the failed harvest leaves it
-                    sFmtApple = FmtPlant(Ingredient.Create(IngredientData.NameToDataMap["Apple"], Quality.Neutral, true, PlayerDisclosure.Exposed));
-                    sFmtApple.SetGrowthState(PlantGrowthState.Harvest);
-                    FmtEmpty(sFmtApple);     // another plant in the same state: not touched
-                    r["bags_on_second_tree"] = FmtHanging(sFmtTree[1]);
+                    FmtqMake();
+                    FmtqEmpty(sFmtqTree[0]);   // as the failed harvest leaves it
+                    sFmtqApple = FmtqPlant(Ingredient.Create(IngredientData.NameToDataMap["Apple"], Quality.Neutral, true, PlayerDisclosure.Exposed));
+                    sFmtqApple.SetGrowthState(PlantGrowthState.Harvest);
+                    FmtqEmpty(sFmtqApple);     // another plant in the same state: not touched
+                    r["bags_on_second_tree"] = FmtqHanging(sFmtqTree[1]);
                     break;
                 }
             }
         }
 
-        static void FmtTrigger(int part, Dictionary<string, object> r)
+        static void FmtqTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFmtSwitch[part];
+            string sw = kFmtqSwitch[part];
             switch (sw)
             {
                 case "moneytreeseed":
                 {
-                    FmtWhat(FmtHarvestBoth());
+                    FmtqWhat(FmtqHarvestBoth());
                     break;
                 }
                 case "moneytreestuck":
                 {
-                    FmtWhat("one tree empty, one with bags");
+                    FmtqWhat("one tree empty, one with bags");
                     break;
                 }
             }
         }
 
-        static string FmtRead(int part, out bool bug)
+        static string FmtqRead(int part, out bool bug)
         {
             if (part == 0)
             {
-                bug = FmtStuck(sFmtTree[0]) && FmtStuck(sFmtTree[1]);
-                return sFmtWhat + "; trees left empty for good: " + ((FmtStuck(sFmtTree[0]) ? 1 : 0) + (FmtStuck(sFmtTree[1]) ? 1 : 0));
+                bug = FmtqStuck(sFmtqTree[0]) && FmtqStuck(sFmtqTree[1]);
+                return sFmtqWhat + "; trees left empty for good: " + ((FmtqStuck(sFmtqTree[0]) ? 1 : 0) + (FmtqStuck(sFmtqTree[1]) ? 1 : 0));
             }
-            bug = FmtStuck(sFmtTree[0]);
-            int bags = FmtHanging(sFmtTree[1]);
-            if (bags == 0 || !FmtStuck(sFmtApple)) throw new McpException("the pass touched the tree with bags or the other plant");
+            bug = FmtqStuck(sFmtqTree[0]);
+            int bags = FmtqHanging(sFmtqTree[1]);
+            if (bags == 0 || !FmtqStuck(sFmtqApple)) throw new McpException("the pass touched the tree with bags or the other plant");
             int again = 0;
             if (!bug)
             {
-                sFmtTree[0].SetGrowthState(PlantGrowthState.Harvest);   // the next ripe state, as EA's growth sets it
-                again = FmtHanging(sFmtTree[0]);
+                sFmtqTree[0].SetGrowthState(PlantGrowthState.Harvest);   // the next ripe state, as EA's growth sets it
+                again = FmtqHanging(sFmtqTree[0]);
                 if (again == 0) bug = true;
             }
-            return sFmtWhat + "; after the pass the empty one is " + (bug ? "still empty" : "growing, next harvest " + again + " bags") + ", the other keeps " + bags;
+            return sFmtqWhat + "; after the pass the empty one is " + (bug ? "still empty" : "growing, next harvest " + again + " bags") + ", the other keeps " + bags;
         }
 
-        static void FmtUndo()
+        static void FmtqUndo()
         {
-            if (sFmtSim != null && !sFmtSim.HasBeenDestroyed)
+            if (sFmtqSim != null && !sFmtqSim.HasBeenDestroyed)
             {
-                foreach (GameObject g in sFmtSim.Inventory.FindAll<GameObject>(false)) if ((g is HarvestMoneyBag || g is PlantableNonIngredient) && !sFmtHad.Contains(g)) g.Destroy();
-                if (sFmtTrait) sFmtSim.TraitManager.RemoveElement(TraitNames.GathererTrait);
-                foreach (TraitNames t in sFmtOut) sFmtSim.TraitManager.AddElement(t);
-                if (sFmtSkill) sFmtSim.SkillManager.RemoveElement(SkillNames.Gardening);
+                foreach (GameObject g in sFmtqSim.Inventory.FindAll<GameObject>(false)) if ((g is HarvestMoneyBag || g is PlantableNonIngredient) && !sFmtqHad.Contains(g)) g.Destroy();
+                if (sFmtqTrait) sFmtqSim.TraitManager.RemoveElement(TraitNames.GathererTrait);
+                foreach (TraitNames t in sFmtqOut) sFmtqSim.TraitManager.AddElement(t);
+                if (sFmtqSkill) sFmtqSim.SkillManager.RemoveElement(SkillNames.Gardening);
             }
-            foreach (GameObject g in sFmtMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
-            sFmtMade.Clear(); sFmtHad.Clear(); sFmtOut.Clear();
-            sFmtTree = null; sFmtApple = null; sFmtSim = null; sFmtWhat = null; sFmtTrait = false; sFmtSkill = false;
-            sFmtSet = false; sFmtBase = null;
+            foreach (GameObject g in sFmtqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFmtqMade.Clear(); sFmtqHad.Clear(); sFmtqOut.Clear();
+            sFmtqTree = null; sFmtqApple = null; sFmtqSim = null; sFmtqWhat = null; sFmtqTrait = false; sFmtqSkill = false;
+            sFmtqSet = false; sFmtqBase = null;
         }
     }
 }
