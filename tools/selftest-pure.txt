@@ -204,6 +204,7 @@ tools/selftest/simdescindex/run.ts
 tools/selftest/sinkfree/run.ts
 tools/selftest/slicequeue/run.ts
 tools/selftest/slotretry/run.ts
+tools/selftest/slotsealmemo/run.ts PURE
 tools/selftest/socialreach/run.ts
 tools/selftest/socialunlinkend/run.ts
 tools/selftest/spawncap/run.ts
