@@ -270679,6 +270679,777 @@
     ]
   },
   {
+    "id": "promlimoaddress-force",
+    "bug": "AddAlarmsAndCarpool stores the home of the day of the announcement as the start of the ride; the riders are looked up on the day (docs/12269)",
+    "fix": "ts3fixes PromRecital.cs: promlimoaddress (default on, EA bug fix), docs/12269",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the family moves, or the player goes on with another family, in the days between the announcement and the prom. The start of the ride is set to another house by the test in place of a move. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115703 up). on: 'verdict: FIXED' (fixed 115704 up). errors 115705 = 0.",
+    "switches": [
+      "promlimoaddress"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "make_sim",
+        "args": {
+          "age": "Teen"
+        },
+        "setup": true,
+        "waitS": 15,
+        "note": "a teen in the household of the player"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promlimoaddress": false
+        },
+        "mustMatch": "\"promlimoaddress\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a teen at home and an announced prom whose ride starts at another house"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: EA's pickup is run"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PromlimoaddressCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promlimoaddress": true
+        },
+        "mustMatch": "\"promlimoaddress\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a teen at home and an announced prom whose ride starts at another house"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: EA's pickup is run"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PromlimoaddressCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promlimoaddress": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "promlimoaddress": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"promlimoaddress force (switch off): the family moved after the announcement: the limousine drives to the old address True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"promlimoaddress force (switch on): the family moved after the announcement: the limousine drives to the old address False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"promlimoaddress force (switch off): the family moved after the announcement: the limousine drives to the old address True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"promlimoaddress force (switch on): the family moved after the announcement: the limousine drives to the old address False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"promlimoaddress force (switch off): the family moved after the announcement: the limousine drives to the old address True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"promlimoaddress force (switch on): the family moved after the announcement: the limousine drives to the old address False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"promlimoaddress\":false": {
+        "match": [
+          "{\"promlimoaddress\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"promlimoaddress\":true}"
+        ]
+      },
+      "\"promlimoaddress\":true": {
+        "match": [
+          "{\"promlimoaddress\":true}"
+        ],
+        "noMatch": [
+          "{\"promlimoaddress\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "promlimoaddress result (switch off): would 115703=1, fixed 115704=0, errors 115705=0"
+        ],
+        "noMatch": [
+          "promlimoaddress result (switch on): would 115703=1, fixed 115704=1, errors 115705=0",
+          "promlimoaddress result (switch off): would 115703=0, fixed 115704=0, errors 115705=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "promlimoaddress result (switch on): would 115703=1, fixed 115704=1, errors 115705=0"
+        ],
+        "noMatch": [
+          "promlimoaddress result (switch off): would 115703=1, fixed 115704=0, errors 115705=0",
+          "promlimoaddress result (switch on): would 115703=1, fixed 115704=1, errors 115705=2",
+          "promlimoaddress result (switch on): would 115703=1, fixed 115704=0, errors 115705=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "recitalalone-force",
+    "bug": "VisitRabbitHoleSynchronizedWithBase.Run gives up when nobody comes along (docs/12269)",
+    "fix": "ts3fixes PromRecital.cs: recitalalone (default on, EA bug fix), docs/12269",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a teen lives alone, or the family is in another world; \"Attend recital\" vanishes from the queue. Needs Generations. The test makes the teen and gives her the recital. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115706 up). on: 'verdict: FIXED' (fixed 115707 up). errors 115708 = 0.",
+    "switches": [
+      "recitalalone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "recitalalone": false
+        },
+        "mustMatch": "\"recitalalone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "recitalalone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a teen in a household of her own, with an accepted recital"
+      },
+      {
+        "cmd": "recitalalone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: the teen gets EA's order to attend the recital"
+      },
+      {
+        "cmd": "recitalalone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RecitalaloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "recitalalone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "recitalalone": true
+        },
+        "mustMatch": "\"recitalalone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "recitalalone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a teen in a household of her own, with an accepted recital"
+      },
+      {
+        "cmd": "recitalalone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: the teen gets EA's order to attend the recital"
+      },
+      {
+        "cmd": "recitalalone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RecitalaloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "recitalalone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "recitalalone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "recitalalone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "recitalalone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"recitalalone force (switch off): a teen who lives alone is told to attend the recital: the order is dropped True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"recitalalone force (switch on): a teen who lives alone is told to attend the recital: the order is dropped False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"recitalalone force (switch off): a teen who lives alone is told to attend the recital: the order is dropped True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"recitalalone force (switch on): a teen who lives alone is told to attend the recital: the order is dropped False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"recitalalone force (switch off): a teen who lives alone is told to attend the recital: the order is dropped True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"recitalalone force (switch on): a teen who lives alone is told to attend the recital: the order is dropped False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"recitalalone\":false": {
+        "match": [
+          "{\"recitalalone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"recitalalone\":true}"
+        ]
+      },
+      "\"recitalalone\":true": {
+        "match": [
+          "{\"recitalalone\":true}"
+        ],
+        "noMatch": [
+          "{\"recitalalone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "recitalalone result (switch off): would 115706=1, fixed 115707=0, errors 115708=0"
+        ],
+        "noMatch": [
+          "recitalalone result (switch on): would 115706=1, fixed 115707=1, errors 115708=0",
+          "recitalalone result (switch off): would 115706=0, fixed 115707=0, errors 115708=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "recitalalone result (switch on): would 115706=1, fixed 115707=1, errors 115708=0"
+        ],
+        "noMatch": [
+          "recitalalone result (switch off): would 115706=1, fixed 115707=0, errors 115708=0",
+          "recitalalone result (switch on): would 115706=1, fixed 115707=1, errors 115708=2",
+          "recitalalone result (switch on): would 115706=1, fixed 115707=0, errors 115708=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "recitalfamily-force",
+    "bug": "AttendRecital.AddFollowers takes everybody in the household along, also toddlers (docs/12269)",
+    "fix": "ts3fixes PromRecital.cs: recitalfamily (default off), docs/12269",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a family with a toddler; the toddler gets an order to go to the school. Needs Generations. The test makes the family and reads the list of who is called; nobody sets out. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115709 up). on: 'verdict: FIXED' (fixed 115710 up). errors 115711 = 0.",
+    "switches": [
+      "recitalfamily"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "recitalfamily": false
+        },
+        "mustMatch": "\"recitalfamily\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "recitalfamily_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a household of a teen, an adult and a toddler"
+      },
+      {
+        "cmd": "recitalfamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's order to attend the recital is made and its list is read"
+      },
+      {
+        "cmd": "recitalfamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RecitalfamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "recitalfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "recitalfamily": true
+        },
+        "mustMatch": "\"recitalfamily\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "recitalfamily_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a household of a teen, an adult and a toddler"
+      },
+      {
+        "cmd": "recitalfamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's order to attend the recital is made and its list is read"
+      },
+      {
+        "cmd": "recitalfamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RecitalfamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "recitalfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "recitalfamily": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "recitalfamily": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "recitalfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"recitalfamily force (switch off): a recital in a family with a toddler: the toddler is called to the school True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"recitalfamily force (switch on): a recital in a family with a toddler: the toddler is called to the school False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"recitalfamily force (switch off): a recital in a family with a toddler: the toddler is called to the school True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"recitalfamily force (switch on): a recital in a family with a toddler: the toddler is called to the school False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"recitalfamily force (switch off): a recital in a family with a toddler: the toddler is called to the school True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"recitalfamily force (switch on): a recital in a family with a toddler: the toddler is called to the school False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"recitalfamily\":false": {
+        "match": [
+          "{\"recitalfamily\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"recitalfamily\":true}"
+        ]
+      },
+      "\"recitalfamily\":true": {
+        "match": [
+          "{\"recitalfamily\":true}"
+        ],
+        "noMatch": [
+          "{\"recitalfamily\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "recitalfamily result (switch off): would 115709=1, fixed 115710=0, errors 115711=0"
+        ],
+        "noMatch": [
+          "recitalfamily result (switch on): would 115709=1, fixed 115710=1, errors 115711=0",
+          "recitalfamily result (switch off): would 115709=0, fixed 115710=0, errors 115711=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "recitalfamily result (switch on): would 115709=1, fixed 115710=1, errors 115711=0"
+        ],
+        "noMatch": [
+          "recitalfamily result (switch off): would 115709=1, fixed 115710=0, errors 115711=0",
+          "recitalfamily result (switch on): would 115709=1, fixed 115710=1, errors 115711=2",
+          "recitalfamily result (switch on): would 115709=1, fixed 115710=0, errors 115711=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "promlimoaddress-save",
+    "bug": "The corrected start of the prom ride has to be there after a save and a load, and the ride itself must load without an error (docs/12269)",
+    "fix": "ts3fixes PromRecital.cs: promlimoaddress on (its default), docs/12269",
+    "save": "Baseline-BP-Spring",
+    "note": "Save-relevant: has to pass before the merge. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "Before and after the load: one prom ride, from the home of the family; no script error.",
+    "switches": [
+      "promlimoaddress"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promlimoaddress": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "make_sim",
+        "args": {
+          "age": "Teen"
+        },
+        "setup": true,
+        "waitS": 15,
+        "note": "a teen in the household of the player"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "a teen at home and an announced prom whose ride starts at another house"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "EA's pickup is run: the limousine is on its way"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 1,
+        "note": "before the save",
+        "mustMatch": "ordered 1, of these from the home of the family 1"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-promlimo"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-promlimo.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-promlimo.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "after the load",
+        "mustMatch": "ordered 1, of these from the home of the family 1"
+      },
+      {
+        "cmd": "promlimoaddress_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "nothing is saved afterwards"
+      }
+    ],
+    "cleanup": [],
+    "regexCases": {
+      "ordered 1, of these from the home of the family 1": {
+        "match": [
+          "{\"line\": \"prom rides ordered 1, of these from the home of the family 1\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"prom rides ordered 1, of these from the home of the family 0\"}",
+          "{\"line\": \"prom rides ordered 0, of these from the home of the family 0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

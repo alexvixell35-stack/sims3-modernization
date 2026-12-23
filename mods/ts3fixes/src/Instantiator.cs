@@ -9,6 +9,9 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kPromlimoaddress = true;  // ON (EA bug fix); promlimoaddress (docs/12269): the prom limousine comes to where the played family lives on the day
+        [Tunable] public static bool kRecitalalone = true;  // ON (EA bug fix); recitalalone (docs/12269): a child or teen with nobody else of the household in the world can attend his recital
+        [Tunable] public static bool kRecitalfamily = false;  // OFF (who watches the toddlers is open); recitalfamily (docs/12269): babies and toddlers are not called to the recital
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
