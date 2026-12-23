@@ -2776,8 +2776,8 @@ namespace Ts3Fixes
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
                 case "avantgardevalue": return Instantiator.kAvantgardevalue;  // TraitPromises.cs (docs/12219): paintings, sculptures and street art of an Avant Garde Sim bring 15% more, ON (the effect is promised by the game's own text, number EA's)
-                case "sailorboatfish": return Instantiator.kSailorboatfish;  // TraitPromises.cs (docs/12219): a Sailor who fishes from a boat waits less for a fish, ON (the effect is promised by the game's own text, number EA's, borrowed from the Angler)
-                case "equestriantrain": return Instantiator.kEquestriantrain;  // TraitPromises.cs (docs/12219): a horse learns racing and jumping faster with an Equestrian in the saddle, ON (the effect is promised by the game's own text, number EA's, from the Riding skill of the same trait)
+                case "sailorboatfish": return Instantiator.kSailorboatfish;  // TraitPromises.cs (docs/12219): a Sailor who fishes from a boat waits less for a fish, off
+                case "equestriantrain": return Instantiator.kEquestriantrain;  // TraitPromises.cs (docs/12219): a horse learns racing and jumping faster with an Equestrian in the saddle, ON (the effect is promised by the game's own text, number carried over by us from EA's Riding skill bonus of the same trait)
                 case "supernaturalfanalchemy": return Instantiator.kSupernaturalfanalchemy;  // TraitPromises.cs (docs/12219): a Supernatural Fan learns Alchemy 10% faster (our number), off
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)

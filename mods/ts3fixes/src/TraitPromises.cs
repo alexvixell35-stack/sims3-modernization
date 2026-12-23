@@ -22,8 +22,8 @@ namespace Ts3Fixes
     // Counters are would / fixed / errors.
     //
     //   avantgardevalue    [114100-114102] ON   Avant Garde: paintings, sculptures and tips for street art bring EA's unread 15% more
-    //   sailorboatfish     [114103-114105] ON   Sailor: the wait for a fish in a boat has the factor that EA gives the Angler
-    //   equestriantrain    [114106-114108] ON   Equestrian: a horse learns racing and jumping faster with this rider (EA's 1.25)
+    //   sailorboatfish     [114103-114105] OFF  Sailor: the wait for a fish in a boat has the factor that EA gives the Angler (OUR choice for this trait)
+    //   equestriantrain    [114106-114108] ON   Equestrian: a horse learns racing and jumping faster with this rider (EA's 1.25 of this trait's Riding skill)
     //   supernaturalfanalchemy [114109-114111] OFF  Supernatural Fan: Alchemy 10% faster (OUR number, the Skeptic's 0.9 mirrored)
     public static partial class Fixes
     {

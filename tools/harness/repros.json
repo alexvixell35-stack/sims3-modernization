@@ -274071,7 +274071,7 @@
   {
     "id": "sailorboatfish-force",
     "bug": "the trait says that the Sim has better luck when fishing from a boat. The fishing code knows whether the Sim sits in a boat and asks only for the Angler (docs/12219)",
-    "fix": "ts3fixes TraitPromises.cs: sailorboatfish (default on, the effect is promised by the game's own text, number EA's, borrowed from the Angler), docs/12219",
+    "fix": "ts3fixes TraitPromises.cs: sailorboatfish (default off), docs/12219",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: Every Sailor who fishes from a boat (Island Paradise). Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 114103 up). on: 'verdict: FIXED' (fixed 114104 up). errors 114105 = 0.",
@@ -274195,7 +274195,7 @@
       {
         "cmd": "patches",
         "args": {
-          "sailorboatfish": true
+          "sailorboatfish": false
         },
         "note": "switch back to the default"
       }
@@ -274204,7 +274204,7 @@
       {
         "cmd": "patches",
         "args": {
-          "sailorboatfish": true
+          "sailorboatfish": false
         },
         "note": "switch back to the default"
       },
@@ -274275,7 +274275,7 @@
   {
     "id": "equestriantrain-force",
     "bug": "the trait says that horses train faster with this Sim. The bonus exists only for the Sim's own Riding skill. The gain of the horse asks for the horse's traits and for nothing about the rider's (docs/12219)",
-    "fix": "ts3fixes TraitPromises.cs: equestriantrain (default on, the effect is promised by the game's own text, number EA's, from the Riding skill of the same trait), docs/12219",
+    "fix": "ts3fixes TraitPromises.cs: equestriantrain (default on, the effect is promised by the game's own text, number carried over by us from EA's Riding skill bonus of the same trait), docs/12219",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: Every ride and every training at the posts or jumps with an Equestrian rider (Pets). Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 114106 up). on: 'verdict: FIXED' (fixed 114107 up). errors 114108 = 0.",

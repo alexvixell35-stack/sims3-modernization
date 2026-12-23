@@ -28,7 +28,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
     <kAvantgardevalue value="True" />
-    <kSailorboatfish value="True" />
+    <kSailorboatfish value="False" />
     <kEquestriantrain value="True" />
     <kSupernaturalfanalchemy value="False" />
     <kInstantiator value="True" />

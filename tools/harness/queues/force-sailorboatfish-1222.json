@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro sailorboatfish-force (2026-12-23): sailorboatfish off then on (runtime switch, default on): EA's own loop of the fishing action runs once for the Sim in a boat, with a wait of 100 minutes; off = BROKEN (would 114103), on = FIXED (fixed 114104). Built from code, not yet run in game.",
+  "note": "Forced repro sailorboatfish-force (2026-12-23): sailorboatfish off then on (runtime switch, default off, turned on at load for the job): EA's own loop of the fishing action runs once for the Sim in a boat, with a wait of 100 minutes; off = BROKEN (would 114103), on = FIXED (fixed 114104). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-sailorboatfish",
-      "note": "[est 8 min] sailorboatfish off then on (runtime switch, default on): EA's own loop of the fishing action runs once for the Sim in a boat, with a wait of 100 minutes; off = BROKEN (would 114103), on = FIXED (fixed 114104).",
+      "note": "[est 8 min] sailorboatfish off then on (runtime switch, default off, turned on at load for the job): EA's own loop of the fishing action runs once for the Sim in a boat, with a wait of 100 minutes; off = BROKEN (would 114103), on = FIXED (fixed 114104).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -75,7 +75,9 @@
             "SKIP uaf check: x"
           ]
         }
-      }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.sailorboatfish",
+      "pinReason": "sailorboatfish is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kSailorboatfish"
     }
   ]
 }
