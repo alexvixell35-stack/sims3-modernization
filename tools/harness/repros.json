@@ -274318,19 +274318,6 @@
         "note": "daytime, Sims instantiated"
       },
       {
-        "cmd": "buy_object",
-        "args": {
-          "type": "WeatherStone",
-          "free": true,
-          "must_place": true,
-          "max_tries": 4000,
-          "near": "home"
-        },
-        "waitS": 8,
-        "setup": true,
-        "note": "a Weather Stone on the home lot (class match, docs/267)"
-      },
-      {
         "cmd": "weather",
         "args": {
           "set": "fog",
@@ -274647,6 +274634,14 @@
         },
         "waitS": 6,
         "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "day again: the off arm can run into the night"
       },
       {
         "cmd": "patches",

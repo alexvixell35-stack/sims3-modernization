@@ -50,6 +50,7 @@ namespace Ts3Agent
         static Sim sVsuSim;
         static Vector3 sVsuPos, sVsuFwd;
         static Altar sVsuAltar;
+        static WeatherStone sVsuStone;
         static ChairDining[] sVsuChairs;
         static Vector3[] sVsuChairPos;
         static bool sVsuDone, sVsuBroken, sVsuOk;
@@ -180,7 +181,16 @@ namespace Ts3Agent
                 else if (part == 2)
                 {
                     WeatherStone[] all = Sims3.Gameplay.Queries.GetObjects<WeatherStone>();
-                    if (all.Length == 0) throw new McpException(sw + "_force: no Weather Stone (the repro's buy_object step buys one)");
+                    if (all.Length == 0)
+                    {
+                        // it is in no catalogue: made the way EA's own spawner makes it, on the NPC's lot, and taken away by undo
+                        sVsuStone = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("WeatherStone", Sims3.SimIFace.ProductVersion.EP8) as WeatherStone;
+                        Vector3 at, look;
+                        if (sVsuStone == null) throw new McpException(sw + "_force: the game made no Weather Stone (Seasons missing?)");
+                        if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocation(sVsuStone, new World.FindGoodLocationParams(sVsuSim.LotCurrent.Position), out at, out look)) throw new McpException(sw + "_force: no room for the Weather Stone on the NPC's lot");
+                        sVsuStone.SetPosition(at); sVsuStone.SetForward(look); sVsuStone.AddToWorld();
+                        all = new WeatherStone[] { sVsuStone };
+                    }
                     FieldInfo state = VsuField(typeof(WeatherStone), "mWeatherStoneState"), type = VsuField(typeof(WeatherStone), "mSummonWeatherType");
                     object oldState = state.GetValue(all[0]), oldType = type.GetValue(all[0]);
                     bool heats;
@@ -233,6 +243,8 @@ namespace Ts3Agent
 
         static void VsuUndo()
         {
+            if (sVsuStone != null && !sVsuStone.HasBeenDestroyed) sVsuStone.Destroy();
+            sVsuStone = null;
             if (sVsuChairs != null)
                 for (int i = 0; i < sVsuChairs.Length; i++) if (!sVsuChairs[i].HasBeenDestroyed) sVsuChairs[i].SetPosition(sVsuChairPos[i]);
             if (sVsuSim != null && !sVsuSim.HasBeenDestroyed)
