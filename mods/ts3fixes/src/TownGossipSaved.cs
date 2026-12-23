@@ -5,6 +5,7 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.StoryProgression;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
@@ -49,11 +50,19 @@ namespace Ts3Fixes
             foreach (Household h in Household.sHouseholdList)
                 foreach (SimDescription d in h.AllSimDescriptions)
                 {
-                    if (d == null || d == found || d.FirstName != n.FirstName || d.LastName != n.LastName || d.IsFemale != n.IsFemale) continue;
+                    if (d == null || d == found || d.FirstName != n.FirstName || d.IsFemale != n.IsFemale || (d.LastName != n.LastName && !(kind == GossipType.Marriage && TgsTookName(d)))) continue;
                     if (found != null) return null;
                     found = d;
                 }
             return found;
+        }
+
+        // The paper is told before the couple agrees on one surname. It holds the reports of two days at most.
+        static bool TgsTookName(SimDescription d)
+        {
+            if (d.Partner == null || !d.IsMarried || d.LastName != d.Partner.LastName) return false;
+            float days = SimClock.ElapsedTime(TimeUnit.Days, Relationship.Get(d, d.Partner, false).LTR.WhenStateStarted);
+            return days >= 0f && days < 3f;
         }
 
         static void TgsFill()

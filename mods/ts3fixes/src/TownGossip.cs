@@ -33,6 +33,7 @@ namespace Ts3Fixes
             sTgoRich = typeof(Household).GetField("kImpressivelyHighFamilyFunds", kTgoAll), sTgoPoor = typeof(Household).GetField("kWorryinglyLowFamilyFunds", kTgoAll);
         static readonly Type sTgoReports = typeof(News).Assembly.GetType("Sims3.Gameplay.StoryProgression.Notifications");
         static string sTgoBody = "not read";  // whose OnGossip this is: "EA", "corrected" or "unknown"
+        static bool sTgoReturns;      // the installed OnGossip begins with the early return on a free-will gossip (EA's and simler90's do)
         // The last message, for the pause and against the same news twice in a row. Cleared at every world load.
         static ulong sTgoHouse; static DateAndTime sTgoWhen; static string sTgoNews;
 
@@ -56,6 +57,7 @@ namespace Ts3Fixes
             {
                 byte[] il = m == null || m.GetMethodBody() == null ? null : m.GetMethodBody().GetILAsByteArray();
                 if (il == null) return "unknown";
+                sTgoReturns = il.Length > 8 && il[0] == 0x0E && il[1] == 4 && il[2] == 0x6F && (il[7] == 0x2D || il[7] == 0x3A);  // ldarg.s 4, get_Autonomous, brtrue
                 string s = "";
                 for (int p = 0; p + 6 < il.Length; p++) if ((il[p] == 0x02 || il[p] == 0x03) && il[p + 1] == 0x6F && il[p + 6] == 0x17) s += il[p] - 2;
                 return s == "01" ? "EA" : s == "10" ? "corrected" : "unknown";
@@ -148,6 +150,7 @@ namespace Ts3Fixes
             try
             {
                 Household h = Household.ActiveHousehold;
+                if (!sTgoReturns) return;  // a body that may show the message itself: never two
                 if (h == null || teller == null || listener == null || listener.Household != h || teller.Household == h) return;
                 int[] c = PatchCounters();
                 if (!ShortcutOn("npcgossip")) { c[kTgo]++; return; }
@@ -252,10 +255,10 @@ namespace Ts3Fixes
             if (what == "chatcallnews") return TgoLine(what, kTgo + 11);
             if (what == "gossipsaved") return TgoLine(what, kTgo + 14) + ", strangers taken off " + PatchCounters()[kTgo + 17];
             if (what == "nopause") { sTgoHouse = 0; sTgoNews = null; return "npcgossip: pause cleared"; }
-            if (what == "body") return "gossip body: " + sTgoBody;
+            if (what == "body") return "gossip body: " + sTgoBody + ", returns on free will " + sTgoReturns;
             int n = EpSwapCount(typeof(TgoTalkHook)) + EpSwapCount(typeof(TgoWeddingHook)) + EpSwapCount(typeof(TgoCallHook));
             bool ok = TgoReady() && TgsReady();
-            return "towngossip check: hooks " + n + " of 3; members " + ok + "; verdict: " + (n == 3 && ok ? "OK" : "UNEXPECTED") + "; body " + sTgoBody;
+            return "towngossip check: hooks " + n + " of 3; members " + ok + "; verdict: " + (n == 3 && ok ? "OK" : "UNEXPECTED") + "; body " + sTgoBody + ", returns on free will " + sTgoReturns;
         }
     }
 }

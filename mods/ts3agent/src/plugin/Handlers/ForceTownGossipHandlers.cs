@@ -43,12 +43,13 @@ namespace Ts3Agent
             if (sTgoKept == null) sTgoKept = new List<GossipElement>(l);
             l.Clear(); if (e != null) l.Add(e);
         }
-        static void TgoNoPause()
+        static void TgoNoPause() { TgoAsk("nopause"); }
+        static string TgoAsk(string what)
         {
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type t = a.GetType("Ts3Fixes.Fixes"); MethodInfo m = t == null ? null : t.GetMethod("TownGossipCheck");
-                if (m != null) { m.Invoke(null, new object[] { "nopause" }); return; }
+                if (m != null) { return (string)m.Invoke(null, new object[] { what }); }
             }
             throw new McpException("setup: ts3fixes is not there");
         }
@@ -174,7 +175,7 @@ namespace Ts3Agent
             TgoUndo(); TgoNoPause();
             if (control != null) throw new McpException("control failed: " + control);
             w = TgoCount(slot) - w; f = TgoCount(slot + 1) - f; e0 = TgoCount(slot + 2) - e0;
-            return TgoLine(op + " force (switch " + (ModOn(op) == true ? "on" : "off") + "): " + line + "; control ok; would " + w + ", fixed " + f + ", errors " + e0 + "; verdict: " + (bad && w > 0 && f == 0 && e0 == 0 ? "BROKEN" : good && f > 0 && w == 0 && e0 == 0 ? "FIXED" : "NOBUG"));
+            return TgoLine(op + " force (switch " + (ModOn(op) == true ? "on" : "off") + "): " + line + "; control ok; would " + w + ", fixed " + f + ", errors " + e0 + "; verdict: " + (op == "gossipface" && good && w == 0 && f == 0 && e0 == 0 && TgoAsk("body").StartsWith("gossip body: corrected") ? "STANDDOWN (the installed core shows the right face)" : bad && w > 0 && f == 0 && e0 == 0 ? "BROKEN" : good && f > 0 && w == 0 && e0 == 0 ? "FIXED" : "NOBUG"));
         }
     }
 }

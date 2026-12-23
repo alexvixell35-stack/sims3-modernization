@@ -270679,6 +270679,963 @@
     ]
   },
   {
+    "id": "npcgossip-force",
+    "bug": "A neighbour who gossips with a played Sim by himself says nothing the player can see (docs/12381)",
+    "fix": "ts3fixes TownGossip.cs: npcgossip (default on, EA bug fix), docs/12381",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a neighbour gossips by free will with the played Sim, the list holds one wedding. Controls: gossip between two neighbours leaves it alone, a divorce that never was is not told, a second message at once is kept back. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118951 up). on: 'verdict: FIXED' (118952 up).",
+    "switches": [
+      "npcgossip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownGossipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "towngossip check: hooks 3 of 3; members True; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgossip": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"npcgossip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "npcgossip"
+        },
+        "mustMatch": "npcgossip force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownGossipCheck",
+          "args": [
+            "npcgossip"
+          ]
+        },
+        "mustMatch": "npcgossip result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgossip": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"npcgossip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "npcgossip"
+        },
+        "mustMatch": "npcgossip force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownGossipCheck",
+          "args": [
+            "npcgossip"
+          ]
+        },
+        "mustMatch": "npcgossip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgossip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"npcgossip\":false": {
+        "match": [
+          "{\"npcgossip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"npcgossip\":true}"
+        ]
+      },
+      "\"npcgossip\":true": {
+        "match": [
+          "{\"npcgossip\":true}"
+        ],
+        "noMatch": [
+          "{\"npcgossip\":false}"
+        ]
+      },
+      "npcgossip force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcgossip force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcgossip force (switch off): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcgossip force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "npcgossip force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcgossip force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcgossip force (switch on): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcgossip force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "npcgossip result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"npcgossip result (switch off): would 118951=1, fixed 118952=0, errors 118953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"npcgossip result (switch off): would 118951=0, fixed 118952=0, errors 118953=0\"}",
+          "{\"result\": \"npcgossip result (switch on): would 118951=1, fixed 118952=0, errors 118953=0\"}"
+        ]
+      },
+      "npcgossip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"npcgossip result (switch on): would 118951=0, fixed 118952=1, errors 118953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"npcgossip result (switch on): would 118951=0, fixed 118952=0, errors 118953=0\"}",
+          "{\"result\": \"npcgossip result (switch off): would 118951=0, fixed 118952=1, errors 118953=0\"}"
+        ]
+      },
+      "towngossip check: hooks 3 of 3; members True; verdict: OK": {
+        "match": [
+          "{\"result\": \"towngossip check: hooks 3 of 3; members True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"towngossip check: hooks 0 of 3; members True; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gossipwedding-force",
+    "bug": "Weddings in town never become gossip (docs/12381)",
+    "fix": "ts3fixes TownGossip.cs: gossipwedding (default on, EA bug fix), docs/12381",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's own report of a wedding for a married couple in town. Control: the couple itself is not told of it. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118956 up). on: 'verdict: FIXED' (118957 up).",
+    "switches": [
+      "gossipwedding"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownGossipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "towngossip check: hooks 3 of 3; members True; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipwedding": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"gossipwedding\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "gossipwedding"
+        },
+        "mustMatch": "gossipwedding force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownGossipCheck",
+          "args": [
+            "gossipwedding"
+          ]
+        },
+        "mustMatch": "gossipwedding result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipwedding": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"gossipwedding\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "gossipwedding"
+        },
+        "mustMatch": "gossipwedding force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownGossipCheck",
+          "args": [
+            "gossipwedding"
+          ]
+        },
+        "mustMatch": "gossipwedding result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipwedding": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"gossipwedding\":false": {
+        "match": [
+          "{\"gossipwedding\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gossipwedding\":true}"
+        ]
+      },
+      "\"gossipwedding\":true": {
+        "match": [
+          "{\"gossipwedding\":true}"
+        ],
+        "noMatch": [
+          "{\"gossipwedding\":false}"
+        ]
+      },
+      "gossipwedding force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gossipwedding force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gossipwedding force (switch off): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"gossipwedding force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "gossipwedding force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gossipwedding force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gossipwedding force (switch on): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"gossipwedding force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "gossipwedding result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"gossipwedding result (switch off): would 118956=1, fixed 118957=0, errors 118958=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"gossipwedding result (switch off): would 118956=0, fixed 118957=0, errors 118958=0\"}",
+          "{\"result\": \"gossipwedding result (switch on): would 118956=1, fixed 118957=0, errors 118958=0\"}"
+        ]
+      },
+      "gossipwedding result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"gossipwedding result (switch on): would 118956=0, fixed 118957=1, errors 118958=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"gossipwedding result (switch on): would 118956=0, fixed 118957=0, errors 118958=0\"}",
+          "{\"result\": \"gossipwedding result (switch off): would 118956=0, fixed 118957=1, errors 118958=0\"}"
+        ]
+      },
+      "towngossip check: hooks 3 of 3; members True; verdict: OK": {
+        "match": [
+          "{\"result\": \"towngossip check: hooks 3 of 3; members True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"towngossip check: hooks 0 of 3; members True; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gossipface-force",
+    "bug": "Gossip shows the portrait of the listener (docs/12381)",
+    "fix": "ts3fixes TownGossip.cs: gossipface (default on, EA bug fix), docs/12381",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the played Sim orders gossip with a neighbour; the portrait of the message on screen is read. With simler90's core there is nothing to fix: both arms end with STANDDOWN. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118959 up). on: 'verdict: FIXED' (118960 up). With simler90's core: 'verdict: STANDDOWN' in both arms.",
+    "switches": [
+      "gossipface"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownGossipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "towngossip check: hooks 3 of 3; members True; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipface": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"gossipface\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "gossipface"
+        },
+        "mustMatch": "gossipface force \\(switch off\\): .*verdict: (BROKEN|STANDDOWN)",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownGossipCheck",
+          "args": [
+            "gossipface"
+          ]
+        },
+        "mustMatch": "gossipface result \\(switch off\\): would \\d+=\\d+, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipface": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"gossipface\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "gossipface"
+        },
+        "mustMatch": "gossipface force \\(switch on\\): .*verdict: (FIXED|STANDDOWN)",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownGossipCheck",
+          "args": [
+            "gossipface"
+          ]
+        },
+        "mustMatch": "gossipface result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipface": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"gossipface\":false": {
+        "match": [
+          "{\"gossipface\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gossipface\":true}"
+        ]
+      },
+      "\"gossipface\":true": {
+        "match": [
+          "{\"gossipface\":true}"
+        ],
+        "noMatch": [
+          "{\"gossipface\":false}"
+        ]
+      },
+      "towngossip check: hooks 3 of 3; members True; verdict: OK": {
+        "match": [
+          "{\"result\": \"towngossip check: hooks 3 of 3; members True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"towngossip check: hooks 0 of 3; members True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "gossipface force \\(switch off\\): .*verdict: (BROKEN|STANDDOWN)": {
+        "match": [
+          "{\"line\": \"gossipface force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gossipface force (switch off): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"gossipface force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "gossipface result \\(switch off\\): would \\d+=\\d+, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"gossipface result (switch off): would 118959=1, fixed 118960=0, errors 118961=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"npcgossip result (switch on): would 1=0\"}"
+        ]
+      },
+      "gossipface force \\(switch on\\): .*verdict: (FIXED|STANDDOWN)": {
+        "match": [
+          "{\"line\": \"gossipface force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gossipface force (switch on): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"gossipface force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "gossipface result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"gossipface result (switch on): would 118959=0, fixed 118960=1, errors 118961=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"npcgossip result (switch on): would 1=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "chatcallnews-force",
+    "bug": "A friend's chat call never has any news (docs/12381)",
+    "fix": "ts3fixes TownGossip.cs: chatcallnews (default on, EA bug fix), docs/12381",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's random call object is answered while the list holds one wedding. Control: a divorce that never was is not told. The chat itself is not run. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118962 up). on: 'verdict: FIXED' (118963 up).",
+    "switches": [
+      "chatcallnews"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownGossipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "towngossip check: hooks 3 of 3; members True; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chatcallnews": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"chatcallnews\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "chatcallnews"
+        },
+        "mustMatch": "chatcallnews force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownGossipCheck",
+          "args": [
+            "chatcallnews"
+          ]
+        },
+        "mustMatch": "chatcallnews result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chatcallnews": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"chatcallnews\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "chatcallnews"
+        },
+        "mustMatch": "chatcallnews force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownGossipCheck",
+          "args": [
+            "chatcallnews"
+          ]
+        },
+        "mustMatch": "chatcallnews result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chatcallnews": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"chatcallnews\":false": {
+        "match": [
+          "{\"chatcallnews\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"chatcallnews\":true}"
+        ]
+      },
+      "\"chatcallnews\":true": {
+        "match": [
+          "{\"chatcallnews\":true}"
+        ],
+        "noMatch": [
+          "{\"chatcallnews\":false}"
+        ]
+      },
+      "chatcallnews force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"chatcallnews force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chatcallnews force (switch off): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"chatcallnews force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "chatcallnews force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"chatcallnews force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chatcallnews force (switch on): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"chatcallnews force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "chatcallnews result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"chatcallnews result (switch off): would 118962=1, fixed 118963=0, errors 118964=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"chatcallnews result (switch off): would 118962=0, fixed 118963=0, errors 118964=0\"}",
+          "{\"result\": \"chatcallnews result (switch on): would 118962=1, fixed 118963=0, errors 118964=0\"}"
+        ]
+      },
+      "chatcallnews result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"chatcallnews result (switch on): would 118962=0, fixed 118963=1, errors 118964=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"chatcallnews result (switch on): would 118962=0, fixed 118963=0, errors 118964=0\"}",
+          "{\"result\": \"chatcallnews result (switch off): would 118962=0, fixed 118963=1, errors 118964=0\"}"
+        ]
+      },
+      "towngossip check: hooks 3 of 3; members True; verdict: OK": {
+        "match": [
+          "{\"result\": \"towngossip check: hooks 3 of 3; members True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"towngossip check: hooks 0 of 3; members True; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gossipsaved-save",
+    "bug": "The town's gossip is empty after a load (docs/12381)",
+    "fix": "ts3fixes TownGossipSaved.cs: gossipsaved (default on, EA bug fix), docs/12381",
+    "save": "Baseline-BP-Spring",
+    "note": "Writes a save of its own (Repro-tgo1223) and deletes it in the clean-up, also after a failure. Alone and last. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "'verdict: OK' at plant and check.",
+    "switches": [
+      "gossipsaved"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownGossipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "towngossip check: hooks 3 of 3; members True; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipsaved": true,
+          "gossipwedding": true
+        },
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "plant"
+        },
+        "timeoutS": 60,
+        "mustMatch": "gossipsaved save \\(plant\\): .*verdict: OK",
+        "note": "EA's report of a wedding: it goes into the paper and the list"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-tgo1223"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-tgo1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-tgo1223.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-tgo1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "check"
+        },
+        "timeoutS": 60,
+        "mustMatch": "gossipsaved save \\(check\\): .*verdict: OK",
+        "note": "the wedding is in the list again, about Sims of the loaded town"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipsaved": true,
+          "gossipwedding": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "towngossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-tgo1223"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
+      }
+    ],
+    "regexCases": {
+      "towngossip check: hooks 3 of 3; members True; verdict: OK": {
+        "match": [
+          "{\"result\":\"towngossip check: hooks 3 of 3; members True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"towngossip check: hooks 0 of 3; members True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "gossipsaved save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "{\"line\":\"gossipsaved save (plant): list has it True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"gossipsaved save (plant): list has it False; verdict: BAD\"}"
+        ]
+      },
+      "gossipsaved save \\(check\\): .*verdict: OK": {
+        "match": [
+          "{\"line\":\"gossipsaved save (check): list has it True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"gossipsaved save (check): list has it False; verdict: BAD\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

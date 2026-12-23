@@ -1,0 +1,326 @@
+{
+  "note": "The forced repros of docs/12381 (2026-12-23), each off then on, then the save test alone and last. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-npcgossip",
+      "note": "[est 3 min] npcgossip off then on: a neighbour gossips by free will with the played Sim, the list holds one wedding. Controls: gossip between two neighbours leaves it alone, a divorce that never was is not told, a second message at once is kept back. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcgossip-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNpcGossip(, |$)": 1,
+        "^ts3fixes: npcgossip result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: npcgossip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNpcGossip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNpcGossip, kZzz",
+            "ts3fixes: settings on: kNpcGossip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNpcGossipX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: npcgossip result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: npcgossip result (switch off): would 118951=1, fixed 118952=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcgossip result (switch off): would 118951=0, fixed 118952=0",
+            "ts3fixes: npcgossip result (switch on): would 118951=1, fixed 118952=1",
+            "npcgossip result (switch off): would 118951=1, fixed 118952=0"
+          ]
+        },
+        "^ts3fixes: npcgossip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: npcgossip result (switch on): would 118951=1, fixed 118952=1"
+          ],
+          "noMatch": [
+            "ts3fixes: npcgossip result (switch on): would 118951=1, fixed 118952=0",
+            "ts3fixes: npcgossip result (switch off): would 118951=1, fixed 118952=1",
+            "npcgossip result (switch on): would 118951=1, fixed 118952=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-gossipwedding",
+      "note": "[est 3 min] gossipwedding off then on: EA's own report of a wedding for a married couple in town. Control: the couple itself is not told of it. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gossipwedding-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGossipWedding(, |$)": 1,
+        "^ts3fixes: gossipwedding result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: gossipwedding result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGossipWedding(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGossipWedding, kZzz",
+            "ts3fixes: settings on: kGossipWedding"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGossipWeddingX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: gossipwedding result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: gossipwedding result (switch off): would 118956=1, fixed 118957=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gossipwedding result (switch off): would 118956=0, fixed 118957=0",
+            "ts3fixes: gossipwedding result (switch on): would 118956=1, fixed 118957=1",
+            "gossipwedding result (switch off): would 118956=1, fixed 118957=0"
+          ]
+        },
+        "^ts3fixes: gossipwedding result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: gossipwedding result (switch on): would 118956=1, fixed 118957=1"
+          ],
+          "noMatch": [
+            "ts3fixes: gossipwedding result (switch on): would 118956=1, fixed 118957=0",
+            "ts3fixes: gossipwedding result (switch off): would 118956=1, fixed 118957=1",
+            "gossipwedding result (switch on): would 118956=1, fixed 118957=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-gossipface",
+      "note": "[est 3 min] gossipface off then on: the played Sim orders gossip with a neighbour; the portrait of the message on screen is read. With simler90's core there is nothing to fix: both arms end with STANDDOWN. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gossipface-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGossipFace(, |$)": 1,
+        "^ts3fixes: gossipface result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: gossipface result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGossipFace(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGossipFace, kZzz",
+            "ts3fixes: settings on: kGossipFace"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGossipFaceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: gossipface result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: gossipface result (switch off): would 118959=1, fixed 118960=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gossipface result (switch off): would 118959=0, fixed 118960=0",
+            "ts3fixes: gossipface result (switch on): would 118959=1, fixed 118960=1",
+            "gossipface result (switch off): would 118959=1, fixed 118960=0"
+          ]
+        },
+        "^ts3fixes: gossipface result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: gossipface result (switch on): would 118959=1, fixed 118960=1"
+          ],
+          "noMatch": [
+            "ts3fixes: gossipface result (switch on): would 118959=1, fixed 118960=0",
+            "ts3fixes: gossipface result (switch off): would 118959=1, fixed 118960=1",
+            "gossipface result (switch on): would 118959=1, fixed 118960=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-chatcallnews",
+      "note": "[est 3 min] chatcallnews off then on: EA's random call object is answered while the list holds one wedding. Control: a divorce that never was is not told. The chat itself is not run. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "chatcallnews-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kChatCallNews(, |$)": 1,
+        "^ts3fixes: chatcallnews result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: chatcallnews result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kChatCallNews(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kChatCallNews, kZzz",
+            "ts3fixes: settings on: kChatCallNews"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kChatCallNewsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: chatcallnews result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: chatcallnews result (switch off): would 118962=1, fixed 118963=0"
+          ],
+          "noMatch": [
+            "ts3fixes: chatcallnews result (switch off): would 118962=0, fixed 118963=0",
+            "ts3fixes: chatcallnews result (switch on): would 118962=1, fixed 118963=1",
+            "chatcallnews result (switch off): would 118962=1, fixed 118963=0"
+          ]
+        },
+        "^ts3fixes: chatcallnews result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: chatcallnews result (switch on): would 118962=1, fixed 118963=1"
+          ],
+          "noMatch": [
+            "ts3fixes: chatcallnews result (switch on): would 118962=1, fixed 118963=0",
+            "ts3fixes: chatcallnews result (switch off): would 118962=1, fixed 118963=1",
+            "chatcallnews result (switch on): would 118962=1, fixed 118963=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "gossipsaved-save",
+      "note": "[est 6 min] alone and last: a wedding is in the paper, save, load, the list has it again. Deletes its own save. Built 2026-12-23, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gossipsaved-save"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGossipSaved(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGossipSaved(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGossipSaved, kZzz",
+            "ts3fixes: settings on: kGossipSaved"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGossipSavedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      },
+      "rewind": false
+    }
+  ]
+}
