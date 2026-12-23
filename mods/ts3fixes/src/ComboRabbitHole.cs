@@ -285,6 +285,9 @@ namespace Ts3Fixes
                         PatchCounters()[2377]++;
                     }
                 }
+                bool skip;
+                organizer = LvtOrganiser(organizer, toStart, out skip);  // LotEvents.cs, protestwork (docs/12389): only inside EA's daily choice
+                if (skip) return null;
                 return CreateOrig(organizer, lot, toStart, initialScore, protestType, cause);
             }
             public static ImprovedProtestSituation CreateOrig(Sim organizer, Lot lot, DateAndTime toStart, int initialScore, ImprovedProtestSituationType protestType, ImprovedProtestCauses cause) { return null; } // receives ImprovedProtestSituation.Create's original body

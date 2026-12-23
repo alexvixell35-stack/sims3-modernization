@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+tipsperformer_force,ForceLotEventsHandlers,Live,"none (forced repro, test set-up): an NPC with a stage job who is indoors at home (Showtime); runs EA's daily start and lets him go",stress,,handler,none
+tipslot_force,ForceLotEventsHandlers,Live,"none (forced repro, test set-up): as tipsperformer; runs EA's daily start 20 times and takes the orders back",stress,,handler,none
+protestnews_force,ForceLotEventsHandlers,Live,"none (forced repro, test set-up): an NPC and a community lot (University Life); plans EA's protest and runs its one-hour alarm",stress,,handler,none
+protestwork_force,ForceLotEventsHandlers,Live,"none (forced repro, test set-up): NPCs at work and free ones (University Life); EA's own choice 20 times and its call for helpers",stress,,handler,none
+icecreamlot_force,ForceLotEventsHandlers,Live,"none (forced repro, test set-up): puts one NPC child on a park; reads EA's list for the truck",stress,,handler,none

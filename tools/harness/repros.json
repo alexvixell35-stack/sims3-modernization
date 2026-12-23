@@ -270679,6 +270679,1137 @@
     ]
   },
   {
+    "id": "tipsperformer-force",
+    "bug": "a townie sent out to perform for tips loses that order when he is indoors at home, travels and does nothing (docs/12389)",
+    "fix": "ts3fixes LotEvents.cs: tipsperformer (default on), docs/12389",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12389, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119251 up). on: 'verdict: FIXED' (fixed 119252 up). errors 119253 = 0.",
+    "switches": [
+      "tipsperformer"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TipsperformerCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and hooks",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipsperformer": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"tipsperformer\":false"
+      },
+      {
+        "cmd": "tipsperformer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "tipsperformer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "tipsperformer_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TipsperformerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "tipsperformer_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipsperformer": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"tipsperformer\":true"
+      },
+      {
+        "cmd": "tipsperformer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "tipsperformer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 1,
+        "note": "he travels"
+      },
+      {
+        "cmd": "tipsperformer_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "until": {
+          "match": "verdict: (FIXED|NOBUG)",
+          "timeoutS": 420
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TipsperformerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "tipsperformer_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipsperformer": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tipsperformer": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tipsperformer_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tipsperformer force (switch off): start 1, indoors at home, trip ordered, performance lost; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipsperformer force (switch on): start 1, indoors at home, trip ordered, performance ordered, performs on a community lot; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"tipsperformer force (switch off): start 1, indoors at home, trip ordered, performance ordered, performs on a community lot; control failed; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tipsperformer force (switch on): start 1, indoors at home, trip ordered, performance ordered, performs on a community lot; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipsperformer force (switch off): start 1, indoors at home, trip ordered, performance lost; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"tipsperformer force (switch off): start 1, indoors at home, trip ordered, performance ordered, performs on a community lot; control failed; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tipsperformer result (switch off): would 119251=1, fixed 119252=0, errors 119253=0"
+        ],
+        "noMatch": [
+          "tipsperformer result (switch on): would 119251=1, fixed 119252=1, errors 119253=0",
+          "tipsperformer result (switch off): would 119251=0, fixed 119252=0, errors 119253=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tipsperformer result (switch on): would 119251=1, fixed 119252=1, errors 119253=0"
+        ],
+        "noMatch": [
+          "tipsperformer result (switch off): would 119251=1, fixed 119252=0, errors 119253=0",
+          "tipsperformer result (switch on): would 119251=1, fixed 119252=1, errors 119253=2",
+          "tipsperformer result (switch on): would 119251=1, fixed 119252=0, errors 119253=0"
+        ]
+      },
+      "\"tipsperformer\":false": {
+        "match": [
+          "{\"tipsperformer\":false}"
+        ],
+        "noMatch": [
+          "{\"tipsperformer\":true}"
+        ]
+      },
+      "\"tipsperformer\":true": {
+        "match": [
+          "{\"tipsperformer\":true}"
+        ],
+        "noMatch": [
+          "{\"tipsperformer\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "tipsperformer check (switch on): rows True, hooks in; verdict: OK"
+        ],
+        "noMatch": [
+          "tipsperformer check (switch on): rows False, hooks in; verdict: UNEXPECTED"
+        ]
+      },
+      "verdict: (FIXED|NOBUG)": {
+        "match": [
+          "{\"line\": \"tipsperformer force (switch on): start 1, indoors at home, trip ordered, performance ordered, performs on a community lot; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"tipsperformer force (switch off): start 1, indoors at home, trip ordered, performance ordered, performs on a community lot; control failed; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipsperformer force (switch on): start 1, indoors at home, trip ordered, performance ordered, performs on a community lot; control ok; would 0, fixed 1, errors 0; verdict: WAIT\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tipslot-force",
+    "bug": "the street performer is sent to closed, unfit or empty lots (docs/12389)",
+    "fix": "ts3fixes LotEvents.cs: tipslot (default on), docs/12389",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12389, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119255 up). on: 'verdict: FIXED' (fixed 119256 up). errors 119257 = 0.",
+    "switches": [
+      "tipslot"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TipslotCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and hooks",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipslot": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"tipslot\":false"
+      },
+      {
+        "cmd": "tipslot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "tipslot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "tipslot_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TipslotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "tipslot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipslot": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"tipslot\":true"
+      },
+      {
+        "cmd": "tipslot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "tipslot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "tipslot_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TipslotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "tipslot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipslot": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tipslot": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tipslot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tipslot force (switch off): 20 trips, 6 to closed or unfit lots, 9 to empty ones while a park had visitors; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipslot force (switch on): 20 trips, 0 to closed or unfit lots, 0 to empty ones while a park had visitors; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"tipslot force (switch off): 20 trips, 0 to closed or unfit lots, 0 to empty ones while a park had visitors; control failed; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tipslot force (switch on): 20 trips, 0 to closed or unfit lots, 0 to empty ones while a park had visitors; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipslot force (switch off): 20 trips, 6 to closed or unfit lots, 9 to empty ones while a park had visitors; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"tipslot force (switch off): 20 trips, 0 to closed or unfit lots, 0 to empty ones while a park had visitors; control failed; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tipslot result (switch off): would 119255=1, fixed 119256=0, errors 119257=0"
+        ],
+        "noMatch": [
+          "tipslot result (switch on): would 119255=1, fixed 119256=1, errors 119257=0",
+          "tipslot result (switch off): would 119255=0, fixed 119256=0, errors 119257=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tipslot result (switch on): would 119255=1, fixed 119256=1, errors 119257=0"
+        ],
+        "noMatch": [
+          "tipslot result (switch off): would 119255=1, fixed 119256=0, errors 119257=0",
+          "tipslot result (switch on): would 119255=1, fixed 119256=1, errors 119257=2",
+          "tipslot result (switch on): would 119255=1, fixed 119256=0, errors 119257=0"
+        ]
+      },
+      "\"tipslot\":false": {
+        "match": [
+          "{\"tipslot\":false}"
+        ],
+        "noMatch": [
+          "{\"tipslot\":true}"
+        ]
+      },
+      "\"tipslot\":true": {
+        "match": [
+          "{\"tipslot\":true}"
+        ],
+        "noMatch": [
+          "{\"tipslot\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "tipslot check (switch on): rows True, hooks in; verdict: OK"
+        ],
+        "noMatch": [
+          "tipslot check (switch on): rows False, hooks in; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "protestnews-force",
+    "bug": "a townie's protest starts and the player is never told (docs/12389)",
+    "fix": "ts3fixes LotEvents.cs: protestnews (default on), docs/12389",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12389, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119259 up). on: 'verdict: FIXED' (fixed 119260 up). errors 119261 = 0.",
+    "switches": [
+      "protestnews"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestnewsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and hooks",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestnews": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"protestnews\":false"
+      },
+      {
+        "cmd": "protestnews_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "protestnews_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "protestnews_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestnewsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "protestnews_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestnews": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"protestnews\":true"
+      },
+      {
+        "cmd": "protestnews_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "protestnews_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "protestnews_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestnewsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "protestnews_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestnews": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "protestnews": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "protestnews_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"protestnews force (switch off): townie protest, messages 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"protestnews force (switch on): townie protest, messages 1; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"protestnews force (switch off): townie protest, messages 1; control failed; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"protestnews force (switch on): townie protest, messages 1; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"protestnews force (switch off): townie protest, messages 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"protestnews force (switch off): townie protest, messages 1; control failed; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "protestnews result (switch off): would 119259=1, fixed 119260=0, errors 119261=0"
+        ],
+        "noMatch": [
+          "protestnews result (switch on): would 119259=1, fixed 119260=1, errors 119261=0",
+          "protestnews result (switch off): would 119259=0, fixed 119260=0, errors 119261=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "protestnews result (switch on): would 119259=1, fixed 119260=1, errors 119261=0"
+        ],
+        "noMatch": [
+          "protestnews result (switch off): would 119259=1, fixed 119260=0, errors 119261=0",
+          "protestnews result (switch on): would 119259=1, fixed 119260=1, errors 119261=2",
+          "protestnews result (switch on): would 119259=1, fixed 119260=0, errors 119261=0"
+        ]
+      },
+      "\"protestnews\":false": {
+        "match": [
+          "{\"protestnews\":false}"
+        ],
+        "noMatch": [
+          "{\"protestnews\":true}"
+        ]
+      },
+      "\"protestnews\":true": {
+        "match": [
+          "{\"protestnews\":true}"
+        ],
+        "noMatch": [
+          "{\"protestnews\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "protestnews check (switch on): rows True, hooks in; verdict: OK"
+        ],
+        "noMatch": [
+          "protestnews check (switch on): rows False, hooks in; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "protestwork-force",
+    "bug": "townie protests take people off their work (docs/12389)",
+    "fix": "ts3fixes LotEvents.cs: protestwork (default on), docs/12389",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12389, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119262 up). on: 'verdict: FIXED' (fixed 119263 up). errors 119264 = 0.",
+    "switches": [
+      "protestwork"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestworkCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and hooks",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestwork": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"protestwork\":false"
+      },
+      {
+        "cmd": "protestwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "protestwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "protestwork_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "protestwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestwork": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"protestwork\":true"
+      },
+      {
+        "cmd": "protestwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "protestwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "protestwork_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "protestwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestwork": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "protestwork": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "protestwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"protestwork force (switch off): 20 protests planned, 7 organisers at work, helper on duty called away; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"protestwork force (switch on): 20 protests planned, 0 organisers at work, helper on duty left alone; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"protestwork force (switch off): 20 protests planned, 0 organisers at work, helper on duty left alone; control failed; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"protestwork force (switch on): 20 protests planned, 0 organisers at work, helper on duty left alone; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"protestwork force (switch off): 20 protests planned, 7 organisers at work, helper on duty called away; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"protestwork force (switch off): 20 protests planned, 0 organisers at work, helper on duty left alone; control failed; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "protestwork result (switch off): would 119262=1, fixed 119263=0, errors 119264=0"
+        ],
+        "noMatch": [
+          "protestwork result (switch on): would 119262=1, fixed 119263=1, errors 119264=0",
+          "protestwork result (switch off): would 119262=0, fixed 119263=0, errors 119264=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "protestwork result (switch on): would 119262=1, fixed 119263=1, errors 119264=0"
+        ],
+        "noMatch": [
+          "protestwork result (switch off): would 119262=1, fixed 119263=0, errors 119264=0",
+          "protestwork result (switch on): would 119262=1, fixed 119263=1, errors 119264=2",
+          "protestwork result (switch on): would 119262=1, fixed 119263=0, errors 119264=0"
+        ]
+      },
+      "\"protestwork\":false": {
+        "match": [
+          "{\"protestwork\":false}"
+        ],
+        "noMatch": [
+          "{\"protestwork\":true}"
+        ]
+      },
+      "\"protestwork\":true": {
+        "match": [
+          "{\"protestwork\":true}"
+        ],
+        "noMatch": [
+          "{\"protestwork\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "protestwork check (switch on): rows True, hooks in; verdict: OK"
+        ],
+        "noMatch": [
+          "protestwork check (switch on): rows False, hooks in; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "icecreamlot-force",
+    "bug": "the ice cream truck does not count children who are at the park (docs/12389)",
+    "fix": "ts3fixes LotEvents.cs: icecreamlot (default on), docs/12389",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12389, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119267 up). on: 'verdict: FIXED' (fixed 119268 up). errors 119269 = 0.",
+    "switches": [
+      "icecreamlot"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IcecreamlotCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and hooks",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamlot": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"icecreamlot\":false"
+      },
+      {
+        "cmd": "icecreamlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "icecreamlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "icecreamlot_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IcecreamlotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "icecreamlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamlot": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"icecreamlot\":true"
+      },
+      {
+        "cmd": "icecreamlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "icecreamlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "icecreamlot_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IcecreamlotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "icecreamlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamlot": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamlot": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "icecreamlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"icecreamlot force (switch off): 1 children in the park count 0 m; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"icecreamlot force (switch on): 1 children in the park count 250 m; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"icecreamlot force (switch off): 1 children in the park count 250 m; control failed; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"icecreamlot force (switch on): 1 children in the park count 250 m; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"icecreamlot force (switch off): 1 children in the park count 0 m; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"icecreamlot force (switch off): 1 children in the park count 250 m; control failed; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "icecreamlot result (switch off): would 119267=1, fixed 119268=0, errors 119269=0"
+        ],
+        "noMatch": [
+          "icecreamlot result (switch on): would 119267=1, fixed 119268=1, errors 119269=0",
+          "icecreamlot result (switch off): would 119267=0, fixed 119268=0, errors 119269=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "icecreamlot result (switch on): would 119267=1, fixed 119268=1, errors 119269=0"
+        ],
+        "noMatch": [
+          "icecreamlot result (switch off): would 119267=1, fixed 119268=0, errors 119269=0",
+          "icecreamlot result (switch on): would 119267=1, fixed 119268=1, errors 119269=2",
+          "icecreamlot result (switch on): would 119267=1, fixed 119268=0, errors 119269=0"
+        ]
+      },
+      "\"icecreamlot\":false": {
+        "match": [
+          "{\"icecreamlot\":false}"
+        ],
+        "noMatch": [
+          "{\"icecreamlot\":true}"
+        ]
+      },
+      "\"icecreamlot\":true": {
+        "match": [
+          "{\"icecreamlot\":true}"
+        ],
+        "noMatch": [
+          "{\"icecreamlot\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "icecreamlot check (switch on): rows True, hooks in; verdict: OK"
+        ],
+        "noMatch": [
+          "icecreamlot check (switch on): rows False, hooks in; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

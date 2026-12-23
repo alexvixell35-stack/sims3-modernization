@@ -27,6 +27,11 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kTipsPerformer value="True" />
+    <kTipsLot value="True" />
+    <kProtestNews value="True" />
+    <kProtestWork value="True" />
+    <kIceCreamLot value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

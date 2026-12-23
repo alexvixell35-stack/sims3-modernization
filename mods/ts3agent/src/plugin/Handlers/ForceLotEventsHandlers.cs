@@ -1,0 +1,311 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.ActiveCareer.ActiveCareers;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.Vehicles;
+using Sims3.Gameplay.Situations;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.SimIFace.Enums;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12389 (ops setup | trigger | read | undo; read prints "<switch> force (switch off|on): ...;
+    // control ...; would N, fixed N, errors N; verdict: BROKEN|FIXED|NOBUG|WAIT"). The judgement is made here from the game's
+    // state, not with the fix's own functions.
+    public static partial class Handlers
+    {
+        const BindingFlags kFlvAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFlvBase;
+        static List<Sim> sFlvCast = new List<Sim>();
+        static Sim sFlvSim;
+        static Lot sFlvLot;
+        static string sFlvWhat;
+        static bool sFlvBug, sFlvGood, sFlvCtl;
+
+        static void RegisterForceLotEvents()
+        {
+            Dispatcher.Register("tipsperformer_force", delegate (Args a) { return FlvRun(a, "tipsperformer", 119251); });
+            Dispatcher.Register("tipslot_force", delegate (Args a) { return FlvRun(a, "tipslot", 119255); });
+            Dispatcher.Register("protestnews_force", delegate (Args a) { return FlvRun(a, "protestnews", 119259); });
+            Dispatcher.Register("protestwork_force", delegate (Args a) { return FlvRun(a, "protestwork", 119262); });
+            Dispatcher.Register("icecreamlot_force", delegate (Args a) { return FlvRun(a, "icecreamlot", 119267); });
+        }
+
+        static object FlvRun(Args a, string sw, int w)
+        {
+            RequireLive();
+            string op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "undo") { FlvUndo(); r["undone"] = true; return r; }
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= w + 4) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "setup")
+            {
+                FlvUndo();
+                if (sw == "tipsperformer" || sw == "tipslot") FlvPerformers(); else if (sw == "icecreamlot") FlvChild();
+                r["cast"] = sFlvCast.Count; return r;
+            }
+            if (op == "trigger")
+            {
+                sFlvBase = (int[])c.Clone(); sFlvBug = sFlvGood = sFlvCtl = false; sFlvWhat = "";
+                if (sw == "tipsperformer") FlvTipsTrigger(); else if (sw == "tipslot") FlvLotTrigger(); else if (sw == "protestnews") FlvNewsTrigger(c); else if (sw == "protestwork") FlvWorkTrigger(); else FlvIceTrigger();
+                r["done"] = sFlvWhat; return r;
+            }
+            if (sFlvBase == null) throw new McpException("setup: run op trigger before read");
+            bool wait = false;
+            string more = "";
+            if (sw == "tipsperformer" && !sFlvBug)
+            {
+                PerformanceCareer.PerformerPerformForTips now = sFlvSim.CurrentInteraction as PerformanceCareer.PerformerPerformForTips;
+                sFlvGood = now != null && now.IsPerforming() && sFlvSim.LotCurrent != null && sFlvSim.LotCurrent.IsCommunityLot;
+                wait = !sFlvGood && FlvOrder<PerformanceCareer.PerformerPerformForTips>(sFlvSim) != null;
+                more = sFlvGood ? ", performs on a community lot" : ", not performing yet";
+            }
+            Dictionary<string, bool> d = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as Dictionary<string, bool>;
+            bool on; if (d == null || !d.TryGetValue(sw, out on)) on = true;
+            int would = c[w] - sFlvBase[w], fix = c[w + 1] - sFlvBase[w + 1], err = c[w + 2] - sFlvBase[w + 2];
+            string v = wait ? "WAIT" : err > 0 || !sFlvCtl ? "NOBUG" : sFlvBug && would > 0 && fix == 0 ? "BROKEN" : sFlvGood && fix > 0 && would == 0 ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on ? "on" : "off") + "): " + sFlvWhat + more + "; control " + (sFlvCtl ? "ok" : "failed") + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: " + v;
+            return r;
+        }
+
+        static T FlvOrder<T>(Sim s) where T : InteractionInstance
+        {
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) { T t = i as T; if (t != null) return t; }
+            return null;
+        }
+
+        static void FlvDrop<T>(Sim s) where T : InteractionInstance
+        {
+            foreach (InteractionInstance i in new List<InteractionInstance>(s.InteractionQueue.InteractionList)) if (i is T) s.InteractionQueue.RemoveInteractionByRef(i);
+        }
+
+        static bool FlvNpc(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.Service == null && s.SimDescription.AssignedRole == null && !s.SimDescription.IsGhost && s.InteractionQueue != null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot;
+        }
+
+        static Function FlvCall(Type t, object target, string m)
+        {
+            MethodInfo mi = t.GetMethod(m, kFlvAll, null, Type.EmptyTypes, null);
+            return (Function)(target == null ? Delegate.CreateDelegate(typeof(Function), mi) : Delegate.CreateDelegate(typeof(Function), target, mi));  // bind-ok: plain methods with a body; the fix hooks them, Invoke would refuse the target
+        }
+
+        // One indoor resident for each of EA's three stage careers, at the level EA wants for tips.
+        static void FlvPerformers()
+        {
+            OccupationNames[] jobs = { OccupationNames.SingerCareer, OccupationNames.MagicianCareer, OccupationNames.PerformanceArtistCareer };
+            foreach (Sim s in Queries.GetObjects<Sim>())
+            {
+                if (sFlvCast.Count == jobs.Length) break;
+                if (!FlvNpc(s) || !s.SimDescription.YoungAdultOrAbove || s.LotCurrent != s.LotHome || s.IsOutside || s.OccupationAsPerformanceCareer != null || s.SimDescription.IsEP11Bot) continue;
+                if (s.Occupation != null) s.Occupation.LeaveJob(false, Career.LeaveJobReason.kQuit);
+                if (!s.AcquireOccupation(new AcquireOccupationParameters(jobs[sFlvCast.Count], false, false)) || s.OccupationAsPerformanceCareer == null) continue;
+                for (int i = 1; i < s.OccupationAsPerformanceCareer.Tuning.PerformForTipsMinCareerLevel; i++) s.Occupation.PromoteSim();
+                if (s.OccupationAsPerformanceCareer.CanPerformTips()) sFlvCast.Add(s);
+            }
+            if (sFlvCast.Count < jobs.Length) throw new McpException("setup: fewer than three residents indoors at home (Showtime needed)");
+        }
+
+        // EA's daily start; the Sim it chose (null: none), other Sims' orders of an earlier call are gone.
+        static Sim FlvStart()
+        {
+            FlvCall(typeof(NPCShowManager), null, "CreateNPCTipsPerformer")();
+            foreach (Sim s in Queries.GetObjects<Sim>())
+                if (s != null && !s.IsSelectable && s.InteractionQueue != null && s.OccupationAsPerformanceCareer != null && (FlvOrder<PerformanceCareer.PerformerPerformForTips>(s) != null || FlvOrder<GoToLot>(s) != null)) return s;
+            return null;
+        }
+        static void FlvClear(Sim s) { FlvDrop<PerformanceCareer.PerformerPerformForTips>(s); FlvDrop<GoToLot>(s); }
+
+        static void FlvTipsTrigger()
+        {
+            foreach (Sim s in sFlvCast) FlvClear(s);
+            // Control, same in both arms: outside EA's daily start the order is still refused indoors at home.
+            Sim one = sFlvCast[0];
+            sFlvCtl = !one.IsOutside && !PerformanceCareer.PerformerPerformForTips.Singleton.CreateInstance(one, one, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, false).Test();
+            for (int i = 0; i < 20; i++)
+            {
+                Sim s = FlvStart();
+                if (s == null) continue;
+                if (!sFlvCast.Contains(s) || s.IsOutside || s.LotCurrent.IsCommunityLot || FlvOrder<GoToLot>(s) == null) { FlvClear(s); continue; }
+                sFlvSim = s;
+                sFlvBug = FlvOrder<PerformanceCareer.PerformerPerformForTips>(s) == null;
+                sFlvWhat = "start " + (i + 1) + ", indoors at home, trip ordered, performance " + (sFlvBug ? "lost" : "ordered");
+                return;
+            }
+            throw new McpException("setup: EA's start never chose an indoor performer in 20 tries");
+        }
+
+        static bool FlvVisited(Lot l, Sim not)
+        {
+            foreach (Sim s in l.GetSims()) if (s != not && FlvNpc(s) && !s.IsAtWork && !s.SimInRabbitHolePosture) return true;
+            foreach (Sim s in l.GetSims()) if (s != null && s.IsSelectable && s.IsHuman && !s.IsAtWork && !s.SimInRabbitHolePosture) return true;
+            return false;
+        }
+
+        static void FlvLotTrigger()
+        {
+            int n = 0, shut = 0, empty = 0;
+            bool community = true;
+            for (int i = 0; i < 20; i++)
+            {
+                Sim s = FlvStart();
+                GoToLot g = s == null ? null : FlvOrder<GoToLot>(s);
+                if (g != null)
+                {
+                    Lot l = g.Target;
+                    n++;
+                    community &= l.IsCommunityLot;
+                    string kind = typeof(Lot).GetField("mCommercialSubType", kFlvAll).GetValue(l).ToString();
+                    if (!l.IsOpenVenue() || kind.Contains("Tomb") || kind.Contains("BaseCamp") || kind.Contains("NoVisitors") || kind.Contains("Diving") || kind.Contains("Port")) shut++;
+                    else if (!FlvVisited(l, s))
+                    {
+                        foreach (Lot o in LotManager.AllLots) if (o.IsCommunityLot && o.IsOpenVenue() && (o.CommercialLotSubType == CommercialLotSubType.kSmallPark || o.CommercialLotSubType == CommercialLotSubType.kBigPark) && FlvVisited(o, s)) { empty++; break; }
+                    }
+                }
+                if (s != null) FlvClear(s);
+            }
+            sFlvCtl = n >= 10 && community;
+            sFlvBug = shut + empty > 0; sFlvGood = !sFlvBug;
+            sFlvWhat = n + " trips, " + shut + " to closed or unfit lots, " + empty + " to empty ones while a park had visitors";
+        }
+
+        static ImprovedProtestSituation FlvProtest(Sim boss)
+        {
+            foreach (Lot l in LotManager.AllLots)
+                if (l.IsCommunityLot && ImprovedProtestSituation.FindProtest(l) == null && !string.IsNullOrEmpty(l.Name))
+                    return ImprovedProtestSituation.Create(boss, l, SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, 5f), 100, ImprovedProtestSituationType.StandardProtest, ImprovedProtestCauses.WorldResourcesTooLow);
+            throw new McpException("setup: no community lot for a protest");
+        }
+
+        static void FlvNewsTrigger(int[] c)
+        {
+            Sim npc = null, own = Sim.ActiveActor;
+            foreach (Sim s in Queries.GetObjects<Sim>()) if (FlvNpc(s) && s.SimDescription.YoungAdultOrAbove) { npc = s; break; }
+            if (npc == null || own == null) throw new McpException("setup: no NPC or no active Sim");
+            FieldInfo eas = typeof(ImprovedProtestSituation).GetField("mProtestAboutToBeginTNS", kFlvAll);
+            // Control first: the player's own protest shows EA's reminder and nothing of ours.
+            ImprovedProtestSituation p = FlvProtest(own);
+            FlvCall(typeof(ImprovedProtestSituation), p, "ProtestTNSCallback")();
+            sFlvCtl = eas.GetValue(p) != null && c[119259] == sFlvBase[119259] && c[119260] == sFlvBase[119260];
+            p.Exit();
+            p = FlvProtest(npc);
+            FlvCall(typeof(ImprovedProtestSituation), p, "ProtestTNSCallback")();
+            int shown = c[119260] - sFlvBase[119260];
+            sFlvCtl &= eas.GetValue(p) == null;
+            p.Exit();
+            sFlvBug = shown == 0; sFlvGood = shown == 1;
+            sFlvWhat = "townie protest, messages " + shown;
+        }
+
+        static bool FlvBusyAt(Sim s, DateAndTime t)
+        {
+            CareerManager m = s.CareerManager;
+            return s.SimDescription.AssignedRole != null || m != null && m.Occupation != null && m.Occupation.IsWorkHour(t);
+        }
+
+        static void FlvWorkTrigger()
+        {
+            Type t = typeof(ImprovedProtestSituation);
+            foreach (Situation s in Situation.sAllSituations) if (s is ImprovedProtestSituation) throw new McpException("setup: a protest exists already");
+            FieldInfo chanceF = t.GetField("kChanceOfProtestForDaysOfWeek", kFlvAll), timesF = t.GetField("kprotestTimes", kFlvAll), lastF = t.GetField("mLastDayHadProtest", kFlvAll);
+            object last = lastF.GetValue(null);
+            int day = SimClock.DayToInt(SimClock.CurrentDayOfWeek);
+            float[] chance = (float[])chanceF.GetValue(null), times = ((float[][])timesF.GetValue(null))[day], was = (float[])times.Clone();
+            float chanceWas = chance[day];
+            int n = 0, bad = 0;
+            try
+            {
+                // EA's own choice, 20 times, for 10:00 on the next Monday to Thursday: hours at which people work.
+                float at = 34f; for (int d = day + 1; d % 7 < 1 || d % 7 > 4; d++) at += 24f;
+                chance[day] = 1f; times[0] = times[1] = times[2] = at;
+                for (int i = 0; i < 20; i++)
+                {
+                    lastF.SetValue(null, -100f);
+                    FlvCall(t, null, "ScheduleTodaysprotest")();
+                    ImprovedProtestSituation p = null;
+                    foreach (Situation s in Situation.sAllSituations) if (s is ImprovedProtestSituation) { p = (ImprovedProtestSituation)s; break; }
+                    if (p == null) continue;
+                    n++;
+                    if (FlvBusyAt(p.OrganizerAsSim(), p.ProtestTime)) bad++;
+                    p.Exit();
+                }
+            }
+            finally { chance[day] = chanceWas; was.CopyTo(times, 0); lastF.SetValue(null, last); }
+            // EA's call for helpers: one NPC on duty, and as control a free one, who is called in both arms.
+            Sim duty = null, free = null, boss = null;
+            foreach (Sim s in Queries.GetObjects<Sim>())
+            {
+                if (s == null || !s.InWorld || !s.IsHuman || s.IsSelectable || s.Service != null || s.InteractionQueue == null || s.LotCurrent == null || s.IsSimInSituationWhichRulesOutMetaAutonomy) continue;
+                if (s.SimDescription.HasActiveRole || s.IsAtWork) { if (duty == null) duty = s; }
+                else if (FlvNpc(s) && s.SimDescription.YoungAdultOrAbove && !FlvBusyAt(s, SimClock.CurrentTime())) { if (boss == null) boss = s; else if (free == null) free = s; }
+            }
+            if (free == null) throw new McpException("setup: fewer than two free NPCs");
+            ImprovedProtestSituation q = FlvProtest(boss);
+            t.GetField("mProtestAttendanceMax", kFlvAll).SetValue(q, 5);
+            bool taken = false;
+            if (duty != null) { q.GatherBroadcastCallback(duty, null); taken = FlvOrder<ImprovedProtestSituation.GoToImprovedProtest>(duty) != null; FlvDrop<ImprovedProtestSituation.GoToImprovedProtest>(duty); }
+            q.GatherBroadcastCallback(free, null);
+            sFlvCtl = n >= 15 && FlvOrder<ImprovedProtestSituation.GoToImprovedProtest>(free) != null;
+            FlvDrop<ImprovedProtestSituation.GoToImprovedProtest>(free);
+            q.Exit();
+            sFlvBug = bad > 0 && (duty == null || taken); sFlvGood = bad == 0 && !taken;
+            sFlvWhat = n + " protests planned, " + bad + " organisers at work, helper on duty " + (duty == null ? "none in town" : taken ? "called away" : "left alone");
+        }
+
+        static void FlvChild()
+        {
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (!l.IsCommunityLot || l.CommercialLotSubType != CommercialLotSubType.kSmallPark && l.CommercialLotSubType != CommercialLotSubType.kBigPark || FlvKids(l) > 0) continue;
+                foreach (Sim s in Queries.GetObjects<Sim>())
+                {
+                    if (!FlvNpc(s) || !s.SimDescription.Child || s.SimInRabbitHolePosture || s.LotCurrent == l) continue;
+                    Vector3 pos, fwd;
+                    if (!World.FindGoodLocation(l, new World.FindGoodLocationParams(l.EntryPoint()), out pos, out fwd)) break;
+                    s.InteractionQueue.CancelAllInteractions();
+                    s.SetPosition(pos);
+                    sFlvLot = l; sFlvCast.Add(s);
+                    return;
+                }
+            }
+            throw new McpException("setup: no park without children, or no NPC child in town");
+        }
+
+        static int FlvKids(Lot l) { int n = 0; foreach (Sim s in l.GetSims()) if (s.IsHuman && s.SimDescription.ChildOrBelow && !s.SimInRabbitHolePosture) n++; return n; }
+
+        static void FlvIceTrigger()
+        {
+            if (IceCreamTruckManager.Singleton == null) throw new McpException("setup: no ice cream truck in this world");
+            int kids = FlvKids(sFlvLot);
+            if (kids == 0) throw new McpException("setup: the child has left the park");
+            List<IceCreamTruckManager.LotData> data = new List<IceCreamTruckManager.LotData>();
+            IceCreamTruckManager.Singleton.PopulateLotList(data);
+            float extra = -1f;
+            bool homes = true;
+            foreach (IceCreamTruckManager.LotData d in data)
+            {
+                if (d.mLot == sFlvLot) extra = d.mDistanceReduction - IceCreamTruckManager.kParkLotDistanceReduction;
+                if (d.mLot.Household != null && d.mLot.IsResidentialLot)
+                    homes &= d.mDistanceReduction == d.mLot.Household.GetNumberOfKids() * IceCreamTruckManager.kKidsLotDistanceReduction + (d.mLot.Household.IsActive ? IceCreamTruckManager.kSelectableSimLotDistanceReduction : 0);
+            }
+            sFlvCtl = homes;
+            sFlvBug = extra == 0f; sFlvGood = extra == kids * IceCreamTruckManager.kKidsLotDistanceReduction;
+            sFlvWhat = kids + " children in the park count " + extra + " m";
+        }
+
+        static void FlvUndo()
+        {
+            foreach (Sim s in sFlvCast) if (s != null && !s.HasBeenDestroyed && s.InteractionQueue != null && s.OccupationAsPerformanceCareer != null) { FlvClear(s); s.Occupation.LeaveJob(false, Career.LeaveJobReason.kQuit); }
+            sFlvCast.Clear(); sFlvSim = null; sFlvLot = null; sFlvBase = null; sFlvWhat = null; sFlvBug = sFlvGood = sFlvCtl = false;
+        }
+    }
+}

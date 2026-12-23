@@ -1,0 +1,207 @@
+{
+ "note": "docs/12389 street performers, townie protests, ice cream truck, off then on (runtime switches). Built from code, not yet run in game.",
+ "stopQueueOnFail": false,
+ "rewind": "auto",
+ "jobs": [
+  {
+   "id": "tipsperformer",
+   "note": "[est 12 min] tipsperformer off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "tipsperformer-force"
+   },
+   "timeoutMin": 25,
+   "logRequire": {
+    "^ts3fixes: tipsperformer result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: tipsperformer result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: tipsperformer result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: tipsperformer result (switch on): would 119251=1, fixed 119252=1, errors 119253=0"
+     ],
+     "noMatch": [
+      "ts3fixes: tipsperformer result (switch off): would 119251=1, fixed 119252=0, errors 119253=0",
+      "ts3fixes: tipsperformer result (switch on): would 119251=1, fixed 119252=0, errors 119253=0"
+     ]
+    },
+    "^ts3fixes: tipsperformer result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: tipsperformer result (switch on): would 119251=1, fixed 119252=1, errors 119253=2"
+     ],
+     "noMatch": [
+      "ts3fixes: tipsperformer result (switch on): would 119251=1, fixed 119252=1, errors 119253=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "tipslot",
+   "note": "[est 5 min] tipslot off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "tipslot-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: tipslot result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: tipslot result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: tipslot result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: tipslot result (switch on): would 119255=1, fixed 119256=1, errors 119257=0"
+     ],
+     "noMatch": [
+      "ts3fixes: tipslot result (switch off): would 119255=1, fixed 119256=0, errors 119257=0",
+      "ts3fixes: tipslot result (switch on): would 119255=1, fixed 119256=0, errors 119257=0"
+     ]
+    },
+    "^ts3fixes: tipslot result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: tipslot result (switch on): would 119255=1, fixed 119256=1, errors 119257=2"
+     ],
+     "noMatch": [
+      "ts3fixes: tipslot result (switch on): would 119255=1, fixed 119256=1, errors 119257=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "protestnews",
+   "note": "[est 5 min] protestnews off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "protestnews-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: protestnews result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: protestnews result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: protestnews result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: protestnews result (switch on): would 119259=1, fixed 119260=1, errors 119261=0"
+     ],
+     "noMatch": [
+      "ts3fixes: protestnews result (switch off): would 119259=1, fixed 119260=0, errors 119261=0",
+      "ts3fixes: protestnews result (switch on): would 119259=1, fixed 119260=0, errors 119261=0"
+     ]
+    },
+    "^ts3fixes: protestnews result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: protestnews result (switch on): would 119259=1, fixed 119260=1, errors 119261=2"
+     ],
+     "noMatch": [
+      "ts3fixes: protestnews result (switch on): would 119259=1, fixed 119260=1, errors 119261=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "protestwork",
+   "note": "[est 5 min] protestwork off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "protestwork-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: protestwork result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: protestwork result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: protestwork result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: protestwork result (switch on): would 119262=1, fixed 119263=1, errors 119264=0"
+     ],
+     "noMatch": [
+      "ts3fixes: protestwork result (switch off): would 119262=1, fixed 119263=0, errors 119264=0",
+      "ts3fixes: protestwork result (switch on): would 119262=1, fixed 119263=0, errors 119264=0"
+     ]
+    },
+    "^ts3fixes: protestwork result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: protestwork result (switch on): would 119262=1, fixed 119263=1, errors 119264=2"
+     ],
+     "noMatch": [
+      "ts3fixes: protestwork result (switch on): would 119262=1, fixed 119263=1, errors 119264=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "icecreamlot",
+   "note": "[est 5 min] icecreamlot off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "icecreamlot-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: icecreamlot result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: icecreamlot result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: icecreamlot result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: icecreamlot result (switch on): would 119267=1, fixed 119268=1, errors 119269=0"
+     ],
+     "noMatch": [
+      "ts3fixes: icecreamlot result (switch off): would 119267=1, fixed 119268=0, errors 119269=0",
+      "ts3fixes: icecreamlot result (switch on): would 119267=1, fixed 119268=0, errors 119269=0"
+     ]
+    },
+    "^ts3fixes: icecreamlot result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: icecreamlot result (switch on): would 119267=1, fixed 119268=1, errors 119269=2"
+     ],
+     "noMatch": [
+      "ts3fixes: icecreamlot result (switch on): would 119267=1, fixed 119268=1, errors 119269=0"
+     ]
+    }
+   }
+  }
+ ]
+}
