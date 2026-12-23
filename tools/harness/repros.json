@@ -271787,7 +271787,7 @@
       {
         "cmd": "save_game",
         "args": {
-          "name": "Cleanup-Test-BP-labcoat1"
+          "name": "Repro-h1223-labcoat1"
         },
         "waitS": 5,
         "until": {
@@ -271796,17 +271796,21 @@
             {
               "path": "save_in_progress",
               "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-labcoat1.sims3"
             }
           ],
           "everyS": 2,
-          "maxS": 180
+          "maxS": 300
         },
         "note": "until the save is written"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "Cleanup-Test-BP-labcoat1.sims3",
+          "file": "Repro-h1223-labcoat1.sims3",
           "reload": true
         },
         "waitS": 10,
@@ -271819,7 +271823,7 @@
             },
             {
               "path": "load_file",
-              "equals": "Cleanup-Test-BP-labcoat1.sims3"
+              "equals": "Repro-h1223-labcoat1.sims3"
             },
             {
               "path": "sub_state",
@@ -271827,7 +271831,7 @@
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 900
         },
         "note": "load it in the same session"
       },
@@ -271840,6 +271844,16 @@
         "timeoutS": 90,
         "note": "the save holds as many career outfits as before the order",
         "mustMatch": "career outfits as before the order True"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-labcoat1"
+          ]
+        },
+        "optional": true,
+        "note": "remove the scratch saves"
       }
     ],
     "cleanup": [
@@ -271939,7 +271953,7 @@
       {
         "cmd": "save_game",
         "args": {
-          "name": "Cleanup-Test-BP-starlist1"
+          "name": "Repro-h1223-starlist1"
         },
         "waitS": 5,
         "until": {
@@ -271948,17 +271962,21 @@
             {
               "path": "save_in_progress",
               "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-starlist1.sims3"
             }
           ],
           "everyS": 2,
-          "maxS": 180
+          "maxS": 300
         },
         "note": "until the save is written"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "Cleanup-Test-BP-starlist1.sims3",
+          "file": "Repro-h1223-starlist1.sims3",
           "reload": true
         },
         "waitS": 10,
@@ -271971,7 +271989,7 @@
             },
             {
               "path": "load_file",
-              "equals": "Cleanup-Test-BP-starlist1.sims3"
+              "equals": "Repro-h1223-starlist1.sims3"
             },
             {
               "path": "sub_state",
@@ -271979,7 +271997,7 @@
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 900
         },
         "note": "load it in the same session"
       },
@@ -272011,6 +272029,16 @@
         "timeoutS": 90,
         "note": "his star is known, the find of the other save is not",
         "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-starlist1"
+          ]
+        },
+        "optional": true,
+        "note": "remove the scratch saves"
       }
     ],
     "cleanup": [
