@@ -1,6 +1,6 @@
 # Handoff: merge/harness-batch-1212 (2026-12-12, harness tooling only, no game run)
 
-Base master 0b536f7ba (still the base at 10:20Z). Merged 3-way: compile-timeout-repin-only-1212, pipeline-gaps2-1212, public-strip-1212,
+Base master 0b536f7ba (still the base at 10:20Z). Merged 3-way: compile-timeout-repin-only-1212, pipeline-gaps2-1212, public-strip-(held-back tool)-1212,
 repin-fixes-variant-1212 (17ac416ee), plus mutant-repair-live-owner-1212.
 
 ## State: not merged. One full run was red, its cause is fixed here, a new full run is needed
