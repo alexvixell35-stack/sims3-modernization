@@ -14,7 +14,9 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/NpcPerson.cs
 
 - EA's: the list of 14 skills, how many and how high per birthday (shipped tuning), the draw itself (`AgingState.IncrementSkills` is called), the link from trait to skill.
 - Ours: that a new grown-up gets those birthdays at all, that all of them up to his age are made up for in one go, and that fitting skills come first. No number of our own.
-- The link from trait to skill is EA's skill bonus: a trait that makes a skill grow faster books it in `SkillManager` (`GetSkillGainModifier` above 0). In EA's list that covers Artistic, Brooding, Charismatic, Green Thumb, Handy, Perceptive, Virtuoso and whatever else books a bonus there. One line is read off EA's code by hand: Natural Cook has no bonus, but EA gives him the cooking book (`Sim.AddSkillBookForTrait`). A Sim without such a trait gets EA's blind draw.
+- The link from trait to skill is EA's skill bonus, read by calling EA's `TraitManager.AddTraitSkillGainModifiers` for each trait the Sim has, into an empty table; his real table is put back at once. Of EA's 14 skills that covers Artistic (Painting, Guitar, Writing), Charismatic, Genius (every skill EA files under "mental"), Green Thumb, Handy, Perceptive (Logic) and Virtuoso (Guitar). Brooding slows its skills down (0.9 in the shipped tuning) and Absent-Minded changes nothing (1), so neither counts. One line is read off EA's code by hand: Natural Cook has no bonus, but EA gives him the cooking book (`Sim.AddSkillBookForTrait`). A Sim without such a trait gets EA's blind draw.
+- Not asked is what the Sim has booked (`GetSkillGainModifier`), as this fix did until its first game run (12-23, "would 0" for eight handy Sims): only `SimDescription.AddTrait` books a bonus. The traits of everybody EA makes for the town come from `TraitManager.AddElement`, which books none; it appears when the skill itself is added or, if he has nothing booked at all, at the next load.
+- A horse that hates jumping is left out: `AddTraitSkillGainModifiers` books its malus with the wrong sign (+0.5 with the shipped 0.5; `Jumping.OnSkillAddition` subtracts it).
 
 ## oldenemies
 

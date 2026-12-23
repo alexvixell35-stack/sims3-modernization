@@ -174,19 +174,36 @@ namespace Ts3Fixes
 
         // ---- npcskills, npcbirthskill ------------------------------------------------------------------------------------
 
-        // EA's own data: a trait that makes a skill grow faster books its bonus in the SkillManager. The one trait that has no bonus but a
-        // skill book from EA (Sim.AddSkillBookForTrait) is Natural Cook.
-        static bool NprFits(SkillManager m, SkillNames s)
+        static readonly FieldInfo sNprBonus = typeof(SkillManager).GetField("mSkillModifiers", kNprAll);
+
+        // EA's own data: AddTraitSkillGainModifiers books the bonus a trait gives a skill. What the Sim has booked can't be asked: the traits
+        // of everybody EA makes for the town come from AddElement, which books nothing. So EA's method books all his traits into an empty
+        // table, as EA's own load does (SkillManager.OnLoadFixup), and his real table is put back. A horse that hates jumping is left out:
+        // EA books that one with the wrong sign.
+        static Dictionary<SkillNames, float> NprBonuses(SkillManager m, SimDescription d)
         {
-            if (m.GetSkillGainModifier(s) > 0f) return true;
-            SimDescription d = m.ActorDescription;
-            return s == SkillNames.Cooking && d != null && d.TraitManager != null && d.TraitManager.HasElement(TraitNames.NaturalCook);
+            Dictionary<SkillNames, float> all = new Dictionary<SkillNames, float>();
+            object was = sNprBonus.GetValue(m);
+            try
+            {
+                sNprBonus.SetValue(m, all);
+                foreach (Trait t in d.TraitManager.List)
+                    if (t.Guid != TraitNames.HatesJumpingPet) d.TraitManager.AddTraitSkillGainModifiers(d, t.Guid);
+            }
+            finally { sNprBonus.SetValue(m, was); }
+            return all;
         }
 
+        // The one trait that has no bonus but a skill book from EA (Sim.AddSkillBookForTrait) is Natural Cook.
         static List<SkillNames> NprFitting(SkillManager m, List<SkillNames> all)
         {
             List<SkillNames> l = new List<SkillNames>();
-            foreach (SkillNames s in all) if (NprFits(m, s)) l.Add(s);
+            SimDescription d = m.ActorDescription;
+            if (d == null || d.TraitManager == null || d.SkillManager != m) return l;
+            Dictionary<SkillNames, float> bonus = NprBonuses(m, d);
+            float b;
+            foreach (SkillNames s in all)
+                if ((bonus.TryGetValue(s, out b) && b > 0f) || (s == SkillNames.Cooking && d.TraitManager.HasElement(TraitNames.NaturalCook))) l.Add(s);
             return l;
         }
 

@@ -156,7 +156,6 @@ namespace Ts3Agent
             d.TraitManager.RemoveAllElements();
             bool given = d.TraitManager.AddElement(trait);
             if (!d.TraitManager.HasElement(trait)) throw new McpException("setup: the game did not give the trait " + trait + " (answer " + given + ")");
-            if (trait == TraitNames.Handy && d.SkillManager.GetSkillGainModifier(skill) <= 0f) throw new McpException("setup: the trait " + trait + " books no bonus for " + skill + " (bonus " + d.SkillManager.GetSkillGainModifier(skill) + ")");
             AgingState st = d.AgingState;
             if (st == null)
             {
