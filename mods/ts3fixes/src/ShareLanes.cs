@@ -398,6 +398,7 @@ namespace Ts3Fixes
                 if (sOjsArmed > 0 && interaction != null && interaction.InstanceActor != null && OjsServeLine(interaction.InstanceActor, this)) return true;
                 // docs/686 §19 (CrowdPort.cs): a crowded elevator's line is answered "timed out" (the game's teleport skip follows) or gets a short timeout
                 if (interaction != null && CpLineHook(interaction, target, this, behavior, ref timeoutInMinutes)) return false;
+                MlqLine(interaction, this);  // docs/12268 (MealLine.cs): mealeighth, a platter's line holds as many Sims as it had servings
                 FglBegin(interaction, this);
                 long start = SimClock.CurrentTicks;
                 int length = MemberCount();

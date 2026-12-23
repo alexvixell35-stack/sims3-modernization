@@ -343,3 +343,5 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+mealeighth_force,ForceMealLineHandlers,Live,"none: a finished meal of eight and eight NPCs are put at one place (docs/12268 repro)",stress,,handler,none
+buyorder_force,ForceMealLineHandlers,Live,none: a register and four NPCs are put at one place (docs/12268 repro),stress,,handler,none

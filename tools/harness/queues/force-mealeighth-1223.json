@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro mealeighth-force (2026-12-23): mealeighth off then on (runtime switch, default on): one holds the head of the line, seven are ordered to take a serving; off = BROKEN (would 115673), on = FIXED (fixed 115674). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mealeighth",
+      "note": "[est 9 min] mealeighth off then on (runtime switch, default on): one holds the head of the line, seven are ordered to take a serving; off = BROKEN (would 115673), on = FIXED (fixed 115674).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mealeighth-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMealeighth(, |$)": 1,
+        "^ts3fixes: mealeighth result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mealeighth result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mealeighth result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMealeighth(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMealeighth, kZzz",
+            "ts3fixes: settings on: kMealeighth"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMealeighthX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mealeighth result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mealeighth result (switch off): would 115673=1, fixed 115674=0, errors 115675=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mealeighth result (switch off): would 115673=0, fixed 115674=0, errors 115675=0",
+            "ts3fixes: mealeighth result (switch on): would 115673=1, fixed 115674=1, errors 115675=0",
+            "mealeighth result (switch off): would 115673=1, fixed 115674=0, errors 115675=0"
+          ]
+        },
+        "^ts3fixes: mealeighth result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mealeighth result (switch on): would 115673=1, fixed 115674=1, errors 115675=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mealeighth result (switch on): would 115673=1, fixed 115674=0, errors 115675=0",
+            "ts3fixes: mealeighth result (switch off): would 115673=1, fixed 115674=0, errors 115675=0",
+            "mealeighth result (switch on): would 115673=1, fixed 115674=1, errors 115675=0"
+          ]
+        },
+        "^ts3fixes: mealeighth result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mealeighth result (switch on): would 115673=1, fixed 115674=1, errors 115675=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mealeighth result (switch on): would 115673=1, fixed 115674=1, errors 115675=0",
+            "ts3fixes: mealeighth result (switch off): would 115673=1, fixed 115674=0, errors 115675=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
