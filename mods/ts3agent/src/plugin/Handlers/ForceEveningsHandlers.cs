@@ -40,7 +40,7 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && !s.OccultManager.HasAnyOccultType()
                     && s.Service == null && s.SimDescription.AssignedRole == null && s.CareerManager != null && s.CareerManager.Occupation == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null && !s.BuffManager.DisallowClothesChange() && s.CurrentOutfitCategory != OutfitCategories.Career && s.CurrentOutfitCategory != OutfitCategories.Singed)
+                    && !s.IsSleeping && s.Household != null && s.Parent == null && !s.SimDescription.IsRobot && s.LotHome != null && s.LotHome.IsResidentialLot && !s.LotHome.IsWorldLot && !s.BuffManager.DisallowClothesChange() && s.CurrentOutfitCategory != OutfitCategories.Career && s.CurrentOutfitCategory != OutfitCategories.Singed)
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
@@ -48,10 +48,9 @@ namespace Ts3Agent
             throw new McpException("setup: no idle adult NPC without a job on a lot");
         }
 
-        // A real tub from the catalogue (it needs its routing slots) near the player's Sim, and the NPC beside it.
+        // A real tub from the catalogue (it needs its routing slots) at the NPC's own home (a guest gets no bath of his own choice), and he beside it.
         static void FevnTub()
         {
-            Sim near = Util.ActiveSim();
             foreach (BuildBuyProduct p in Catalog())
             {
                 if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf("bathtub") < 0) continue;
@@ -59,7 +58,9 @@ namespace Ts3Agent
                 try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as Bathtub; } catch (Exception) { }
                 if (o == null) continue;
                 sFevnTub = o;
-                if (!GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(near.Position), false)) throw new McpException("setup: no room for a bathtub near the player's Sim");
+                if (!GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(sFevnSim.LotHome.EntryPoint()), false) && !GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(sFevnSim.LotHome.GetRandomPosition(true, true)), false))
+                    throw new McpException("setup: no room for a bathtub at the test Sim's home");
+                if (o.LotCurrent != sFevnSim.LotHome) throw new McpException("setup: the bathtub does not stand on the test Sim's lot");
                 if (!GlobalFunctions.PlaceAtGoodLocation(sFevnSim, new World.FindGoodLocationParams(o.Position), false)) throw new McpException("setup: no room for the test Sim near the bathtub");
                 return;
             }
@@ -119,10 +120,26 @@ namespace Ts3Agent
         static void FevnBath()
         {
             sFevnSim.Motives.SetValue(CommodityKind.Fun, -95f);
-            sFevnSim.Motives.SetValue(CommodityKind.Hygiene, 90f);
+            sFevnSim.Motives.SetValue(CommodityKind.Hygiene, 0f);  // EA lets nobody who is nearly clean choose a bath
             sFevnSim.Motives.SetMax(CommodityKind.Energy); sFevnSim.Motives.SetMax(CommodityKind.Bladder); sFevnSim.Motives.SetMax(CommodityKind.Hunger);
             sFevnBath = Bathtub.TakeBath.Singleton.CreateInstance(sFevnTub, sFevnSim, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-            if (!sFevnSim.InteractionQueue.Add(sFevnBath)) throw new McpException("setup: the bath was not queued");
+            if (!sFevnSim.InteractionQueue.Add(sFevnBath))
+            {
+                InteractionInstanceParameters q = new InteractionInstanceParameters(new InteractionObjectPair(Bathtub.TakeBath.Singleton, sFevnTub), sFevnSim, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+                GreyedOutTooltipCallback why = null;
+                throw new McpException("setup: the bath was not queued, EA's test says " + Bathtub.TakeBath.Singleton.Test(ref q, ref why));
+            }
+            // as soon as he sits in the tub he is nearly clean
+            Sim s = sFevnSim; InteractionInstance bath = sFevnBath;
+            Simulator.AddObject(new OneShotFunctionTask(delegate
+            {
+                DateAndTime from = SimClock.CurrentTime();
+                while (sFevnBath == bath && !s.HasBeenDestroyed && SimClock.ElapsedTime(TimeUnit.Hours, from) < 3f)
+                {
+                    if (s.InteractionQueue.RunningInteraction == bath && bath.GetPriority().Level == InteractionPriorityLevel.UserDirected) { s.Motives.SetValue(CommodityKind.Hygiene, 90f); return; }
+                    Simulator.Sleep(0u);
+                }
+            }));
         }
 
         // The order: a second bath, this one ordered. Given before EA raises the rank it would simply replace the first.

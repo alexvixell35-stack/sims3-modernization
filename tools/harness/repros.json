@@ -270917,7 +270917,7 @@
           "op": "setup"
         },
         "waitS": 3,
-        "note": "off arm: an NPC beside a new bathtub near the player's Sim"
+        "note": "off arm: an NPC beside a new bathtub at his home"
       },
       {
         "cmd": "bathwaiting_force",
@@ -270977,7 +270977,7 @@
           "op": "setup"
         },
         "waitS": 3,
-        "note": "on arm: an NPC beside a new bathtub near the player's Sim"
+        "note": "on arm: an NPC beside a new bathtub at his home"
       },
       {
         "cmd": "bathwaiting_force",
