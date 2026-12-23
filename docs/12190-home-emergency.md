@@ -42,7 +42,7 @@ otherwise.
 
 - Cause: the goods only go to the family inventory, up to ten pieces, and the player has to put each one back by hand.
 - When: The burglar is caught after he took something.
-- Fix: a stolen object is only hidden and keeps its position. If the slot at that spot, or the floor, is free, it is shown there again; otherwise it goes to the family inventory as before. An object that stood on a table that is gone or has moved goes there too: without a free furniture place at its spot, nothing that hangs more than 20 cm above the floor is put back. The user of this fork decided on 2026-12-23 that the game should work this way, so it is ON by default. The player loses nothing: what finds no place is in the family inventory. The step for a missing table is newer than the run below and not tested in game.
+- Fix: a stolen object is only hidden and keeps its position. If the slot at that spot, or the floor, is free, it is shown there again; otherwise it goes to the family inventory as before. An object that stood on a table that is gone or has moved goes there too: without a free furniture place at its spot, nothing that hangs more than 20 cm above the floor is put back. The user of this fork decided on 2026-12-23 that the game should work this way, so it is ON by default. The player loses nothing: what finds no place is in the family inventory. The step for a missing table is newer than the run below and not tested in game; `stolenputback-force` has a case for it now: a second table is destroyed after the theft, and the thing that stood on it must be in the family inventory.
 
 ## puddlestep
 

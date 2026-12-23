@@ -163,6 +163,33 @@ namespace Ts3Agent
             }
         }
 
+        static Sims3.Gameplay.Services.BurglarSituation sFheLate;  // stolenputback: its one thing stood on a table that no longer exists
+        static GameObject sFheHigh, sFheLost;
+        static float sFheUp;
+
+        // A second table of the same kind with a laptop on it; the laptop is stolen, then the table is destroyed. Destroy ends only after the
+        // call, so this belongs in setup: at the trigger the table is really gone.
+        static void FheLoseTable()
+        {
+            sFheLost = GlobalFunctions.CreateObjectOutOfWorld(sFheTable.GetResourceKey()) as GameObject;
+            if (sFheLost == null) throw new McpException("setup: no second " + sFheTable.GetType().Name + " could be made");
+            sFheMade.Add(sFheLost);
+            Vector3 pos = sFheTable.Position, fwd = sFheTable.ForwardVector;
+            if (!GlobalFunctions.FindGoodLocationNearby(sFheLost, ref pos, ref fwd)) throw new McpException("setup: no room at home for a second table");
+            sFheLost.SetPosition(pos);
+            sFheLost.SetForward(fwd);
+            sFheLost.AddToWorld();
+            sFheHigh = FheThing("ComputerLaptop");
+            if (!sFheHigh.ParentToSlot(sFheLost, sFheSlot)) throw new McpException("setup: the laptop did not fit on the second table");
+            sFheHigh.AddToWorld();
+            if (sFheHigh.LotCurrent != sFheSim.LotHome) throw new McpException("setup: the second table is not on the home lot");
+            sFheLate = FheBurglar();
+            FheSteal(sFheLate, sFheHigh);
+            sFheUp = sFheHigh.Position.y - World.SnapToFloor(sFheHigh.Position).y;
+            if (sFheUp <= 0.2f) throw new McpException("setup: the place on the table is only " + sFheUp.ToString("0.00") + " m above the floor");
+            sFheLost.Destroy();
+        }
+
         static object FheRun(Args a, int part)
         {
             RequireLive();
@@ -272,6 +299,7 @@ namespace Ts3Agent
                     sFheFloor.SetPosition(pos);
                     sFheFloor.SetForward(fwd);
                     sFheFloor.AddToWorld();
+                    FheLoseTable();
                     r["table"] = sFheTable.GetType().Name;
                     break;
                 }
@@ -368,9 +396,13 @@ namespace Ts3Agent
                         wrong = !FheStock(sFheTop);
                         blocked = wrong ? "NOT in the family inventory" : "family inventory";
                     }
+                    if (!sFheLost.HasBeenDestroyed) throw new McpException("setup: the second table is still there");
+                    sFheLate.ReturnStolenGoods();
+                    bool kept = FheStock(sFheHigh) && !sFheHigh.InWorld;
                     if (!stock && !(floor && top)) throw new McpException("only one of the two is back: floor " + floor + ", table " + top);
-                    sFheBug = stock || wrong;
-                    sFheWhat = "goods are returned: on the floor again " + floor + ", on the table again " + top + ", in the family inventory " + stock + "; place taken meanwhile: " + blocked;
+                    sFheBug = stock || wrong || !kept;
+                    sFheWhat = "goods are returned: on the floor again " + floor + ", on the table again " + top + ", in the family inventory " + stock + "; place taken meanwhile: " + blocked
+                        + "; table gone, the thing had stood " + sFheUp.ToString("0.00") + " m up: " + (kept ? "family inventory" : "NOT in the family inventory");
                     break;
                 }
                 case "puddlestep":
@@ -426,6 +458,7 @@ namespace Ts3Agent
             if (sFheMoved && sFheSim != null && !sFheSim.HasBeenDestroyed) sFheSim.SetPosition(sFheFrom);
             sFheSim = null; sFheRep = null; sFheTime = null; sFheBreaks = null; sFheMoved = false; sFheBug = false; sFheWhat = null;
             sFheThrew = false; sFheGone = null; sFheFloor = null; sFheTop = null; sFheBlock = null; sFheTable = null;
+            sFheLate = null; sFheHigh = null; sFheLost = null; sFheUp = 0f;
             sFheSet = false; sFheBase = null;
         }
     }
