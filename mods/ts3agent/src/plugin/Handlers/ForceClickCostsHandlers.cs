@@ -12,6 +12,7 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Objects.FoodObjects;
@@ -237,15 +238,32 @@ namespace Ts3Agent
                     sFckMade.Add(h);
                     if (!sFckSim.Inventory.TryToAdd(h)) throw new McpException("the herb does not fit into the bag");
                     sFckSim.InteractionQueue.CancelAllInteractions();
-                    InteractionInstance i = FckMake(typeof(Herb.HerbalMedicineExperiment), h, sFckSim);
-                    if (!sFckSim.InteractionQueue.Add(i)) throw new McpException("the test order was not accepted (Science skill too low, or the herb is not valid)");
-                    if (sFckSim.InteractionQueue.GetHeadInteraction() != i) throw new McpException("the test order is not the next one: the Sim must stand idle");
-                    i.Test();
-                    IResearchStation got = ((Herb.HerbalMedicineExperiment)i).ResearchStation;
-                    sFckSim.InteractionQueue.CancelAllInteractions();
+                    IResearchStation got = FckAsk(h);
                     bool free = got != null && !got.InUse && !got.Repairable.Broken;
-                    sFckBug = !free;
-                    sFckWhat = "an experiment from the bag, first station taken, another one free: own station chosen " + (got != null) + ", it is free and works " + free;
+                    // Second case: the first one is broken, every other one is in use by somebody else.
+                    sFckBusy.RemoveFromUseList(sFckSim);
+                    sFckOther = FckPick(sFckSim);
+                    int good = 0;
+                    foreach (IResearchStation o in all)
+                    {
+                        if (o == all[0]) continue;
+                        GameObject g = (GameObject)o;
+                        if (!g.IsActorUsingMe(sFckOther)) { g.AddToUseList(sFckOther); sFckTaken.Add(g); }
+                        if (!o.Repairable.Broken) good++;
+                    }
+                    if (good == 0) throw new McpException("setup: no second station that works");
+                    if (!all[0].Repairable.Broken)
+                    {
+                        sFckBreaks = typeof(RepairableComponent).GetField("mNumberOfBreaks", kFckAll).GetValue(all[0].Repairable);
+                        sFckBroken = all[0].Repairable;
+                        sFckBroken.BreakObject(null, false);
+                    }
+                    if (!all[0].Repairable.Broken) throw new McpException("setup: the first station did not break");
+                    IResearchStation got2 = FckAsk(h);
+                    bool works = got2 != null && got2.InUse && !got2.Repairable.Broken;
+                    sFckBug = !free || !works;
+                    sFckWhat = "an experiment from the bag, first station taken, another one free: own station chosen " + (got != null) + ", it is free and works " + free
+                        + "; first station broken, " + good + " good one(s) all busy: own station chosen " + (got2 != null) + ", it is busy and works " + works;
                     break;
                 }
                 case "phonerefusenote":
@@ -311,6 +329,18 @@ namespace Ts3Agent
             }
         }
 
+        // The experiment is ordered from the bag and tested once by EA; which station did it get? null: EA takes the first one.
+        static IResearchStation FckAsk(Herb h)
+        {
+            InteractionInstance i = FckMake(typeof(Herb.HerbalMedicineExperiment), h, sFckSim);
+            if (!sFckSim.InteractionQueue.Add(i)) throw new McpException("the test order was not accepted (Science skill too low, or the herb is not valid)");
+            if (sFckSim.InteractionQueue.GetHeadInteraction() != i) throw new McpException("the test order is not the next one: the Sim must stand idle");
+            i.Test();
+            IResearchStation got = ((Herb.HerbalMedicineExperiment)i).ResearchStation;
+            sFckSim.InteractionQueue.CancelAllInteractions();
+            return got;
+        }
+
         static string FckRead(int part, out bool bug)
         {
             bug = sFckBug;
@@ -320,10 +350,21 @@ namespace Ts3Agent
         static Skill sFckSkill;  // Science for nearstation
         static bool sFckSkillNew;
         static int sFckLevel;
+        static readonly List<GameObject> sFckTaken = new List<GameObject>();  // stations put in use for the second case
+        static RepairableComponent sFckBroken;
+        static object sFckBreaks;
 
         static void FckUndo()
         {
             if (sFckBusy != null && sFckSim != null && sFckBusy.IsActorUsingMe(sFckSim)) sFckBusy.RemoveFromUseList(sFckSim);
+            foreach (GameObject g in sFckTaken) if (g != null && !g.HasBeenDestroyed && sFckOther != null) g.RemoveFromUseList(sFckOther);
+            sFckTaken.Clear();
+            if (sFckBroken != null)
+            {
+                if (sFckBroken.Broken) sFckBroken.ForceRepaired(null);
+                typeof(RepairableComponent).GetField("mNumberOfBreaks", kFckAll).SetValue(sFckBroken, sFckBreaks);
+            }
+            sFckBroken = null; sFckBreaks = null;
             if (sFckJobSet && sFckSim != null) FckSet(sFckSim.CareerManager, typeof(CareerManager), "mJob", sFckJob);
             if (sFckSkill != null)
             {

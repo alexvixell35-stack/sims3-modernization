@@ -270683,7 +270683,7 @@
     "bug": "an order from the bag takes the first station or gem cutting machine on the list of the lot. For the science orders EA makes a second list of the stations that work, asks only whether it is empty, and then takes the first of all stations. In use and distance are not looked at in any of them (docs/12228)",
     "fix": "ts3fixes ClickCosts.cs: nearstation (default on, EA bug fix), docs/12228",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Two stations on the lot, the first one taken, broken or at the other end: the Sim walks there and gives up, or uses the broken one, beside a good one. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: Two stations on the lot, the first one taken, broken or at the other end: the Sim walks there and gives up, or uses the broken one, beside a good one. Each arm asks twice: first station taken and another free; then first station broken and every other one busy, where the busy one that works must be chosen. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 114400 up). on: 'verdict: FIXED' (fixed 114401 up). errors 114402 = 0.",
     "switches": [
       "nearstation"
@@ -270829,20 +270829,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"nearstation force (switch off): an experiment from the bag, first station taken, another one free: own station chosen False, it is free and works False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"nearstation force (switch off): an experiment from the bag, first station taken, another one free: own station chosen False, it is free and works False; first station broken, 1 good one(s) all busy: own station chosen False, it is busy and works False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"nearstation force (switch on): an experiment from the bag, first station taken, another one free: own station chosen False, it is free and works False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"nearstation force (switch off): an experiment from the bag, first station taken, another one free: own station chosen False, it is free and works False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"nearstation force (switch on): an experiment from the bag, first station taken, another one free: own station chosen False, it is free and works False; first station broken, 1 good one(s) all busy: own station chosen False, it is busy and works False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nearstation force (switch off): an experiment from the bag, first station taken, another one free: own station chosen False, it is free and works False; first station broken, 1 good one(s) all busy: own station chosen False, it is busy and works False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"nearstation force (switch on): an experiment from the bag, first station taken, another one free: own station chosen False, it is free and works False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"nearstation force (switch on): an experiment from the bag, first station taken, another one free: own station chosen False, it is free and works False; first station broken, 1 good one(s) all busy: own station chosen False, it is busy and works False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"nearstation force (switch off): an experiment from the bag, first station taken, another one free: own station chosen False, it is free and works False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"nearstation force (switch on): an experiment from the bag, first station taken, another one free: own station chosen False, it is free and works False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"nearstation force (switch off): an experiment from the bag, first station taken, another one free: own station chosen False, it is free and works False; first station broken, 1 good one(s) all busy: own station chosen False, it is busy and works False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nearstation force (switch on): an experiment from the bag, first station taken, another one free: own station chosen False, it is free and works False; first station broken, 1 good one(s) all busy: own station chosen False, it is busy and works False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"nearstation\":false": {

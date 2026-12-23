@@ -8,7 +8,7 @@ otherwise.
 
 **Boxes.** The box is caught in EA's `SimpleMessageDialog.Show`, only while one of EA's refusal methods runs, only under that order's title and only with one of its refusal texts. Any other box that opens in that time, another Sim's too, is shown as before.
 
-**What the repros do not cover.** `nearstation-force` runs the herb experiment only. The other three experiments use the same code through a hook of their own; samples, the gem cutting machine and the case "first one broken, all others busy" have no repro. `swipetell-force` runs the step after the walk, not the walk. `phonerefusenote-force` runs a single invitation; the group calls, the late refusals and the text message have none.
+**What the repros do not cover.** `nearstation-force` runs the herb experiment only. The other three experiments use the same code through a hook of their own; samples and the gem cutting machine have no repro. Each arm asks for a station twice: with the first one taken and another free, and with the first one broken and all others busy. It reads which station the order gets; the walk to a busy one and what the Sim does there are not run. The second case is newer than the last run and not tested in game. `swipetell-force` runs the step after the walk, not the walk. `phonerefusenote-force` runs a single invitation; the group calls, the late refusals and the text message have none.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
