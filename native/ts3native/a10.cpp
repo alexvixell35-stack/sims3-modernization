@@ -26,14 +26,15 @@
 // IC with no SyncIc and no reason line. With the kind's bit here, such a START passes the foreign gate when ts3fixes scoped
 // this route unseen right before it (op 11: the Sim follower, or a vehicle's driver; a driverless vehicle by the household
 // rule). No answer, household / selected (the player's Go Here), seen NPC, unknown scope and another route's answer stay
-// refused "Foreign" and plan synchronously as today; HhExempt is the gate, so [Experimental] HouseholdToo=1 lifts it (the job
+// refused "Foreign" and plan synchronously as today (the job
 // runs the game's whole IC: a worker-computed answer, docs/271). The same scope test as the own-START gate of docs/288 §4
-// (ArOwnGateOk: KdScopePeek == 2), which covers only own STARTs. After the gate the job is an ordinary A10 foreign job (af:
+// (KdScopePeek == 2), which main has dropped for own STARTs since (docs/1024). After the gate the job is an ordinary A10 foreign job (af:
 // KdA10ForeignMs, Active / NoYield / M1 / queue refusals, no fb cap). Log only: passes / refusals per kind, capped lines.
+static LONG KdScopePeek(DWORD handle);  // plandeadline.cpp
 static volatile LONG g_afUnseenPass[3], g_afUnseenNot[3], g_afUnseenLines;
 static bool AfUnseenPass(DWORD handle, int idx) {
     if (idx < 1 || idx > 3 || !(g_afUnseenKinds >> (idx - 1) & 1)) return false;
-    if (HhExempt(KdScopePeek(handle) != 2)) { InterlockedIncrement(&g_afUnseenNot[idx - 1]); return false; }
+    if (KdScopePeek(handle) != 2) { InterlockedIncrement(&g_afUnseenNot[idx - 1]); return false; }
     const LONG n = InterlockedIncrement(&g_afUnseenPass[idx - 1]);
     if ((n & (n - 1)) == 0 && InterlockedIncrement(&g_afUnseenLines) <= 24)  // 1, 2, 4, 8, ... per kind: a capped trail
         Log("route async: ForeignKindsUnseen: foreign kind %d START of unseen route %08lX passes the foreign gate (passes %ld %ld %ld, not unseen "
