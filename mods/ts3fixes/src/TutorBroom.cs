@@ -153,14 +153,19 @@ namespace Ts3Fixes
             public void WaitOrig(StateMachineClient smc, InteractionInstance.LoopData data) { }
         }
 
-        // Every end of the tutor's order, a reset too.
+        // Pure: did this order start? Only then the lesson is its own (EA notes the start time before Run).
+        internal static bool TubrRan(long startedTicks) { return startedTicks != 0; }
+
+        // Every end of a tutor's order that had started, a reset too. A second one, ordered at the book, that is cancelled while it waits
+        // leaves the running lesson alone.
         public class TubrTutorEndHook
         {
             public void TutorEndHook()
             {
                 try
                 {
-                    TutorObject t = ((InteractionInstance)(object)this).Target as TutorObject;
+                    InteractionInstance me = (InteractionInstance)(object)this;
+                    TutorObject t = TubrRan(me.InteractionStartedAt.Ticks) ? me.Target as TutorObject : null;
                     if (t != null) TubrTutorGone(t, t.Student);
                 }
                 catch (ResetException) { throw; }

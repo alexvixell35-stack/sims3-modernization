@@ -22,7 +22,10 @@ All statements about EA's code are [verified, decompiled].
 - Fix: EA's own way out for "no pupil" is used.
   - The lesson is gone: the lesson has no pupil any more. EA's wait ends with its normal "cancelled", and EA skips the step that would
     break off the pupil's order.
-  - The tutor is gone: the waiting lesson is taken out of the pupil's queue. What the pupil does goes on.
+  - The tutor is gone: the waiting lesson is taken out of the pupil's queue. What the pupil does goes on. Only a tutor's order that had
+    started does this. The book has the order in its own menu, so a second one can wait; cancelled there, it leaves the lesson alone.
+    (EA's own cleanup still counts it as one of the two ends after which the book is removed. That is not changed here. The forced
+    repro doesn't show this case.)
   - One of them is reset during the lesson: the other one gets EA's own "cancelled" and stops too.
 - No Sim gets a new order. A tutor sent by the player ends as if the lesson had been cancelled.
 - No waiting limit: EA has none here, so a tutor still waits as long as the lesson is in the queue.

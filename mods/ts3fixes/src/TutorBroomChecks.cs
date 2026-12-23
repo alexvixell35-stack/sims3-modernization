@@ -21,7 +21,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = TubrLost(true, false, false) && !TubrLost(true, true, false) && !TubrLost(true, false, true) && !TubrLost(false, false, false)
+            bool rows = TubrRan(1) && !TubrRan(0) && TubrLost(true, false, false) && !TubrLost(true, true, false) && !TubrLost(true, false, true) && !TubrLost(false, false, false)
                 && TubrTellTutor(true, true) && TubrTellTutor(false, false) && !TubrTellTutor(false, true)
                 && TubrNoTip(true, false) && !TubrNoTip(true, true) && !TubrNoTip(false, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
