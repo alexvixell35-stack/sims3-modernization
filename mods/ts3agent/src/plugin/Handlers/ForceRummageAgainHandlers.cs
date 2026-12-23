@@ -244,6 +244,15 @@ namespace Ts3Agent
             }
             else if (part == 2)
             {
+                // EA sends somebody at home to the mailbox by a clock of its own, with an order the player cannot cancel: homework ordered now would wait behind it
+                foreach (Sim s in new Sim[] { one, sFrmgTwo })
+                    if (s.CurrentInteraction != null || s.InteractionQueue.Count > 0)
+                    {
+                        string does = FrmgDoes(s);
+                        s.InteractionQueue.CancelAllInteractions();
+                        if (s.CurrentInteraction != null) s.SetObjectToReset();
+                        throw new McpException("setup: a test Sim still does something else (" + does + ")");
+                    }
                 sFrmgWork = one.School.OwnersHomework;
                 if (sFrmgWork == null)
                 {
@@ -298,6 +307,8 @@ namespace Ts3Agent
                 return;
             }
             if (part == 4) return;
+            if (part == 2 && one.InteractionQueue.HasInteraction(sFrmgOrder) && (one.InteractionQueue.RunningInteraction != sFrmgOrder || sFrmgWork.HomeworkTwoPersonJig == null || !sFrmgWork.IsActorUsingMe(one)))
+                throw new McpException("setup: the help has not begun yet, he does " + FrmgDoes(one));
             if (one.InteractionQueue.RunningInteraction != sFrmgOrder) throw new McpException("setup: his order does not run, he does " + FrmgDoes(one));
             if (part == 1)
             {
