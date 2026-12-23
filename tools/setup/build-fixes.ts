@@ -28,7 +28,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
     <kNpcpartycrash value="True" />
-    <kNpcpartyhost value="True" />
+    <kPartynexthost value="True" />
     <kSocialiteinvite value="True" />
     <kInvitelate value="True" />
     <kPoolpartylate value="True" />

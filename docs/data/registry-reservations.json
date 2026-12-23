@@ -14168,7 +14168,7 @@
       "from": 9502,
       "to": 9502,
       "by": "events-build-1222",
-      "what": "npcpartycrash, npcpartyhost, socialiteinvite, invitelate, poolpartylate, partyleavecancel, feastcancel, slumbervisitnull, giftpilenodoor, promdatenull",
+      "what": "npcpartycrash, partynexthost, socialiteinvite, invitelate, poolpartylate, partyleavecancel, feastcancel, slumbervisitnull, giftpilenodoor, promdatenull",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 82060,
       "to": 82119,
       "by": "events-build-1222",
-      "what": "npcpartycrash 82060-82062, npcpartyhost 82063-82065, socialiteinvite 82066-82068, invitelate 82069-82071, poolpartylate 82072-82074, partyleavecancel 82075-82077, feastcancel 82078-82080, slumbervisitnull 82081-82083, giftpilenodoor 82084-82086, promdatenull 82087-82089, the rest spare",
+      "what": "npcpartycrash 82060-82062, partynexthost 82063-82065, socialiteinvite 82066-82068, invitelate 82069-82071, poolpartylate 82072-82074, partyleavecancel 82075-82077, feastcancel 82078-82080, slumbervisitnull 82081-82083, giftpilenodoor 82084-82086, promdatenull 82087-82089, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

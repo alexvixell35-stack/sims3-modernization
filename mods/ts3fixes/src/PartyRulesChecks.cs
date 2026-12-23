@@ -6,7 +6,7 @@ namespace Ts3Fixes
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
         // (also to ts3native.log for the queue's logRequire)
         public static object NpcpartycrashCheck(string what) { return PtyCheck("npcpartycrash", what, kPtyCrash); }
-        public static object NpcpartyhostCheck(string what) { return PtyCheck("npcpartyhost", what, kPtyHost); }
+        public static object PartynexthostCheck(string what) { return PtyCheck("partynexthost", what, kPtyHost); }
         public static object SocialiteinviteCheck(string what) { return PtyCheck("socialiteinvite", what, kPtySocial); }
         public static object InvitelateCheck(string what) { return PtyCheck("invitelate", what, kPtyLate); }
         public static object PoolpartylateCheck(string what) { return PtyCheck("poolpartylate", what, kPtyPool); }

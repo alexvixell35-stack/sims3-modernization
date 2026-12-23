@@ -26,7 +26,7 @@ namespace Ts3Agent
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
-            RegisterForcePartyRules(); // ForcePartyRulesHandlers.cs, repros npcpartycrash-force, npcpartyhost-force, socialiteinvite-force, invitelate-force, poolpartylate-force, partyleavecancel-force, feastcancel-force, slumbervisitnull-force, giftpilenodoor-force (docs/9502)
+            RegisterForcePartyRules(); // ForcePartyRulesHandlers.cs, repros npcpartycrash-force, partynexthost-force, socialiteinvite-force, invitelate-force, poolpartylate-force, partyleavecancel-force, feastcancel-force, slumbervisitnull-force, giftpilenodoor-force (docs/9502)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

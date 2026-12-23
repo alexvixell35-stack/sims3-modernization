@@ -25,7 +25,7 @@ namespace Ts3Fixes
     // Counters are would / fixed / errors.
     //
     //   npcpartycrash     [82060-82062] with University installed, a party in town nobody of the house is invited to still takes place and can be crashed
-    //   npcpartyhost      [82063-82065] planning a party in town goes on to the next host when one knows nobody
+    //   partynexthost      [82063-82065] planning a party in town goes on to the next host when one knows nobody
     //   socialiteinvite   [82066-82068] keggers and bonfires in town invite a household member with enough social group influence
     //   invitelate        [82069-82071] a guest invited after the others were called comes too, and counts
     //   poolpartylate     [82072-82074] a pool party in the evening lasts as long as a party has to
@@ -73,7 +73,7 @@ namespace Ts3Fixes
         {
             if (ShortcutOn("npcpartycrash") && PtyHave("npcpartycrash", sPtySoonM, "NpcParty+PartyStartingSoon.DoPartyStartingSoon") && PtyHave("npcpartycrash", sPtyGuestM, "NpcParty.TryGetSelectableInvitedGuest"))
                 Patch(typeof(NpcParty.PartyStartingSoon), "DoNpcInvitationPhoneCall", Type.EmptyTypes, typeof(PtySoonHook), "CallHook", "CallOrig");
-            if (ShortcutOn("npcpartyhost") && PtyHave("npcpartyhost", sPtyTries, "NpcParty.kMaxCandidateHostsToConsider"))
+            if (ShortcutOn("partynexthost") && PtyHave("partynexthost", sPtyTries, "NpcParty.kMaxCandidateHostsToConsider"))
                 Patch(typeof(NpcParty), "ChooseHostAndGuests", new Type[] { typeof(List<SimDescription>), typeof(Party.PartyType), typeof(SimDescription).MakeByRefType(), typeof(List<SimDescription>).MakeByRefType() }, typeof(PtyHostHook), "ChooseHook", "ChooseOrig");
             if (ShortcutOn("socialiteinvite") && PtyHave("socialiteinvite", sPtyLevel, "NpcParty.kSocialiteUnlockLevelNeededToBeInvited"))
                 Patch(typeof(NpcParty), "GetGuestFromActiveHousehold", new Type[] { typeof(SimDescription), typeof(Party.PartyType) }, typeof(PtySocialHook), "GuestHook", "GuestOrig");
@@ -145,7 +145,7 @@ namespace Ts3Fixes
 
         delegate Sim PtyGuestFn();
 
-        // ---- npcpartyhost ------------------------------------------------------------------------------------------------
+        // ---- partynexthost ------------------------------------------------------------------------------------------------
 
         public class PtyHostHook
         {
@@ -154,7 +154,7 @@ namespace Ts3Fixes
                 int most = (int)sPtyTries.GetValue(null), start = hosts != null ? hosts.Count : 0;
                 bool ok = ChooseOrig(hosts, type, out host, out guests);
                 // EA takes a host with too few guests off the list and goes on, but returns when he has none at all
-                while (hosts != null && PtyStopped(ok, hosts.Count, start - hosts.Count, most) && PtyTry("npcpartyhost", kPtyHost))
+                while (hosts != null && PtyStopped(ok, hosts.Count, start - hosts.Count, most) && PtyTry("partynexthost", kPtyHost))
                 {
                     hosts.RemoveAt(0);
                     if (hosts.Count > 0) ok = ChooseOrig(hosts, type, out host, out guests);

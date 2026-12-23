@@ -270883,14 +270883,14 @@
     }
   },
   {
-    "id": "npcpartyhost-force",
+    "id": "partynexthost-force",
     "bug": "the loop over up to ten hosts returns when a host has no guest at all, and only goes on when he has too few (docs/9502)",
-    "fix": "ts3fixes PartyRules.cs: npcpartyhost (default on, EA bug fix), docs/9502",
+    "fix": "ts3fixes PartyRules.cs: partynexthost (default on, EA bug fix), docs/9502",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: There is no party that day although the next host would have found guests. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 82063 up). on: 'verdict: FIXED' (fixed 82064 up). errors 82065 = 0.",
     "switches": [
-      "npcpartyhost"
+      "partynexthost"
     ],
     "steps": [
       {
@@ -270905,14 +270905,14 @@
       {
         "cmd": "patches",
         "args": {
-          "npcpartyhost": false
+          "partynexthost": false
         },
-        "mustMatch": "\"npcpartyhost\":false",
+        "mustMatch": "\"partynexthost\":false",
         "waitS": 1,
         "note": "arm off"
       },
       {
-        "cmd": "npcpartyhost_force",
+        "cmd": "partynexthost_force",
         "args": {
           "op": "setup"
         },
@@ -270920,7 +270920,7 @@
         "note": "off arm: two housemates who know nobody else"
       },
       {
-        "cmd": "npcpartyhost_force",
+        "cmd": "partynexthost_force",
         "args": {
           "op": "trigger"
         },
@@ -270928,7 +270928,7 @@
         "note": "off arm: plans a party with a first host who knows nobody"
       },
       {
-        "cmd": "npcpartyhost_force",
+        "cmd": "partynexthost_force",
         "args": {
           "op": "read"
         },
@@ -270938,7 +270938,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.NpcpartyhostCheck",
+          "path": "Ts3Fixes.Fixes.PartynexthostCheck",
           "args": [
             "result"
           ]
@@ -270947,7 +270947,7 @@
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "npcpartyhost_force",
+        "cmd": "partynexthost_force",
         "args": {
           "op": "undo"
         },
@@ -270957,14 +270957,14 @@
       {
         "cmd": "patches",
         "args": {
-          "npcpartyhost": true
+          "partynexthost": true
         },
-        "mustMatch": "\"npcpartyhost\":true",
+        "mustMatch": "\"partynexthost\":true",
         "waitS": 1,
         "note": "arm on"
       },
       {
-        "cmd": "npcpartyhost_force",
+        "cmd": "partynexthost_force",
         "args": {
           "op": "setup"
         },
@@ -270972,7 +270972,7 @@
         "note": "on arm: two housemates who know nobody else"
       },
       {
-        "cmd": "npcpartyhost_force",
+        "cmd": "partynexthost_force",
         "args": {
           "op": "trigger"
         },
@@ -270980,7 +270980,7 @@
         "note": "on arm: plans a party with a first host who knows nobody"
       },
       {
-        "cmd": "npcpartyhost_force",
+        "cmd": "partynexthost_force",
         "args": {
           "op": "read"
         },
@@ -270990,7 +270990,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.NpcpartyhostCheck",
+          "path": "Ts3Fixes.Fixes.PartynexthostCheck",
           "args": [
             "result"
           ]
@@ -270999,7 +270999,7 @@
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "npcpartyhost_force",
+        "cmd": "partynexthost_force",
         "args": {
           "op": "undo"
         },
@@ -271009,7 +271009,7 @@
       {
         "cmd": "patches",
         "args": {
-          "npcpartyhost": true
+          "partynexthost": true
         },
         "note": "switch back to the default"
       }
@@ -271018,12 +271018,12 @@
       {
         "cmd": "patches",
         "args": {
-          "npcpartyhost": true
+          "partynexthost": true
         },
         "note": "switch back to the default"
       },
       {
-        "cmd": "npcpartyhost_force",
+        "cmd": "partynexthost_force",
         "args": {
           "op": "undo"
         },
@@ -271033,55 +271033,55 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"npcpartyhost force (switch off): the first host knows nobody, planning looks at the next one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"partynexthost force (switch off): the first host knows nobody, planning looks at the next one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"npcpartyhost force (switch on): the first host knows nobody, planning looks at the next one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"npcpartyhost force (switch off): the first host knows nobody, planning looks at the next one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"partynexthost force (switch on): the first host knows nobody, planning looks at the next one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"partynexthost force (switch off): the first host knows nobody, planning looks at the next one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"npcpartyhost force (switch on): the first host knows nobody, planning looks at the next one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"partynexthost force (switch on): the first host knows nobody, planning looks at the next one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"npcpartyhost force (switch off): the first host knows nobody, planning looks at the next one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"npcpartyhost force (switch on): the first host knows nobody, planning looks at the next one False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"partynexthost force (switch off): the first host knows nobody, planning looks at the next one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"partynexthost force (switch on): the first host knows nobody, planning looks at the next one False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
-      "\"npcpartyhost\":false": {
+      "\"partynexthost\":false": {
         "match": [
-          "{\"npcpartyhost\":false,\"x\":true}"
+          "{\"partynexthost\":false,\"x\":true}"
         ],
         "noMatch": [
-          "{\"npcpartyhost\":true}"
+          "{\"partynexthost\":true}"
         ]
       },
-      "\"npcpartyhost\":true": {
+      "\"partynexthost\":true": {
         "match": [
-          "{\"npcpartyhost\":true}"
+          "{\"partynexthost\":true}"
         ],
         "noMatch": [
-          "{\"npcpartyhost\":false}"
+          "{\"partynexthost\":false}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "npcpartyhost result (switch off): would 82063=1, fixed 82064=0, errors 82065=0"
+          "partynexthost result (switch off): would 82063=1, fixed 82064=0, errors 82065=0"
         ],
         "noMatch": [
-          "npcpartyhost result (switch on): would 82063=1, fixed 82064=1, errors 82065=0",
-          "npcpartyhost result (switch off): would 82063=0, fixed 82064=0, errors 82065=0"
+          "partynexthost result (switch on): would 82063=1, fixed 82064=1, errors 82065=0",
+          "partynexthost result (switch off): would 82063=0, fixed 82064=0, errors 82065=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "npcpartyhost result (switch on): would 82063=1, fixed 82064=1, errors 82065=0"
+          "partynexthost result (switch on): would 82063=1, fixed 82064=1, errors 82065=0"
         ],
         "noMatch": [
-          "npcpartyhost result (switch off): would 82063=1, fixed 82064=0, errors 82065=0",
-          "npcpartyhost result (switch on): would 82063=1, fixed 82064=1, errors 82065=2",
-          "npcpartyhost result (switch on): would 82063=1, fixed 82064=0, errors 82065=0"
+          "partynexthost result (switch off): would 82063=1, fixed 82064=0, errors 82065=0",
+          "partynexthost result (switch on): would 82063=1, fixed 82064=1, errors 82065=2",
+          "partynexthost result (switch on): would 82063=1, fixed 82064=0, errors 82065=0"
         ]
       }
     }

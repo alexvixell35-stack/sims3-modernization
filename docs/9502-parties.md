@@ -7,7 +7,7 @@ otherwise.
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `npcpartycrash` | on | 82060 / 82061 / 82062 | with University installed, a party in town nobody of the house is invited to still takes place and can be crashed |
-| `npcpartyhost` | on | 82063 / 82064 / 82065 | planning a party in town goes on to the next host when one knows nobody |
+| `partynexthost` | on | 82063 / 82064 / 82065 | planning a party in town goes on to the next host when one knows nobody |
 | `socialiteinvite` | on | 82066 / 82067 / 82068 | keggers and bonfires in town invite a household member with enough social group influence |
 | `invitelate` | on | 82069 / 82070 / 82071 | a guest invited after the others were called comes too, and counts |
 | `poolpartylate` | on | 82072 / 82073 / 82074 | a pool party in the evening lasts as long as a party has to |
@@ -25,7 +25,7 @@ otherwise.
 - When: The party never shows on the map, no guests come, and it cannot be crashed. The wishes and challenges about crashing a party never come up.
 - Fix: when nobody of the household is invited, EA's own opening step runs right away, as it does without University: the party gets its map tag, the hosts dress, and it waits for a visitor. Its notice goes to an invited Sim only, so nothing pops up. An invited Sim is still called or texted.
 
-## npcpartyhost
+## partynexthost
 
 - Cause: the loop over up to ten hosts returns when a host has no guest at all, and only goes on when he has too few.
 - When: There is no party that day although the next host would have found guests.
@@ -82,7 +82,7 @@ otherwise.
 ## Overlap
 
 - `giftpilenodoor`, `feastcancel` and the bonfire and masquerade part of `partyleavecancel` are in the core patch list (docs/data/ilpatch-convert.csv, 99_s18a) and were not converted; they are now switches.
-- `npcpartytext` (#1561) covers the text to an invited Sim and works with `npcpartycrash`. `partyguestdup` (#1114) hooks the same method as `npcpartyhost`; the two chain in either order. `bdayguests` (#1305) hooks the same method as the rent part of `invitelate` and chains too.
+- `npcpartytext` (#1561) covers the text to an invited Sim and works with `npcpartycrash`. `partyguestdup` (#1114) hooks the same method as `partynexthost`; the two chain in either order. `bdayguests` (#1305) hooks the same method as the rent part of `invitelate` and chains too.
 - `feastlateguest` (#1345) covers guests who arrive after the meal, `hostleftscore` (#1298) hosts who leave, `slumberbedtime` (#1297) the bedtime, `promrelated` (#1499) the phone call for the prom.
 - `weddingguestpartner` (docs/9500) puts the partner of an engaged child on the guest list; `invitelate` puts everybody on that list on the one of a rented lot.
 - simler90's core mod changes the outcome of parties and three planning methods of parties in town, none of the methods here.

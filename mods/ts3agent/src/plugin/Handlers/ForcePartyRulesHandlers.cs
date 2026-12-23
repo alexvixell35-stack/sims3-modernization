@@ -26,7 +26,7 @@ namespace Ts3Agent
         static void RegisterForcePartyRules()
         {
             Dispatcher.Register("npcpartycrash_force", delegate (Args a) { return FptRun(a, 0); });
-            Dispatcher.Register("npcpartyhost_force", delegate (Args a) { return FptRun(a, 1); });
+            Dispatcher.Register("partynexthost_force", delegate (Args a) { return FptRun(a, 1); });
             Dispatcher.Register("socialiteinvite_force", delegate (Args a) { return FptRun(a, 2); });
             Dispatcher.Register("invitelate_force", delegate (Args a) { return FptRun(a, 3); });
             Dispatcher.Register("poolpartylate_force", delegate (Args a) { return FptRun(a, 4); });
@@ -36,7 +36,7 @@ namespace Ts3Agent
             Dispatcher.Register("giftpilenodoor_force", delegate (Args a) { return FptRun(a, 8); });
         }
 
-        static readonly string[] kFptSwitch = { "npcpartycrash", "npcpartyhost", "socialiteinvite", "invitelate", "poolpartylate", "partyleavecancel", "feastcancel", "slumbervisitnull", "giftpilenodoor" };
+        static readonly string[] kFptSwitch = { "npcpartycrash", "partynexthost", "socialiteinvite", "invitelate", "poolpartylate", "partyleavecancel", "feastcancel", "slumbervisitnull", "giftpilenodoor" };
         static readonly int[] kFptWould = { 82060, 82063, 82066, 82069, 82072, 82075, 82078, 82081, 82084 };
         const BindingFlags kFptAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFptBase;
@@ -159,7 +159,7 @@ namespace Ts3Agent
                     sFptSims[0] = FptPick();
                     break;
                 }
-                case "npcpartyhost":
+                case "partynexthost":
                 {
                     foreach (Household h in Household.sHouseholdList)
                     {
@@ -233,7 +233,7 @@ namespace Ts3Agent
                     sFptWhat = "nobody of the house is invited to a party in town, it is on the map " + open + ", waits for guests " + (p.Child is NpcParty.WaitForSelectableGuestToArrive);
                     break;
                 }
-                case "npcpartyhost":
+                case "partynexthost":
                 {
                     SimDescription host; List<SimDescription> guests;
                     FptChooseFn choose = (FptChooseFn)Delegate.CreateDelegate(typeof(FptChooseFn), typeof(NpcParty).GetMethod("ChooseHostAndGuests", kFptAll));  // bind-ok: static
