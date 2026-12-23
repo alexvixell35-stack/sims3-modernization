@@ -97,7 +97,13 @@ namespace Ts3Fixes
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kTgrWish + 2]++; s.NullDnPManager(); }  // EA then makes a fresh one
+                catch (Exception)
+                {
+                    PatchCounters()[kTgrWish + 2]++;
+                    try { s.NullDnPManager(); }  // EA then makes a fresh one
+                    catch (ResetException) { throw; }
+                    catch (Exception) { }
+                }
                 SetupOrig();
             }
             public void SetupOrig() { }  // receives Sim.SetupSelectableSimManagers
@@ -111,15 +117,20 @@ namespace Ts3Fixes
         {
             public void PregHook(SimDescription importedDescription)
             {
-                SimDescription d = (SimDescription)(object)this;
-                if (importedDescription != null && TgrHand(d.CreatedSim != null, d.Pregnancy != null, importedDescription.Pregnancy != null)
-                    && TgrTry("tripgrowpreg", kTgrPreg))
+                try
                 {
-                    d.Pregnancy = importedDescription.Pregnancy;
-                    importedDescription.Pregnancy = null;  // EA disposes the import, and that would clear the pregnancy
-                    sTgrMoms.Add(d);
-                    return;
+                    SimDescription d = (SimDescription)(object)this;
+                    if (importedDescription != null && TgrHand(d.CreatedSim != null, d.Pregnancy != null, importedDescription.Pregnancy != null)
+                        && TgrTry("tripgrowpreg", kTgrPreg))
+                    {
+                        d.Pregnancy = importedDescription.Pregnancy;
+                        importedDescription.Pregnancy = null;  // EA disposes the import, and that would clear the pregnancy
+                        sTgrMoms.Add(d);
+                        return;
+                    }
                 }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kTgrPreg + 2]++; }
                 PregOrig(importedDescription);
             }
             public void PregOrig(SimDescription importedDescription) { }  // receives SimDescription.MergePregnancyInformation
@@ -128,14 +139,21 @@ namespace Ts3Fixes
         // What EA's StartFromMerge also does and needs the body for: no birthday during a pregnancy, and the mother's life state.
         static void TgrMoms()
         {
-            foreach (SimDescription d in sTgrMoms)
+            SimDescription[] moms = sTgrMoms.ToArray();
+            sTgrMoms.Clear();
+            foreach (SimDescription d in moms)
             {
-                Sim s = d.CreatedSim;
-                if (s == null || d.Pregnancy == null) { PatchCounters()[kTgrPreg + 2]++; continue; }
-                AgingManager.Singleton.CancelAgingAlarmsForSim(s);
-                if (s.OccultManager != null && (OccultTypes)sTgrMomOccult.GetValue(d.Pregnancy) == OccultTypes.None)
-                    sTgrMomOccult.SetValue(d.Pregnancy, s.OccultManager.CurrentOccultTypes);
-                PatchCounters()[kTgrPreg + 1]++;
+                try
+                {
+                    Sim s = d.CreatedSim;
+                    if (s == null || d.Pregnancy == null) { PatchCounters()[kTgrPreg + 2]++; continue; }
+                    AgingManager.Singleton.CancelAgingAlarmsForSim(s);
+                    if (s.OccultManager != null && (OccultTypes)sTgrMomOccult.GetValue(d.Pregnancy) == OccultTypes.None)
+                        sTgrMomOccult.SetValue(d.Pregnancy, s.OccultManager.CurrentOccultTypes);
+                    PatchCounters()[kTgrPreg + 1]++;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kTgrPreg + 2]++; }
             }
         }
 
@@ -150,36 +168,52 @@ namespace Ts3Fixes
             return s != null && s != owner && !s.HasBeenDestroyed ? s : null;
         }
 
+        // One object that fails is counted and does not stop the others.
         static void TgrBeds(List<SimDescription> grown)
         {
             foreach (Bed b in Sims3.Gameplay.Queries.GetObjects<Bed>())
             {
-                if (b.PartComp == null) continue;
-                foreach (BedData part in b.PartComp.PartDataList.Values)
+                try
                 {
-                    Sim s = part == null ? null : TgrHeir(part.Owner, grown);
-                    if (s == null || !TgrTry("tripgrowbed", kTgrBed)) continue;
-                    // the bed listens to the household, and that is the same one
-                    part.Owner = s;
-                    if (s.Bed == null) s.Bed = b;
-                    TgrDone(part.Owner == s, kTgrBed);
+                    if (b.PartComp == null) continue;
+                    foreach (BedData part in b.PartComp.PartDataList.Values)
+                    {
+                        Sim s = part == null ? null : TgrHeir(part.Owner, grown);
+                        if (s == null || !TgrTry("tripgrowbed", kTgrBed)) continue;
+                        // the bed listens to the household, and that is the same one
+                        part.Owner = s;
+                        if (s.Bed == null) s.Bed = b;
+                        TgrDone(part.Owner == s, kTgrBed);
+                    }
                 }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kTgrBed + 2]++; }
             }
             foreach (PetBowl b in Sims3.Gameplay.Queries.GetObjects<PetBowl>())
             {
-                Sim old = b.Owner, s = TgrHeir(old, grown);
-                if (s == null || !TgrTry("tripgrowbed", kTgrBed)) continue;
-                b.RelinquishOwnership(old);
-                b.SetOwner(s);
-                TgrDone(b.Owner == s, kTgrBed);
+                try
+                {
+                    Sim old = b.Owner, s = TgrHeir(old, grown);
+                    if (s == null || !TgrTry("tripgrowbed", kTgrBed)) continue;
+                    b.RelinquishOwnership(old);
+                    b.SetOwner(s);
+                    TgrDone(b.Owner == s, kTgrBed);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kTgrBed + 2]++; }
             }
             foreach (PlanterBowl b in Sims3.Gameplay.Queries.GetObjects<PlanterBowl>())
             {
-                Sim old = b.Owner, s = TgrHeir(old, grown);
-                if (s == null || !TgrTry("tripgrowbed", kTgrBed)) continue;
-                b.RelinquishOwnership(old);
-                b.SetOwner(s);
-                TgrDone(b.Owner == s, kTgrBed);
+                try
+                {
+                    Sim old = b.Owner, s = TgrHeir(old, grown);
+                    if (s == null || !TgrTry("tripgrowbed", kTgrBed)) continue;
+                    b.RelinquishOwnership(old);
+                    b.SetOwner(s);
+                    TgrDone(b.Owner == s, kTgrBed);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kTgrBed + 2]++; }
             }
         }
 
@@ -207,7 +241,6 @@ namespace Ts3Fixes
                 try { TgrMoms(); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kTgrPreg + 2]++; }
-                sTgrMoms.Clear();
                 try { if (grown != null && grown.Count > 0) TgrBeds(grown); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kTgrBed + 2]++; }
