@@ -59,7 +59,8 @@ is tried, then the old trait returns. The trait itself is never picked as its ow
   The first game run destroyed it and counted an error: `HasBeenDestroyed` is still false right after `Destroy()`, the simulator drops
   the object later. The counter is set by a task that waits for that (also in `potionreset`). Not yet run in game again.
 - `Cleanup` of research and mixing puts out the station's candles and bubbles even when that Sim never arrived. Fix: not while somebody
-  else uses the station.
+  else uses the station, nor while the same Sim works there on an earlier order and only a waiting one is cancelled (this second case is
+  not in the forced repro).
 
 ## Checked and not built
 

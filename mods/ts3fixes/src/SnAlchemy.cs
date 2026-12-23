@@ -518,14 +518,21 @@ namespace Ts3Fixes
             public void BubbleOrig() { }
         }
 
-        // Sets sApsKeep when the station is used by somebody else, so EA's Cleanup leaves its effects alone.
+        // This order never began, and the same Sim is at the station with an earlier one.
+        static bool ApsOwnSecond(InteractionInstance i)
+        {
+            InteractionInstance c = i.InstanceActor != null && !i.InstanceActor.HasBeenDestroyed ? i.InstanceActor.CurrentInteraction : null;
+            return c != null && c != i && i.InteractionStartedAt.Ticks == 0 && c.InteractionStartedAt.Ticks != 0 && !c.StandardExitCalled && c.Target == i.Target && (c.GetType() == sApsResearch || c.GetType() == sApsBrew);
+        }
+
+        // Sets sApsKeep when the station is used by somebody else or by this Sim's earlier order, so EA's Cleanup leaves its effects alone.
         static void ApsKeepBegin(InteractionInstance i)
         {
             sApsKeep = null;
             try
             {
                 AlchemyStation s = i.Target as AlchemyStation;
-                if (s != null && ApsOthers(s.InUse, s.IsActorUsingMe(i.InstanceActor)) && ApsOn("alchcandlekeep", kApsCandle)) sApsKeep = s;
+                if (s != null && (ApsOthers(s.InUse, s.IsActorUsingMe(i.InstanceActor)) || ApsOwnSecond(i)) && ApsOn("alchcandlekeep", kApsCandle)) sApsKeep = s;
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kApsCandle + 2]++; }
