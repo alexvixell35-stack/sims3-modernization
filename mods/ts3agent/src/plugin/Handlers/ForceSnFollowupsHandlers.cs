@@ -26,10 +26,10 @@ namespace Ts3Agent
     //   graffitiqueue_force:   an NPC paints a public ground mural, another one's queued Start is cleaned up. BROKEN = the painter is gone.
     public static partial class Handlers
     {
-        static readonly string[] kFsfSwitch = { "motivefillswap", "unbreakablemore", "graffitiqueue" };
-        const int kFsfFirst = 58080;  // would / fixed / errors, three slots a switch
-        const BindingFlags kFsfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        delegate GameObject FsfFindFn(Lot lot);
+        static readonly string[] kFsfxSwitch = { "motivefillswap", "unbreakablemore", "graffitiqueue" };
+        const int kFsfxFirst = 58080;  // would / fixed / errors, three slots a switch
+        const BindingFlags kFsfxAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        delegate GameObject FsfxFindFn(Lot lot);
 
         static void RegisterForceSnFollowups()
         {
@@ -38,15 +38,15 @@ namespace Ts3Agent
             Dispatcher.Register("graffitiqueue_force", delegate (Args a) { return ForceFsf(a, 2); });
         }
 
-        static Sim sFsfA, sFsfB;
-        static bool sFsfMermaid, sFsfSkillA, sFsfSkillB, sFsfDone, sFsfKept;
-        static GameObject sFsfObj;
-        static Upgrade sFsfHad;
-        static int sFsfPicks;
-        static GraffitiSurface sFsfWall;
-        static int[] sFsfBase;
+        static Sim sFsfxA, sFsfxB;
+        static bool sFsfxMermaid, sFsfxSkillA, sFsfxSkillB, sFsfxDone, sFsfxKept;
+        static GameObject sFsfxObj;
+        static Upgrade sFsfxHad;
+        static int sFsfxPicks;
+        static GraffitiSurface sFsfxWall;
+        static int[] sFsfxBase;
 
-        static Sim FsfPick(Sim not)
+        static Sim FsfxPick(Sim not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.IsSelectable && s.Service == null && s.SimDescription.AssignedRole == null
@@ -58,144 +58,144 @@ namespace Ts3Agent
         static object ForceFsf(Args a, int part)
         {
             RequireLive();
-            string sw = kFsfSwitch[part], op = a.Str("op", "read");
+            string sw = kFsfxSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "undo") { r["undone"] = sFsfBase != null; FsfUndo(); return r; }
+            if (op == "undo") { r["undone"] = sFsfxBase != null; FsfxUndo(); return r; }
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kFsfFirst + 3 * kFsfSwitch.Length) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kFsfxFirst + 3 * kFsfxSwitch.Length) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "setup")
             {
-                FsfUndo();
-                sFsfA = FsfPick(null);
-                if (part == 2) sFsfB = FsfPick(sFsfA);
-                if (sFsfA == null || (part == 2 && sFsfB == null)) { sFsfA = null; throw new McpException(sw + "_force: not enough free adults on a lot"); }
-                sFsfBase = (int[])c.Clone();
-                try { FsfSetup(part); }
-                catch (Exception) { FsfUndo(); throw; }
-                r["sim"] = sFsfA.FullName; r["sim2"] = sFsfB != null ? sFsfB.FullName : null; r["object"] = sFsfObj != null ? sFsfObj.GetType().Name : null;
+                FsfxUndo();
+                sFsfxA = FsfxPick(null);
+                if (part == 2) sFsfxB = FsfxPick(sFsfxA);
+                if (sFsfxA == null || (part == 2 && sFsfxB == null)) { sFsfxA = null; throw new McpException(sw + "_force: not enough free adults on a lot"); }
+                sFsfxBase = (int[])c.Clone();
+                try { FsfxSetup(part); }
+                catch (Exception) { FsfxUndo(); throw; }
+                r["sim"] = sFsfxA.FullName; r["sim2"] = sFsfxB != null ? sFsfxB.FullName : null; r["object"] = sFsfxObj != null ? sFsfxObj.GetType().Name : null;
                 return r;
             }
-            if (sFsfA == null || sFsfBase == null) throw new McpException(sw + "_force: run op setup first");
+            if (sFsfxA == null || sFsfxBase == null) throw new McpException(sw + "_force: run op setup first");
             if (op == "trigger")
             {
-                sFsfBase = (int[])c.Clone();
+                sFsfxBase = (int[])c.Clone();
                 if (part == 0)
                 {
-                    sFsfA.Motives.SetValue(CommodityKind.MermaidDermalHydration, -20f);
+                    sFsfxA.Motives.SetValue(CommodityKind.MermaidDermalHydration, -20f);
                     BuffInstance nap;
                     if (!BuffManager.BuffDictionary.TryGetValue((ulong)BuffNames.PowerNap, out nap)) throw new McpException("motivefillswap_force: no Power Nap moodlet in this install");
-                    nap.mBuff.OnRemoval(sFsfA.BuffManager, nap.Clone());
+                    nap.mBuff.OnRemoval(sFsfxA.BuffManager, nap.Clone());
                 }
                 else if (part == 1)
                 {
-                    FsfFindFn f = (FsfFindFn)Delegate.CreateDelegate(typeof(FsfFindFn), typeof(MagicGnomeEvil).GetMethod("FindBreakableObject", kFsfAll));  // static
-                    for (int i = 0; i < 400; i++) if (f(sFsfObj.LotCurrent) == sFsfObj) sFsfPicks++;
+                    FsfxFindFn f = (FsfxFindFn)Delegate.CreateDelegate(typeof(FsfxFindFn), typeof(MagicGnomeEvil).GetMethod("FindBreakableObject", kFsfxAll));  // static
+                    for (int i = 0; i < 400; i++) if (f(sFsfxObj.LotCurrent) == sFsfxObj) sFsfxPicks++;
                 }
                 else
                 {
-                    InteractionInstance paint = GraffitiSurface.Start.Singleton.CreateInstance(sFsfWall, sFsfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    InteractionInstance paint = GraffitiSurface.Start.Singleton.CreateInstance(sFsfxWall, sFsfxA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     // AddNext answers no without a word: ask EA's test first and tell its reason
                     InteractionInstanceParameters ip = paint.GetInteractionParameters();
                     GreyedOutTooltipCallback tip = null;
                     InteractionTestResult why = paint.InteractionDefinition.Test(ref ip, ref tip);
-                    if (!InteractionDefinitionUtilities.IsPass(why) || !sFsfA.InteractionQueue.AddNext(paint)) throw new McpException("graffitiqueue_force: EA refuses the painting for " + sFsfA.FullName + ": " + why + (tip != null ? " (" + tip() + ")" : ""));
+                    if (!InteractionDefinitionUtilities.IsPass(why) || !sFsfxA.InteractionQueue.AddNext(paint)) throw new McpException("graffitiqueue_force: EA refuses the painting for " + sFsfxA.FullName + ": " + why + (tip != null ? " (" + tip() + ")" : ""));
                     r["queued"] = true;
-                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(FsfCancelSecond));
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(FsfxCancelSecond));
                 }
                 return r;
             }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            int ws = kFsfFirst + part * 3;
-            int would = c[ws] - sFsfBase[ws], fixd = c[ws + 1] - sFsfBase[ws + 1], err = c[ws + 2] - sFsfBase[ws + 2];
+            int ws = kFsfxFirst + part * 3;
+            int would = c[ws] - sFsfxBase[ws], fixd = c[ws + 1] - sFsfxBase[ws + 1], err = c[ws + 2] - sFsfxBase[ws + 2];
             bool broken, ok;
             string detail;
-            if (part == 0) { ok = sFsfA.Motives.GetValue(CommodityKind.MermaidDermalHydration) > 50f; broken = !ok; detail = "hydration full after a Power Nap " + ok; }
-            else if (part == 1) { broken = sFsfPicks > 0; ok = !broken; detail = "Unbreakable object picked by the evil gnome " + broken; }
-            else { broken = sFsfDone && !sFsfKept; ok = sFsfDone && sFsfKept; detail = "second artist cancelled " + sFsfDone + ", painter kept " + sFsfKept + (sFsfDone ? "" : " (the step never saw " + sFsfA.FullName + " paint: does " + (sFsfA.CurrentInteraction != null ? sFsfA.CurrentInteraction.GetType().Name : "nothing") + ")"); }
+            if (part == 0) { ok = sFsfxA.Motives.GetValue(CommodityKind.MermaidDermalHydration) > 50f; broken = !ok; detail = "hydration full after a Power Nap " + ok; }
+            else if (part == 1) { broken = sFsfxPicks > 0; ok = !broken; detail = "Unbreakable object picked by the evil gnome " + broken; }
+            else { broken = sFsfxDone && !sFsfxKept; ok = sFsfxDone && sFsfxKept; detail = "second artist cancelled " + sFsfxDone + ", painter kept " + sFsfxKept + (sFsfxDone ? "" : " (the step never saw " + sFsfxA.FullName + " paint: does " + (sFsfxA.CurrentInteraction != null ? sFsfxA.CurrentInteraction.GetType().Name : "nothing") + ")"); }
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && broken ? "BROKEN" : fixd > 0 && would == 0 && ok ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
         }
 
-        static void FsfSetup(int part)
+        static void FsfxSetup(int part)
         {
             if (part == 0)
             {
-                if (!sFsfA.OccultManager.AddOccultType(OccultTypes.Mermaid, false, false, false)) throw new McpException("motivefillswap_force: could not make the NPC a mermaid (Island Paradise not installed?)");
-                sFsfMermaid = true;
-                if (!sFsfA.Motives.HasMotive(CommodityKind.MermaidDermalHydration)) throw new McpException("motivefillswap_force: the mermaid has no hydration motive");
+                if (!sFsfxA.OccultManager.AddOccultType(OccultTypes.Mermaid, false, false, false)) throw new McpException("motivefillswap_force: could not make the NPC a mermaid (Island Paradise not installed?)");
+                sFsfxMermaid = true;
+                if (!sFsfxA.Motives.HasMotive(CommodityKind.MermaidDermalHydration)) throw new McpException("motivefillswap_force: the mermaid has no hydration motive");
                 return;
             }
             Lot home = Household.ActiveHousehold.LotHome;
             if (part == 1)
             {
                 foreach (GameObject o in home.GetObjects<GameObject>())
-                    if (o.IsRepairable && !o.Repairable.Broken && !o.InUse && o.Upgradable != null && !o.Upgradable.Unbreakable) { sFsfObj = o; break; }
-                if (sFsfObj == null) throw new McpException("unbreakablemore_force: no upgradable object on the home lot");
-                sFsfHad = sFsfObj.Upgradable.CurrentUpgrade; sFsfObj.Upgradable.CurrentUpgrade = Upgrade.Unbreakable;
+                    if (o.IsRepairable && !o.Repairable.Broken && !o.InUse && o.Upgradable != null && !o.Upgradable.Unbreakable) { sFsfxObj = o; break; }
+                if (sFsfxObj == null) throw new McpException("unbreakablemore_force: no upgradable object on the home lot");
+                sFsfxHad = sFsfxObj.Upgradable.CurrentUpgrade; sFsfxObj.Upgradable.CurrentUpgrade = Upgrade.Unbreakable;
                 return;
             }
-            foreach (Sim s in new Sim[] { sFsfA, sFsfB })
-                if (!s.SkillManager.HasElement(SkillNames.StreetArt)) { s.SkillManager.AddElement(SkillNames.StreetArt); if (s == sFsfA) sFsfSkillA = true; else sFsfSkillB = true; }
+            foreach (Sim s in new Sim[] { sFsfxA, sFsfxB })
+                if (!s.SkillManager.HasElement(SkillNames.StreetArt)) { s.SkillManager.AddElement(SkillNames.StreetArt); if (s == sFsfxA) sFsfxSkillA = true; else sFsfxSkillB = true; }
             // as EA's Prep Ground Mural makes it, but on a free spot of the home lot instead of the player's hand tool
             // the game ships ground murals of 2x2 and 3x3 only (OBJD "graffitiArtFloor2x2")
             IGameObject g = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("graffitiArtFloor2x2", ProductVersion.EP9);
-            sFsfWall = g as GraffitiSurface;
-            if (sFsfWall == null) throw new McpException("graffitiqueue_force: the ground mural's product made " + (g == null ? "nothing (University Life not installed? " + Simulator.sCreateObjectError + ")" : g.GetType().Name));
-            sFsfWall.mSize = 1;
-            sFsfWall.MaterialAdditionalName = "Mural";
-            sFsfWall.MuralType = StreetArtSkill.Type.GroundMural;
-            FsfField("mIsPublicStreetArt").SetValue(sFsfWall, true);  // needs no tag bag and brings no police
+            sFsfxWall = g as GraffitiSurface;
+            if (sFsfxWall == null) throw new McpException("graffitiqueue_force: the ground mural's product made " + (g == null ? "nothing (University Life not installed? " + Simulator.sCreateObjectError + ")" : g.GetType().Name));
+            sFsfxWall.mSize = 1;
+            sFsfxWall.MaterialAdditionalName = "Mural";
+            sFsfxWall.MuralType = StreetArtSkill.Type.GroundMural;
+            FsfxField("mIsPublicStreetArt").SetValue(sFsfxWall, true);  // needs no tag bag and brings no police
             Sims3.Gameplay.RandomObjectPlacementParams where = new Sims3.Gameplay.RandomObjectPlacementParams(false, true);
             where.FglParams.BooleanConstraints = FindGoodLocationBooleans.PreferEmptyTiles | FindGoodLocationBooleans.Routable;
-            if (!Sims3.Gameplay.GlobalFunctions.PlaceObjectOnLot(sFsfWall, home, where)) throw new McpException("graffitiqueue_force: no free ground on the home lot");
-            sFsfA.InteractionQueue.CancelAllInteractions();
-            if (sFsfA.LotCurrent == home) return;
+            if (!Sims3.Gameplay.GlobalFunctions.PlaceObjectOnLot(sFsfxWall, home, where)) throw new McpException("graffitiqueue_force: no free ground on the home lot");
+            sFsfxA.InteractionQueue.CancelAllInteractions();
+            if (sFsfxA.LotCurrent == home) return;
             // from another lot the walk alone outlasts the step
-            if (sFsfA.Posture != sFsfA.Standing) throw new McpException("graffitiqueue_force: " + sFsfA.FullName + " is on another lot and not standing (posture " + sFsfA.Posture + ")");
-            Vector3 at = sFsfWall.Position, face = Vector3.UnitZ;
-            if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(sFsfA, ref at, ref face)) throw new McpException("graffitiqueue_force: no free spot beside the mural for " + sFsfA.FullName);
-            sFsfA.SetPosition(at); sFsfA.SetForward(face);
+            if (sFsfxA.Posture != sFsfxA.Standing) throw new McpException("graffitiqueue_force: " + sFsfxA.FullName + " is on another lot and not standing (posture " + sFsfxA.Posture + ")");
+            Vector3 at = sFsfxWall.Position, face = Vector3.UnitZ;
+            if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(sFsfxA, ref at, ref face)) throw new McpException("graffitiqueue_force: no free spot beside the mural for " + sFsfxA.FullName);
+            sFsfxA.SetPosition(at); sFsfxA.SetForward(face);
         }
 
-        static FieldInfo FsfField(string name)
+        static FieldInfo FsfxField(string name)
         {
-            FieldInfo f = typeof(GraffitiSurface).GetField(name, kFsfAll);
+            FieldInfo f = typeof(GraffitiSurface).GetField(name, kFsfxAll);
             if (f == null) throw new McpException("graffitiqueue_force: GraffitiSurface." + name + " not found");
             return f;
         }
 
         // Once the first Sim paints: the second one's Start gets EA's Configure and Cleanup, as a queued and cancelled one does (at most about 100 real seconds).
-        static void FsfCancelSecond()
+        static void FsfxCancelSecond()
         {
             for (int i = 0; i < 3000; i++)
             {
                 Simulator.Sleep(0u);
-                if (sFsfA == null || sFsfA.HasBeenDestroyed || sFsfB == null || sFsfWall == null) return;
-                if (!sFsfWall.IsActorUsingMe(sFsfA) || !(sFsfA.CurrentInteraction is GraffitiSurface.Start)) continue;
-                InteractionInstance second = GraffitiSurface.Start.Singleton.CreateInstance(sFsfWall, sFsfB, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                if (sFsfxA == null || sFsfxA.HasBeenDestroyed || sFsfxB == null || sFsfxWall == null) return;
+                if (!sFsfxWall.IsActorUsingMe(sFsfxA) || !(sFsfxA.CurrentInteraction is GraffitiSurface.Start)) continue;
+                InteractionInstance second = GraffitiSurface.Start.Singleton.CreateInstance(sFsfxWall, sFsfxB, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 second.ConfigureInteraction();
                 second.Cleanup();
-                sFsfKept = FsfField("mPainter").GetValue(sFsfWall) == sFsfA;
-                sFsfDone = true;
+                sFsfxKept = FsfxField("mPainter").GetValue(sFsfxWall) == sFsfxA;
+                sFsfxDone = true;
                 return;
             }
         }
 
-        static void FsfUndo()
+        static void FsfxUndo()
         {
-            if (sFsfA != null && !sFsfA.HasBeenDestroyed)
+            if (sFsfxA != null && !sFsfxA.HasBeenDestroyed)
             {
-                if (sFsfWall != null) sFsfA.InteractionQueue.CancelAllInteractions();
-                if (sFsfMermaid) sFsfA.OccultManager.RemoveOccultType(OccultTypes.Mermaid);
-                if (sFsfSkillA) sFsfA.SkillManager.RemoveElement(SkillNames.StreetArt);
+                if (sFsfxWall != null) sFsfxA.InteractionQueue.CancelAllInteractions();
+                if (sFsfxMermaid) sFsfxA.OccultManager.RemoveOccultType(OccultTypes.Mermaid);
+                if (sFsfxSkillA) sFsfxA.SkillManager.RemoveElement(SkillNames.StreetArt);
             }
-            if (sFsfB != null && !sFsfB.HasBeenDestroyed && sFsfSkillB) sFsfB.SkillManager.RemoveElement(SkillNames.StreetArt);
-            if (sFsfObj != null && !sFsfObj.HasBeenDestroyed) sFsfObj.Upgradable.CurrentUpgrade = sFsfHad;
-            if (sFsfWall != null && !sFsfWall.HasBeenDestroyed) sFsfWall.Destroy();
-            sFsfA = null; sFsfB = null; sFsfObj = null; sFsfWall = null; sFsfBase = null;
-            sFsfMermaid = false; sFsfSkillA = false; sFsfSkillB = false; sFsfDone = false; sFsfKept = false; sFsfPicks = 0;
+            if (sFsfxB != null && !sFsfxB.HasBeenDestroyed && sFsfxSkillB) sFsfxB.SkillManager.RemoveElement(SkillNames.StreetArt);
+            if (sFsfxObj != null && !sFsfxObj.HasBeenDestroyed) sFsfxObj.Upgradable.CurrentUpgrade = sFsfxHad;
+            if (sFsfxWall != null && !sFsfxWall.HasBeenDestroyed) sFsfxWall.Destroy();
+            sFsfxA = null; sFsfxB = null; sFsfxObj = null; sFsfxWall = null; sFsfxBase = null;
+            sFsfxMermaid = false; sFsfxSkillA = false; sFsfxSkillB = false; sFsfxDone = false; sFsfxKept = false; sFsfxPicks = 0;
         }
     }
 }
