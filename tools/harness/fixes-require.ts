@@ -190,6 +190,8 @@ export async function mustMatchRetry<R extends { ok?: boolean; result?: unknown 
 export function verdictFail(expect: string | undefined, r: { ok?: boolean; result?: unknown }): string | null {
   if (!expect || !r?.ok) return null;
   const text = typeof r.result === 'string' ? r.result : JSON.stringify(r.result);
+  // a fix's counter read-back ('<fix> result (switch off): would N ...') carries no verdict by design: not a verdict line
+  if (/ result \(switch (off|on)\)/.test(text) && !/verdict:/.test(text)) return null;
   const st = /\(switch (off|on)\)/.exec(text)?.[1];
   const want = st ? new RegExp(`\\b${st}: 'verdict: ([A-Z][A-Z ]*?)'`).exec(expect)?.[1] : undefined;
   const got = /verdict: ([A-Z][A-Z ]*[A-Z])/.exec(text)?.[1];

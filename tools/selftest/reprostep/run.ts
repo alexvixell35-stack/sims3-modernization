@@ -34,3 +34,12 @@ assert.match(code2('repro.ts'), /if \(s\.keep\) try \{[^\n]*keepVars\(s\.keep, /
 assert.match(code2('repro.ts'), /const walkHollow = \(s\.cmd === 'walk_target' && \/\^hollow: \/\.test\(String\(res\.error\)\)\) \|\| \(!!s\.tiers && TIER_HOLLOW\.test\(String\(res\.error\)\)\);\s*if \(!res\.ok && \(!s\.optional \|\| s\.tiers\) && !s\.until\) \{ if \(walkHollow\) await bad\(s, stepNo, s\.tiers \? `FAIL: \$\{String\(res\.error\)\}` : `FAIL: hollow repro: /);
 assert.match(code2('repro.ts'), /const moved = mv \? movesSeen\(mv, u\.moves, res, Date\.now\(\)\) : true; return moved && res\?\.ok/);
 console.log('reprostep selftest: ok');
+
+// verdictFail: a counter read-back line has no verdict by design and is skipped; a verdict line is still checked
+const { verdictFail } = await import('../../harness/fixes-require.ts');
+const ex = "off: 'verdict: BROKEN', on: 'verdict: FIXED'";
+assert.equal(verdictFail(ex, { ok: true, result: 'xfix result (switch off): would 1 fixed 0 errors 0' }), null);
+assert.equal(verdictFail(ex, { ok: true, result: 'xfix check (switch on): verdict: FIXED' }), null);
+assert.match(verdictFail(ex, { ok: true, result: 'xfix check (switch on): verdict: BROKEN' }) ?? '', /verdict is BROKEN, expect says FIXED/);
+assert.match(verdictFail(ex, { ok: true, result: 'xfix result (switch on): verdict: BROKEN' }) ?? '', /expect says FIXED/);
+console.log('reprostep verdictFail: ok');
