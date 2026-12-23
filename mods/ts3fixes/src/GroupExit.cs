@@ -172,6 +172,24 @@ namespace Ts3Fixes
             return "tag " + tags + ", job " + jobs;
         }
 
+        // Right after EA has added the entry (no wait in between, so it is the last one): it goes, and its amounts are paid once.
+        static void GxJobAccepted(Sim designer, Sim client)
+        {
+            List<RelUpdate> list = GxEntries(designer);
+            if (list == null || client == null) return;
+            int at = list.FindLastIndex(delegate (RelUpdate u) { return u.Target == client && GxIs(u, sGxJobStc, sGxJobLtr); });
+            if (at < 0 || !GxCase("designerfriends", kGxDesigner)) return;
+            RelUpdate job = list[at];
+            list.RemoveAt(at);
+            // EA's own lines for one entry and one whole hour (SocialComponent.UpdateRelationships)
+            Relationship rel = Relationship.Get(designer, client, true);
+            if (rel == null) return;
+            rel.MakeAcquaintances();
+            rel.STC.Update(designer, client, job.Commodity, job.STCIncrement);
+            rel.STC.Update(client, designer, job.Commodity, job.STCIncrement);
+            rel.LTR.UpdateLiking(job.LTRIncrement);
+        }
+
         public class GxJobHook  // InteriorDesigner.ShowOpportunityDialog; EA's window waits inside Orig
         {
             protected bool Hook()
@@ -180,23 +198,7 @@ namespace Ts3Fixes
                 try
                 {
                     InteriorDesigner.Renovation r = accepted ? (InteriorDesigner.Renovation)sGxJob.GetValue(this) : null;
-                    Sim designer = r == null ? null : r.Occupation.OwnerDescription.CreatedSim, client = r == null ? null : r.Client;
-                    List<RelUpdate> list = GxEntries(designer);
-                    if (list == null || client == null) return accepted;
-                    // EA has just added it: the last one, no wait in between
-                    int at = list.FindLastIndex(delegate (RelUpdate u) { return u.Target == client && GxIs(u, sGxJobStc, sGxJobLtr); });
-                    if (at < 0 || !GxCase("designerfriends", kGxDesigner)) return accepted;
-                    RelUpdate job = list[at];
-                    list.RemoveAt(at);
-                    // EA's own lines for one entry and one whole hour (SocialComponent.UpdateRelationships)
-                    Relationship rel = Relationship.Get(designer, client, true);
-                    if (rel != null)
-                    {
-                        rel.MakeAcquaintances();
-                        rel.STC.Update(designer, client, job.Commodity, job.STCIncrement);
-                        rel.STC.Update(client, designer, job.Commodity, job.STCIncrement);
-                        rel.LTR.UpdateLiking(job.LTRIncrement);
-                    }
+                    if (r != null) GxJobAccepted(r.Occupation.OwnerDescription.CreatedSim, r.Client);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { GxError("designerfriends", kGxDesigner, e); }

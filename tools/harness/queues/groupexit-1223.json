@@ -1,0 +1,373 @@
+{
+  "note": "The six forced repros of docs/12334 in one game session (2026-12-23), each off then on (runtime switches, all default on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tagfriendsleft",
+      "note": "[est 4 min] tagfriendsleft off then on (runtime switch, default on): two residents play tag, the one who started leaves.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tagfriendsleft-force"
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTagFriendsLeft(, |$)": 1,
+        "^ts3fixes: tagfriendsleft result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: tagfriendsleft result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kTagFriendsLeft(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTagFriendsLeft, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tagfriendsleft result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: tagfriendsleft result (switch off): would 117381=1, fixed 117382=0, errors 117383=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tagfriendsleft result (switch off): would 117381=0, fixed 117382=0, errors 117383=0"
+          ]
+        },
+        "^ts3fixes: tagfriendsleft result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: tagfriendsleft result (switch on): would 117381=1, fixed 117382=1, errors 117383=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tagfriendsleft result (switch on): would 117381=0, fixed 117382=0, errors 117383=0"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 6,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-designerfriends",
+      "note": "[est 4 min] designerfriends off then on (runtime switch, default on): EA's friendship entry of an accepted renovation, then two of EA's hours (the window and the job are not part of it).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "designerfriends-force"
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDesignerFriends(, |$)": 1,
+        "^ts3fixes: designerfriends result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: designerfriends result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kDesignerFriends(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDesignerFriends, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: designerfriends result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: designerfriends result (switch off): would 117384=1, fixed 117385=0, errors 117386=0"
+          ],
+          "noMatch": [
+            "ts3fixes: designerfriends result (switch off): would 117384=0, fixed 117385=0, errors 117386=0"
+          ]
+        },
+        "^ts3fixes: designerfriends result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: designerfriends result (switch on): would 117384=1, fixed 117385=1, errors 117386=0"
+          ],
+          "noMatch": [
+            "ts3fixes: designerfriends result (switch on): would 117384=0, fixed 117385=0, errors 117386=0"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 6,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-tagwaitall",
+      "note": "[est 4 min] tagwaitall off then on (runtime switch, default on): tag with three; two have finished the round, the third drops out.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tagwaitall-force"
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTagWaitAll(, |$)": 1,
+        "^ts3fixes: tagwaitall result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: tagwaitall result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kTagWaitAll(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTagWaitAll, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tagwaitall result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: tagwaitall result (switch off): would 117387=1, fixed 117388=0, errors 117389=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tagwaitall result (switch off): would 117387=0, fixed 117388=0, errors 117389=0"
+          ]
+        },
+        "^ts3fixes: tagwaitall result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: tagwaitall result (switch on): would 117387=1, fixed 117388=1, errors 117389=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tagwaitall result (switch on): would 117387=0, fixed 117388=0, errors 117389=0"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 6,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-firepitexit",
+      "note": "[est 4 min] firepitexit off then on (runtime switch, default on): EA's fire pit posture, seat and Sim filled in by hand, is left.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "firepitexit-force"
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFirePitExit(, |$)": 1,
+        "^ts3fixes: firepitexit result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: firepitexit result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFirePitExit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFirePitExit, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: firepitexit result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: firepitexit result (switch off): would 117390=1, fixed 117391=0, errors 117392=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firepitexit result (switch off): would 117390=0, fixed 117391=0, errors 117392=0"
+          ]
+        },
+        "^ts3fixes: firepitexit result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: firepitexit result (switch on): would 117390=1, fixed 117391=1, errors 117392=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firepitexit result (switch on): would 117390=0, fixed 117391=0, errors 117392=0"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 6,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-fightlockleft",
+      "note": "[est 4 min] fightlockleft off then on (runtime switch, default on): a fight area with three residents put on its list; one is marked with no thrower, one with a throw on its way.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fightlockleft-force"
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFightLockLeft(, |$)": 1,
+        "^ts3fixes: fightlockleft result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: fightlockleft result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFightLockLeft(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFightLockLeft, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fightlockleft result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: fightlockleft result (switch off): would 117393=1, fixed 117394=0, errors 117395=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fightlockleft result (switch off): would 117393=0, fixed 117394=0, errors 117395=0"
+          ]
+        },
+        "^ts3fixes: fightlockleft result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: fightlockleft result (switch on): would 117393=1, fixed 117394=1, errors 117395=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fightlockleft result (switch on): would 117393=0, fixed 117394=0, errors 117395=0"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 6,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-gigleaderreset",
+      "note": "[est 4 min] gigleaderreset off then on (runtime switch, default on): EA's band controller with two players filled in by hand; the first is taken off in the warm-up.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gigleaderreset-force"
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGigLeaderReset(, |$)": 1,
+        "^ts3fixes: gigleaderreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: gigleaderreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kGigLeaderReset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGigLeaderReset, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: gigleaderreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: gigleaderreset result (switch off): would 117396=1, fixed 117397=0, errors 117398=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gigleaderreset result (switch off): would 117396=0, fixed 117397=0, errors 117398=0"
+          ]
+        },
+        "^ts3fixes: gigleaderreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: gigleaderreset result (switch on): would 117396=1, fixed 117397=1, errors 117398=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gigleaderreset result (switch on): would 117396=0, fixed 117397=0, errors 117398=0"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 6,
+        "onFail": "restart"
+      }
+    }
+  ]
+}
