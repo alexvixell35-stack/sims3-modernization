@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPutdownherefirst = true;  // ON by default (EA bug fix); putdownherefirst (docs/12277): "Put down here" with a child is done before the orders that wait
+        [Tunable] public static bool kPetputdownfirst = true;  // ON by default (EA bug fix); petputdownfirst (docs/12277): "Put down here" with a pet in the arms is done before the orders that wait
+        [Tunable] public static bool kColdfireplace = true;  // ON by default (EA bug fix); coldfireplace (docs/12277): a fireplace that is out has no fire-danger alarm
+        [Tunable] public static bool kHackcancel = false;  // OFF by default (takes a shortcut from the player); hackcancel (docs/12277): a cancelled "Hack onto club listing" grants nothing
+        [Tunable] public static bool kForumreplyfirst = true;  // ON by default (EA bug fix); forumreplyfirst (docs/12277): a forum post with a reply is shown before one that still waits
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
