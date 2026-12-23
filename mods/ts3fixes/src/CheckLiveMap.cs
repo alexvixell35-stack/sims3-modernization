@@ -906,7 +906,7 @@ namespace Ts3Fixes
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);
-                case "teenstarvedeath": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TsdHook), 0), EpLive(typeof(VmfEatHook), 0, "sVmfUnits", sVmfUnits, typeof(int))), EpLive(typeof(VmfForceHook), 0, "sVmfSim", sVmfSim, null)), EpLive(typeof(VmfMaxHook), 0)), EpLive(typeof(VmfVisitHook), 0)), EpLive(typeof(VtcColorHook), 0)), EpLive(typeof(VtcGroupHook), 0)), EpLive(typeof(VtcHomeHook), 0)), EpLive(typeof(VtcJailHook), 0)), EpLive(typeof(VtcSingleHook), 0));
+                case "teenstarvedeath": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TsdqHook), 0), EpLive(typeof(VmfEatHook), 0, "sVmfUnits", sVmfUnits, typeof(int))), EpLive(typeof(VmfForceHook), 0, "sVmfSim", sVmfSim, null)), EpLive(typeof(VmfMaxHook), 0)), EpLive(typeof(VmfVisitHook), 0)), EpLive(typeof(VtcColorHook), 0)), EpLive(typeof(VtcGroupHook), 0)), EpLive(typeof(VtcHomeHook), 0)), EpLive(typeof(VtcJailHook), 0)), EpLive(typeof(VtcSingleHook), 0));
                 case "teleportcommunitylot": return EpLive(typeof(BTcHook), 1);
                 case "tempforecast": return EpLive(typeof(B13TfHook), 1, "sTfMin", sTfMin, null, "sTfMin", sTfMin, "static", "sTfMax", sTfMax, null, "sTfMax", sTfMax, "static", "sTfWeight", sTfWeight, 1, "sTfGet", sTfGet, 2);
                 case "tendclip": return EpLive(typeof(TsRouteHook), 0);

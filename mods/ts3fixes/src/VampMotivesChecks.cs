@@ -7,7 +7,7 @@ namespace Ts3Fixes
         // (also to ts3native.log for the queue's logRequire)
         public static object VampThirstChecksCheck(string what) { return VmtCheck("vampthirstchecks", what, kVtcWould); }
         public static object VampMotiveFillCheck(string what) { return VmtCheck("vampmotivefill", what, kVmfWould); }
-        public static object TeenStarveDeathCheck(string what) { return VmtCheck("teenstarvedeath", what, kTsdWould); }
+        public static object TeenStarveDeathCheck(string what) { return VmtCheck("teenstarvedeath", what, kTsdqWould); }
 
         // would / fixed / errors are three slots in a row
         static object VmtCheck(string sw, string what, int would)
@@ -22,7 +22,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = TsdWrong(true, true, false, true) && !TsdWrong(true, true, true, true) && !TsdWrong(true, false, false, true) && !TsdWrong(true, true, false, false) && !TsdWrong(false, true, false, true);
+            bool rows = TsdqWrong(true, true, false, true) && !TsdqWrong(true, true, true, true) && !TsdqWrong(true, false, false, true) && !TsdqWrong(true, true, false, false) && !TsdqWrong(false, true, false, true);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

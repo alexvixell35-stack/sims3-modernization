@@ -34,7 +34,7 @@ namespace Ts3Fixes
     {
         const int kVtcWould = 55020, kVtcFixed = 55021, kVtcErrors = 55022;
         const int kVmfWould = 55023, kVmfFixed = 55024, kVmfErrors = 55025;
-        const int kTsdWould = 55026, kTsdFixed = 55027, kTsdErrors = 55028;
+        const int kTsdqWould = 55026, kTsdqFixed = 55027, kTsdqErrors = 55028;
         static readonly FieldInfo sVmfSim = typeof(Motives).GetField("mSim", kInstAll);
         static readonly FieldInfo sVmfUnits = typeof(ServingContainerSingle).GetField("FoodUnitsLeft", kInstAll);
         static readonly FieldInfo sVtcBad = typeof(MoodManager).GetField("kSkewerColorForMotiveDistress", BindingFlags.Static | BindingFlags.NonPublic);
@@ -65,7 +65,7 @@ namespace Ts3Fixes
                 else Patch(typeof(ServingContainerSingle), "DecrementFoodUnitsAndSatisfyHunger", new Type[] { typeof(Sim) }, typeof(VmfEatHook), "EatHook", "EatOrig");
             }
             if (ShortcutOn("teenstarvedeath"))
-                Patch(typeof(Sim), "Kill", new Type[] { typeof(SimDescription.DeathType), typeof(GameObject), typeof(bool) }, typeof(TsdHook), "KillHook", "KillOrig");
+                Patch(typeof(Sim), "Kill", new Type[] { typeof(SimDescription.DeathType), typeof(GameObject), typeof(bool) }, typeof(TsdqHook), "KillHook", "KillOrig");
         }
 
         // The Sim lives on plasma: a vampire that is young adult or older. EA's own test for the VampireThirst motive.
@@ -78,7 +78,7 @@ namespace Ts3Fixes
         static bool VmtThirsty(Sim s) { return VmtThirster(s) && s.BuffManager.HasAnyElement(BuffNames.Thirsty, BuffNames.VeryThirsty, BuffNames.MadlyThirsty); }
 
         // Pure (also used by the check): the wrong death. EA asks for Thirst for any vampire; only an adult one has that motive.
-        internal static bool TsdWrong(bool thirst, bool vampire, bool adult, bool hungerAtMin) { return thirst && vampire && !adult && hungerAtMin; }
+        internal static bool TsdqWrong(bool thirst, bool vampire, bool adult, bool hungerAtMin) { return thirst && vampire && !adult && hungerAtMin; }
 
         // Counts one case; true = the switch is on and the caller acts.
         static bool VmtAct(string sw, int would)
@@ -271,7 +271,7 @@ namespace Ts3Fixes
             public void EatOrig(Sim sim) { }
         }
 
-        public class TsdHook
+        public class TsdqHook
         {
             public bool KillHook(SimDescription.DeathType deathType, GameObject target, bool playDeathAnim)
             {
@@ -280,13 +280,13 @@ namespace Ts3Fixes
                     {
                         Sim s = (Sim)(object)this;
                         Motives m = s.Motives;
-                        if (TsdWrong(true, s.SimDescription.IsVampire, s.SimDescription.YoungAdultOrAbove,
+                        if (TsdqWrong(true, s.SimDescription.IsVampire, s.SimDescription.YoungAdultOrAbove,
                                 m.HasMotive(CommodityKind.Hunger) && m.GetValue(CommodityKind.Hunger) <= m.GetMin(CommodityKind.Hunger))
-                            && VmtAct("teenstarvedeath", kTsdWould)) deathType = SimDescription.DeathType.Starve;
+                            && VmtAct("teenstarvedeath", kTsdqWould)) deathType = SimDescription.DeathType.Starve;
                         AppDomain.CurrentDomain.SetData("ts3fixes.teenstarvedeath.asked", deathType.ToString());  // read by the forced repro
                     }
                     catch (ResetException) { throw; }
-                    catch (Exception) { PatchCounters()[kTsdErrors]++; }
+                    catch (Exception) { PatchCounters()[kTsdqErrors]++; }
                 return KillOrig(deathType, target, playDeathAnim);
             }
             public bool KillOrig(SimDescription.DeathType deathType, GameObject target, bool playDeathAnim) { return false; }
