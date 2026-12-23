@@ -270679,6 +270679,705 @@
     ]
   },
   {
+    "id": "cleanwishdone-force",
+    "bug": "Sims3.Gameplay: Toilet.Clean and Sink.CleanSink send \"cleaned a toilet / sink\" at every end of the action, also after a cancel (docs/12293)",
+    "fix": "ts3fixes DoneOnly.cs: cleanwishdone (default on, EA bug fix), docs/12293",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Send a Sim to clean a dirty toilet and cancel after a moment: the wish to clean the toilet is fulfilled, the toilet stays dirty. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116323 up). on: 'verdict: FIXED' (fixed 116324 up). errors 116325 = 0.",
+    "switches": [
+      "cleanwishdone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanwishdone": false
+        },
+        "mustMatch": "\"cleanwishdone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home and a toilet there"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a real clean, cancelled a Sim minute after it began",
+        "until": {
+          "cmd": "cleanwishdone_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanwishdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "undo",
+          "keep": true
+        },
+        "waitS": 1,
+        "note": "off arm: end what the arm began; Sims, object and place stay for the other arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanwishdone": true
+        },
+        "mustMatch": "\"cleanwishdone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home and a toilet there"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a real clean, cancelled a Sim minute after it began",
+        "until": {
+          "cmd": "cleanwishdone_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanwishdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanwishdone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanwishdone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cleanwishdone force (switch off): clean cancelled, toilet still dirty, \"cleaned a toilet\" sent 1 times; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleanwishdone force (switch on): clean cancelled, toilet still dirty, \"cleaned a toilet\" sent 0 times; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cleanwishdone force (switch off): clean cancelled, toilet still dirty, \"cleaned a toilet\" sent 1 times; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cleanwishdone force (switch on): clean cancelled, toilet still dirty, \"cleaned a toilet\" sent 0 times; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleanwishdone force (switch off): clean cancelled, toilet still dirty, \"cleaned a toilet\" sent 1 times; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cleanwishdone force (switch on): clean cancelled, toilet still dirty, \"cleaned a toilet\" sent 0 times; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cleanwishdone\":false": {
+        "match": [
+          "{\"cleanwishdone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cleanwishdone\":true}"
+        ]
+      },
+      "\"cleanwishdone\":true": {
+        "match": [
+          "{\"cleanwishdone\":true}"
+        ],
+        "noMatch": [
+          "{\"cleanwishdone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cleanwishdone result (switch off): would 116323=1, fixed 116324=0, errors 116325=0"
+        ],
+        "noMatch": [
+          "cleanwishdone result (switch on): would 116323=1, fixed 116324=1, errors 116325=0",
+          "cleanwishdone result (switch off): would 116323=0, fixed 116324=0, errors 116325=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cleanwishdone result (switch on): would 116323=1, fixed 116324=1, errors 116325=0"
+        ],
+        "noMatch": [
+          "cleanwishdone result (switch off): would 116323=1, fixed 116324=0, errors 116325=0",
+          "cleanwishdone result (switch on): would 116323=1, fixed 116324=1, errors 116325=2",
+          "cleanwishdone result (switch on): would 116323=1, fixed 116324=0, errors 116325=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rabbitwoohoofx-force",
+    "bug": "the Cleanup of every visit switches off the WooHoo effect of the building, also while a couple is still inside (docs/12293)",
+    "fix": "ts3fixes DoneOnly.cs: rabbitwoohoofx (default on, EA bug fix), docs/12293",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: A couple is at it in a building with an effect; another visitor leaves or cancels: the effect stops although the couple is still inside. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116326 up). on: 'verdict: FIXED' (fixed 116327 up). errors 116328 = 0.",
+    "switches": [
+      "rabbitwoohoofx"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rabbitwoohoofx": false
+        },
+        "mustMatch": "\"rabbitwoohoofx\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rabbitwoohoofx_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs and a building with an effect"
+      },
+      {
+        "cmd": "rabbitwoohoofx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one visit is marked as the couple's, another Sim's order to visit is cancelled",
+        "until": {
+          "cmd": "rabbitwoohoofx_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "rabbitwoohoofx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RabbitwoohoofxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rabbitwoohoofx_force",
+        "args": {
+          "op": "undo",
+          "keep": true
+        },
+        "waitS": 1,
+        "note": "off arm: end what the arm began; Sims, object and place stay for the other arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rabbitwoohoofx": true
+        },
+        "mustMatch": "\"rabbitwoohoofx\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rabbitwoohoofx_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs and a building with an effect"
+      },
+      {
+        "cmd": "rabbitwoohoofx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one visit is marked as the couple's, another Sim's order to visit is cancelled",
+        "until": {
+          "cmd": "rabbitwoohoofx_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "rabbitwoohoofx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RabbitwoohoofxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rabbitwoohoofx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rabbitwoohoofx": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rabbitwoohoofx": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rabbitwoohoofx_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rabbitwoohoofx force (switch off): effect on before a visitor's order is cancelled, off after; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rabbitwoohoofx force (switch on): effect on before a visitor's order is cancelled, on after; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"rabbitwoohoofx force (switch off): effect on before a visitor's order is cancelled, off after; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rabbitwoohoofx force (switch on): effect on before a visitor's order is cancelled, on after; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rabbitwoohoofx force (switch off): effect on before a visitor's order is cancelled, off after; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"rabbitwoohoofx force (switch on): effect on before a visitor's order is cancelled, on after; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"rabbitwoohoofx\":false": {
+        "match": [
+          "{\"rabbitwoohoofx\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rabbitwoohoofx\":true}"
+        ]
+      },
+      "\"rabbitwoohoofx\":true": {
+        "match": [
+          "{\"rabbitwoohoofx\":true}"
+        ],
+        "noMatch": [
+          "{\"rabbitwoohoofx\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rabbitwoohoofx result (switch off): would 116326=1, fixed 116327=0, errors 116328=0"
+        ],
+        "noMatch": [
+          "rabbitwoohoofx result (switch on): would 116326=1, fixed 116327=1, errors 116328=0",
+          "rabbitwoohoofx result (switch off): would 116326=0, fixed 116327=0, errors 116328=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rabbitwoohoofx result (switch on): would 116326=1, fixed 116327=1, errors 116328=0"
+        ],
+        "noMatch": [
+          "rabbitwoohoofx result (switch off): would 116326=1, fixed 116327=0, errors 116328=0",
+          "rabbitwoohoofx result (switch on): would 116326=1, fixed 116327=1, errors 116328=2",
+          "rabbitwoohoofx result (switch on): would 116326=1, fixed 116327=0, errors 116328=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "scratchwear-force",
+    "bug": "ScratchingPost.Scratch wears the post at every end, also after a cancel (docs/12293)",
+    "fix": "ts3fixes DoneOnly.cs: scratchwear (default on, EA bug fix), docs/12293",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Send a cat to the scratching post and cancel at once, again and again: the post wears out although no scratch was finished. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116329 up). on: 'verdict: FIXED' (fixed 116330 up). errors 116331 = 0.",
+    "switches": [
+      "scratchwear"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scratchwear": false
+        },
+        "mustMatch": "\"scratchwear\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "scratchwear_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a cat and a scratching post made for the test (Pets)"
+      },
+      {
+        "cmd": "scratchwear_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a real scratch, cancelled a Sim minute after it began",
+        "until": {
+          "cmd": "scratchwear_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "scratchwear_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScratchwearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "scratchwear_force",
+        "args": {
+          "op": "undo",
+          "keep": true
+        },
+        "waitS": 1,
+        "note": "off arm: end what the arm began; Sims, object and place stay for the other arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scratchwear": true
+        },
+        "mustMatch": "\"scratchwear\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "scratchwear_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a cat and a scratching post made for the test (Pets)"
+      },
+      {
+        "cmd": "scratchwear_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a real scratch, cancelled a Sim minute after it began",
+        "until": {
+          "cmd": "scratchwear_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "scratchwear_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScratchwearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "scratchwear_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scratchwear": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "scratchwear": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "scratchwear_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"scratchwear force (switch off): scratch cancelled, post 20 before, 19 after; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"scratchwear force (switch on): scratch cancelled, post 20 before, 20 after; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"scratchwear force (switch off): scratch cancelled, post 20 before, 19 after; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"scratchwear force (switch on): scratch cancelled, post 20 before, 20 after; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"scratchwear force (switch off): scratch cancelled, post 20 before, 19 after; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"scratchwear force (switch on): scratch cancelled, post 20 before, 20 after; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"scratchwear\":false": {
+        "match": [
+          "{\"scratchwear\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"scratchwear\":true}"
+        ]
+      },
+      "\"scratchwear\":true": {
+        "match": [
+          "{\"scratchwear\":true}"
+        ],
+        "noMatch": [
+          "{\"scratchwear\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "scratchwear result (switch off): would 116329=1, fixed 116330=0, errors 116331=0"
+        ],
+        "noMatch": [
+          "scratchwear result (switch on): would 116329=1, fixed 116330=1, errors 116331=0",
+          "scratchwear result (switch off): would 116329=0, fixed 116330=0, errors 116331=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "scratchwear result (switch on): would 116329=1, fixed 116330=1, errors 116331=0"
+        ],
+        "noMatch": [
+          "scratchwear result (switch off): would 116329=1, fixed 116330=0, errors 116331=0",
+          "scratchwear result (switch on): would 116329=1, fixed 116330=1, errors 116331=2",
+          "scratchwear result (switch on): would 116329=1, fixed 116330=0, errors 116331=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

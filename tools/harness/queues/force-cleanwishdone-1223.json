@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro cleanwishdone-force (2026-12-23): cleanwishdone off then on (runtime switch, default on): a real clean, cancelled a Sim minute after it began; off = BROKEN (would 116323), on = FIXED (fixed 116324). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-cleanwishdone",
+      "note": "[est 8 min] cleanwishdone off then on (runtime switch, default on): a real clean, cancelled a Sim minute after it began; off = BROKEN (would 116323), on = FIXED (fixed 116324).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "cleanwishdone-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCleanwishdone(, |$)": 1,
+        "^ts3fixes: cleanwishdone result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: cleanwishdone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: cleanwishdone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCleanwishdone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCleanwishdone, kZzz",
+            "ts3fixes: settings on: kCleanwishdone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCleanwishdoneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cleanwishdone result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cleanwishdone result (switch off): would 116323=1, fixed 116324=0, errors 116325=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cleanwishdone result (switch off): would 116323=0, fixed 116324=0, errors 116325=0",
+            "ts3fixes: cleanwishdone result (switch on): would 116323=1, fixed 116324=1, errors 116325=0",
+            "cleanwishdone result (switch off): would 116323=1, fixed 116324=0, errors 116325=0"
+          ]
+        },
+        "^ts3fixes: cleanwishdone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cleanwishdone result (switch on): would 116323=1, fixed 116324=1, errors 116325=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cleanwishdone result (switch on): would 116323=1, fixed 116324=0, errors 116325=0",
+            "ts3fixes: cleanwishdone result (switch off): would 116323=1, fixed 116324=0, errors 116325=0",
+            "cleanwishdone result (switch on): would 116323=1, fixed 116324=1, errors 116325=0"
+          ]
+        },
+        "^ts3fixes: cleanwishdone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cleanwishdone result (switch on): would 116323=1, fixed 116324=1, errors 116325=2"
+          ],
+          "noMatch": [
+            "ts3fixes: cleanwishdone result (switch on): would 116323=1, fixed 116324=1, errors 116325=0",
+            "ts3fixes: cleanwishdone result (switch off): would 116323=1, fixed 116324=0, errors 116325=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
