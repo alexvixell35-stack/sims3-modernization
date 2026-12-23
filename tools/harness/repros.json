@@ -270726,6 +270726,28 @@
       {
         "cmd": "savedsimkeep_force",
         "args": {
+          "op": "back"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "savedsimkeep_force",
+          "args": {
+            "op": "back"
+          },
+          "all": [
+            {
+              "path": "alive",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90
+        },
+        "note": "alive again (normally at once); 'how' says what was found if not"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
           "op": "read"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
@@ -270774,6 +270796,28 @@
         },
         "waitS": 1,
         "note": "on arm: he dies by EA's own last step and comes back by the callback of the interaction Death queues"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "back"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "savedsimkeep_force",
+          "args": {
+            "op": "back"
+          },
+          "all": [
+            {
+              "path": "alive",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90
+        },
+        "note": "alive again (normally at once); 'how' says what was found if not"
       },
       {
         "cmd": "savedsimkeep_force",
@@ -270926,6 +270970,28 @@
         },
         "waitS": 2,
         "note": "he dies and is won back"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "back"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "savedsimkeep_force",
+          "args": {
+            "op": "back"
+          },
+          "all": [
+            {
+              "path": "alive",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90
+        },
+        "note": "alive again (normally at once); 'how' says what was found if not"
       },
       {
         "cmd": "savedsimkeep_force",
