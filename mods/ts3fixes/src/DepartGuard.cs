@@ -45,6 +45,17 @@ namespace Ts3Fixes
             Patch(typeof(Bin), "ExportHouseholdForTravel", new Type[] { typeof(Household) }, typeof(DpgBinHook), "ExportHook", "ExportOrig");
         }
 
+        // Harness check (docs/12309), read-only. result: one line, also to ts3native.log for the queue's logRequire.
+        public static object DepartGuardCheck(string what)
+        {
+            if (what != "result") return "departguard <result>";
+            int[] c = PatchCounters();
+            string line = "departguard result (switch " + (ShortcutOn("departguard") ? "on" : "off") + "): would " + kDpgWould + "=" + c[kDpgWould] + ", fixed " + kDpgFixed + "=" + c[kDpgFixed]
+                + ", errors " + kDpgErrors + "=" + c[kDpgErrors] + ", skipped " + (c[kDpgMini] + c[kDpgBaby]) + ", export errors " + c[kDpgExport] + ", seen " + c[kDpgSims];
+            DiagLine(line);
+            return line;
+        }
+
         // A step of the loop threw. True = skip this Sim, false = let it go (EA's behavior).
         static bool DpgThrew(string step, int slot, Exception e)
         {
