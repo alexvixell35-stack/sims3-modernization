@@ -51,6 +51,8 @@ namespace Ts3Fixes
             return false;
         }
         static readonly MethodInfo sWdfRingsM = typeof(WeddingCeremony.ExchangeRings).GetMethod("RingsExchanged", kWdfAll);
+        static readonly MethodInfo sWdfHourM = typeof(WeddingCeremony.ExchangeRings).GetMethod("ImpatienceAtNoRingsExchanged", kWdfAll);
+        static readonly FieldInfo sWdfHourF = typeof(WeddingCeremony.ExchangeRings).GetField("mAlarmHandle", kWdfAll);
         const float kWdfEvery = 5f;  // minutes, the step EA's own check of the guests uses
         public static bool sWdfNoMove;                        // forced repro: the household cannot move now
         public static SimDescription sWdfEngaged, sWdfOutside;  // forced repro: this couple is engaged
@@ -141,6 +143,20 @@ namespace Ts3Fixes
             public InteractionInstance Auto;     // EA's (or our) automatic exchange
             public bool PlayerStopped;
             public AlarmHandle Alarm = AlarmHandle.kInvalidHandle;
+            public float Left;                   // minutes EA's own hour still had at the last look
+
+            // EA hangs the end of its hour (ImpatienceAtNoRingsExchanged) on the ring giver as DeleteOnReset. A reset of him takes it away, and
+            // with it the only end of this step: both partners stay without a will of their own. The rest of the hour is set again.
+            void KeepHour()
+            {
+                float left = AlarmManager.Global.GetTimeLeft((AlarmHandle)sWdfHourF.GetValue(State), TimeUnit.Minutes);
+                if (left > 0f) { Left = left; return; }
+                Left = Math.Max(Left - kWdfEvery, kWdfEvery);  // at least one more look at the rings
+                AlarmTimerCallback end = (AlarmTimerCallback)Bind(typeof(AlarmTimerCallback), State, sWdfHourM);
+                sWdfHourF.SetValue(State, AlarmManager.Global.AddAlarm(Left, TimeUnit.Minutes, end, "ImpatienceAtNoRingsExchanged", AlarmType.DeleteOnReset, Parent.RingGiver));
+                PatchCounters()[kWdfRings + 1]++;
+                DiagLine("ringsretry: the ring giver was reset, the end of the ceremony's hour is set again");
+            }
 
             public void Again()
             {
@@ -150,10 +166,11 @@ namespace Ts3Fixes
                     string why;
                     if (Parent.SituationExited || Parent.Child != State || a == null || b == null || a.HasBeenDestroyed || b.HasBeenDestroyed)
                     {
-                        if (a != null) a.RemoveAlarm(Alarm);
+                        AlarmManager.Global.RemoveAlarm(Alarm);
                         sWdfWatches.Remove(this);
                         return;
                     }
+                    if (ShortcutOn("ringsretry") && sWdfHourF != null && sWdfHourM != null) KeepHour();
                     if (PlcByPlayer(Auto)) PlayerStopped = true;  // not by the exit reason: EA's own CancelAllInteractions leaves UserCanceled too (PlayerClick.cs)
                     if (!WdfAgain(WdfMarried(a, b), PlayerStopped, WdfRingsOf(a) != null || WdfRingsOf(b) != null, WdfOrdered(a) || WdfOrdered(b),
                         a.LotCurrent == b.LotCurrent && !a.IsSleeping && !b.IsSleeping && WdfMay(a, b, out why))) return;
@@ -187,7 +204,9 @@ namespace Ts3Fixes
                     w.Parent = parent; w.State = (WeddingCeremony.ExchangeRings)(object)this;
                     w.Auto = WdfRingsOf(parent.RingGiver);
                     // EA gives up after its own hour (ImpatienceAtNoRingsExchanged); this ends with the state. Not saved: after a load EA's hour runs on.
-                    w.Alarm = parent.RingGiver.AddAlarmRepeating(kWdfEvery, TimeUnit.Minutes, w.Again, kWdfEvery, TimeUnit.Minutes, "ts3fixes: rings again", AlarmType.NeverPersisted);
+                    // No owner: an alarm of the ring giver's own would go with his reset, NeverPersisted ones too.
+                    if (sWdfHourF != null) w.Left = AlarmManager.Global.GetTimeLeft((AlarmHandle)sWdfHourF.GetValue(this), TimeUnit.Minutes);
+                    w.Alarm = AlarmManager.Global.AddAlarmRepeating(kWdfEvery, TimeUnit.Minutes, w.Again, kWdfEvery, TimeUnit.Minutes, "ts3fixes: rings again", AlarmType.NeverPersisted, null);
                     sWdfWatches.Add(w);
                 }
                 catch (ResetException) { throw; }
