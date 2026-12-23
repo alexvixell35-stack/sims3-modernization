@@ -5,7 +5,6 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
-using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.HobbiesSkills;
@@ -46,7 +45,8 @@ namespace Ts3Fixes
             Patch(typeof(Sim.PracticeSchoolCheer), "LoopDel", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(PrgCheerHook), "LoopHook", "LoopOrig");
             if (sPrgTipOrder == null) AppliedLog().Add("streettipgain: not found: GraffitiSurface+Tip");
             else Patch(typeof(StreetArtSkill), "MoneyEarned", new Type[] { typeof(int) }, typeof(PrgTipHook), "MoneyHook", "MoneyOrig");
-            Patch(typeof(Sim), "RouteToObjectRadius", new Type[] { typeof(IGameObject), typeof(float) }, typeof(PrgWatchHook), "RadiusHook", "RadiusOrig");
+            Patch(typeof(WhackASupernatural.Watch), "Run", Type.EmptyTypes, typeof(PrgWhackHook), "RunHook", "RunOrig");
+            Patch(typeof(AnatomySkeleton.WatchSkeleton), "Run", Type.EmptyTypes, typeof(PrgSkeletonHook), "RunHook", "RunOrig");
             PrgPatch(typeof(Candy), "EatCandy", "RunFromInventory", typeof(PrgCandyHook));
             PrgPatch(typeof(AdminstrationCenter), "TalkToAcademicAdvisor", "InRabbitHole", typeof(PrgAdvisorHook));
             PrgPatch(typeof(CollegeOfScience), "DonateGiggles", "InRabbitHole", typeof(PrgGigglesHook));
@@ -169,25 +169,18 @@ namespace Ts3Fixes
             public void LoopOrig(StateMachineClient smc, InteractionInstance.LoopData data) { }
         }
 
-        // ---- watchers: begun when the Sim has arrived; EA's loop is the rest of the order, and Cleanup right after it ends them -----
+        // ---- watchers: around EA's whole run, so the walk to the object counts too (about a point of fun); EA returns false when the
+        // walk fails. whackwatchnull (docs/993, Stab1205.cs) swaps the same Run: its hook is then the RunOrig here. ---------------
 
-        public class PrgWatchHook
+        public class PrgWhackHook
         {
-            public bool RadiusHook(IGameObject destObj, float radius)
-            {
-                bool ok = RadiusOrig(destObj, radius);
-                if (ok && (destObj is WhackASupernatural || destObj is AnatomySkeleton)) PrgArrived((Sim)(object)this, destObj);
-                return ok;
-            }
-            public bool RadiusOrig(IGameObject destObj, float radius) { return false; }
+            public bool RunHook() { bool b = PrgBegin(this, kPrgWhack), ok = RunOrig(); PrgEnd(this, kPrgWhack, b, ok); return ok; }
+            public bool RunOrig() { return false; }
         }
-
-        static void PrgArrived(Sim a, IGameObject at)
+        public class PrgSkeletonHook
         {
-            InteractionInstance i = a.CurrentInteraction;
-            if (i == null || i.Target != at) return;
-            if (i is WhackASupernatural.Watch) PrgBegin(i, kPrgWhack);
-            else if (i is AnatomySkeleton.WatchSkeleton) PrgBegin(i, kPrgSkeleton);
+            public bool RunHook() { bool b = PrgBegin(this, kPrgSkeleton), ok = RunOrig(); PrgEnd(this, kPrgSkeleton, b, ok); return ok; }
+            public bool RunOrig() { return false; }
         }
 
         // ---- tip for a street artist: EA calls the painter's MoneyEarned only when the tip is really paid, in the giver's own task ----

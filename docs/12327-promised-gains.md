@@ -17,8 +17,8 @@ the kind "at once" also need the end call to say that the order succeeded. These
 | `cheergains` | 117089-117091 | ON | practise school cheer | fun 50 an hour, 38 Socialite influence at the end | 38 points; about 0.8 fun a minute |
 | `streettipgain` | 117092-117094 | ON | tip a street artist | 40 Rebel influence | 40 points for each paid tip |
 | `candyfeeds` | 117095-117097 | ON | eat candy | hunger 5 | 5 |
-| `whackwatchfun` | 117098-117100 | ON | watch Whack-a-Supernatural | fun 10 an hour | 10 for each hour watched |
-| `skeletonwatchfun` | 117101-117103 | ON | watch somebody at the anatomy skeleton | fun 10, social 5 an hour | the same for each hour watched |
+| `whackwatchfun` | 117098-117100 | ON | watch Whack-a-Supernatural | fun 10 an hour | 10 for each hour, the walk there included |
+| `skeletonwatchfun` | 117101-117103 | ON | watch somebody at the anatomy skeleton | fun 10, social 5 an hour | the same for each hour, the walk there included |
 | `advisorgains` | 117104-117106 | ON | talk to the academic advisor (10 min) | social 50, fun 10 an hour | social 8.3, fun 1.7 |
 | `gigglesfun` | 117107-117109 | ON | donate giggles (10 min) | fun 100 an hour | fun 16.7 |
 | `blogphotoskill` | 117110-117112 | ON | add a photo to the blog | 420 Social Networking points | 420 for the first new photo of a game day |
@@ -34,8 +34,9 @@ all of them. 117125-117130 are spare.
 
 One helper (`PrgBegin`, `PrgEnd`) calls EA's two methods around EA's unchanged code.
 
-- The walk gives nothing: rabbit holes are swapped at `InRabbitHole`, the cheer at its loop step, the two watch orders begin when
-  `Sim.RouteToObjectRadius` has brought the Sim to that object.
+- The walk gives nothing for rabbit holes (swapped at `InRabbitHole`) and the cheer (at its loop step).
+- The two watch orders are swapped at their own `Run`, which holds the walk too: **the walk to the object counts**. A walk that fails or
+  is called off ends the updates as not successful; what ran until then stays.
 - Broken off: what runs by the hour counts for the time done, the gain "at the end" is not given (`ExitReason.Canceled`).
 - Reset: EA's `InteractionInstance.Cleanup` ends what still runs, without the end gain.
 - Twice: EA's begin does nothing for an output that already runs, and its end does nothing for one that has ended. An order whose
@@ -68,15 +69,16 @@ prints it. EA lets its other 420-point orders be used once in 8 hours, so a phot
 
 ## Known limits
 
+- Watching: fun (and social at the skeleton) also runs while the Sim walks there. At 10 fun an hour a walk of 6 Sim minutes is 1 point of
+  fun and half a point of social. A narrow start after the walk would need a hook on `Sim.RouteToObjectRadius`, which about 153 places call.
 - A selfie, a tip or a photo post that is called off in its last animation is done, but gives no end gain.
 - A Sim who tips, also a townie on his own, gets the Rebel influence skill if he didn't have it: EA's begin adds it.
 - The influence of the selfie also comes for a failed (blinded) photo, as in EA's selfie with another Sim.
 
 ## Saves
 
-Our frame stands on the Sim's stack while one of these orders runs, and for the watch orders on every walk through
-`Sim.RouteToObjectRadius` (one call deep, the hook does nothing for other targets). A save made then holds it; `SavedStacks.cs` points it
-back at EA's code at the load. That needs the save test `cheergains-saveload` in the game before a merge.
+Our frame stands on the Sim's stack only while one of these orders runs (for the watch orders also on the walk to the object). A save made
+then holds it; `SavedStacks.cs` points it back at EA's code at the load. That needs the save test `cheergains-saveload` in the game before a merge.
 
 ## Repros
 
@@ -97,6 +99,7 @@ building made from the catalog, without the walk. When an object can't be made t
 
 ## Overlap
 
-- `whackwatchnull` (docs/993) swaps `WhackASupernatural.Watch.Run`; this one does not.
+- `whackwatchnull` (docs/993) swaps `WhackASupernatural.Watch.Run` too. It goes in first and ours calls it, so both work; when it ends
+  the order for a player who has left, the order counts as successful, as in EA's own loop end.
 - #1907 also swaps `StreetArtSkill.MoneyEarned`; both call the body below them, any order works.
 - simler90's core changes none of these methods (`docs/data/mod-method-diff.csv`); it changes `PhoneSmart.MakeSelfPhotoOneShot`, which is not swapped here.
