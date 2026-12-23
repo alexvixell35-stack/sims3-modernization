@@ -90,6 +90,10 @@ namespace Ts3Agent
             foreach (Sim s in LotManager.Actors)
                 if (s != null && s.IsHuman && !s.IsSelectable && s.Service == null && s.LotHome != null && s.SimDescription.YoungAdultOrAbove)
                 {
+                    // only a friend ever calls, and EA drops every pair of strangers at load (Sim.OnLoad)
+                    Relationship r = Relationship.Get(guest, s, true);
+                    sFptyGuest = guest; sFptyHost = s; sFptyFrom = guest.Position; sFptyLiking = r.CurrentLTRLiking; sFptyNew = r.CurrentLTR == LongTermRelationshipTypes.Stranger;
+                    if (sFptyNew) { r.LTR.ForceChangeState(LongTermRelationshipTypes.Friend); r.LTR.SetLiking(60f); }
                     bool now = (bool)FptyFix("FriendPartyPause", guest.SimDescription, s.SimDescription);
                     return FptyLine("friendparty save (plant): pause before " + before + ", now " + now + "; " + (!before && now ? "verdict: OK" : "BAD"));
                 }
