@@ -17,7 +17,7 @@ otherwise.
 
 - Cause: siblings are worked out from the parents and kept only as a copy. Deleting the first parent throws the copy away, and after the second one there is nothing left to work it out from.
 - When: The parents' household is deleted in Edit Town while the grown children live elsewhere. They are no longer family and may flirt, and each stands alone in the family tree.
-- Fix: the children are noted before a parent is removed. When two of them have no parent left and are no longer siblings, EA's own `AddSibling` writes them down as such; EA uses it for siblings without parents. It is EA's list and EA saves it. As long as one parent is left nothing is written.
+- Fix: the children are noted before a parent is removed. When two of them have no parent left and are no longer siblings, EA's own `AddSibling` writes them down as such; EA uses it for siblings without parents. It is EA's list and EA saves it. As long as one parent is left nothing is written and nothing is asked: EA's question fills the copy of the Sim it is asked about, and a copy filled between the two deletions would leave only one of the two knowing the other. Such a half tie is mended too.
 
 ## stepfamilyrules
 

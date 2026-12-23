@@ -136,6 +136,8 @@ namespace Ts3Agent
                 case "dipperlistnull":
                 {
                     SimDescription gone = Genetics.MakeSim(Sims3.SimIFace.CAS.CASAgeGenderFlags.YoungAdult); sFtpPeople.Add(gone);
+                    Sims3.Gameplay.CAS.Household.NpcHousehold.Add(gone);  // EA finds a Sim by his number only among the households
+                    if (SimDescription.Find(gone.SimDescriptionId) != gone || gone.CreatedSim != null) throw new McpException("the made Sim is not a known Sim out of the world");
                     break;
                 }
                 case "breathown":
@@ -199,7 +201,7 @@ namespace Ts3Agent
         static void FtpUndo()
         {
             if (sFtpA != null && !sFtpA.HasBeenDestroyed && sFtpA.BuffManager != null) sFtpA.BuffManager.RemoveElement(BuffNames.Blizzard);
-            foreach (SimDescription d in sFtpPeople) { d.Genealogy.ClearAllGenealogyInformation(); d.Dispose(); }
+            foreach (SimDescription d in sFtpPeople) { if (d.Household != null) d.Household.RemoveSimKeepHousehold(d); d.Genealogy.ClearAllGenealogyInformation(); d.Dispose(); }
             sFtpPeople.Clear();
             sFtpA = null; sFtpB = null; sFtpWhat = null; sFtpBug = false;
             sFtpSet = false; sFtpBase = null;

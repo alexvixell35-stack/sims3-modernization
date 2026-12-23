@@ -92,6 +92,14 @@ namespace Ts3Fixes
         // -1: no list at all
         static int TapParents(Genealogy g) { List<Genealogy> l = (List<Genealogy>)sTapParents.GetValue(g); return l == null ? -1 : l.Count; }
 
+        // Have these two just stopped being siblings? EA's question fills the copy of the Sim it is asked about, and that copy stays when the
+        // last parent goes. So nothing is asked while a parent is left, and then both ways round: one copy alone is half a tie.
+        static bool TapLost(Genealogy a, Genealogy b)
+        {
+            int pa = TapParents(a), pb = TapParents(b);
+            return TapWrite(pa, pb, pa != 0 || pb != 0 || (Genealogy.IsSibling(a, b) && Genealogy.IsSibling(b, a)));
+        }
+
         public class TapClearHook
         {
             public void ClearHook()
@@ -124,11 +132,11 @@ namespace Ts3Fixes
                 // a copied family tree can have no list of parents at all (EA's Genealogy.Clone); EA's sibling rules throw on it
                 for (int i = pairs.Count - 1; i >= 0; i--) if (TapParents(pairs[i].Key) < 0 || TapParents(pairs[i].Value) < 0) pairs.RemoveAt(i);
                 int lost = 0, back = 0;
-                foreach (KeyValuePair<Genealogy, Genealogy> p in pairs) if (TapWrite(TapParents(p.Key), TapParents(p.Value), Genealogy.IsSibling(p.Key, p.Value))) lost++;
+                foreach (KeyValuePair<Genealogy, Genealogy> p in pairs) if (TapLost(p.Key, p.Value)) lost++;
                 if (lost == 0 || !TapTry("siblingsafterparents", kTapSiblings)) return;
                 foreach (KeyValuePair<Genealogy, Genealogy> p in pairs)
-                    if (TapWrite(TapParents(p.Key), TapParents(p.Value), Genealogy.IsSibling(p.Key, p.Value))) p.Key.AddSibling(p.Value);  // EA's way for siblings without parents
-                foreach (KeyValuePair<Genealogy, Genealogy> p in pairs) if (TapParents(p.Key) == 0 && TapParents(p.Value) == 0 && !(Genealogy.IsSibling(p.Key, p.Value) && Genealogy.IsSibling(p.Value, p.Key))) back++;
+                    if (TapLost(p.Key, p.Value)) p.Key.AddSibling(p.Value);  // EA's way for siblings without parents
+                foreach (KeyValuePair<Genealogy, Genealogy> p in pairs) if (TapLost(p.Key, p.Value)) back++;
                 TapDone(back == 0, kTapSiblings);
             }
             catch (ResetException) { throw; }
