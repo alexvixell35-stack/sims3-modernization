@@ -97,12 +97,24 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[2250]++; }
                 return false;
             }
+            // FatherHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies).
+            public static bool FatherHook_v035(Genealogy uncle, Genealogy nephew)
+            {
+                if (nephew != null && AnyNull(nephew)) { PatchCounters()[2248]++; if (ShortcutOn("uncleguard")) return FfmInLaw(Side(uncle, nephew, false), uncle, nephew, 1); }
+                return FfmInLaw(FatherOrig(uncle, nephew), uncle, nephew, 1);  // inlawmarriedonly (FamilyFix.cs, docs/2030)
+            }
             public static bool FatherHook(Genealogy uncle, Genealogy nephew)
             {
                 if (nephew != null && AnyNull(nephew)) { PatchCounters()[2248]++; if (ShortcutOn("uncleguard")) return FfmInLaw(Side(uncle, nephew, false), uncle, nephew, 1); }
                 return FfmInLaw(FatherOrig(uncle, nephew), uncle, nephew, 1);  // inlawmarriedonly (FamilyFix.cs, docs/2030)
             }
             public static bool FatherOrig(Genealogy uncle, Genealogy nephew) { return false; }
+            // MotherHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies).
+            public static bool MotherHook_v035(Genealogy uncle, Genealogy nephew)
+            {
+                if (nephew != null && AnyNull(nephew)) { PatchCounters()[2248]++; if (ShortcutOn("uncleguard")) return FfmInLaw(Side(uncle, nephew, true), uncle, nephew, 2); }
+                return FfmInLaw(MotherOrig(uncle, nephew), uncle, nephew, 2);  // inlawmarriedonly (FamilyFix.cs, docs/2030)
+            }
             public static bool MotherHook(Genealogy uncle, Genealogy nephew)
             {
                 if (nephew != null && AnyNull(nephew)) { PatchCounters()[2248]++; if (ShortcutOn("uncleguard")) return FfmInLaw(Side(uncle, nephew, true), uncle, nephew, 2); }

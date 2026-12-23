@@ -119,6 +119,13 @@ static class FamilyFixTest
         Check(FamilyFixCore.RaiseState(undef, friend) && FamilyFixCore.RaiseState(acquaintance, friend), "no relationship or Acquaintance: raised to Friend");
         Check(!FamilyFixCore.RaiseState(friend, friend), "already Friend: left alone");
         Check(!FamilyFixCore.RaiseState(good, friend) && !FamilyFixCore.RaiseState(bff, friend), "higher: never lowered");
+        const int disliked = 3;
+        Check(FamilyFixCore.BirthRaises(undef, undef, 1, friend) == 1 && FamilyFixCore.BirthRaises(acquaintance, bff, 1, friend) == 1, "mother raised once per baby, the father's state does not matter");
+        Check(FamilyFixCore.BirthRaises(good, undef, 1, friend) == 0 && FamilyFixCore.BirthRaises(bff, undef, 2, friend) == 0, "mother already higher: never lowered, no raise");
+        Check(FamilyFixCore.BirthRaises(friend, undef, 1, friend) == 0, "mother already Friend: left alone");
+        Check(FamilyFixCore.BirthRaises(undef, undef, 3, friend) == 3 && FamilyFixCore.BirthRaises(undef, undef, 2, friend) == 2, "multiples: one raise per baby, the mother only");
+        Check(FamilyFixCore.BirthRaises(good, undef, 1, friend) == 0 && FamilyFixCore.BirthRaises(good, disliked, 1, friend) == 0, "father untouched, also an estranged one (Disliked / none): no raise for him");
+        Check(FamilyFixCore.BirthRaises(undef, disliked, 1, friend) == 1 && FamilyFixCore.BirthRaises(undef, undef, 0, friend) == 0, "estranged father adds nothing; no baby, no raise");
 
         // 5. paparazzizeroweight
         float[] zero = new float[] { 0f, 0f, 0f, 0f };

@@ -73,3 +73,17 @@ rule:
     - pattern: '$A.GetRandomPosition(true, $O, $T)'
     - pattern: '$A.GetRandomPosition(insideValid: true, $O, $T)'
     - pattern: 'GetRandomPosition(insideValid: true, $O)'
+---
+id: level-loop-down-to-zero
+language: csharp
+severity: warning
+message: Loop counting floor levels down to 0 (`>= 0`); basement levels (< 0) are never visited. EA's Sprinkler.PlacePuddleIfSprayable `for (sbyte b = loc.mLevel; b >= 0; b--)` is the known case (sprinklerbasement, docs/745).
+rule:
+  kind: for_statement
+  all:
+    - has: {field: condition, regex: '>= 0$|> -1$'}
+    - any:
+        - has: {field: initializer, regex: '(?i)m?level\b|floor'}
+        - has: {field: initializer, regex: '^sbyte '}
+  not:
+    has: {field: initializer, regex: '(?i)career|skill|occupation|job|celebr'}

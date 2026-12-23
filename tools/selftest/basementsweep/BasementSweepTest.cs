@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline checks of BasementSweepCore (randposbasement, sprinklersnowshelter; docs/728).
+// Offline checks of BasementSweepCore (randposbasement, sprinklersnowshelter; docs/728; basementgreet, docs/748).
 static class BasementSweepTest
 {
     static int sFail, sRun;
@@ -39,6 +39,18 @@ static class BasementSweepTest
         Check(BasementSweepCore.DecideSnow(true, true, false, true, true) == Ea, "no snow: EA ran it");
         Check(BasementSweepCore.DecideSnow(true, false, true, true, true) == Ea, "no Seasons: EA ran it");
         Check(BasementSweepCore.DecideSnow(true, true, true, false, true) == Ea, "not auto-water, already on or changing: nothing");
+        // shared basement-level rule
+        Check(BasementSweepCore.IsBasementLevel(-1, -1) && BasementSweepCore.IsBasementLevel(-1, -3), "level -1 on a lot down to -1 / -3: basement");
+        Check(!BasementSweepCore.IsBasementLevel(-1, 0), "level -1 on a lot with no basement: not (pool water)");
+        Check(!BasementSweepCore.IsBasementLevel(-3, -2), "below the lot's lowest level: not");
+        Check(!BasementSweepCore.IsBasementLevel(0, -2) && !BasementSweepCore.IsBasementLevel(2, -2), "level 0 and up: not");
+        Check(!BasementSweepCore.IsBasementLevel(-20, -40), "below kDeepest: not");
+        // basementgreet(hh)
+        Check(BasementSweepCore.DecideGreet(true, -1, -1, false) == Run, "visitor inside on a basement level, on: greet");
+        Check(BasementSweepCore.DecideGreet(false, -1, -1, false) == Would, "same, off: would");
+        Check(BasementSweepCore.DecideGreet(true, -1, -1, true) == Ea, "swimmer on level -1: EA's skip kept");
+        Check(BasementSweepCore.DecideGreet(true, -1, 0, false) == Ea, "level -1 with no basement (pool): EA's skip kept");
+        Check(BasementSweepCore.DecideGreet(true, 0, -1, false) == Ea && BasementSweepCore.DecideGreet(true, 1, -1, false) == Ea, "level 0 and up: EA's own test");
         Console.WriteLine("basementsweep selftest: " + (sRun - sFail) + "/" + sRun + " ok");
         return sFail == 0 ? 0 : 1;
     }
