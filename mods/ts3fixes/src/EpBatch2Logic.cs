@@ -140,6 +140,7 @@ namespace Ts3Fixes
 
         // Pure: money paid on stop for this hourly amount.
         internal static int BhPaid(bool on, bool otherPays, int hourly) { return on && !otherPays && hourly > 0 ? hourly : 0; }
+        internal static int BhPaid(bool on, int hourly) { return on && hourly > 0 ? hourly : 0; }  // StopHook_v036 only
 
         static int sBhOverwatch = -1;  // NRaas Overwatch's BarMoonlightingListener loaded: 1, not: 0, not looked yet: -1
         static bool BhOverwatchPays()
@@ -175,6 +176,24 @@ namespace Ts3Fixes
                     else if (!on && hourly > 0 && !BhOverwatchPays()) PatchCounters()[3903]++;  // unpaid: nobody else pays it either
                 }
                 catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[3904]++; }
+            }
+            // The body released in v0.3.6, kept for Sims saved asleep in it.
+            public void StopHook_v036(Lot lot, DateAndTime timePostureStarted)
+            {
+                Bartending b = (Bartending)(object)this;
+                int before = b.AmountOfMoneyMadeBartending;
+                StopOrig(lot, timePostureStarted);
+                try
+                {
+                    bool on = ShortcutOn("bartendinghourlypay");
+                    int hourly = b.AmountOfMoneyMadeBartending - before;
+                    SimDescription sd = b.SkillOwner;
+                    if (sd == null) return;  // nobody to pay, either way
+                    int paid = BhPaid(on, hourly);
+                    if (paid > 0) { sd.ModifyFunds(paid); PatchCounters()[3902]++; }
+                    else if (!on && hourly > 0) PatchCounters()[3903]++;
+                }
                 catch (Exception) { PatchCounters()[3904]++; }
             }
             public void StopOrig(Lot lot, DateAndTime timePostureStarted) { } // Bartending.OnStopBartending
