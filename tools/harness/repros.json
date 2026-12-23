@@ -413386,5 +413386,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "stagechatcooldown-force",
+    "bug": "ShowStage Chat With Audience: the stage keeps its cooldown handle when the performer's Sim object (the alarm owner) goes inside the 15-minute cooldown, so the chats-left count only goes down and every later chat on that stage fails; a new stage also starts at 0 chats left (docs/2136)",
+    "fix": "ts3fixes StageChatCooldown.cs: stagechatcooldown (default on, restores EA intent), docs/2136",
+    "save": "Baseline-BP-Spring (EP6 Showtime installed: the agent makes a ShowStage)",
+    "note": "Case trace: EA's Run arms the cooldown only when the stage's handle is invalid; while it is set each chat takes one off the count and fails at <= 0. Only ChatCoolDownFinished (the alarm owned by the performer) and the stage's Dispose reset it; AlarmManager drops a disposed Sim object's alarms, so nothing else ever resets the handle. Setup writes exactly that state (a handle whose alarm was added and removed, one chat left). The trigger calls EA's own Run, whose start is the fix's hook; the NPC has no performance career, so EA's body returns false at its career check before animating or touching the cooldown, and the stage state after the call shows only the fix's work.",
+    "expect": "off: 'verdict: BROKEN' (stale state kept: would 28622 up, handle still set). on: 'verdict: FIXED' (fixed 28620 up, handle invalid, 2 chats left). errors 28623 = 0.",
+    "switches": [
+      "stagechatcooldown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagechatcooldown": false
+        },
+        "mustMatch": "\"stagechatcooldown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stagechatcooldown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a ShowStage and an NPC; the stage gets a dead cooldown handle and one chat left (the state a lost performer alarm leaves)"
+      },
+      {
+        "cmd": "stagechatcooldown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's ShowStage+ChatWithAudience.Run on a new instance (NPC without a performance career: EA returns false at its career check)"
+      },
+      {
+        "cmd": "stagechatcooldown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StageChatCooldownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stagechatcooldown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: stage handle and count back, the instance's commodity updates ended, its buff removed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagechatcooldown": true
+        },
+        "mustMatch": "\"stagechatcooldown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stagechatcooldown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a ShowStage and an NPC; the stage gets a dead cooldown handle and one chat left (the state a lost performer alarm leaves)"
+      },
+      {
+        "cmd": "stagechatcooldown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's ShowStage+ChatWithAudience.Run on a new instance (NPC without a performance career: EA returns false at its career check)"
+      },
+      {
+        "cmd": "stagechatcooldown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StageChatCooldownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stagechatcooldown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: stage handle and count back, the instance's commodity updates ended, its buff removed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagechatcooldown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stagechatcooldown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stagechatcooldown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "stage handle and count back, the instance's commodity updates ended, its buff removed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"stagechatcooldown force (switch off): ShowStageSmall, actor Ann Lee, Run returned False; after: handle set, chats left 1; stale kept 1, stale repaired 0, zero repaired 0, errors 0; verdict: BROKEN\",\"would_28622\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"stagechatcooldown force (switch on): ShowStageSmall, actor Ann Lee, Run returned False; after: handle invalid, chats left 2; stale kept 0, stale repaired 1, zero repaired 0, errors 0; verdict: FIXED\",\"would_28622\":1}",
+          "{\"line\":\"stagechatcooldown force (switch off): ShowStageSmall, actor Ann Lee, Run returned False; after: handle set, chats left 1; stale kept 1, stale repaired 0, zero repaired 0, errors 0; verdict: NOBUG\",\"would_28622\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"stagechatcooldown force (switch on): ShowStageSmall, actor Ann Lee, Run returned False; after: handle invalid, chats left 2; stale kept 0, stale repaired 1, zero repaired 0, errors 0; verdict: FIXED\",\"would_28622\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"stagechatcooldown force (switch off): ShowStageSmall, actor Ann Lee, Run returned False; after: handle set, chats left 1; stale kept 1, stale repaired 0, zero repaired 0, errors 0; verdict: BROKEN\",\"would_28622\":1}",
+          "{\"line\":\"stagechatcooldown force (switch on): ShowStageSmall, actor Ann Lee, Run returned False; after: handle invalid, chats left 2; stale kept 0, stale repaired 1, zero repaired 0, errors 0; verdict: NOBUG\",\"would_28622\":1}"
+        ]
+      },
+      "\"stagechatcooldown\":false": {
+        "match": [
+          "{\"stagechatcooldown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stagechatcooldown\":true}"
+        ]
+      },
+      "\"stagechatcooldown\":true": {
+        "match": [
+          "{\"stagechatcooldown\":true}"
+        ],
+        "noMatch": [
+          "{\"stagechatcooldown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stagechatcooldown result (switch off): would 28622=1, fixed 28620=0, fixed zero 28621=0, errors 28623=0"
+        ],
+        "noMatch": [
+          "stagechatcooldown result (switch on): would 28622=1, fixed 28620=1, fixed zero 28621=0, errors 28623=0",
+          "stagechatcooldown result (switch off): would 28622=0, fixed 28620=0, fixed zero 28621=0, errors 28623=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stagechatcooldown result (switch on): would 28622=1, fixed 28620=1, fixed zero 28621=0, errors 28623=0"
+        ],
+        "noMatch": [
+          "stagechatcooldown result (switch off): would 28622=1, fixed 28620=0, fixed zero 28621=0, errors 28623=0",
+          "stagechatcooldown result (switch on): would 28622=1, fixed 28620=1, fixed zero 28621=0, errors 28623=2",
+          "stagechatcooldown result (switch on): would 28622=1, fixed 28620=0, fixed zero 28621=0, errors 28623=0"
+        ]
+      }
+    }
   }
 ]

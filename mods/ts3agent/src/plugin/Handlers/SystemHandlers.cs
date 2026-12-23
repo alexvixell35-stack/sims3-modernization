@@ -27,6 +27,7 @@ namespace Ts3Agent
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterForceRoomiePets(); // ForceRoomiePetsHandlers.cs, repros petadoptcaller-force, roommatemarkgone-force, roommatemark-save, woohooresetend-force (docs/12288)
+            RegisterForceStageChatCooldown(); // ForceStageChatCooldownHandlers.cs, repro stagechatcooldown-force (docs/2136)
             RegisterHoldSims(); // HoldSimsHandlers.cs
             RegisterForceMailStuck(); // ForceMailStuckHandlers.cs, repros mailgonesender-force, mailleftover-force, thankyoulist-force (docs/12201)
             RegisterForceSchoolTrips(); // ForceSchoolTripsHandlers.cs, repros fieldtripend-force, failwarnparent-force (docs/12202)

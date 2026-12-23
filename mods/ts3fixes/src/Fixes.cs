@@ -694,6 +694,7 @@ namespace Ts3Fixes
             ApplyHolidaySeasonLen(); // HolidaySeasonLen.cs (docs/2586): holidayseasonlen, ON; swaps HolidayManager.OnSeasonLengthChanged only when on at load
             ApplyBedTakeover();        // docs/12303 (BedTakeover.cs): bedtakenover, woohoosleepowner, partnerbed, ON (counts either way)
             ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
+            ApplyStageChatCooldown();  // StageChatCooldown.cs (docs/2136): stagechatcooldown, ON; swaps ShowStage+ChatWithAudience.Run only when on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
             ApplyAntiTvOrder();        // AntiTvOrder.cs (docs/3112): antitvorder, on; swaps TraitListener.OnObjectDeletedForAntiTV only when on at load
             ApplySprinklerBasement();  // docs/745 (SprinklerBasement.cs): sprinklerbasement, off by default (counts either way); swaps Sprinkler.PlacePuddleIfSprayable
@@ -2318,6 +2319,7 @@ namespace Ts3Fixes
         // [64040-64066] photocollections / phototripcount / photoworldname / photosubjectgone / photoscorestuck / photorawscore / phototellnow / photoand / photofastscore (PhotoFixes.cs, docs/7501; block 64040-64079): would / fixed / errors each, in that order.
         // [11800-11802] lockeyremap (LocKeyRemap.cs, docs/2202): missing localization keys swapped for the sibling with EA's text / asked key kept (it has text) / errors.
         // [16250] lockeyremap (LocKeyRemap.cs): would (switch off: a listed key without text asked, EA's empty text kept).
+        // [28620-28623] stagechatcooldown (StageChatCooldown.cs, docs/2136): stale handle repaired / zero count repaired / would (runtime switch off) / errors.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3699,6 +3701,7 @@ namespace Ts3Fixes
                 case "worktripmeasure": return Instantiator.kWorkTripMeasure;  // WorkTripMeasure.cs (docs/2817): go-to-work push lead = max(EA mean, measured push-to-enter), capped at the show-up-early window - 5 min, ON
                 case "bunkmakebedhh": return Instantiator.kBunkMakeBedHousehold;  // BunkMakeBed.cs: the same for household and selected Sims (stands alone), ON in the v0.3.5 RC
                 case "workpushretry": return Instantiator.kWorkPushRetry;  // WorkPushRetry.cs (docs/2816): EA's go-to-work push asked again every 15 sim-minutes until the shift counts as skipped, ON (EA-plausible quality of life)
+                case "stagechatcooldown": return Instantiator.kStageChatCooldown;  // StageChatCooldown.cs (docs/2136): stale or never-started ShowStage chat cooldown repaired before Chat With Audience, ON (restores EA intent)
                 case "reachuse": return Instantiator.kReachUse;  // ReachUse.cs (docs/686 §12): an NPC's chore (fire, mop, pick up, plant) whose spot is closed is done from within reach; chores at a slot get blockeduse's rules, off
                 case "antitvorder": return Instantiator.kAntiTvOrder;  // AntiTvOrder.cs (docs/3112): the Technophobe object-disposed callback tests `is ITelevision` first, ON (same answer, less work)
                 case "reachusehh": return Instantiator.kReachUseHousehold;  // ReachUse.cs: the same for household and selected Sims (stands alone), off

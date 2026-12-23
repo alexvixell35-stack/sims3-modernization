@@ -17285,6 +17285,26 @@
       "what": "every step of Fixes.Apply / ApplyTuned fails on its own (build-fixes.ts writes the try/catch into the compiled copy); no counter slots",
       "at": "2026-12-23T18:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-2136",
+      "kind": "doc",
+      "from": 2136,
+      "to": 2136,
+      "by": "leaks-1222",
+      "what": "stagechatcooldown: ShowStage Chat With Audience cooldown lost with the performer",
+      "at": "2026-12-22T02:04:49.304Z",
+      "worktree": "/home/<user>/dev/s3m-stagechatcooldown"
+    },
+    {
+      "id": "fixes-28620",
+      "kind": "fixes",
+      "from": 28620,
+      "to": 28623,
+      "by": "leaks-1222",
+      "what": "stagechatcooldown (fix/stagechatcooldown, docs/2136): stale handle repaired / zero count repaired / would / errors; written by hand under the registry lock (reserve fixes --contributor has no free block, --at runs node out of memory)",
+      "at": "2026-12-22T02:05:25.000Z",
+      "worktree": "/home/<user>/dev/s3m-stagechatcooldown"
     }
   ]
 }
