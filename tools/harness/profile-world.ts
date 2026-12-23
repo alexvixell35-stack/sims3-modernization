@@ -79,7 +79,7 @@ import { classify } from './shadow-compare-report.ts';
 import { lastLockWaitLineInFile } from './lock-wait-line.ts';
 import { parseArgs } from 'node:util';
 import { loadWorldLive } from './live-wait.ts';
-import { checkRequire, checkRequireDelta, missingAtStart, mustMatchFail, mustMatchRetry, verdictFail, nativeWindowStep, numericFields, parseRequire, stepTally, valueWindowStep } from './fixes-require.ts';
+import { checkRequire, checkRequireDelta, missingAtStart, answerFail, mustMatchFail, mustMatchRetry, polledRead, verdictFail, nativeWindowStep, numericFields, parseRequire, stepTally, valueWindowStep } from './fixes-require.ts';
 import { checkHitchTasks, parseHitchTasks } from './hitch-tasks.ts';
 import { checkTag, parseRule } from './frame-lead.ts';
 import { fillStep, keepVars } from './walk-target.ts';
@@ -569,18 +569,23 @@ const reproStep = async (s: any) => {
   if (!r.ok && !s.optional) await reproFail(stepFailText(s.cmd, r.error));
   if (s.keep && r.ok) try { console.log(`${stamp()}   kept ${keepVars(s.keep, r.result, keptVars)}`); } catch (e: any) { await reproFail(`hollow repro: ${e.message} (step ${s.cmd}: the value to compare against was not there)`); }
   const mm = mmr.fail; // "mustMatch": the answer must show the case happened (an "N/A" answer is not a PASS)
-  if (mm) await reproFail(mm);
-  // mutant: ["expected verdict not tested", "if (vf) await reproFail(vf);", ""]
+  const later = polledRead(s);  // reproJudge, on the answer that ends its until
+  if (mm && !later) await reproFail(mm);
+  // mutant: ["expected verdict not tested", "if (vf && !later) await reproFail(vf);", ""]
   const vf = verdictFail(reproEntry.expect, r);
-  if (vf) await reproFail(vf);
+  if (vf && !later) await reproFail(vf);
   // "expectLog": true | ["<logRequire regex>", ...]: queue.ts checks those logRequire lines now and stops the job if one is missing
   if (s.expectLog) console.log(`${stamp()} repro checkpoint ${s.expectLog === true ? '*' : JSON.stringify(s.expectLog)}`);
   return r;
 };
+const reproJudge = async (s: any, last: any) => {
+  const f = polledRead(s) ? answerFail(s, reproEntry.expect, last) : null;
+  if (f) await reproFail(f);
+};
 const reproRun = (async () => {
   // fixed waitS or adaptive waitUntil, then until; every wait ends at the window end, then the steps stop at the first until /
   // waitUntil (repro-loop.ts runSteps)
-  const ran = await runSteps(reproSteps, { ag, step: reproStep, fill: s0 => fillStep(s0, keptVars), sleep, now: Date.now, halted: () => stopped || Date.now() >= at(secs), log: l => console.log(`${stamp()} ${l}`) })
+  const ran = await runSteps(reproSteps, { ag, step: reproStep, judge: reproJudge, fill: s0 => fillStep(s0, keptVars), sleep, now: Date.now, halted: () => stopped || Date.now() >= at(secs), log: l => console.log(`${stamp()} ${l}`) })
     .catch(async (e: Error) => { await reproFail(HOLLOW.test(e.message) ? e.message : `repro ${e.message}`); return -1; });
   pauseBySpeed = false; // a pause the steps left behind is no longer declared: the rest of the window must play
   if (story) await story.run({ ag, sleep, halted: () => stopped || Date.now() >= at(secs), pre }).catch(e => reproFail(e.message)); // household creation failed: stop the job
@@ -601,7 +606,7 @@ const reproRun = (async () => {
     await get(`nativeexport?name=ts3native_ab_arm&value=${arm === 'on' ? 2 : 1}`).catch(() => {});  // log tag, as the --ab toggler
   };
   try {
-    const r = await runLoop(reproLoop, capMs, { ag, step: reproStep, sleep, now: Date.now, halted: () => stopped || Date.now() >= at(secs), onArm });
+    const r = await runLoop(reproLoop, capMs, { ag, step: reproStep, judge: reproJudge, sleep, now: Date.now, halted: () => stopped || Date.now() >= at(secs), onArm });
     if (r.why !== 'window') stopWindow(stopLine(r, reproLoop.until), { loop: r, until: reproLoop.until });
     else console.log(`${stamp()} ${stopLine(r, reproLoop.until)}`);
   } catch (e: any) { await reproFail(e.message); }

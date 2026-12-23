@@ -4,6 +4,7 @@
 //   node tools/harness/fixes-require.ts    self-check
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 
 // "@name" reads the /native after value instead of after - before (nativeRequire): for values set once at install/startup
 export const RULE = /^(@?[A-Za-z0-9_.]+)(:abs)?(>=|<=|==|>|<)(-?\d+)$/;
@@ -198,6 +199,15 @@ export function verdictFail(expect: string | undefined, r: { ok?: boolean; resul
   return want && got !== want ? `switch ${st} verdict is ${got ?? 'missing'}, expect says ${want}` : null;
 }
 
+// a read that its own "until" repeats with the same args (workpushretry-force, workleadclamp-force): its first answers say WAIT or a
+// verdict of half a run (r22-new1b 2026-12-23), so mustMatch and expect are judged on the answer that ends the wait. A wait
+// that never ends fails by its own maxS.
+// mutant: ["a waiting read is judged at once", "s.args?.op === 'read' && isDeepStrictEqual(", "false && isDeepStrictEqual("]
+export const polledRead = (s: { cmd: string; args?: any; until?: any }): boolean =>
+  s.until?.cmd === s.cmd && s.args?.op === 'read' && isDeepStrictEqual(s.args, s.until.args);
+export const answerFail = (s: { cmd: string; mustMatch?: string; hollow?: string }, expect: string | undefined, r: { ok?: boolean; result?: unknown }): string | null =>
+  mustMatchFail(s, r) ?? verdictFail(expect, r);
+
 // repros.json regex lint (2026-11-24 bp-dmx2s-venueclock-1 FAILed twice on an unescaped mustMatch /"adopted":[{/): every
 // mustMatch (any depth, loop steps too) must compile; an entry's optional regexCases { "<mustMatch>": { match, noMatch } }
 // (real answer lines, as queue regexCases) must name one of its mustMatch regexes and hold
@@ -320,6 +330,15 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): no verdict' }), 'switch on verdict is missing, expect says FIXED');
   assert.equal(verdictFail(ex, { ok: true, result: 'x: counters 1=0' }), null);
   assert.equal(verdictFail("live check ok; X off 'verdict: BROKEN'", { ok: true, result: 'x check (switch off): verdict: FIXED' }), null);
+  // a polled read: judged on the last answer, a NOBUG there stays a failure
+  const pr = { cmd: 'x_force', args: { op: 'read' }, mustMatch: '\\(switch off\\).*verdict: BROKEN', until: { cmd: 'x_force', args: { op: 'read' }, all: [{ path: 'done', equals: true }] } };
+  assert.ok(polledRead(pr));
+  assert.ok(!polledRead({ ...pr, until: undefined }) && !polledRead({ ...pr, args: { op: 'trigger' } }));
+  assert.ok(!polledRead({ ...pr, until: { ...pr.until, args: { op: 'state' } } }) && !polledRead({ ...pr, until: { ...pr.until, cmd: 'y_state' } }));
+  const off = (v: string) => answerFail(pr, ex, { ok: true, result: { line: `x (switch off): would 1; verdict: ${v}`, done: v !== 'WAIT' } });
+  assert.equal(off('BROKEN'), null);
+  for (const v of ['WAIT', 'NOBUG', 'FIXED']) assert.match(off(v) ?? '', /does not match/, v);
+  assert.equal(answerFail({ ...pr, mustMatch: undefined }, ex, { ok: true, result: 'x (switch on): verdict: NOBUG' }), 'switch on verdict is NOBUG, expect says FIXED');
   const mm = (re: string, result: unknown) => mustMatchFail({ cmd: 'reflect_call', mustMatch: re }, { ok: true, result });
   assert.match(mm('\\(in the room\\) hidden=True exit=closed', 'trap: N/A (lot Air Spray - 2br, 2ba has no hidden room; lots ...') ?? '', /does not match/);
   assert.equal(mm('\\(in the room\\) hidden=True exit=closed', 'trap: X -> hidden room 26 level 0 on F; now room 26 lot F (in the room) hidden=True exit=closed'), null);

@@ -161,6 +161,7 @@ export type StepIO = {
   now: () => number;
   halted: () => boolean;
   fill?: (s: LoopStep) => LoopStep;                               // a step's {{name}} filled in just before it runs (profile-world keep, 2026-12-19)
+  judge?: (s: LoopStep, last: any) => Promise<void>;              // after a step and its waits: `last` is the answer that ended the until
   log?: (line: string) => void;                                   // default: console.log with an HH:MM:SS UTC stamp
   taskDone?: (name: string, sinceMs: number) => Promise<boolean>; // stutter profiler task records ({taskDone} conds)
 };
@@ -296,10 +297,13 @@ export async function runStep(s: LoopStep, io: StepIO, read: string[] = []): Pro
   const { conds, names, before, patches, wait } = await armWait(s, io, read);
   const r = await io.step(s);
   const { t0, why } = await wait();
+  let last: any = r;  // the answer that ends the until, or the step's own when the window end cuts the wait
   if (s.until && why !== 'window') {
     const met = await untilMet(s.until, io).catch((e: Error) => { throw new Error(HOLLOW.test(e.message) ? `${e.message} (step ${s.cmd})` : `step ${s.cmd}: ${e.message}`); });
     if (met) (io.log ?? (l => console.log(`${new Date().toISOString().slice(11, 19)} ${l}`)))(`  until met after ${((io.now() - t0) / 1000).toFixed(0)} s: ${JSON.stringify(met.result).slice(0, 160)}`);
+    if (met) last = met;
   }
+  await io.judge?.(s, last);
   if (s.between) await io.ag('set_speed', { speed: s.between });
   const after = names.length ? await patches() : {};
   const secs = (io.now() - t0) / 1000;
@@ -635,6 +639,19 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   }
   g = game({}); d = await runStep({ cmd: 'strand_many', waitS: 3, between: 'normal' }, g.io);
   assert.deepEqual([d.why, d.secs, g.calls], ['fixed', 3, ['set_speed ultra', 'set_speed normal']]);
+  { // judge gets the answer that ended the until; the step's own when there is none or the window end cut the wait
+    const got: unknown[] = [];
+    let halt = false;
+    const polls = ['WAIT', 'BROKEN'];
+    const io: StepIO = { now: () => 0, sleep: async () => {}, halted: () => halt, log: () => {}, step: async () => ({ ok: true, result: { v: 'NOBUG' } }),
+      ag: async () => { const v = polls.shift(); return { ok: true, result: { v, done: v !== 'WAIT' } }; }, judge: async (_s, l) => { got.push(l.result.v); } };
+    const read = { cmd: 'x', until: { cmd: 'x', all: [{ path: 'done', equals: true }] } };
+    await runStep(read, io);
+    await runStep({ cmd: 'x' }, io);
+    polls.push('WAIT'); halt = true;
+    await runStep(read, io);
+    assert.deepEqual(got, ['BROKEN', 'NOBUG', 'NOBUG']);
+  }
   // runSteps: after the window end, stop at a step with an until (or right after one the end cut); fixed-wait steps run on
   {
     const ran: string[] = [], logs: string[] = [];
@@ -760,7 +777,7 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
     assert.equal(softVerdict('PASS', []), 'PASS');
     assert.match(softVerdict('FAIL: 1 stuck', f), /^FAIL: 1 stuck \(\+2 soft/);
     const src = readFileSync(new URL('./repro.ts', import.meta.url), 'utf8').replace(/^\s*\/\/ mutant:.*$/gm, ''); // repro.ts must route every step failure through the gate
-    for (const t of ["bad(s, stepNo, 'FAIL: ' + mm)", "bad(s, stepNo, 'FAIL: step failed')", 'softVerdict(verdict, softFails)', "if (vf) await bad(s, stepNo, 'FAIL: ' + vf);", 'if (!last?.ok) seenSame.since = undefined;', 'const same = u.sameMaxS && last?.ok ? sameStuck(', 'if (same && await bad(s, stepNo,'])
+    for (const t of ["bad(s, stepNo, 'FAIL: ' + mm)", "bad(s, stepNo, 'FAIL: step failed')", 'softVerdict(verdict, softFails)', "if (vf && !later) await bad(s, stepNo, 'FAIL: ' + vf);", 'if (!last?.ok) seenSame.since = undefined;', 'const same = u.sameMaxS && last?.ok ? sameStuck(', 'if (same && await bad(s, stepNo,'])
       assert.ok(src.includes(t), `repro.ts lost soft-step wiring: ${t}`);
     assert.ok(!/await fail\('FAIL: (step failed|' + mm)/.test(src), 'a hard fail() beside the soft gate');
   }

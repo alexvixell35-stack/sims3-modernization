@@ -23,8 +23,12 @@ assert.deepEqual(go({ cmd: 'spawn_sims' }), ['agent', 'spawn_sims', 30000]);
 assert.deepEqual(go({ cmd: 'spawn_sims', timeoutS: 5 }), ['agent', 'spawn_sims', 5000]);
 // both runners fail a step whose verdict is not the one the repro's "expect" names (the rule itself: fixes-require.ts verdictFail)
 const code2 = (f: string) => readFileSync(join(import.meta.dirname, '..', '..', 'harness', f), 'utf8').replace(/^\s*\/\/.*$/gm, '');
-assert.match(code2('profile-world.ts'), /const vf = verdictFail\(reproEntry\.expect, r\);\s*if \(vf\) await reproFail\(vf\);/);
-assert.match(code2('repro.ts'), /const vf = verdictFail\(r\.expect, resF\);\s*if \(vf\) await bad\(/);
+assert.match(code2('profile-world.ts'), /const vf = verdictFail\(reproEntry\.expect, r\);\s*if \(vf && !later\) await reproFail\(vf\);/);
+assert.match(code2('repro.ts'), /const vf = verdictFail\(r\.expect, resF\);\s*if \(vf && !later\) await bad\(/);
+// a read that its own until repeats is judged on the answer that ends the wait (fixes-require.ts polledRead), in both runners
+assert.match(code2('repro.ts'), /const lf = met && later \? answerFail\(s, r\.expect, last\) : null;\s*if \(lf\) await bad\(/);
+assert.match(code2('profile-world.ts'), /const f = polledRead\(s\) \? answerFail\(s, reproEntry\.expect, last\) : null;\s*if \(f\) await reproFail\(f\);/);
+assert.equal(code2('profile-world.ts').match(/step: reproStep, judge: reproJudge,/g)?.length, 2);
 assert.match(code2('repro.ts'), /if \(same && await bad\(/);
 assert.match(code2('repro.ts'), /if \(!last\?\.ok\) seenSame\.since = undefined;/);
 // walk-target.ts in repro.ts: the local walk_target step, {{name}} from "keep", and until.moves taking part in every poll
