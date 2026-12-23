@@ -126,6 +126,7 @@ tools/selftest/elevparked/run.ts
 tools/selftest/elevskip/run.ts
 tools/selftest/envlistexact/run.ts
 tools/selftest/errortrapspread/run.ts
+tools/selftest/errtext/run.ts PURE
 tools/selftest/eventcost/run.ts
 tools/selftest/facilityplan/run.ts
 tools/selftest/failreplanboat/run.ts
