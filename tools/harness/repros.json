@@ -270679,6 +270679,378 @@
     ]
   },
   {
+    "id": "socialruleties-force",
+    "bug": "docs/2023: Conversation.FindMostSuitableRule takes the first suitable rule of two lists that SocialRuleLHS.ParseXML sorted with an unstable qsort and a comparer that answers 0 for equal priorities, so ties are read in an accidental order (7 interactions can never give the reply the data lists first)",
+    "fix": "ts3fixes SocialRules.cs: socialruleties / socialruletieshh (default on), docs/2023",
+    "save": "Baseline-BP-Spring (any world with two instantiated NPC Sims)",
+    "note": "Case trace: FindMostSuitableRule(actor, target, accordingTo, interaction, topic) reads SocialRuleLHS.Get(interaction) and GeneralRules(IntendedCommodityString), walks both by descending SpecificityOverride and returns the first suitable rule; there is no second pass or tie-break, so the list order inside a tie decides. The force step calls that public method (as LoveLetter does) for two NPC Sims on the interactions docs/2023 section 3 names, then any list with a priority tie, and stops at the first call that read a list the fix reorders; the fix's hook counts that read as would (EA's order, switch off) or fixed (defined order). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21880 up; on fixed 21881 (NPC) up; errors 21883 = 0.",
+    "switches": [
+      "socialruleties",
+      "socialruletieshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialruleties": false,
+          "socialruletieshh": false
+        },
+        "mustMatch": "\"socialruleties\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "socialruleties_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "socialruleties_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "socialruleties_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRulesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialruleties": true,
+          "socialruletieshh": true
+        },
+        "mustMatch": "\"socialruleties\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "socialruleties_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "socialruleties_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "socialruleties_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRulesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialruleties": true,
+          "socialruletieshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "socialruleties": true,
+          "socialruletieshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"socialruleties force (switch off): Ann Lee to Bo Kim, EA's FindMostSuitableRule on 'Brag About Cheating' (1 tied lists tried), first rule now index 3; read in EA's tie order 1, in the defined order 0, errors 0; verdict: BROKEN\",\"would_21880\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"socialruleties force (switch on): Ann Lee to Bo Kim, EA's FindMostSuitableRule on 'Brag About Cheating' (1 tied lists tried), first rule now index 2; read in EA's tie order 0, in the defined order 1, errors 0; verdict: FIXED\",\"would_21880\":0}",
+          "{\"line\":\"socialruleties force (switch off): Ann Lee to Bo Kim, EA's FindMostSuitableRule on 'none' (80 tied lists tried), first rule now index -; read in EA's tie order 0, in the defined order 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"socialruleties force (switch on): Ann Lee to Bo Kim, EA's FindMostSuitableRule on 'Brag About Cheating' (1 tied lists tried), first rule now index 2; read in EA's tie order 0, in the defined order 1, errors 0; verdict: FIXED\",\"would_21880\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"socialruleties force (switch off): Ann Lee to Bo Kim, EA's FindMostSuitableRule on 'Brag About Cheating' (1 tied lists tried), first rule now index 3; read in EA's tie order 1, in the defined order 0, errors 0; verdict: BROKEN\",\"would_21880\":1}",
+          "{\"line\":\"socialruleties force (switch on): Ann Lee to Bo Kim, EA's FindMostSuitableRule on 'none' (80 tied lists tried), first rule now index -; read in EA's tie order 0, in the defined order 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"socialruleties\":false": {
+        "match": [
+          "{\"socialruleties\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"socialruleties\":true}"
+        ]
+      },
+      "\"socialruleties\":true": {
+        "match": [
+          "{\"socialruleties\":true}"
+        ],
+        "noMatch": [
+          "{\"socialruleties\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "socialruleties result (switch off): would 21880=1, fixed 21881=0, fixed hh 21882=0, errors 21883=0, lists 21888=40, reordered 21889=12, flips 21892=3"
+        ],
+        "noMatch": [
+          "socialruleties result (switch on): would 21880=1, fixed 21881=1, fixed hh 21882=0, errors 21883=0, lists 21888=40, reordered 21889=12, flips 21892=3",
+          "socialruleties result (switch off): would 21880=0, fixed 21881=0, fixed hh 21882=0, errors 21883=0, lists 21888=40, reordered 21889=12, flips 21892=3"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "socialruleties result (switch on): would 21880=1, fixed 21881=1, fixed hh 21882=0, errors 21883=0, lists 21888=40, reordered 21889=12, flips 21892=3"
+        ],
+        "noMatch": [
+          "socialruleties result (switch off): would 21880=1, fixed 21881=0, fixed hh 21882=0, errors 21883=0, lists 21888=40, reordered 21889=12, flips 21892=3",
+          "socialruleties result (switch on): would 21880=1, fixed 21881=1, fixed hh 21882=0, errors 21883=2, lists 21888=40, reordered 21889=12, flips 21892=3",
+          "socialruleties result (switch on): would 21880=1, fixed 21881=0, fixed hh 21882=0, errors 21883=0, lists 21888=40, reordered 21889=12, flips 21892=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "socialdesiretarget-force",
+    "bug": "docs/2023: SocialComponent keeps one desired social commodity per Sim, computed for one target by CalculateDesiredSocialCommodity, and GetDesiredSocialCommodity recomputes it only while Undefined, so SocialScore rates every Sim's socials with the value computed for the last partner",
+    "fix": "ts3fixes SocialRules.cs: socialdesiretarget / socialdesiretargethh (default on), docs/2023",
+    "save": "Baseline-BP-Spring (any world with three instantiated NPC Sims)",
+    "note": "Case trace: GetDesiredSocialCommodity(target) returns mDesiredSocialCommodityType and calls CalculateDesiredSocialCommodity only while it is Undefined; nothing resets the field, so there is no fallback that computes it for a new target. The force step runs EA's CalculateDesiredSocialCommodity(B) on an NPC actor, then EA's GetDesiredSocialCommodity(C) for another NPC (the read SocialScore makes), counting the fix's counters around that one call; then EA's CalculateDesiredSocialCommodity(C) shows the value C really gets. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21884 up; on fixed 21885 (NPC) up; errors 21887 = 0.",
+    "switches": [
+      "socialdesiretarget",
+      "socialdesiretargethh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialdesiretarget": false,
+          "socialdesiretargethh": false
+        },
+        "mustMatch": "\"socialdesiretarget\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "socialdesiretarget_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "socialdesiretarget_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "socialdesiretarget_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRulesCheck",
+          "args": [
+            "result-desire"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialdesiretarget": true,
+          "socialdesiretargethh": true
+        },
+        "mustMatch": "\"socialdesiretarget\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "socialdesiretarget_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "socialdesiretarget_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "socialdesiretarget_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRulesCheck",
+          "args": [
+            "result-desire"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialdesiretarget": true,
+          "socialdesiretargethh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "socialdesiretarget": true,
+          "socialdesiretargethh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"socialdesiretarget force (switch off): Ann Lee computed for Bo Kim = Amorous, read for Cy Day = Amorous, EA's value for Cy Day = Friendly; value of the other Sim kept 1, computed again 0, errors 0; verdict: BROKEN\",\"would_21884\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"socialdesiretarget force (switch on): Ann Lee computed for Bo Kim = Amorous, read for Cy Day = Friendly, EA's value for Cy Day = Friendly; value of the other Sim kept 0, computed again 1, errors 0; verdict: FIXED\",\"would_21884\":0}",
+          "{\"line\":\"socialdesiretarget force (switch off): Ann Lee computed for Bo Kim = Friendly, read for Cy Day = Friendly, EA's value for Cy Day = Friendly; value of the other Sim kept 0, computed again 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"socialdesiretarget force (switch on): Ann Lee computed for Bo Kim = Amorous, read for Cy Day = Friendly, EA's value for Cy Day = Friendly; value of the other Sim kept 0, computed again 1, errors 0; verdict: FIXED\",\"would_21884\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"socialdesiretarget force (switch off): Ann Lee computed for Bo Kim = Amorous, read for Cy Day = Amorous, EA's value for Cy Day = Friendly; value of the other Sim kept 1, computed again 0, errors 0; verdict: BROKEN\",\"would_21884\":1}",
+          "{\"line\":\"socialdesiretarget force (switch on): Ann Lee computed for Bo Kim = Friendly, read for Cy Day = Friendly, EA's value for Cy Day = Friendly; value of the other Sim kept 0, computed again 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"socialdesiretarget\":false": {
+        "match": [
+          "{\"socialdesiretarget\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"socialdesiretarget\":true}"
+        ]
+      },
+      "\"socialdesiretarget\":true": {
+        "match": [
+          "{\"socialdesiretarget\":true}"
+        ],
+        "noMatch": [
+          "{\"socialdesiretarget\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "socialdesiretarget result (switch off): would 21884=1, fixed 21885=0, fixed hh 21886=0, errors 21887=0, calls 21893=5"
+        ],
+        "noMatch": [
+          "socialdesiretarget result (switch on): would 21884=1, fixed 21885=1, fixed hh 21886=0, errors 21887=0, calls 21893=5",
+          "socialdesiretarget result (switch off): would 21884=0, fixed 21885=0, fixed hh 21886=0, errors 21887=0, calls 21893=5"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "socialdesiretarget result (switch on): would 21884=1, fixed 21885=1, fixed hh 21886=0, errors 21887=0, calls 21893=5"
+        ],
+        "noMatch": [
+          "socialdesiretarget result (switch off): would 21884=1, fixed 21885=0, fixed hh 21886=0, errors 21887=0, calls 21893=5",
+          "socialdesiretarget result (switch on): would 21884=1, fixed 21885=1, fixed hh 21886=0, errors 21887=2, calls 21893=5",
+          "socialdesiretarget result (switch on): would 21884=1, fixed 21885=0, fixed hh 21886=0, errors 21887=0, calls 21893=5"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,377 +274235,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "socialruleties-force",
-    "bug": "docs/2023: Conversation.FindMostSuitableRule takes the first suitable rule of two lists that SocialRuleLHS.ParseXML sorted with an unstable qsort and a comparer that answers 0 for equal priorities, so ties are read in an accidental order (7 interactions can never give the reply the data lists first)",
-    "fix": "ts3fixes SocialRules.cs: socialruleties / socialruletieshh (default on), docs/2023",
-    "save": "Baseline-BP-Spring (any world with two instantiated NPC Sims)",
-    "note": "Case trace: FindMostSuitableRule(actor, target, accordingTo, interaction, topic) reads SocialRuleLHS.Get(interaction) and GeneralRules(IntendedCommodityString), walks both by descending SpecificityOverride and returns the first suitable rule; there is no second pass or tie-break, so the list order inside a tie decides. The force step calls that public method (as LoveLetter does) for two NPC Sims on the interactions docs/2023 section 3 names, then any list with a priority tie, and stops at the first call that read a list the fix reorders; the fix's hook counts that read as would (EA's order, switch off) or fixed (defined order). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21880 up; on fixed 21881 (NPC) up; errors 21883 = 0.",
-    "switches": [
-      "socialruleties",
-      "socialruletieshh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialruleties": false,
-          "socialruletieshh": false
-        },
-        "mustMatch": "\"socialruleties\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "socialruleties_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: setup"
-      },
-      {
-        "cmd": "socialruleties_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: trigger"
-      },
-      {
-        "cmd": "socialruleties_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SocialRulesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialruleties": true,
-          "socialruletieshh": true
-        },
-        "mustMatch": "\"socialruleties\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "socialruleties_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: setup"
-      },
-      {
-        "cmd": "socialruleties_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: trigger"
-      },
-      {
-        "cmd": "socialruleties_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SocialRulesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialruleties": true,
-          "socialruletieshh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "socialruleties": true,
-          "socialruletieshh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"socialruleties force (switch off): Ann Lee to Bo Kim, EA's FindMostSuitableRule on 'Brag About Cheating' (1 tied lists tried), first rule now index 3; read in EA's tie order 1, in the defined order 0, errors 0; verdict: BROKEN\",\"would_21880\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"socialruleties force (switch on): Ann Lee to Bo Kim, EA's FindMostSuitableRule on 'Brag About Cheating' (1 tied lists tried), first rule now index 2; read in EA's tie order 0, in the defined order 1, errors 0; verdict: FIXED\",\"would_21880\":0}",
-          "{\"line\":\"socialruleties force (switch off): Ann Lee to Bo Kim, EA's FindMostSuitableRule on 'none' (80 tied lists tried), first rule now index -; read in EA's tie order 0, in the defined order 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"socialruleties force (switch on): Ann Lee to Bo Kim, EA's FindMostSuitableRule on 'Brag About Cheating' (1 tied lists tried), first rule now index 2; read in EA's tie order 0, in the defined order 1, errors 0; verdict: FIXED\",\"would_21880\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"socialruleties force (switch off): Ann Lee to Bo Kim, EA's FindMostSuitableRule on 'Brag About Cheating' (1 tied lists tried), first rule now index 3; read in EA's tie order 1, in the defined order 0, errors 0; verdict: BROKEN\",\"would_21880\":1}",
-          "{\"line\":\"socialruleties force (switch on): Ann Lee to Bo Kim, EA's FindMostSuitableRule on 'none' (80 tied lists tried), first rule now index -; read in EA's tie order 0, in the defined order 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"socialruleties\":false": {
-        "match": [
-          "{\"socialruleties\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"socialruleties\":true}"
-        ]
-      },
-      "\"socialruleties\":true": {
-        "match": [
-          "{\"socialruleties\":true}"
-        ],
-        "noMatch": [
-          "{\"socialruleties\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "socialruleties result (switch off): would 21880=1, fixed 21881=0, fixed hh 21882=0, errors 21883=0, lists 21888=40, reordered 21889=12, flips 21892=3"
-        ],
-        "noMatch": [
-          "socialruleties result (switch on): would 21880=1, fixed 21881=1, fixed hh 21882=0, errors 21883=0, lists 21888=40, reordered 21889=12, flips 21892=3",
-          "socialruleties result (switch off): would 21880=0, fixed 21881=0, fixed hh 21882=0, errors 21883=0, lists 21888=40, reordered 21889=12, flips 21892=3"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "socialruleties result (switch on): would 21880=1, fixed 21881=1, fixed hh 21882=0, errors 21883=0, lists 21888=40, reordered 21889=12, flips 21892=3"
-        ],
-        "noMatch": [
-          "socialruleties result (switch off): would 21880=1, fixed 21881=0, fixed hh 21882=0, errors 21883=0, lists 21888=40, reordered 21889=12, flips 21892=3",
-          "socialruleties result (switch on): would 21880=1, fixed 21881=1, fixed hh 21882=0, errors 21883=2, lists 21888=40, reordered 21889=12, flips 21892=3",
-          "socialruleties result (switch on): would 21880=1, fixed 21881=0, fixed hh 21882=0, errors 21883=0, lists 21888=40, reordered 21889=12, flips 21892=3"
-        ]
-      }
-    }
-  },
-  {
-    "id": "socialdesiretarget-force",
-    "bug": "docs/2023: SocialComponent keeps one desired social commodity per Sim, computed for one target by CalculateDesiredSocialCommodity, and GetDesiredSocialCommodity recomputes it only while Undefined, so SocialScore rates every Sim's socials with the value computed for the last partner",
-    "fix": "ts3fixes SocialRules.cs: socialdesiretarget / socialdesiretargethh (default on), docs/2023",
-    "save": "Baseline-BP-Spring (any world with three instantiated NPC Sims)",
-    "note": "Case trace: GetDesiredSocialCommodity(target) returns mDesiredSocialCommodityType and calls CalculateDesiredSocialCommodity only while it is Undefined; nothing resets the field, so there is no fallback that computes it for a new target. The force step runs EA's CalculateDesiredSocialCommodity(B) on an NPC actor, then EA's GetDesiredSocialCommodity(C) for another NPC (the read SocialScore makes), counting the fix's counters around that one call; then EA's CalculateDesiredSocialCommodity(C) shows the value C really gets. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21884 up; on fixed 21885 (NPC) up; errors 21887 = 0.",
-    "switches": [
-      "socialdesiretarget",
-      "socialdesiretargethh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialdesiretarget": false,
-          "socialdesiretargethh": false
-        },
-        "mustMatch": "\"socialdesiretarget\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "socialdesiretarget_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: setup"
-      },
-      {
-        "cmd": "socialdesiretarget_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: trigger"
-      },
-      {
-        "cmd": "socialdesiretarget_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SocialRulesCheck",
-          "args": [
-            "result-desire"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialdesiretarget": true,
-          "socialdesiretargethh": true
-        },
-        "mustMatch": "\"socialdesiretarget\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "socialdesiretarget_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: setup"
-      },
-      {
-        "cmd": "socialdesiretarget_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: trigger"
-      },
-      {
-        "cmd": "socialdesiretarget_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SocialRulesCheck",
-          "args": [
-            "result-desire"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialdesiretarget": true,
-          "socialdesiretargethh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "socialdesiretarget": true,
-          "socialdesiretargethh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"socialdesiretarget force (switch off): Ann Lee computed for Bo Kim = Amorous, read for Cy Day = Amorous, EA's value for Cy Day = Friendly; value of the other Sim kept 1, computed again 0, errors 0; verdict: BROKEN\",\"would_21884\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"socialdesiretarget force (switch on): Ann Lee computed for Bo Kim = Amorous, read for Cy Day = Friendly, EA's value for Cy Day = Friendly; value of the other Sim kept 0, computed again 1, errors 0; verdict: FIXED\",\"would_21884\":0}",
-          "{\"line\":\"socialdesiretarget force (switch off): Ann Lee computed for Bo Kim = Friendly, read for Cy Day = Friendly, EA's value for Cy Day = Friendly; value of the other Sim kept 0, computed again 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"socialdesiretarget force (switch on): Ann Lee computed for Bo Kim = Amorous, read for Cy Day = Friendly, EA's value for Cy Day = Friendly; value of the other Sim kept 0, computed again 1, errors 0; verdict: FIXED\",\"would_21884\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"socialdesiretarget force (switch off): Ann Lee computed for Bo Kim = Amorous, read for Cy Day = Amorous, EA's value for Cy Day = Friendly; value of the other Sim kept 1, computed again 0, errors 0; verdict: BROKEN\",\"would_21884\":1}",
-          "{\"line\":\"socialdesiretarget force (switch on): Ann Lee computed for Bo Kim = Friendly, read for Cy Day = Friendly, EA's value for Cy Day = Friendly; value of the other Sim kept 0, computed again 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"socialdesiretarget\":false": {
-        "match": [
-          "{\"socialdesiretarget\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"socialdesiretarget\":true}"
-        ]
-      },
-      "\"socialdesiretarget\":true": {
-        "match": [
-          "{\"socialdesiretarget\":true}"
-        ],
-        "noMatch": [
-          "{\"socialdesiretarget\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "socialdesiretarget result (switch off): would 21884=1, fixed 21885=0, fixed hh 21886=0, errors 21887=0, calls 21893=5"
-        ],
-        "noMatch": [
-          "socialdesiretarget result (switch on): would 21884=1, fixed 21885=1, fixed hh 21886=0, errors 21887=0, calls 21893=5",
-          "socialdesiretarget result (switch off): would 21884=0, fixed 21885=0, fixed hh 21886=0, errors 21887=0, calls 21893=5"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "socialdesiretarget result (switch on): would 21884=1, fixed 21885=1, fixed hh 21886=0, errors 21887=0, calls 21893=5"
-        ],
-        "noMatch": [
-          "socialdesiretarget result (switch off): would 21884=1, fixed 21885=0, fixed hh 21886=0, errors 21887=0, calls 21893=5",
-          "socialdesiretarget result (switch on): would 21884=1, fixed 21885=1, fixed hh 21886=0, errors 21887=2, calls 21893=5",
-          "socialdesiretarget result (switch on): would 21884=1, fixed 21885=0, fixed hh 21886=0, errors 21887=0, calls 21893=5"
-        ]
-      }
-    }
   }
 ]
