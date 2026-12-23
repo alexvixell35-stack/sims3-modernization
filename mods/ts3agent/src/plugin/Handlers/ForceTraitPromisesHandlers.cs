@@ -60,8 +60,9 @@ namespace Ts3Agent
         static void FprGive(Sim s, TraitNames t)
         {
             if (s.TraitManager.HasElement(t)) return;
+            FprRoom(s, t);
             s.TraitManager.AddElement(t);
-            if (!s.TraitManager.HasElement(t)) throw new McpException("the Sim did not take the trait " + t);
+            if (!s.TraitManager.HasElement(t)) throw new McpException("setup: the Sim did not take the trait " + t + ": " + FprWhy(s, t));
             if (!sFprTaken.Remove(t)) sFprGiven.Add(t);
         }
 
@@ -70,6 +71,37 @@ namespace Ts3Agent
             if (!s.TraitManager.HasElement(t)) return;
             s.TraitManager.RemoveElement(t);
             sFprTaken.Add(t);
+        }
+
+        // Makes room for this trait: traits that exclude it go, then one more when all places are taken. Undo puts them back.
+        static void FprRoom(Sim s, TraitNames n)
+        {
+            TraitManager t = s.TraitManager;
+            if (t.HasElement(n)) return;
+            Trait x;
+            while (t.IsConflictingTrait(n, out x) && FprOut(t, x)) { }
+            while (t.TraitsMaxed())
+            {
+                x = null;
+                foreach (Trait y in t.List) if (y.IsVisible && !y.IsReward) x = y;
+                if (x == null || !FprOut(t, x)) break;
+            }
+        }
+
+        static bool FprOut(TraitManager t, Trait x)
+        {
+            if (!x.IsVisible || x.IsReward) return false;  // the game's own, not to be given back like the others
+            TraitNames n = x.Guid;
+            t.RemoveElement(n);
+            if (t.HasElement(n)) return false;
+            sFprTaken.Add(n);
+            return true;
+        }
+
+        static string FprWhy(Sim s, TraitNames n)
+        {
+            Trait x;
+            return "has it " + s.TraitManager.HasElement(n) + ", excluded by another trait " + s.TraitManager.IsConflictingTrait(n, out x) + ", all places taken " + s.TraitManager.TraitsMaxed() + ", taken out " + sFprTaken.Count;
         }
 
         // The price has a random part: the average of 300.
@@ -114,6 +146,7 @@ namespace Ts3Agent
                     sFprSim = Sim.ActiveActor;
                     if (sFprSim == null) throw new McpException("no active Sim");
                     FprTake(sFprSim, TraitNames.AvantGarde);
+                    FprRoom(sFprSim, TraitNames.AvantGarde);  // before the first price, so that only this trait differs
                     CanvasInitParameters init = new CanvasInitParameters(sFprSim, new ResourceKey(), null, 1, PaintingSkill.PaintingQuality.normal, null, PaintingStyle.Normal);
                     sFprArt = GlobalFunctions.CreateObjectOutOfWorld("EaselCanvasPaintingSmall", ProductVersion.BaseGame, null, init) as ImageObject;
                     if (sFprArt == null) throw new McpException("no test painting");
@@ -152,6 +185,7 @@ namespace Ts3Agent
                     sFprSim = Sim.ActiveActor;
                     if (sFprSim == null) throw new McpException("no active Sim");
                     FprTake(sFprSim, TraitNames.SupernaturalFanTrait);
+                    FprRoom(sFprSim, TraitNames.SupernaturalFanTrait);
                     sFprHadSkill = sFprSim.SkillManager.HasElement(SkillNames.Spellcraft);
                     if (sFprSim.SkillManager.AddElement(SkillNames.Spellcraft) == null) throw new McpException("no Alchemy skill (Supernatural is not installed)");
                     break;
