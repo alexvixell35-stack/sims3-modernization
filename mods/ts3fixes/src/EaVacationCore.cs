@@ -31,9 +31,35 @@ namespace Ts3Fixes
             return curIsSim && !curIsThatSim;
         }
 
+        // vacimportfix defer (docs/2078): an exported source/target id of this world that finds no object, for a Sim description
+        // that is alive but has no Sim yet (an NPC of the destination not instantiated when TravelFixup runs). EA's import then
+        // cancels the opportunity ("one of the targets is no longer available"). Defer the import until that Sim is created, or
+        // at the final try (the short timeout) import it the way EA imports a Sim target of another world (id dropped: target
+        // kept by its description, no instant cancel). A description that is gone or dead keeps EA's cancel; an id that finds
+        // an object, or a Sim that exists, is RefreshId's case.
+        public const int kImportNow = 0, kImportDefer = 1, kImportNotHere = 2;
+        // mutant: ["dead deferred","|| descDead ","|| false "]
+        // mutant: ["final defers","final ? kImportNotHere : kImportDefer","kImportDefer"]
+        public static int DeferVerdict(bool idValid, bool sameWorld, bool curFound, bool descFound, bool descDead, bool simLive, bool final)
+        {
+            if (!idValid || !sameWorld || curFound || !descFound || descDead || simLive) return kImportNow;
+            return final ? kImportNotHere : kImportDefer;
+        }
+
+        // the call's verdict from its two ids (target, source): defer when either defers, else not-here when either is
+        public static int Combine(int target, int source)
+        {
+            if (target == kImportDefer || source == kImportDefer) return kImportDefer;
+            if (target == kImportNotHere || source == kImportNotHere) return kImportNotHere;
+            return kImportNow;
+        }
+
         // ExpirationTime is exported from Opportunity.TimeoutTime, set only by time-based timeouts; tick 0 = none, so EA's
         // "expired" check must not apply (the opportunity's own timeout listener ends the rest).
         public static bool ExpiryApplies(long exportedTicks) { return exportedTicks != 0; }
+
+        // A held import (docs/2078): it had not expired when it was held, so EA's check must not fail it for the wait.
+        public static bool HeldNotExpired(long exportedTicks, long heldAt) { return exportedTicks != 0 && exportedTicks >= heldAt; }
 
         // vaclistenerpad: the import reads ListenerStates[n] once per listener it makes (at most one per tuned event); the
         // stored array is a fixed 3. Length to pad to, or -1 when the array already covers every event.

@@ -14181,6 +14181,16 @@
       "what": "questchainkeep: would / fixed / errors / refused for another reason / still not added 119451-119455; the rest spare",
       "at": "2026-12-23T23:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-25120",
+      "kind": "fixes",
+      "from": 25120,
+      "to": 25159,
+      "by": "svc-build-1221",
+      "what": "vacimportfix 25120 defer would (a Sim target not instantiated yet, switch off; 25121-25159 spare)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

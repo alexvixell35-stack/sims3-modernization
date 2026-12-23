@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro vacimportdefer-force: runtime switch off then on, plain build (kVacImportFix is ON by default). Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-vacimportdefer",
+      "note": "[est 6 min] vacimportfix off then on: EA AddOpportunityFromTravel for the active Sim with a target Sim made here and not placed; off = dropped as a missing target (would 25120), on = held (fixed 9905) and there once the Sim is placed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "vacimportdefer-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVacImportFix(, |$)": 1,
+        "^ts3fixes: vacimportfix result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vacimportfix result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vacimportfix result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVacImportFix(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVacImportFix, kZzz",
+            "ts3fixes: settings on: kVacImportFix"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVacImportFixX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: vacimportfix result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vacimportfix result (switch off): would 25120=2, fixed 9905=0, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 0"
+          ],
+          "noMatch": [
+            "ts3fixes: vacimportfix result (switch off): would 25120=0, fixed 9905=0, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 0",
+            "ts3fixes: vacimportfix result (switch on): would 25120=2, fixed 9905=1, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 1",
+            "vacimportfix result (switch off): would 25120=2, fixed 9905=0, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 0"
+          ]
+        },
+        "^ts3fixes: vacimportfix result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vacimportfix result (switch on): would 25120=2, fixed 9905=1, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 1"
+          ],
+          "noMatch": [
+            "ts3fixes: vacimportfix result (switch on): would 25120=3, fixed 9905=0, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 0",
+            "ts3fixes: vacimportfix result (switch off): would 25120=2, fixed 9905=0, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 0",
+            "vacimportfix result (switch on): would 25120=2, fixed 9905=1, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 1"
+          ]
+        },
+        "^ts3fixes: vacimportfix result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vacimportfix result (switch on): would 25120=2, fixed 9905=1, errors 9909=1, retried 9906=0, final 9907=0, not here 9908=0, waiting 1"
+          ],
+          "noMatch": [
+            "ts3fixes: vacimportfix result (switch on): would 25120=2, fixed 9905=1, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 1",
+            "ts3fixes: vacimportfix result (switch off): would 25120=2, fixed 9905=0, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
