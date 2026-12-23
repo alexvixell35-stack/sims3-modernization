@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kFinalsdaysunday = true;  // ON by default (EA bug fix); finalsdaysunday (docs/12192): the days until finals on the first Sunday of a two-week term are 5, not 12
+        [Tunable] public static bool kFieldtripempty = true;  // ON by default (EA bug fix); fieldtripempty (docs/12192): no field trip is started when no child of the household comes along
+        [Tunable] public static bool kPhonewitness = true;  // ON by default (EA bug fix); phonewitness (docs/12192): a call to a lover is overheard only by somebody awake, old enough and near, at home
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro fieldtripempty-force (2026-12-22): fieldtripempty off then on (runtime switch, default on): the trip is planned for this child only and EA's own start of the trip runs; off = BROKEN (would 112953), on = FIXED (fixed 112954). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fieldtripempty",
+      "note": "[est 8 min] fieldtripempty off then on (runtime switch, default on): the trip is planned for this child only and EA's own start of the trip runs; off = BROKEN (would 112953), on = FIXED (fixed 112954).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fieldtripempty-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFieldtripempty(, |$)": 1,
+        "^ts3fixes: fieldtripempty result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fieldtripempty result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fieldtripempty result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFieldtripempty(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFieldtripempty, kZzz",
+            "ts3fixes: settings on: kFieldtripempty"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFieldtripemptyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fieldtripempty result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fieldtripempty result (switch off): would 112953=1, fixed 112954=0, errors 112955=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fieldtripempty result (switch off): would 112953=0, fixed 112954=0, errors 112955=0",
+            "ts3fixes: fieldtripempty result (switch on): would 112953=1, fixed 112954=1, errors 112955=0",
+            "fieldtripempty result (switch off): would 112953=1, fixed 112954=0, errors 112955=0"
+          ]
+        },
+        "^ts3fixes: fieldtripempty result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fieldtripempty result (switch on): would 112953=1, fixed 112954=1, errors 112955=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fieldtripempty result (switch on): would 112953=1, fixed 112954=0, errors 112955=0",
+            "ts3fixes: fieldtripempty result (switch off): would 112953=1, fixed 112954=0, errors 112955=0",
+            "fieldtripempty result (switch on): would 112953=1, fixed 112954=1, errors 112955=0"
+          ]
+        },
+        "^ts3fixes: fieldtripempty result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fieldtripempty result (switch on): would 112953=1, fixed 112954=1, errors 112955=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fieldtripempty result (switch on): would 112953=1, fixed 112954=1, errors 112955=0",
+            "ts3fixes: fieldtripempty result (switch off): would 112953=1, fixed 112954=0, errors 112955=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
