@@ -122,7 +122,16 @@ namespace Ts3Agent
             {
                 FptyUndo();
                 for (int i = 0; i < 7; i++) { sFptyAt[i] = 0; sFptyAt[i] = FptyCount(i); }
-                sFptyGuest = Sim.ActiveActor; sFptyFrom = sFptyGuest.Position;
+                // the fix asks host and guest about the hours of the party, which begins an hour and a half after the call (kFpyNotice)
+                DateAndTime begins = SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, 1.5f);
+                sFptyGuest = Sim.ActiveActor;
+                if (on)
+                {
+                    sFptyGuest = null;
+                    foreach (Sim g in Household.ActiveHousehold.Sims) if (g != null && (sFptyGuest == null || g == Sim.ActiveActor) && (bool)FptyFix("FpyGuestFree", g.SimDescription, begins)) sFptyGuest = g;
+                    if (sFptyGuest == null) throw new McpException("setup: nobody of the household is free for a party (asleep, at work soon, or no phone)");
+                }
+                sFptyFrom = sFptyGuest.Position;
                 NpcParty old = FptyParty(); if (old != null) old.Exit();
                 Household stranger = null; Sim host = null; SimDescription worker = null;
                 foreach (Sim s in LotManager.Actors)
@@ -131,7 +140,7 @@ namespace Ts3Agent
                     if (worker == null && s.Occupation != null && s.Occupation.StartTime >= 0f && s.Occupation.ShouldBeAtWork()) { worker = s.SimDescription; continue; }
                     bool known = false; foreach (SimDescription d in s.Household.SimDescriptions) foreach (SimDescription g in Household.ActiveHousehold.SimDescriptions) { Relationship k = Relationship.Get(d, g, false); if (k != null && (k.AreFriends() || k.AreRomantic())) known = true; }
                     if (known) continue;
-                    if (host == null && s.LotCurrent == s.LotHome && !s.IsSleeping && Party.GetPartyForSim(s) == null && !(bool)FptyFix("FriendPartyWorks", s.SimDescription, SimClock.CurrentTime())) host = s;
+                    if (host == null && s.LotCurrent == s.LotHome && !s.IsSleeping && Party.GetPartyForSim(s) == null && (bool)FptyFix("FpyHostFree", s.SimDescription, begins)) host = s;
                     else if (host == null || s.Household != host.Household) stranger = s.Household;
                 }
                 if (host == null || stranger == null) throw new McpException("setup: no free townie at home, or no stranger");

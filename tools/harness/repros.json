@@ -270692,7 +270692,7 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 18
         },
         "setup": true,
         "waitS": 1,
