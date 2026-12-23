@@ -24,14 +24,14 @@ namespace Ts3Fixes
         static readonly MethodInfo sMlqServings = typeof(ServingContainerGroup).GetMethod("get_NumInitialServings", kMlqAll);
         static readonly FieldInfo sMlqList = typeof(InteractionQueue).GetField("mInteractionList", kMlqAll);
 
-        delegate int MlqCount(ServingContainerGroup g);
-        static MlqCount sMlqCount;
+        delegate int MlqCount();
+        // Bound to the platter for each question: the game's Delegate.CreateDelegate throws for an instance method without a target.
+        // BodyOn: a cake answers with its own slices, a delegate made from the base method would not.
+        static int MlqServings(ServingContainerGroup g) { return ((MlqCount)Bind(typeof(MlqCount), g, BodyOn(g.GetType(), sMlqServings)))(); }
 
         static void ApplyMealEighth()
         {
-            if (sMlqMax == null || sMlqServings == null) { AppliedLog().Add("mealeighth: not found: SimQueue.mMaxLength / ServingContainerGroup.NumInitialServings"); return; }
-            // open delegate: a virtual call, so cakes answer with their slices
-            sMlqCount = (MlqCount)Delegate.CreateDelegate(typeof(MlqCount), sMlqServings);  // bind-ok: virtual with a body, not hooked
+            if (sMlqMax == null || sMlqServings == null) AppliedLog().Add("mealeighth: not found: SimQueue.mMaxLength / ServingContainerGroup.NumInitialServings");
         }
 
         static void ApplyBuyOrder()
@@ -59,11 +59,11 @@ namespace Ts3Fixes
         internal static void MlqLine(InteractionInstance ii, SimQueue line)
         {
             ServingContainerGroup g = ii == null ? null : ii.Target as ServingContainerGroup;
-            if (g == null || sMlqCount == null) return;
+            if (g == null || sMlqMax == null || sMlqServings == null) return;
             try
             {
                 if (!object.ReferenceEquals(g.SimLine, line)) return;
-                int max = (int)sMlqMax.GetValue(line), servings = sMlqCount(g), want = MlqLength(max, servings);
+                int max = (int)sMlqMax.GetValue(line), servings = MlqServings(g), want = MlqLength(max, servings);
                 if (want == max || line.MemberCount() < max) return;  // not EA's length, or there is still room
                 if (!ShortcutOn("mealeighth")) { PatchCounters()[kMlqMeal]++; return; }
                 sMlqMax.SetValue(line, want);
