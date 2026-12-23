@@ -348,11 +348,17 @@ namespace Ts3Fixes
             }
             catch
             {
-                foreach (Situation s in new List<Situation>(Situation.sAllSituations)) { NpcParty half = s as NpcParty; if (half != null && half.Host == giver) half.Exit(); }  // no half party that blocks EA's
+                FpyDropHalf(giver);
                 sFpyParty.SetValue(null, null);
                 throw;
             }
             PatchCounters()[kFpy + 1]++;
+        }
+
+        // No half party that blocks EA's. Its own method: "throw;" after a foreach in the same catch raises ExecutionEngineException in the game.
+        static void FpyDropHalf(Sim giver)
+        {
+            foreach (Situation s in new List<Situation>(Situation.sAllSituations)) { NpcParty half = s as NpcParty; if (half != null && half.Host == giver) half.Exit(); }
         }
 
         public class FpyCallHook
