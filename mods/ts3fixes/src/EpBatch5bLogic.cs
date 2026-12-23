@@ -631,7 +631,7 @@ namespace Ts3Fixes
 
         static void ApplyBubblingSpringsReset()
         {
-            sBsSet = typeof(BubblingSprings).GetMethod("SetBroadcaster", kInstAll, null, Type.EmptyTypes, null);   // swapinvoke-ok: the hooked one is KaraokeMachine.SetBroadcaster, an unrelated class
+            sBsSet = typeof(BubblingSprings).GetMethod("SetBroadcaster", kInstAll, null, Type.EmptyTypes, null);   // swapinvoke-ok: the hooked one is KaraokeMachine.SetBroadcaster, an unrelated class   // swapinvoke-ok: the hooked one is KaraokeMachine.SetBroadcaster, an unrelated class
             sBsCast = typeof(BubblingSprings).GetField("mBubblingSpringsBroadcaster", kInstAll);
             if (sBsSet == null || sBsCast == null) { AppliedLog().Add("bubblingspringsreset: not found: " + EpMiss("SetBroadcaster", sBsSet, "mBubblingSpringsBroadcaster", sBsCast)); return; }
             Type ri = typeof(GameObject).GetNestedType("ResetInformation", BindingFlags.Public | BindingFlags.NonPublic);
