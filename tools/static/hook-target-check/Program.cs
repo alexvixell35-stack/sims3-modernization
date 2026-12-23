@@ -30,7 +30,8 @@
 //    ExecutionEngineException comes out instead of EA's exception. Move the inner block to a method of its own.
 //    A frozen body kept for old saves (X_v036, docs/1021) is skipped: its code may not change.
 // 4. Listed with --dynamic, never a failure: BASE, a virtual target that some types override (those never run the hook, unless they
-//    call the base); UNCALLED, a target no call in the game's assemblies names; DYNAMIC, a type or name computed at run time (check by hand); REFARGS, Invoke
+//    call the base); UNCALLED, a target no call in the game's assemblies names; INLINED, a plain field
+//    getter or setter: callers that the game transformed before our Apply never reach the hook (look at the callers named); DYNAMIC, a type or name computed at run time (check by hand); REFARGS, Invoke
 //    on a method with ref / out arguments (the caller must read them back from the argument array).
 using System.Collections.Concurrent;
 using System.Diagnostics;
@@ -275,6 +276,7 @@ static class P
         int shape = Il.Shape(target);
         if (shape != 0) Bad(Id(target) + ": Patch refuses it, " + (shape == 1 ? "its body is empty (starts with ret)" : "the game inlines its body (shape " + shape + ")"));
         else if (Il.Reach(target) is string dead) r.Found.Add(new Finding(dead.StartsWith("no ") ? "DEAD" : "BASE", file, line, text, Id(target) + ": " + dead));
+        if (shape == 0 && Il.Inlined(target) is string inl) r.Found.Add(new Finding("INLINED", file, line, text, Id(target) + ": " + inl));
         if (Il.Uncalled(target)) r.Found.Add(new Finding("UNCALLED", file, line, text, Id(target) + ": no call in the game's assemblies names it (tuning XML or reflection may)"));
         if (ev.Type(hE) is not ITypeSymbol hook) return;
         foreach (var (e, what) in new[] { (rE, "replacement"), (sE, "stub") })
@@ -306,6 +308,7 @@ static class P
         static readonly Dictionary<string, (PEReader pe, MetadataReader md)> Asm = new();
         static readonly Dictionary<string, Class> Classes = new();
         static readonly HashSet<string> Direct = new(), Named = new();  // Type::name/params named by call or ldftn; name/params named by anything
+        static readonly Dictionary<string, List<(string Op, string Caller)>> Sites = new();  // the calls that name a field getter or setter (Accessor), same key as Direct
         static readonly System.Reflection.Emit.OpCode[] One = new System.Reflection.Emit.OpCode[256], Two = new System.Reflection.Emit.OpCode[256];
 
         public static void Read(string dir)
@@ -319,6 +322,16 @@ static class P
             {
                 var pe = new PEReader(new MemoryStream(File.ReadAllBytes(f))); var md = pe.GetMetadataReader();
                 Asm[md.GetString(md.GetAssemblyDefinition().Name)] = (pe, md);
+            }
+            foreach (var (pe, md) in Asm.Values)
+                foreach (var h in md.MethodDefinitions)
+                {
+                    var m = md.GetMethodDefinition(h);
+                    if (m.RelativeVirtualAddress != 0 && Accessor(pe.GetMethodBody(m.RelativeVirtualAddress), Count(md, m.Signature)) != 0)
+                        Sites.TryAdd(TypeName(md, m.GetDeclaringType()) + "::" + md.GetString(m.Name) + "/" + Count(md, m.Signature), new());
+                }
+            foreach (var (pe, md) in Asm.Values)
+            {
                 foreach (var h in md.TypeDefinitions)
                 {
                     var t = md.GetTypeDefinition(h);
@@ -328,7 +341,7 @@ static class P
                         var m = md.GetMethodDefinition(mh);
                         c.Methods.Add(new Method { Name = md.GetString(m.Name), Params = Count(md, m.Signature), Virtual = (m.Attributes & MethodAttributes.Virtual) != 0,
                             NewSlot = (m.Attributes & MethodAttributes.NewSlot) != 0, Abstract = (m.Attributes & MethodAttributes.Abstract) != 0 });
-                        if (m.RelativeVirtualAddress != 0) Calls(md, pe.GetMethodBody(m.RelativeVirtualAddress).GetILBytes());
+                        if (m.RelativeVirtualAddress != 0) Calls(md, pe.GetMethodBody(m.RelativeVirtualAddress).GetILBytes(), c.Name + "." + md.GetString(m.Name));
                     }
                     Classes[c.Name] = c;
                 }
@@ -358,13 +371,13 @@ static class P
             return "?";
         }
         static string Dot(string ns) => ns.Length == 0 ? "" : ns + ".";
-        static void Calls(MetadataReader md, byte[] il)
+        static void Calls(MetadataReader md, byte[] il, string caller)
         {
             for (int i = 0; i < il.Length; )
             {
                 var o = il[i] == 0xFE ? Two[il[i + 1]] : One[il[i]]; i += o.Size;
                 if (o.OperandType == System.Reflection.Emit.OperandType.InlineSwitch) { i += 4 + 4 * BitConverter.ToInt32(il, i); continue; }
-                if (o.OperandType is System.Reflection.Emit.OperandType.InlineMethod or System.Reflection.Emit.OperandType.InlineTok) Note(md, MetadataTokens.EntityHandle(BitConverter.ToInt32(il, i)), o.Name is "call" or "ldftn");
+                if (o.OperandType is System.Reflection.Emit.OperandType.InlineMethod or System.Reflection.Emit.OperandType.InlineTok) Note(md, MetadataTokens.EntityHandle(BitConverter.ToInt32(il, i)), o.Name, caller);
                 i += o.OperandType switch
                 {
                     System.Reflection.Emit.OperandType.InlineNone => 0,
@@ -375,7 +388,7 @@ static class P
                 };
             }
         }
-        static void Note(MetadataReader md, EntityHandle h, bool direct)
+        static void Note(MetadataReader md, EntityHandle h, string op, string caller)
         {
             if (h.Kind == HandleKind.MethodSpecification) h = md.GetMethodSpecification((MethodSpecificationHandle)h).Method;
             string t, n; int c;
@@ -387,7 +400,8 @@ static class P
             }
             else return;
             Named.Add(n + "/" + c); Named.Add(t + "::" + n + "/" + c);
-            if (direct) Direct.Add(t + "::" + n + "/" + c);
+            if (op is "call" or "ldftn") Direct.Add(t + "::" + n + "/" + c);
+            if (Sites.TryGetValue(t + "::" + n + "/" + c, out var at)) at.Add((op, caller));
         }
 
         static string Key(INamedTypeSymbol t) => t.ContainingType != null ? Key(t.ContainingType) + "+" + t.MetadataName : Dot(t.ContainingNamespace.IsGlobalNamespace ? "" : t.ContainingNamespace.ToDisplayString()) + t.MetadataName;
@@ -410,6 +424,33 @@ static class P
             if (n == 8 && p == 0 && il[0] == 0xFE && il[1] == 0x13 && il[2] == 0x7E && il[7] == 0x2A) return 5;
             if (n == 11 && p == 0 && il[0] == 0x7E && il[5] == 0x7B && il[10] == 0x2A) return 6;
             return 0;
+        }
+
+        // shape 3 or 4 of docs/293 for any field type, else 0
+        static int Accessor(MethodBodyBlock b, int p)
+        {
+            var il = b.GetILBytes(); int n = il.Length;
+            if (!b.LocalSignature.IsNil || b.ExceptionRegions.Length != 0) return 0;
+            if (n == 7 && p == 0 && il[0] == 2 && il[1] == 0x7B && il[6] == 0x2A) return 3;
+            return n == 8 && p == 1 && il[0] == 2 && il[1] == 3 && il[2] == 0x7D && il[7] == 0x2A ? 4 : 0;
+        }
+
+        // A field getter or setter that Patch takes. The game tests the body the target has when it transforms the caller: a caller
+        // transformed after the swap calls the hook, one transformed before it holds the inlined field access for good, and Patch
+        // cannot tell ("already compiled" looks at the target, which an inlined call never compiles). Never inlined: callvirt on a
+        // method with the virtual flag, final or not (GenerateCode 0xE5DDB8), and a delegate. null = nothing to say
+        public static string Inlined(IMethodSymbol m)
+        {
+            m = m.OriginalDefinition;
+            if (!Asm.TryGetValue(m.ContainingAssembly.Name, out var a)) return null;
+            var d = a.md.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(m.MetadataToken));
+            int shape = d.RelativeVirtualAddress == 0 ? 0 : Accessor(a.pe.GetMethodBody(d.RelativeVirtualAddress), m.Parameters.Length);
+            if (shape == 0) return null;
+            bool virt = (d.Attributes & MethodAttributes.Virtual) != 0;
+            var all = Sites.TryGetValue(Key(m.ContainingType) + "::" + m.MetadataName + "/" + m.Parameters.Length, out var l) ? l : new();
+            var at = all.Where(s => s.Op == "call" || s.Op == "callvirt" && !virt).Select(s => s.Caller).Distinct().OrderBy(s => s, StringComparer.Ordinal).ToList();
+            if (at.Count == 0) return null;
+            return "field " + (shape == 3 ? "getter" : "setter") + ", inlined in every caller transformed before the hook goes in; " + at.Count + " callers: " + string.Join(", ", at.Take(6)) + (at.Count > 6 ? ", ..." : "");
         }
 
         // a virtual target that overrides replace: which types still run it. null = nothing to say
