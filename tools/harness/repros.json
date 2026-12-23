@@ -4,7 +4,7 @@
     "bug": "ObstacleEncounteredRouteInterruptAction pushes a Sim on the plan only when it has no route of its own or is in an obstacle wait; a Sim waiting for the lift's lane is neither, so two Sims at a lift hold each other up for 20 sim-minutes while every plan succeeds (docs/12239)",
     "fix": "ts3fixes StandWaitMutual.cs: standwaitmutual (default on), docs/12239",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: two of a family stand half a metre apart at the lift upstairs, the leader's plan succeeds 13 times, then the trip is cancelled. Built 2026-12-23 from the log and code, not yet run in game.",
+    "note": "Case trace: two of a family stand half a metre apart at the lift upstairs, the leader's plan succeeds 13 times, then the trip is cancelled. Built 2026-12-23 from the log and code, test changed after a first run without a verdict (NO CASE), not run since.",
     "expect": "off: 'verdict: BROKEN' (would 114890 up). on: 'verdict: FIXED' (fixed 114891 up). errors 114892 = 0. 'NO CASE' = the two never met: no result.",
     "switches": [
       "standwaitmutual"
@@ -18,6 +18,15 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the test counts sim-minutes"
       },
       {
         "cmd": "patches",
