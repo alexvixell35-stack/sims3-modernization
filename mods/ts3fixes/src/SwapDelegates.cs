@@ -147,17 +147,14 @@ namespace Ts3Fixes
             {
                 List<string> left = new List<string>();
                 foreach (KeyValuePair<Type, string> kv in sSdState) if (!kv.Value.StartsWith("mapped")) left.Add(kv.Key.Name + " (" + kv.Value + ")");
-                return counters + "; members found=" + (missing.Length == 0) + "; left alone: " + string.Join(", ", left.ToArray());
+                return SaveNames.Line() + "; " + counters + "; members found=" + (missing.Length == 0) + "; left alone: " + string.Join(", ", left.ToArray());
             }
             if (what != "run") return "swapdelegates <run|result>";
             bool on = ShortcutOn("swapdelegates");
             SwapDelegatesWorldLoad();  // the table follows the switch now
-            int ok = 0, bad = 0; string w; List<string> fails = new List<string>();
-            foreach (KeyValuePair<Type, MethodInfo> kv in sSdTargets)
-            {
-                if (SdRoundTrip(kv.Value, true, out w)) ok++;
-                else { bad++; if (fails.Count < 12) fails.Add(w); }
-            }
+            string w; List<MethodInfo> swapped = new List<MethodInfo>();
+            foreach (KeyValuePair<Type, MethodInfo> kv in sSdTargets) swapped.Add(kv.Value);
+            string readBack = SnReadBack(swapped, delegate(MethodInfo m) { string n; return SdRoundTrip(m, true, out n) ? null : n; });
             // the reported pair: TrickOrTreatSituation.SendNPCTrickOrTreaters when it is swapped, else the first target
             MethodInfo probe = typeof(Sims3.Gameplay.Situations.TrickOrTreatSituation).GetMethod("SendNPCTrickOrTreaters", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
             if (probe == null && sSdTargets.Count > 0) probe = sSdTargets[0].Value;
@@ -165,7 +162,7 @@ namespace Ts3Fixes
             string probeName = w;
             bool ctlOk = SdRoundTrip(ctl, true, out w) && SdRoundTrip(ctl, false, out w);
             return "swapdelegates check (switch " + (on ? "on" : "off") + "): saved delegate to " + probeName + " read back=" + fixedNow
-                + "; all swapped targets: " + ok + " read back, " + bad + " lost" + (fails.Count > 0 ? " (" + string.Join(", ", fails.ToArray()) + ")" : "")
+                + "; " + readBack
                 + "; control: unswapped AlarmManager.AddAlarm read back=" + ctlOk + "; controls ok=" + ctlOk
                 + "; verdict: " + GlVerdict(on, fixedNow, ctlOk, missing.Length == 0) + "; " + counters + "; members found=" + (missing.Length == 0);
         }

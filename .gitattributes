@@ -4,3 +4,9 @@ docs/mts-site-map.md export-ignore
 tools/mts-helper export-ignore
 # Applied by git apply in Apex's bridge build: keep its bytes (as native/remix-bridge/.gitattributes does there)
 tools/harness/rewind/bridge-patch/*.patch -text
+# docs/1015 F3 merge drivers: append-only files take both sides; keyed row files merge row by row (tools/merge-driver.ts,
+# configured per clone by `node tools/harness/cleanup.ts gate`; unconfigured = git's text merge)
+docs/data/fix-ledger.jsonl merge=union
+tools/selftest-pure.txt merge=union
+docs/data/builds.json merge=keyed-json
+tools/harness/repros.json merge=keyed-json

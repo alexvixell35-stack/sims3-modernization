@@ -443,7 +443,8 @@ static void TestUnseenFallbackSites() {
 // TestUfStrict: docs/202 §3.1.1 strict DeadlineMs: overrun learning per path (p99, floor 30 ms, 80 ms until 20 samples, the
 // largest exit per context), the cut never below setting / 2, UfSyncEnd / UfJobEnd feeding it, and the pre-search +0x918 gate
 // of a marked sync plan (deadline form, timed out = RunPlan answers 0 before the lock, counted as a cut). Fakes only.
-// worker of a job in a two-thread Proxy, deadline g_ufTestDl: reports the wait left out of the overrun sample
+// worker of a job in a two-thread Proxy, deadline g_ufTestDl ticks after the worker's own start (not the sim side's clock:
+// a loaded machine delays the thread start and would eat the margin before the deadline): reports the wait left out
 static LONGLONG g_ufTestDl;
 static LONG g_ufTestMark;
 static volatile LONGLONG g_ufTestLateQ, g_ufTestUs;
@@ -453,9 +454,9 @@ static u8 __fastcall UfTestPlan(void*, void*, int*, int*, int*, DWORD, DWORD, u8
     return 1;
 }
 static DWORD WINAPI UfTestWorker(void* p) {
-    t_ufJob = g_ufTestMark, t_ufHostLateQ = 0, t_fbDeadline = g_ufTestDl;
     LARGE_INTEGER t0;
     QueryPerformanceCounter(&t0);
+    t_ufJob = g_ufTestMark, t_ufHostLateQ = 0, t_fbDeadline = t0.QuadPart + g_ufTestDl;
     InvokeJob v = {{p, NULL, NULL, NULL}, (void*)0x10, NULL};
     Proxy(v);
     g_ufTestUs = UsSince(t0), g_ufTestLateQ = t_ufHostLateQ;
@@ -463,8 +464,8 @@ static DWORD WINAPI UfTestWorker(void* p) {
     return 0;
 }
 // sim side of one wait; nested = a plan runs on the worker inside it
-static void UfTestWait(LONGLONG dl, LONG mark, bool nested) {
-    g_ufTestDl = dl, g_ufTestMark = mark;
+static void UfTestWait(LONGLONG dlRel, LONG mark, bool nested) {
+    g_ufTestDl = dlRel, g_ufTestMark = mark;
     DWORD out = 0;
     const HANDLE th = CreateThread(NULL, 0, UfTestWorker, &out, 0, NULL);
     assert(WaitForSingleObject(g_invReady, 5000) == WAIT_OBJECT_0);
@@ -496,16 +497,15 @@ static void TestUfHostLate() {
     g_jobReady = CreateEventW(NULL, FALSE, FALSE, NULL), g_jobDone = CreateEventW(NULL, FALSE, FALSE, NULL);
     const LONGLONG ms = g_qpf.QuadPart / 1000;
     // deadline ahead of the whole wait: nothing left out
-    UfTestWait(HcNow() + 10000 * ms, 1, false);
+    UfTestWait(10000 * ms, 1, false);
     assert(g_ufTestLateQ == 0 && g_ufTestUs >= 45000);
     // deadline in the middle: the part past it (a loaded machine stretches the wait; the 20 ms before it stay in)
     // wall-clock bounds: a preempted sample (loaded machine) is measured again, up to 8 times; a real bug fails every time
-    { bool ok = false; for (int t = 0; t < 8 && !ok; t++) { UfTestWait(HcNow() + 25 * ms, 1, false); ok = g_ufTestLateQ >= 15 * ms && g_ufTestLateQ * 1000 / g_qpf.QuadPart <= g_ufTestUs / 1000 - 20; } assert(ok); }
+    { bool ok = false; for (int t = 0; t < 8 && !ok; t++) { UfTestWait(25 * ms, 1, false); ok = g_ufTestLateQ >= 15 * ms && g_ufTestLateQ * 1000 / g_qpf.QuadPart <= g_ufTestUs / 1000 - 20; } assert(ok); }
     // deadline passed: the whole wait, less the 40 ms plan nested in it
-    // wall-clock bounds: a preempted sample (loaded machine) is measured again, up to 8 times; a real bug fails every time
-    { bool ok = false; for (int t = 0; t < 8 && !ok; t++) { UfTestWait(HcNow() - ms, 1, true); ok = g_ufTestLateQ >= 45 * ms && g_ufTestLateQ * 1000 / g_qpf.QuadPart <= g_ufTestUs / 1000 - 35; } assert(ok); }
+    { bool ok = false; for (int t = 0; t < 8 && !ok; t++) { UfTestWait(-ms, 1, true); ok = g_ufTestLateQ >= 45 * ms && g_ufTestLateQ * 1000 / g_qpf.QuadPart <= g_ufTestUs / 1000 - 35; } assert(ok); }
     // unmarked job past a deadline: not touched
-    UfTestWait(HcNow() - ms, 0, false);
+    UfTestWait(-ms, 0, false);
     assert(g_ufTestLateQ == 0);
     CloseHandle(g_invReady), CloseHandle(g_invDone), CloseHandle(g_jobReady), CloseHandle(g_jobDone);
     g_invReady = sReady, g_invDone = sDone, g_jobReady = sJob, g_jobDone = sJd, g_hostCallOrig = sHost, g_hostPtr = sHostPtr;

@@ -31,11 +31,17 @@ namespace Ts3Fixes
 
         static void ApplyElevParked()
         {
+            // the memo holds this session's objects only: a world load starts without it (EA's wait until the car's next stop,
+            // as the header says); before 2026-12-15 it was kept over loads (docs/1016 §16)
+            World.OnWorldLoadFinishedEventHandler -= EpkWorldLoaded;
+            World.OnWorldLoadFinishedEventHandler += EpkWorldLoaded;
             sEpkMissing = "";
             if (!Patch(typeof(ElevatorDoors.ElevatorDoorsPortalComponent), "OnApproachingPortalObject", new Type[] { typeof(Sim) }, typeof(EpkApproachHook), "ApproachHook", "ApproachOrig"))
                 sEpkMissing = "ElevatorDoorsPortalComponent.OnApproachingPortalObject";
             if (sEpkMissing.Length > 0) AppliedLog().Add("elevparked: not found: " + sEpkMissing);
         }
+
+        static void EpkWorldLoaded(object sender, EventArgs e) { sEpkCarAt.Clear(); }
 
         static ulong EpkColumn(ElevatorInterior car)
         {
