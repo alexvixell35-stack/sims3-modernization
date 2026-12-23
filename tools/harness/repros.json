@@ -271478,8 +271478,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 2,
-        "note": "off arm: takes her out of the world and destroys her, as the end of EA's BonehildaReturnToCoffin does"
+        "note": "off arm: takes her out of the world and destroys her, as the end of EA's BonehildaReturnToCoffin does",
+        "until": {
+          "cmd": "bonehildasituation_force",
+          "args": {
+            "op": "gone"
+          },
+          "all": [
+            {
+              "path": "gone",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "bonehildasituation_force",
@@ -271543,8 +271556,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 2,
-        "note": "on arm: takes her out of the world and destroys her, as the end of EA's BonehildaReturnToCoffin does"
+        "note": "on arm: takes her out of the world and destroys her, as the end of EA's BonehildaReturnToCoffin does",
+        "until": {
+          "cmd": "bonehildasituation_force",
+          "args": {
+            "op": "gone"
+          },
+          "all": [
+            {
+              "path": "gone",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "bonehildasituation_force",

@@ -24,6 +24,7 @@ namespace Ts3Agent
     //   bonehildaorphan_force:    trigger destroys her coffin and runs EA's ReturnToBox, the callback of her four-hour roam alarm.
     //                             BROKEN = she is still in the world.
     //   bonehildasituation_force: trigger destroys her, as the end of her walk back does. BROKEN = her situation is still listed.
+    //                             Destroy only asks for it: EA tells the situations in Sim.Dispose, later. op gone: that has run.
     public static partial class Handlers
     {
         static readonly string[] kBnfSwitch = { "bonehildastayin", "bonehildadismiss", "bonehildaorphan", "bonehildasituation" };
@@ -215,8 +216,9 @@ namespace Ts3Agent
                 r["triggered"] = true;
                 return r;
             }
+            if (op == "gone") { r["gone"] = sBnfBone != null && sBnfBone.InteractionQueue == null; return r; }  // Dispose clears the queue right after it told the situations
             if (op == "over") { r["over"] = part != 1 || !BnfBusy(); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|ready|trigger|over|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|ready|trigger|over|gone|read|undo");
             if (sBnfBase == null) throw new McpException(sw + "_force: run op trigger first");
             BnfRead(part);
             int[] cs = BnfCounters();
