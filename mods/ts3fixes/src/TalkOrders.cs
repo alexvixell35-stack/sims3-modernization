@@ -12,7 +12,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Conversations and what the player ordered (docs/10000). Two switches ON, one OFF. No tuning value changes.
+    // Conversations and what the player ordered (docs/10000). Three switches, all ON. No tuning value changes.
     // [verified, decompiled]. Counters are would / fixed / errors.
     public static partial class Fixes
     {
@@ -212,7 +212,7 @@ namespace Ts3Fixes
             public static InteractionTestResult CanOrig(string social, Sim actor, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback, bool bAllowOnToddlers, bool interactionHasAlreadyStarted, bool isSyncCheck) { return InteractionTestResult.Pass; }
         }
 
-        // ---- hugkeepsgroup (off by default) --------------------------------------------------------------------------------
+        // ---- hugkeepsgroup (ON by the user's decision, not tested in game) --------------------------------------------------------------------------------
 
         // EA sends everybody else away after a social that needs two Sims in one place. Romantic ones keep that: they are private.
         internal static bool TkoStay(bool paired, bool romantic, int members) { return paired && !romantic && members > 2; }

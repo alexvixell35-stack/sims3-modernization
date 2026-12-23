@@ -10,7 +10,7 @@ The rule of `socialorders` is the one of docs/9000 (`queueorders1222`): the even
 |---|---|---|---|
 | `socialorders` | on | 87000 / 87001 / 87002 | a social from another Sim goes in front of the socials the player queued, it does not delete them |
 | `petjoinstalk` | on | 87003 / 87004 / 87005 | an animal waits with its own socials until the person has finished talking |
-| `hugkeepsgroup` | off | 87006 / 87007 / 87008 | a hug or handshake in a group no longer sends everybody else away |
+| `hugkeepsgroup` | on | 87006 / 87007 / 87008 | a hug or handshake in a group no longer sends everybody else away |
 
 87009-87059 are spare.
 
@@ -30,7 +30,8 @@ The rule of `socialorders` is the one of docs/9000 (`queueorders1222`): the even
 
 - Cause: after every social that needs two Sims in one place, EA makes all others in the talk leave and walks them away (`SocialInteractionA.Run`).
 - When: At a party the player hugs one guest, and the other three turn round and leave.
-- Fix: the others stay when the social is not romantic. EA's own group placement puts everybody in a circle again at the next thing somebody says. Romantic socials still send the others away. Free will never starts such a social in a group (EA's own test), so only orders of the player reach this.
+- Fix: the others stay when the social is not romantic. EA's own group placement puts everybody in a circle again at the next thing somebody says. Romantic socials still send the others away. Free will never starts such a social between two members of a group (EA's own test), so it is mostly the player's orders that reach this; a Sim who comes from outside by himself to hug somebody in the group also no longer breaks it up.
+- Why it is on: The user of this fork decided on 2026-12-23 that the game should work this way, so it is ON by default. Not tested in game: it is ON by that decision, not by a result. Read once more against EA's code: only the mark that EA reads right after this point is cleared, and nothing later in the action reads it. Who is in the talk does not change, so each Sim can still leave or be called away as after any other thing said in the group. What the player loses: a hug no longer gives the two of them a moment alone; for that they have to walk off. Other paired socials that are not romantic, a fight among them, keep the group too.
 
 ## Overlap
 
@@ -40,7 +41,7 @@ The rule of `socialorders` is the one of docs/9000 (`queueorders1222`): the even
 
 ## More to measure
 
-`hugkeepsgroup-force` also shows how the group settles: 15 game minutes after the hug it writes how many are still in the talk, how far apart they stand and how many look to the middle. The queue needs the package built with `build-fixes.ts --on kHugkeepsgroup` (the job names it).
+`hugkeepsgroup-force` also shows how the group settles: 15 game minutes after the hug it writes how many are still in the talk, how far apart they stand and how many look to the middle.
 
 ## Looked at and left alone
 

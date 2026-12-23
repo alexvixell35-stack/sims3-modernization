@@ -12,7 +12,7 @@ namespace Ts3Fixes
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kSocialorders = true;  // ON by default (EA bug fix); socialorders (docs/10000): a social from another Sim goes in front of the socials the player queued, it does not delete them
         [Tunable] public static bool kPetjoinstalk = true;  // ON by default (improvement: a talk between people is not broken off by an animal); petjoinstalk (docs/10000): an animal waits with its own socials until the person has finished talking
-        [Tunable] public static bool kHugkeepsgroup = false;  // off by default; hugkeepsgroup (docs/10000): a hug or handshake in a group no longer sends everybody else away
+        [Tunable] public static bool kHugkeepsgroup = true;  // on by default (the user's decision, 2026-12-23; not tested in game); hugkeepsgroup (docs/10000): a hug or handshake in a group no longer sends everybody else away
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

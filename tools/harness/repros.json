@@ -271089,7 +271089,7 @@
   {
     "id": "hugkeepsgroup-force",
     "bug": "after every social that needs two Sims in one place, EA makes all others in the talk leave and walks them away (`SocialInteractionA.Run`) (docs/10000)",
-    "fix": "ts3fixes TalkOrders.cs: hugkeepsgroup (default off), docs/10000",
+    "fix": "ts3fixes TalkOrders.cs: hugkeepsgroup (default on, not tested in game), docs/10000",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: At a party the player hugs one guest, and the other three turn round and leave. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 87006 up). on: 'verdict: FIXED' (fixed 87007 up). errors 87008 = 0.",
@@ -271213,7 +271213,7 @@
       {
         "cmd": "patches",
         "args": {
-          "hugkeepsgroup": false
+          "hugkeepsgroup": true
         },
         "note": "switch back to the default"
       }
@@ -271222,7 +271222,7 @@
       {
         "cmd": "patches",
         "args": {
-          "hugkeepsgroup": false
+          "hugkeepsgroup": true
         },
         "note": "switch back to the default"
       },

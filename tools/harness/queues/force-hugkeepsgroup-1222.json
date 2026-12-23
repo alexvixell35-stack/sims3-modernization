@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro hugkeepsgroup-force (2026-12-22): hugkeepsgroup off then on (runtime switch, default off, turned on at load for the job): starts a group talk and orders one hug, then a chat; off = BROKEN (would 87006), on = FIXED (fixed 87007). Built from code, not yet run in game.",
+  "note": "Forced repro hugkeepsgroup-force (2026-12-22): hugkeepsgroup off then on (runtime switch, default on): starts a group talk and orders one hug, then a chat; off = BROKEN (would 87006), on = FIXED (fixed 87007). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-hugkeepsgroup",
-      "note": "[est 8 min] hugkeepsgroup off then on (runtime switch, default off, turned on at load for the job): starts a group talk and orders one hug, then a chat; off = BROKEN (would 87006), on = FIXED (fixed 87007).",
+      "note": "[est 8 min] hugkeepsgroup off then on (runtime switch, default on): starts a group talk and orders one hug, then a chat; off = BROKEN (would 87006), on = FIXED (fixed 87007).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -75,9 +75,7 @@
             "SKIP uaf check: x"
           ]
         }
-      },
-      "fixesPackage": "game-copy/ts3fixes.package.hugkeepsgroup",
-      "pinReason": "hugkeepsgroup is off by default and its hook installs only when it is on at load: package built with build-fixes.ts --on kHugkeepsgroup"
+      }
     }
   ]
 }
