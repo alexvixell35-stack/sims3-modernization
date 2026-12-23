@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "robotrepairshock-force",
+    "bug": "Computer.RepairComputer, WashingMachine+Repair, NectarMaker+Repair and TattooChair+RepairBase call BuffSinged.SingeViaInteraction on a failed repair with no IsRobot branch, so a robot is singed where every other electrical repair gives it Energized (docs/5502)",
+    "fix": "ts3fixes RobotRepairShock.cs: robotrepairshock (default on, restores EA intent), docs/5502",
+    "save": "Baseline-BP-Spring (needs Into the Future for EA's MakeRobot when no robot exists; any lot with a computer)",
+    "note": "Case trace: RepairComputer.Run's else branch (StartRepair false) calls SingeViaInteraction(this, FromFailedRepair) unless SingedElectricity is already on, with no IsRobot branch, so there is no EA fallback to Energized. StartRepair returns false when Handiness.ShouldElectrocute hits; the test sets the computer's MinChanceOfElectrocution and MaxChanceOfElectrocution to 100 (restored by undo) and removes SingedElectricity first so the singe call is reached. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (robot singed, would 46630 up). on: 'verdict: FIXED' (robot Energized, not singed, fixed 46631 up). errors 46632 = 0.",
+    "switches": [
+      "robotrepairshock"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "robotrepairshock": false
+        },
+        "mustMatch": "\"robotrepairshock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "robotrepairshock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a robot NPC (EA's MakeRobot if none) at a computer EA's BreakObject broke; the computer's repair electrocution chance set to 100 for the test"
+      },
+      {
+        "cmd": "robotrepairshock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: queues EA's Computer.RepairComputer for the robot (the real Run fails its repair and reaches SingeViaInteraction)"
+      },
+      {
+        "cmd": "robotrepairshock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RobotRepairShockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "robotrepairshock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "robotrepairshock": true
+        },
+        "mustMatch": "\"robotrepairshock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "robotrepairshock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a robot NPC (EA's MakeRobot if none) at a computer EA's BreakObject broke; the computer's repair electrocution chance set to 100 for the test"
+      },
+      {
+        "cmd": "robotrepairshock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: queues EA's Computer.RepairComputer for the robot (the real Run fails its repair and reaches SingeViaInteraction)"
+      },
+      {
+        "cmd": "robotrepairshock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RobotRepairShockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "robotrepairshock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "robotrepairshock": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "robotrepairshock": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "robotrepairshock_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"robotrepairshock force (switch off): Bot One repairing ComputerCheap, singed True, energized False; would 1, energized instead 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"robotrepairshock force (switch on): Bot One repairing ComputerCheap, singed False, energized True; would 0, energized instead 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"robotrepairshock force (switch off): Bot One repairing ComputerCheap, singed True, energized False; would 1, energized instead 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"robotrepairshock force (switch on): Bot One repairing ComputerCheap, singed False, energized True; would 0, energized instead 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"robotrepairshock force (switch off): Bot One repairing ComputerCheap, singed True, energized False; would 1, energized instead 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"robotrepairshock force (switch on): Bot One repairing ComputerCheap, singed False, energized True; would 0, energized instead 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"robotrepairshock\":false": {
+        "match": [
+          "{\"robotrepairshock\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"robotrepairshock\":true}"
+        ]
+      },
+      "\"robotrepairshock\":true": {
+        "match": [
+          "{\"robotrepairshock\":true}"
+        ],
+        "noMatch": [
+          "{\"robotrepairshock\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "robotrepairshock result (switch off): would 46630=1, fixed 46631=0, errors 46632=0"
+        ],
+        "noMatch": [
+          "robotrepairshock result (switch on): would 46630=1, fixed 46631=1, errors 46632=0",
+          "robotrepairshock result (switch off): would 46630=0, fixed 46631=0, errors 46632=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "robotrepairshock result (switch on): would 46630=1, fixed 46631=1, errors 46632=0"
+        ],
+        "noMatch": [
+          "robotrepairshock result (switch off): would 46630=1, fixed 46631=0, errors 46632=0",
+          "robotrepairshock result (switch on): would 46630=1, fixed 46631=1, errors 46632=2",
+          "robotrepairshock result (switch on): would 46630=1, fixed 46631=0, errors 46632=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,209 +274067,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "robotrepairshock-force",
-    "bug": "Computer.RepairComputer, WashingMachine+Repair, NectarMaker+Repair and TattooChair+RepairBase call BuffSinged.SingeViaInteraction on a failed repair with no IsRobot branch, so a robot is singed where every other electrical repair gives it Energized (docs/5502)",
-    "fix": "ts3fixes RobotRepairShock.cs: robotrepairshock (default on, restores EA intent), docs/5502",
-    "save": "Baseline-BP-Spring (needs Into the Future for EA's MakeRobot when no robot exists; any lot with a computer)",
-    "note": "Case trace: RepairComputer.Run's else branch (StartRepair false) calls SingeViaInteraction(this, FromFailedRepair) unless SingedElectricity is already on, with no IsRobot branch, so there is no EA fallback to Energized. StartRepair returns false when Handiness.ShouldElectrocute hits; the test sets the computer's MinChanceOfElectrocution and MaxChanceOfElectrocution to 100 (restored by undo) and removes SingedElectricity first so the singe call is reached. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (robot singed, would 46630 up). on: 'verdict: FIXED' (robot Energized, not singed, fixed 46631 up). errors 46632 = 0.",
-    "switches": [
-      "robotrepairshock"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "robotrepairshock": false
-        },
-        "mustMatch": "\"robotrepairshock\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "robotrepairshock_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a robot NPC (EA's MakeRobot if none) at a computer EA's BreakObject broke; the computer's repair electrocution chance set to 100 for the test"
-      },
-      {
-        "cmd": "robotrepairshock_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 90,
-        "note": "off arm: queues EA's Computer.RepairComputer for the robot (the real Run fails its repair and reaches SingeViaInteraction)"
-      },
-      {
-        "cmd": "robotrepairshock_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RobotRepairShockCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "robotrepairshock_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "robotrepairshock": true
-        },
-        "mustMatch": "\"robotrepairshock\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "robotrepairshock_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a robot NPC (EA's MakeRobot if none) at a computer EA's BreakObject broke; the computer's repair electrocution chance set to 100 for the test"
-      },
-      {
-        "cmd": "robotrepairshock_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 90,
-        "note": "on arm: queues EA's Computer.RepairComputer for the robot (the real Run fails its repair and reaches SingeViaInteraction)"
-      },
-      {
-        "cmd": "robotrepairshock_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RobotRepairShockCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "robotrepairshock_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "robotrepairshock": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "robotrepairshock": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "robotrepairshock_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"robotrepairshock force (switch off): Bot One repairing ComputerCheap, singed True, energized False; would 1, energized instead 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"robotrepairshock force (switch on): Bot One repairing ComputerCheap, singed False, energized True; would 0, energized instead 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"robotrepairshock force (switch off): Bot One repairing ComputerCheap, singed True, energized False; would 1, energized instead 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"robotrepairshock force (switch on): Bot One repairing ComputerCheap, singed False, energized True; would 0, energized instead 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"robotrepairshock force (switch off): Bot One repairing ComputerCheap, singed True, energized False; would 1, energized instead 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"robotrepairshock force (switch on): Bot One repairing ComputerCheap, singed False, energized True; would 0, energized instead 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"robotrepairshock\":false": {
-        "match": [
-          "{\"robotrepairshock\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"robotrepairshock\":true}"
-        ]
-      },
-      "\"robotrepairshock\":true": {
-        "match": [
-          "{\"robotrepairshock\":true}"
-        ],
-        "noMatch": [
-          "{\"robotrepairshock\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "robotrepairshock result (switch off): would 46630=1, fixed 46631=0, errors 46632=0"
-        ],
-        "noMatch": [
-          "robotrepairshock result (switch on): would 46630=1, fixed 46631=1, errors 46632=0",
-          "robotrepairshock result (switch off): would 46630=0, fixed 46631=0, errors 46632=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "robotrepairshock result (switch on): would 46630=1, fixed 46631=1, errors 46632=0"
-        ],
-        "noMatch": [
-          "robotrepairshock result (switch off): would 46630=1, fixed 46631=0, errors 46632=0",
-          "robotrepairshock result (switch on): would 46630=1, fixed 46631=1, errors 46632=2",
-          "robotrepairshock result (switch on): would 46630=1, fixed 46631=0, errors 46632=0"
-        ]
-      }
-    }
   }
 ]
