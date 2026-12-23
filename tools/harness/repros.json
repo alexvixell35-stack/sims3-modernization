@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "sprayerfast-force",
+    "bug": "no code asks for the finished challenge, so street art takes as long as before. The count takes in murals only, while the text speaks of street art projects (docs/12160)",
+    "fix": "ts3fixes ChallengeRewards.cs: sprayerfast (default on, EA's text gives the number), docs/12160",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim completes Precision Sprayer and makes a mural or a tag. A Sim who mostly tags never completes it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109900 up). on: 'verdict: FIXED' (fixed 109901 up). errors 109902 = 0.",
+    "switches": [
+      "sprayerfast"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sprayerfast": false
+        },
+        "mustMatch": "\"sprayerfast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sprayerfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a street art skill made for the test, no Sim changed"
+      },
+      {
+        "cmd": "sprayerfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GetMuralData is asked for a mural with the challenge complete, once by murals and once by tags"
+      },
+      {
+        "cmd": "sprayerfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprayerfastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sprayerfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sprayerfast": true
+        },
+        "mustMatch": "\"sprayerfast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sprayerfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a street art skill made for the test, no Sim changed"
+      },
+      {
+        "cmd": "sprayerfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GetMuralData is asked for a mural with the challenge complete, once by murals and once by tags"
+      },
+      {
+        "cmd": "sprayerfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprayerfastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sprayerfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sprayerfast": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sprayerfast": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sprayerfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sprayerfast force (switch off): time for a wall mural against EA's table: with 30 murals 1.00, with 30 tags 1.00, challenge done with tags alone False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sprayerfast force (switch on): time for a wall mural against EA's table: with 30 murals 1.00, with 30 tags 1.00, challenge done with tags alone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sprayerfast force (switch off): time for a wall mural against EA's table: with 30 murals 1.00, with 30 tags 1.00, challenge done with tags alone False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sprayerfast force (switch on): time for a wall mural against EA's table: with 30 murals 1.00, with 30 tags 1.00, challenge done with tags alone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sprayerfast force (switch off): time for a wall mural against EA's table: with 30 murals 1.00, with 30 tags 1.00, challenge done with tags alone False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sprayerfast force (switch on): time for a wall mural against EA's table: with 30 murals 1.00, with 30 tags 1.00, challenge done with tags alone False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sprayerfast\":false": {
+        "match": [
+          "{\"sprayerfast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sprayerfast\":true}"
+        ]
+      },
+      "\"sprayerfast\":true": {
+        "match": [
+          "{\"sprayerfast\":true}"
+        ],
+        "noMatch": [
+          "{\"sprayerfast\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sprayerfast result (switch off): would 109900=1, fixed 109901=0, errors 109902=0"
+        ],
+        "noMatch": [
+          "sprayerfast result (switch on): would 109900=1, fixed 109901=1, errors 109902=0",
+          "sprayerfast result (switch off): would 109900=0, fixed 109901=0, errors 109902=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sprayerfast result (switch on): would 109900=1, fixed 109901=1, errors 109902=0"
+        ],
+        "noMatch": [
+          "sprayerfast result (switch off): would 109900=1, fixed 109901=0, errors 109902=0",
+          "sprayerfast result (switch on): would 109900=1, fixed 109901=1, errors 109902=2",
+          "sprayerfast result (switch on): would 109900=1, fixed 109901=0, errors 109902=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "muralmaster-force",
+    "bug": "no code asks for the finished challenge, so the chance for a masterpiece stays that of the skill level (docs/12160)",
+    "fix": "ts3fixes ChallengeRewards.cs: muralmaster (default on, promised by EA's text, number from Painting), docs/12160",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim completes Master Muralist and makes murals. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109903 up). on: 'verdict: FIXED' (fixed 109904 up). errors 109905 = 0.",
+    "switches": [
+      "muralmaster"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "muralmaster": false
+        },
+        "mustMatch": "\"muralmaster\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "muralmaster_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a street art skill at level 10 made for the test, no Sim changed"
+      },
+      {
+        "cmd": "muralmaster_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GetMuralData is asked 4000 times without and 4000 times with the challenge complete"
+      },
+      {
+        "cmd": "muralmaster_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MuralmasterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "muralmaster_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "muralmaster": true
+        },
+        "mustMatch": "\"muralmaster\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "muralmaster_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a street art skill at level 10 made for the test, no Sim changed"
+      },
+      {
+        "cmd": "muralmaster_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GetMuralData is asked 4000 times without and 4000 times with the challenge complete"
+      },
+      {
+        "cmd": "muralmaster_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MuralmasterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "muralmaster_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "muralmaster": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "muralmaster": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "muralmaster_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"muralmaster force (switch off): masterpieces in 4000 rolls for a wall mural at level 10: without the challenge 26 percent, with it 26 percent; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"muralmaster force (switch on): masterpieces in 4000 rolls for a wall mural at level 10: without the challenge 26 percent, with it 26 percent; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"muralmaster force (switch off): masterpieces in 4000 rolls for a wall mural at level 10: without the challenge 26 percent, with it 26 percent; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"muralmaster force (switch on): masterpieces in 4000 rolls for a wall mural at level 10: without the challenge 26 percent, with it 26 percent; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"muralmaster force (switch off): masterpieces in 4000 rolls for a wall mural at level 10: without the challenge 26 percent, with it 26 percent; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"muralmaster force (switch on): masterpieces in 4000 rolls for a wall mural at level 10: without the challenge 26 percent, with it 26 percent; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"muralmaster\":false": {
+        "match": [
+          "{\"muralmaster\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"muralmaster\":true}"
+        ]
+      },
+      "\"muralmaster\":true": {
+        "match": [
+          "{\"muralmaster\":true}"
+        ],
+        "noMatch": [
+          "{\"muralmaster\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "muralmaster result (switch off): would 109903=1, fixed 109904=0, errors 109905=0"
+        ],
+        "noMatch": [
+          "muralmaster result (switch on): would 109903=1, fixed 109904=1, errors 109905=0",
+          "muralmaster result (switch off): would 109903=0, fixed 109904=0, errors 109905=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "muralmaster result (switch on): would 109903=1, fixed 109904=1, errors 109905=0"
+        ],
+        "noMatch": [
+          "muralmaster result (switch off): would 109903=1, fixed 109904=0, errors 109905=0",
+          "muralmaster result (switch on): would 109903=1, fixed 109904=1, errors 109905=2",
+          "muralmaster result (switch on): would 109903=1, fixed 109904=0, errors 109905=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "freerangewait-force",
+    "bug": "the science facility asks for challenge number two of the list, Experienced Experimentalist, whose text promises a plaque and money. The text with the shorter wait belongs to number one (docs/12160)",
+    "fix": "ts3fixes ChallengeRewards.cs: freerangewait (default on, EA bug fix), docs/12160",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim completes Free Range Scientist without having done the experiments for the other challenge and correlates data at the science facility. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109906 up). on: 'verdict: FIXED' (fixed 109907 up). errors 109908 = 0.",
+    "switches": [
+      "freerangewait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freerangewait": false
+        },
+        "mustMatch": "\"freerangewait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "freerangewait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the Free Range Scientist challenge complete and the other one not; both are put back"
+      },
+      {
+        "cmd": "freerangewait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the science facility is asked whether he has to wait after three quarters of the normal time"
+      },
+      {
+        "cmd": "freerangewait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreerangewaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "freerangewait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freerangewait": true
+        },
+        "mustMatch": "\"freerangewait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "freerangewait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the Free Range Scientist challenge complete and the other one not; both are put back"
+      },
+      {
+        "cmd": "freerangewait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the science facility is asked whether he has to wait after three quarters of the normal time"
+      },
+      {
+        "cmd": "freerangewait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreerangewaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "freerangewait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freerangewait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "freerangewait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "freerangewait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"freerangewait force (switch off): only Free Range Scientist complete, three quarters of the 48 hours are over: has to wait True, hours left 12; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"freerangewait force (switch on): only Free Range Scientist complete, three quarters of the 48 hours are over: has to wait True, hours left 12; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"freerangewait force (switch off): only Free Range Scientist complete, three quarters of the 48 hours are over: has to wait True, hours left 12; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"freerangewait force (switch on): only Free Range Scientist complete, three quarters of the 48 hours are over: has to wait True, hours left 12; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"freerangewait force (switch off): only Free Range Scientist complete, three quarters of the 48 hours are over: has to wait True, hours left 12; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"freerangewait force (switch on): only Free Range Scientist complete, three quarters of the 48 hours are over: has to wait True, hours left 12; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"freerangewait\":false": {
+        "match": [
+          "{\"freerangewait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"freerangewait\":true}"
+        ]
+      },
+      "\"freerangewait\":true": {
+        "match": [
+          "{\"freerangewait\":true}"
+        ],
+        "noMatch": [
+          "{\"freerangewait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "freerangewait result (switch off): would 109906=1, fixed 109907=0, errors 109908=0"
+        ],
+        "noMatch": [
+          "freerangewait result (switch on): would 109906=1, fixed 109907=1, errors 109908=0",
+          "freerangewait result (switch off): would 109906=0, fixed 109907=0, errors 109908=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "freerangewait result (switch on): would 109906=1, fixed 109907=1, errors 109908=0"
+        ],
+        "noMatch": [
+          "freerangewait result (switch off): would 109906=1, fixed 109907=0, errors 109908=0",
+          "freerangewait result (switch on): would 109906=1, fixed 109907=1, errors 109908=2",
+          "freerangewait result (switch on): would 109906=1, fixed 109907=0, errors 109908=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "homingrarest-force",
+    "bug": "the count reads the catches filed as Rare only. The game files the rarest ones under a class of its own above that, so the best catch of all does not count (docs/12160)",
+    "fix": "ts3fixes ChallengeRewards.cs: homingrarest (default on, EA bug fix), docs/12160",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A cat catches one of the very rarest animals and the count in the journal stays where it was. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109909 up). on: 'verdict: FIXED' (fixed 109910 up). errors 109911 = 0.",
+    "switches": [
+      "homingrarest"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homingrarest": false
+        },
+        "mustMatch": "\"homingrarest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "homingrarest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a cat hunting skill made for the test, no cat changed"
+      },
+      {
+        "cmd": "homingrarest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the challenge is asked with only the very rarest prey caught"
+      },
+      {
+        "cmd": "homingrarest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomingrarestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "homingrarest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homingrarest": true
+        },
+        "mustMatch": "\"homingrarest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "homingrarest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a cat hunting skill made for the test, no cat changed"
+      },
+      {
+        "cmd": "homingrarest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the challenge is asked with only the very rarest prey caught"
+      },
+      {
+        "cmd": "homingrarest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomingrarestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "homingrarest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homingrarest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "homingrarest": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "homingrarest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"homingrarest force (switch off): 20 of the very rarest catches and no other: Homing Whiskers complete False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homingrarest force (switch on): 20 of the very rarest catches and no other: Homing Whiskers complete False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"homingrarest force (switch off): 20 of the very rarest catches and no other: Homing Whiskers complete False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"homingrarest force (switch on): 20 of the very rarest catches and no other: Homing Whiskers complete False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homingrarest force (switch off): 20 of the very rarest catches and no other: Homing Whiskers complete False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"homingrarest force (switch on): 20 of the very rarest catches and no other: Homing Whiskers complete False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"homingrarest\":false": {
+        "match": [
+          "{\"homingrarest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"homingrarest\":true}"
+        ]
+      },
+      "\"homingrarest\":true": {
+        "match": [
+          "{\"homingrarest\":true}"
+        ],
+        "noMatch": [
+          "{\"homingrarest\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "homingrarest result (switch off): would 109909=1, fixed 109910=0, errors 109911=0"
+        ],
+        "noMatch": [
+          "homingrarest result (switch on): would 109909=1, fixed 109910=1, errors 109911=0",
+          "homingrarest result (switch off): would 109909=0, fixed 109910=0, errors 109911=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "homingrarest result (switch on): would 109909=1, fixed 109910=1, errors 109911=0"
+        ],
+        "noMatch": [
+          "homingrarest result (switch off): would 109909=1, fixed 109910=0, errors 109911=0",
+          "homingrarest result (switch on): would 109909=1, fixed 109910=1, errors 109911=2",
+          "homingrarest result (switch on): would 109909=1, fixed 109910=0, errors 109911=0"
+        ]
+      }
+    }
   }
 ]
