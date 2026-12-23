@@ -98,12 +98,20 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFtsqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FtsqUndo(); sFtsqSet = true; FtsqSetup(part, r); return r; }
+            if (op == "setup")
+            {
+                FtsqUndo(); sFtsqSet = true;
+                // laundryleave: EA asks this Sim itself between setup and trigger, the fix may have done its work by then: counted from here on
+                int[] n = sw == "laundryleave" ? AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[] : null;
+                if (n != null) sFtsqBase = (int[])n.Clone();
+                FtsqSetup(part, r);
+                return r;
+            }
             if (op == "undo") { r["undone"] = sFtsqSet; FtsqUndo(); return r; }
             if (!sFtsqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 102057) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFtsqBase = (int[])c.Clone(); FtsqTrigger(part, r); return r; }
+            if (op == "trigger") { if (sw != "laundryleave" || sFtsqBase == null) sFtsqBase = (int[])c.Clone(); FtsqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFtsqBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFtsqWould[part];
