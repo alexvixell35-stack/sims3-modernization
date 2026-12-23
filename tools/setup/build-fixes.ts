@@ -1801,6 +1801,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPenWaitGraceMinutes value="1" />
     <kPenWaitCapMinutes value="30" />
     <kFlagWait value="True" />
+    <kPetPutUpItems value="True" />
+    <kPetPutUpFree value="True" />
+    <kShowerWoohooWait value="True" />
+    <kShowerWoohooFail value="True" />
     <kFlagWaitHh value="True" />
     <kInventoryBuffSweep value="True" />
     <kInventoryBuffSweepHh value="True" />

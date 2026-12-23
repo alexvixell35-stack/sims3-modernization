@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro petputupitems-force (2026-12-23): petputupitems off then on (runtime switch, default on): a new dog is put up with two things in its inventory; they go to the family. off = BROKEN, on = FIXED. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-petputupitems",
+      "note": "[est 12 min] petputupitems off then on (runtime switch, default on): a new dog is put up with two things in its inventory; they go to the family. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "petputupitems-force"
+      },
+      "timeoutMin": 36,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetPutUpItems(, |$)": 1,
+        "^ts3fixes: petputupitems result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: petputupitems result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: petputupitems result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetPutUpItems(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetPutUpItems, kZzz",
+            "ts3fixes: settings on: kPetPutUpItems"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPetPutUpItemsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: petputupitems result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petputupitems result (switch off): would 1=1, fixed 2=0, errors 3=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petputupitems result (switch off): would 1=0, fixed 2=0, errors 3=0",
+            "ts3fixes: petputupitems result (switch on): would 1=1, fixed 2=1, errors 3=0",
+            "petputupitems result (switch off): would 1=1, fixed 2=0, errors 3=0"
+          ]
+        },
+        "^ts3fixes: petputupitems result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: petputupitems result (switch on): would 1=0, fixed 2=1, errors 3=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petputupitems result (switch on): would 1=1, fixed 2=0, errors 3=0",
+            "ts3fixes: petputupitems result (switch off): would 1=1, fixed 2=0, errors 3=0",
+            "petputupitems result (switch on): would 1=0, fixed 2=1, errors 3=0"
+          ]
+        },
+        "^ts3fixes: petputupitems result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petputupitems result (switch on): would 1=0, fixed 2=1, errors 3=2"
+          ],
+          "noMatch": [
+            "ts3fixes: petputupitems result (switch on): would 1=0, fixed 2=1, errors 3=0",
+            "ts3fixes: petputupitems result (switch off): would 1=1, fixed 2=0, errors 3=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

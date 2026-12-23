@@ -54,7 +54,7 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, bool> sPenSlaves = new Dictionary<ulong, bool>();  // toddlers in the (c) wait
 
         // world quit (Instantiator): pen masters, toddlers in the wait and the flagwait watch list hold interactions and Sims of the world that ended (#927 review)
-        public static void KidsWaitWorldQuit() { FixGateCore.Forget(sPenMaster); FixGateCore.Forget(sPenSlaves); sFwList.Clear(); sFwWatcher.Quit(); }
+        public static void KidsWaitWorldQuit() { FixGateCore.Forget(sPenMaster); FixGateCore.Forget(sPenSlaves); sFwList.Clear(); sFwWatcher.Quit(); PshQuit(); }
 
         static void ApplyPenWait()
         {

@@ -962,3 +962,7 @@ repro_earlyconsign,ReproEarlyConsignHandlers,Live,none: a household Sim is taken
 repro_consignreturnhh,ReproConsignReturnHandlers,Live,none: an item is consigned and EA's trip-home handler is called (docs/2099 repro),stress,,handler,live
 loungenapsleep_force,ForceNapSleepHandlers,Live,"none: a Sim of the played household takes real naps on a lounge chair and a rocking chair made for the test (whole, cancelled in the queue on screen, reset); needs are set, the chairs are removed (docs/12314 repro and save test)",stress,,handler,none
 rocknapdone_force,ForceNapSleepHandlers,Live,"none: as loungenapsleep_force, one rocking chair nap cancelled after a Sim minute and one whole nap (docs/12314 repro)",stress,,handler,none
+petputupitems_force,ForcePetShowerHandlers,Live,none: a new dog of the played family is taken away by the social worker with two things in its inventory (docs/12304 repro),stress,,handler,none
+petputupfree_force,ForcePetShowerHandlers,Live,none: the social worker's visit for a new dog of the played family ends after she has taken hold of it (docs/12304 repro),stress,,handler,none
+showerwoohoowait_force,ForcePetShowerHandlers,Live,none: another Sim is ordered to WooHoo with the selected Sim in the shower and has trips to make first (docs/12304 repro),stress,,handler,none
+showerwoohoofail_force,ForcePetShowerHandlers,Live,none: WooHoo in the shower is cancelled while the others are sent out (docs/12304 repro),stress,,handler,none

@@ -186,6 +186,7 @@ namespace Ts3Fixes
             ApplyVisitGreetAlarm();    // docs/565 §1 (VisitGreetAlarm.cs)
             ApplyFieldTripAdult();    // docs/565 §2 (FieldTripAdult.cs)
             ApplyPenWait();    // docs/939 §2 (PenWait.cs)
+            ApplyPetShower();  // PetShower.cs (docs/12304): petputupitems, petputupfree, showerwoohoowait, showerwoohoofail, all ON, read per call
             ApplyFlagWait();    // docs/939 §5 (FlagWait.cs)
             ApplyAutonomyFailBlock();    // docs/565 §3 (AutonomyFailBlock.cs)
             ApplyVisitTooLate();    // docs/565 §5 (VisitTooLate.cs)
@@ -2341,6 +2342,7 @@ namespace Ts3Fixes
         // [13425-13427] guestfoodleak (GuestFoodLeak.cs, docs/2543): 13425 undelivered party food destroyed, 13426 kept (definition still queued), 13427 errors.
         // [14180-14189] guestfoodleak (GuestFoodLeak.cs, docs/2543): 14180 would destroy (switch off at run time), 14181-14189 spare.
         // [116733-116741] loungenapsleep, rocknapdone (NapSleep.cs, docs/12314; block 116733-116752).
+        // [116523-116552] petputupitems, petputupfree, showerwoohoowait, showerwoohoofail (PetShower.cs, docs/12304)
         const int kCounterSlots = 116753;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2931,6 +2933,10 @@ namespace Ts3Fixes
                 case "objfailmemohh": return Instantiator.kObjFailMemoHh;  // docs/939 §3 (ObjFailMemo.cs), household variant, off
                 case "penwait": return Instantiator.kPenWait;  // ON in the v0.3.4 RC docs/939 §2 (PenWait.cs), EA bug fix
                 case "penwaithh": return Instantiator.kPenWaitHh;  // docs/939 §2 (PenWait.cs), household variant, off
+                case "petputupitems": return Instantiator.kPetPutUpItems;  // PetShower.cs (docs/12304): what a pet given up for adoption carries goes to the family before EA destroys the pet, ON
+                case "petputupfree": return Instantiator.kPetPutUpFree;  // PetShower.cs (docs/12304): a pet still in the family when the adoption visit ends gets its interactions, autonomy and selection back, ON
+                case "showerwoohoowait": return Instantiator.kShowerWoohooWait;  // PetShower.cs (docs/12304): a showering Sim waits for the partner's WooHoo order only while it runs or is next in line, and leaves when cancelled, ON
+                case "showerwoohoofail": return Instantiator.kShowerWoohooFail;  // PetShower.cs (docs/12304): a shower WooHoo whose last step failed no longer counts as the first WooHoo, ON
                 case "flagwait": return Instantiator.kFlagWait;  // ON in the v0.3.4 RC docs/939 §5 (FlagWait.cs), EA bug fix
                 case "flagwaithh": return Instantiator.kFlagWaitHh;  // docs/939 §5 (FlagWait.cs), household variant, off
                 case "inventorybuffsweep": return Instantiator.kInventoryBuffSweep;  // docs/793 (InvBuffSweep.cs): buffs EA holds paused for an inventory item released when the item is gone, ON in the v0.3.5 RC

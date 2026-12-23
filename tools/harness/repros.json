@@ -424417,5 +424417,2872 @@
         ]
       }
     }
+  },
+  {
+    "id": "petputupitems-force",
+    "bug": "a pet the social worker takes away for adoption is destroyed with everything it carries, and the family never gets those things back (docs/12304)",
+    "fix": "ts3fixes PetShower.cs: petputupitems (default on, EA bug fix), docs/12304",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a new dog of the played family is put up by the real visit of the social worker (without the drive); two things are in its inventory. Same set-up in both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116523 up, things destroyed). on: 'verdict: FIXED' (fixed 116524 up, things with the family). errors 116525 = 0.",
+    "switches": [
+      "petputupitems"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petputupitems": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"petputupitems\":false"
+      },
+      {
+        "cmd": "petputupitems_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "petputupitems_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "off arm: a new dog in the played family with two things in its inventory"
+      },
+      {
+        "cmd": "petputupitems_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "petputupitems_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "off arm: the social worker comes, EA's own put-up visit runs to its end"
+      },
+      {
+        "cmd": "petputupitems_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "petputupitems force \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "petputupitems result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petputupitems_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petputupitems": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"petputupitems\":true"
+      },
+      {
+        "cmd": "petputupitems_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "petputupitems_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "on arm: a new dog in the played family with two things in its inventory"
+      },
+      {
+        "cmd": "petputupitems_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "petputupitems_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "on arm: the social worker comes, EA's own put-up visit runs to its end"
+      },
+      {
+        "cmd": "petputupitems_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "petputupitems force \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "petputupitems result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petputupitems_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petputupitems": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petputupitems": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petputupitems_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "petputupitems force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petputupitems force (switch off): the pet is gone with 2 things: with the family 0, on the ground 0, destroyed 2; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petputupitems force (switch on): the pet is gone with 2 things: with the family 2, on the ground 0, destroyed 0; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petputupitems force (switch off): the pet is gone with 2 things: with the family 0, on the ground 0, destroyed 2; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "petputupitems force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petputupitems force (switch on): the pet is gone with 2 things: with the family 2, on the ground 0, destroyed 0; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petputupitems force (switch off): the pet is gone with 2 things: with the family 0, on the ground 0, destroyed 2; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petputupitems force (switch on): the pet is gone with 2 things: with the family 2, on the ground 0, destroyed 0; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petputupitems\":false": {
+        "match": [
+          "{\"petputupitems\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petputupitems\":true}"
+        ]
+      },
+      "\"petputupitems\":true": {
+        "match": [
+          "{\"petputupitems\":true}"
+        ],
+        "noMatch": [
+          "{\"petputupitems\":false}"
+        ]
+      },
+      "petputupitems result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petputupitems result (switch off): would 116523=2, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch off): would 116523=2, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch off): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0",
+          "petputupitems result (switch off): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0"
+        ]
+      },
+      "petputupitems result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch off): would 116523=2, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch off): would 116523=2, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petputupfree-force",
+    "bug": "when the social worker's visit ends before she has taken the pet away, the pet stays in the family with its interactions, autonomy and selection switched off (docs/12304)",
+    "fix": "ts3fixes PetShower.cs: petputupfree (default on, EA bug fix), docs/12304",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a new dog of the played family, the visit of the social worker ends after she has taken hold of it. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116530 up, pet frozen). on: 'verdict: FIXED' (fixed 116531 up, all three back). errors 116532 = 0.",
+    "switches": [
+      "petputupfree"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petputupfree": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"petputupfree\":false"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "petputupfree_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "off arm: a new dog in the played family"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "petputupfree_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "off arm: the social worker has taken hold of the dog and the visit ends early"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "petputupfree force \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "petputupfree result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petputupfree": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"petputupfree\":true"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "petputupfree_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "on arm: a new dog in the played family"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "petputupfree_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "on arm: the social worker has taken hold of the dog and the visit ends early"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "petputupfree force \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "petputupfree result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petputupfree": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petputupfree": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "petputupfree force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petputupfree force (switch off): the visit ended early and the pet stays: selectable False, interactions False, autonomy False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petputupfree force (switch on): the visit ended early and the pet stays: selectable True, interactions True, autonomy True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petputupfree force (switch off): the visit ended early and the pet stays: selectable False, interactions False, autonomy False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "petputupfree force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petputupfree force (switch on): the visit ended early and the pet stays: selectable True, interactions True, autonomy True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petputupfree force (switch off): the visit ended early and the pet stays: selectable False, interactions False, autonomy False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petputupfree force (switch on): the visit ended early and the pet stays: selectable True, interactions True, autonomy True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petputupfree\":false": {
+        "match": [
+          "{\"petputupfree\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petputupfree\":true}"
+        ]
+      },
+      "\"petputupfree\":true": {
+        "match": [
+          "{\"petputupfree\":true}"
+        ],
+        "noMatch": [
+          "{\"petputupfree\":false}"
+        ]
+      },
+      "petputupfree result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch off): would 116530=1, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch off): would 116530=1, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=1, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=1, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\npetputupfree result (switch off): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\\npetputupfree result (switch off): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0"
+        ]
+      },
+      "petputupfree result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=1, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=1, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch off): would 116530=1, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch off): would 116530=1, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "showerwoohoofail-force",
+    "bug": "a WooHoo in the shower that is cancelled while the other Sims are sent out is skipped, but EA still marks both Sims as having had their first WooHoo (docs/12304)",
+    "fix": "ts3fixes PetShower.cs: showerwoohoofail (default on, EA bug fix), docs/12304",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: the cancel is the click on the queue on screen. The first WooHoo marks are put back by the undo. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116545 up, both marked). on: 'verdict: FIXED' (fixed 116546 up, marks back). errors 116547 = 0.",
+    "switches": [
+      "showerwoohoofail"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoofail": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"showerwoohoofail\":false"
+      },
+      {
+        "cmd": "showerwoohoofail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoofail_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off arm: two Sims, one in the shower and one at the door"
+      },
+      {
+        "cmd": "showerwoohoofail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoofail_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off arm: the second Sim goes to the shower, the first has said yes, and the player cancels while the others are sent out"
+      },
+      {
+        "cmd": "showerwoohoofail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "showerwoohoofail force \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "showerwoohoofail result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showerwoohoofail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoofail": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"showerwoohoofail\":true"
+      },
+      {
+        "cmd": "showerwoohoofail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoofail_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on arm: two Sims, one in the shower and one at the door"
+      },
+      {
+        "cmd": "showerwoohoofail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoofail_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on arm: the second Sim goes to the shower, the first has said yes, and the player cancels while the others are sent out"
+      },
+      {
+        "cmd": "showerwoohoofail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "showerwoohoofail force \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "showerwoohoofail result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showerwoohoofail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoofail": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoofail": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "showerwoohoofail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "showerwoohoofail force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"showerwoohoofail force (switch off): cancelled before the act: first WooHoo marked for A True, for B True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showerwoohoofail force (switch on): cancelled before the act: first WooHoo marked for A False, for B False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"showerwoohoofail force (switch off): cancelled before the act: first WooHoo marked for A True, for B True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "showerwoohoofail force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"showerwoohoofail force (switch on): cancelled before the act: first WooHoo marked for A False, for B False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showerwoohoofail force (switch off): cancelled before the act: first WooHoo marked for A True, for B True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"showerwoohoofail force (switch on): cancelled before the act: first WooHoo marked for A False, for B False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"showerwoohoofail\":false": {
+        "match": [
+          "{\"showerwoohoofail\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"showerwoohoofail\":true}"
+        ]
+      },
+      "\"showerwoohoofail\":true": {
+        "match": [
+          "{\"showerwoohoofail\":true}"
+        ],
+        "noMatch": [
+          "{\"showerwoohoofail\":false}"
+        ]
+      },
+      "showerwoohoofail result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch off): would 116545=1, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch off): would 116545=1, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=1, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=1, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\nshowerwoohoofail result (switch off): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\\nshowerwoohoofail result (switch off): would 116545=0, fixed 116546=0, errors 116547=0"
+        ]
+      },
+      "showerwoohoofail result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=1, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=1, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch off): would 116545=1, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch off): would 116545=1, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "showerwoohoowait-force",
+    "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case cancel: the player cancels the WooHoo order behind the three trips) (docs/12304)",
+    "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro, case cancel. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
+    "switches": [
+      "showerwoohoowait"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": false,
+          "flagwait": false,
+          "flagwaithh": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"showerwoohoowait\":false"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "setup",
+          "case": "cancel"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off arm: case cancel: another Sim gets the real WooHoo order with the showering selected Sim"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off arm: case cancel: the player cancels the WooHoo order behind the three trips"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "showerwoohoowait force \\(switch off\\): case cancel: .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "showerwoohoowait result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"showerwoohoowait\":true"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "setup",
+          "case": "cancel"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on arm: case cancel: another Sim gets the real WooHoo order with the showering selected Sim"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on arm: case cancel: the player cancels the WooHoo order behind the three trips"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "showerwoohoowait force \\(switch on\\): case cancel: .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "showerwoohoowait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "showerwoohoowait force \\(switch off\\): case cancel: .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"showerwoohoowait force (switch off): case cancel: B is out of the shower False, the act began False; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showerwoohoowait force (switch on): case cancel: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"showerwoohoowait force (switch off): case cancel: B is out of the shower False, the act began False; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "showerwoohoowait force \\(switch on\\): case cancel: .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"showerwoohoowait force (switch on): case cancel: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showerwoohoowait force (switch off): case cancel: B is out of the shower False, the act began False; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"showerwoohoowait force (switch on): case cancel: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"showerwoohoowait\":false": {
+        "match": [
+          "{\"showerwoohoowait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"showerwoohoowait\":true}"
+        ]
+      },
+      "\"showerwoohoowait\":true": {
+        "match": [
+          "{\"showerwoohoowait\":true}"
+        ],
+        "noMatch": [
+          "{\"showerwoohoowait\":false}"
+        ]
+      },
+      "showerwoohoowait result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0"
+        ]
+      },
+      "showerwoohoowait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch off): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch off): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch off): would 116545=0, fixed 116546=0, errors 116547=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "showerwoohoowait-force-end",
+    "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case end: the order ends by itself behind the three trips) (docs/12304)",
+    "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro, case end. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
+    "switches": [
+      "showerwoohoowait"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": false,
+          "flagwait": false,
+          "flagwaithh": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"showerwoohoowait\":false"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "setup",
+          "case": "end"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off arm: case end: another Sim gets the real WooHoo order with the showering selected Sim"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "off arm: case end: the order ends by itself behind the three trips"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "showerwoohoowait force \\(switch off\\): case end: .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "showerwoohoowait result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"showerwoohoowait\":true"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "setup",
+          "case": "end"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on arm: case end: another Sim gets the real WooHoo order with the showering selected Sim"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "on arm: case end: the order ends by itself behind the three trips"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "showerwoohoowait force \\(switch on\\): case end: .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "showerwoohoowait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "showerwoohoowait force \\(switch off\\): case end: .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"showerwoohoowait force (switch off): case end: B is out of the shower False, the act began False; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showerwoohoowait force (switch on): case end: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"showerwoohoowait force (switch off): case end: B is out of the shower False, the act began False; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "showerwoohoowait force \\(switch on\\): case end: .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"showerwoohoowait force (switch on): case end: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showerwoohoowait force (switch off): case end: B is out of the shower False, the act began False; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"showerwoohoowait force (switch on): case end: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"showerwoohoowait\":false": {
+        "match": [
+          "{\"showerwoohoowait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"showerwoohoowait\":true}"
+        ]
+      },
+      "\"showerwoohoowait\":true": {
+        "match": [
+          "{\"showerwoohoowait\":true}"
+        ],
+        "noMatch": [
+          "{\"showerwoohoowait\":false}"
+        ]
+      },
+      "showerwoohoowait result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0"
+        ]
+      },
+      "showerwoohoowait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch off): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch off): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch off): would 116545=0, fixed 116546=0, errors 116547=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "showerwoohoowait-force-slot",
+    "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case slot: no trips; the cancel comes at the shower) (docs/12304)",
+    "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro, case slot. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
+    "switches": [
+      "showerwoohoowait"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": false,
+          "flagwait": false,
+          "flagwaithh": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"showerwoohoowait\":false"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "setup",
+          "case": "slot"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off arm: case slot: another Sim gets the real WooHoo order with the showering selected Sim"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off arm: case slot: no trips; the cancel comes at the shower"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "showerwoohoowait force \\(switch off\\): case slot: .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "showerwoohoowait result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"showerwoohoowait\":true"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "setup",
+          "case": "slot"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on arm: case slot: another Sim gets the real WooHoo order with the showering selected Sim"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on arm: case slot: no trips; the cancel comes at the shower"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "showerwoohoowait force \\(switch on\\): case slot: .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "showerwoohoowait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "showerwoohoowait force \\(switch off\\): case slot: .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"showerwoohoowait force (switch off): case slot: B is out of the shower True after 0.5 sim minutes, the act began True; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showerwoohoowait force (switch on): case slot: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"showerwoohoowait force (switch off): case slot: B is out of the shower True after 0.5 sim minutes, the act began True; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "showerwoohoowait force \\(switch on\\): case slot: .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"showerwoohoowait force (switch on): case slot: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showerwoohoowait force (switch off): case slot: B is out of the shower True after 0.5 sim minutes, the act began True; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"showerwoohoowait force (switch on): case slot: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"showerwoohoowait\":false": {
+        "match": [
+          "{\"showerwoohoowait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"showerwoohoowait\":true}"
+        ]
+      },
+      "\"showerwoohoowait\":true": {
+        "match": [
+          "{\"showerwoohoowait\":true}"
+        ],
+        "noMatch": [
+          "{\"showerwoohoowait\":false}"
+        ]
+      },
+      "showerwoohoowait result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0"
+        ]
+      },
+      "showerwoohoowait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch off): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch off): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch off): would 116545=0, fixed 116546=0, errors 116547=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "showerwoohoowait-force-two",
+    "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case two: a second order of the same kind is queued behind) (docs/12304)",
+    "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro, case two. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
+    "switches": [
+      "showerwoohoowait"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": false,
+          "flagwait": false,
+          "flagwaithh": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"showerwoohoowait\":false"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "setup",
+          "case": "two"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off arm: case two: another Sim gets the real WooHoo order with the showering selected Sim"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off arm: case two: a second order of the same kind is queued behind"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "showerwoohoowait force \\(switch off\\): case two: .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "showerwoohoowait result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"showerwoohoowait\":true"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "setup",
+          "case": "two"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on arm: case two: another Sim gets the real WooHoo order with the showering selected Sim"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on arm: case two: a second order of the same kind is queued behind"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "showerwoohoowait force \\(switch on\\): case two: .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "showerwoohoowait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "showerwoohoowait force \\(switch off\\): case two: .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"showerwoohoowait force (switch off): case two: B is out of the shower False, the act began False; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showerwoohoowait force (switch on): case two: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"showerwoohoowait force (switch off): case two: B is out of the shower False, the act began False; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "showerwoohoowait force \\(switch on\\): case two: .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"showerwoohoowait force (switch on): case two: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showerwoohoowait force (switch off): case two: B is out of the shower False, the act began False; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"showerwoohoowait force (switch on): case two: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"showerwoohoowait\":false": {
+        "match": [
+          "{\"showerwoohoowait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"showerwoohoowait\":true}"
+        ]
+      },
+      "\"showerwoohoowait\":true": {
+        "match": [
+          "{\"showerwoohoowait\":true}"
+        ],
+        "noMatch": [
+          "{\"showerwoohoowait\":false}"
+        ]
+      },
+      "showerwoohoowait result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0"
+        ]
+      },
+      "showerwoohoowait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch off): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch off): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch off): would 116545=0, fixed 116546=0, errors 116547=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "showerwoohoowait-force-third",
+    "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case third: a third Sim gives an order) (docs/12304)",
+    "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro, case third. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
+    "switches": [
+      "showerwoohoowait"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": false,
+          "flagwait": false,
+          "flagwaithh": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"showerwoohoowait\":false"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "setup",
+          "case": "third"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off arm: case third: another Sim gets the real WooHoo order with the showering selected Sim"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off arm: case third: a third Sim gives an order"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "showerwoohoowait force \\(switch off\\): case third: .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "showerwoohoowait result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"showerwoohoowait\":true"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "setup",
+          "case": "third"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on arm: case third: another Sim gets the real WooHoo order with the showering selected Sim"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "showerwoohoowait_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on arm: case third: a third Sim gives an order"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "showerwoohoowait force \\(switch on\\): case third: .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "showerwoohoowait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "showerwoohoowait": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "showerwoohoowait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "showerwoohoowait force \\(switch off\\): case third: .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"showerwoohoowait force (switch off): case third: B is out of the shower False, the act began False; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showerwoohoowait force (switch on): case third: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"showerwoohoowait force (switch off): case third: B is out of the shower False, the act began False; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "showerwoohoowait force \\(switch on\\): case third: .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"showerwoohoowait force (switch on): case third: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showerwoohoowait force (switch off): case third: B is out of the shower False, the act began False; B let go 0, A told to stop 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"showerwoohoowait force (switch on): case third: B is out of the shower True after 0.5 sim minutes, the act began False; B let go 1, A told to stop 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"showerwoohoowait\":false": {
+        "match": [
+          "{\"showerwoohoowait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"showerwoohoowait\":true}"
+        ]
+      },
+      "\"showerwoohoowait\":true": {
+        "match": [
+          "{\"showerwoohoowait\":true}"
+        ],
+        "noMatch": [
+          "{\"showerwoohoowait\":false}"
+        ]
+      },
+      "showerwoohoowait result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0"
+        ]
+      },
+      "showerwoohoowait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch off): would 116535=1, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch off): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch off): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch off): would 116535=0, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch off): would 116545=0, fixed 116546=0, errors 116547=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petputupfree-saveload",
+    "bug": "a pet that an older save kept frozen after an early end of the adoption visit stays frozen after the load: not selectable, no interactions, no autonomy (docs/12304)",
+    "fix": "ts3fixes PetShower.cs: petputupfree load pass (default on, EA bug fix), docs/12304",
+    "save": "Baseline-BP-Spring",
+    "note": "One real save and two loads: a dog is left frozen with the switch off, saved, loaded with the switch off (as without the mod), then with it on. If no family is played yet at the world load the pass does nothing and 116534 stays 0: the on load then fails here, which is a finding. Whether the runtime switch survives a load is read before and after each load. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off load: verdict FROZEN, would 116530 >= 1. on load: verdict FREE, fixed 116531 >= 1, frozen after a load 116533 >= 1, passes 116534 >= 1, errors 116532 = 0.",
+    "switches": [
+      "petputupfree"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petputupfree": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch off",
+        "mustMatch": "\"petputupfree\":false"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "petputupfree_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "a new dog in the played family"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "petputupfree_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "the visit ends early: the dog stays frozen (as an older save kept it)"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "petputupfree force \\(switch off\\).*verdict: BROKEN",
+        "note": "off: the dog is frozen (no undo before the save)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "no time between the note and the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-petshower"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-petshower.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petputupfree": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch still off before the load",
+        "mustMatch": "\"petputupfree\":false"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-petshower.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-petshower.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"petputupfree\":false",
+        "note": "the runtime switch survived the load (read only)"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "find"
+        },
+        "waitS": 1,
+        "mustMatch": "petputupfree after the load \\(switch off\\): .*verdict: FROZEN",
+        "note": "off: the dog is still frozen after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "petputupfree result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off counters (frozen dog seen, not freed)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petputupfree": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch on",
+        "mustMatch": "\"petputupfree\":true"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-petshower.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-petshower.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the same save again"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"petputupfree\":true",
+        "note": "the runtime switch survived the load (read only)"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "find"
+        },
+        "waitS": 1,
+        "mustMatch": "petputupfree after the load \\(switch on\\): .*verdict: FREE",
+        "note": "on: the load pass has given the dog back its interactions, autonomy and selection"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetShowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "petputupfree result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0, frozen after a load \\d+=[1-9], passes after a load \\d+=[1-9]",
+        "note": "on counters (freed 116531, frozen found 116533, passes 116534)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petputupfree": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-petshower"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petputupfree": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petputupfree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-petshower"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "regexCases": {
+      "petputupfree force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petputupfree force (switch off): the visit ended early and the pet stays: selectable False, interactions False, autonomy False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petputupfree force (switch on): the visit ended early and the pet stays: selectable True, interactions True, autonomy True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petputupfree force (switch off): the visit ended early and the pet stays: selectable False, interactions False, autonomy False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "petputupfree after the load \\(switch off\\): .*verdict: FROZEN": {
+        "match": [
+          "{\"line\": \"petputupfree after the load (switch off): pets 1, frozen 1; verdict: FROZEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petputupfree after the load (switch on): pets 1, frozen 0; verdict: FREE\", \"x\": 1}",
+          "{\"line\": \"petputupfree after the load (switch off): pets 1, frozen 1; verdict: NOCASE\", \"x\": 1}"
+        ]
+      },
+      "petputupfree after the load \\(switch on\\): .*verdict: FREE": {
+        "match": [
+          "{\"line\": \"petputupfree after the load (switch on): pets 1, frozen 0; verdict: FREE\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petputupfree after the load (switch off): pets 1, frozen 1; verdict: FROZEN\", \"x\": 1}",
+          "{\"line\": \"petputupfree after the load (switch on): pets 1, frozen 0; verdict: NOCASE\", \"x\": 1}"
+        ]
+      },
+      "\"petputupfree\":false": {
+        "match": [
+          "{\"petputupfree\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petputupfree\":true}"
+        ]
+      },
+      "\"petputupfree\":true": {
+        "match": [
+          "{\"petputupfree\":true}"
+        ],
+        "noMatch": [
+          "{\"petputupfree\":false}"
+        ]
+      },
+      "petputupfree result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch off): would 116530=1, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch off): would 116530=1, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=1, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=0, fixed 116531=1, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\npetputupfree result (switch off): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0",
+          "petputupitems result (switch on): would 116523=2, fixed 116524=2, errors 116525=0, to the family inventory 116526=2, on the ground 116527=0\\npetputupfree result (switch off): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0"
+        ]
+      },
+      "petputupfree result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0, frozen after a load \\d+=[1-9], passes after a load \\d+=[1-9]": {
+        "match": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0"
+        ],
+        "noMatch": [
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=1, fixed 116531=0, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=1\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch off): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch off): would 116530=1, fixed 116531=1, errors 116532=0, frozen after a load 116533=1, passes after a load 116534=1\nshowerwoohoowait result (switch on): would 116535=0, fixed 116536=0, errors 116537=0, order ended 116538=0, told to stop 116539=0\nshowerwoohoofail result (switch on): would 116545=0, fixed 116546=0, errors 116547=0",
+          "petputupitems result (switch on): would 116523=0, fixed 116524=0, errors 116525=0, to the family inventory 116526=0, on the ground 116527=0\npetputupfree result (switch on): would 116530=0, fixed 116531=0, errors 116532=0, frozen after a load 116533=0, passes after a load 116534=0\nshowerwoohoowait result (switch on): would 116535=1, fixed 116536=1, errors 116537=0, order ended 116538=0, told to stop 116539=1\nshowerwoohoofail result (switch on): would 116545=1, fixed 116546=1, errors 116547=0"
+        ]
+      }
+    }
   }
 ]

@@ -6,6 +6,7 @@
 # One switch per line; `node tools/harness/proven-fixes.ts` checks the file and prints it for EARLYFIX / `ag patches`.
 # skipwishsplit, repairsmoke, nectarshock, chewcancel, raccoonwish (docs/12292), built 2026-12-23: default ON, so not listed.
 # bedtakenover, woohoosleepowner, partnerbed (docs/12303), built 2026-12-23: default ON, so not listed.
+# petputupitems, petputupfree, showerwoohoowait, showerwoohoofail (docs/12304), built 2026-12-23: default ON, so not listed.
 # Built 2026-11-15 from the 207 default-off switches (Fixes.cs ShortcutOn names -> Instantiator k* = false).
 # mindcontrolfx, theoryballoon (docs/12266), built 2026-12-23: default ON, so not listed.
 
