@@ -123,7 +123,7 @@ namespace Ts3Fixes
                     if (a.Posture is CarryingPetPosture && a.InteractionQueue.Count > 1 && object.ReferenceEquals(a.InteractionQueue.GetHeadInteraction(), me) && HlfTry("petputdownfirst", kHlfPet))
                     {
                         Sim.PutDownPet down = (Sim.PutDownPet)Sim.PutDownPet.Singleton.CreateInstance(a.Posture.Container, a, me.GetPriority(), false, true);
-                        down.Destination = me.Destination;
+                        down.Destination = me.GetTargetPosition();
                         HlfDone(a.InteractionQueue.PushAsContinuation(down, false), kHlfPet);
                         return true;
                     }
@@ -189,7 +189,7 @@ namespace Ts3Fixes
                     return r;
                 }
                 me.StandardEntry();
-                if (!me.Target.StartComputing(me, SurfaceHeight.Table, true))
+                if (!me.Target.StartComputing(me, Sims3.SimIFace.Enums.SurfaceHeight.Table, true))
                 {
                     me.StandardExit();
                     return false;
