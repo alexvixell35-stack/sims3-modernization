@@ -35,7 +35,7 @@ namespace Ts3Fixes
         {
             Patch(typeof(Sims3.SimIFace.Queries), "GetObjects", new Type[] { typeof(Type) }, typeof(RhLiveQueryHook), "GetObjectsHook", "GetObjectsOrig");
             Patch(typeof(Sims3.SimIFace.Queries), "CountGlobalObjects", new Type[] { typeof(Type) }, typeof(RhLiveQueryHook), "CountHook", "CountOrig");
-            if (Instantiator.kCloudedMapTags) ApplyCloudedMapTags();   // docs/370 sec. 62 (CloudedMapTag.cs): map tags of out rabbit holes served from records
+            if (Instantiator.kCloudedMapTags) ApplyCloudedMapTags();   // always False here: Apply runs before the tuning is loaded, so the switch does nothing yet (docs/12243); docs/370 sec. 62 (CloudedMapTag.cs): map tags of out rabbit holes served from records
             ApplyCloudedRhQuery();   // docs/370 sec. 69: CountObjects(Type) (also pages in with the deferred switch off) + the H3 / H4 helper hooks
             Patch(typeof(Career), "get_Locations", typeof(RhLiveLocHook), "LocHook", "LocOrig");
             Type gj = typeof(Career).Assembly.GetType("Sims3.Gameplay.StoryProgression.GetJob");

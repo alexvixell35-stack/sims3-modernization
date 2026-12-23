@@ -16,6 +16,9 @@ namespace Ts3Fixes
     // one-frame stack (Type.get_HasElementType, which Binder.ConvertArgs reaches inside MonoMethod.Invoke [inferred]), from a
     // CASLogic task and from NRaas MasterController's CASClothingCategory OnButtonMouseDown handler, so the caller is unknown.
     //
+    // Installed from Fixes.Apply for the diag kit's request, from Fixes.ApplyTuned for the tuning (docs/12243: Apply runs before
+    // the tuning is loaded, so the tuning alone never installed it). A MonoMethod.Invoke that already ran by then is compiled
+    // and Patch refuses it: the startup log says "tuned: kSwapInvokeDiag on" with patched or MISSING.
     // With the tuning on at load, MonoMethod.Invoke(object, BindingFlags, Binder, object[], CultureInfo) is swapped (it then
     // runs on every reflection call: hence a load-time tuning, not only the runtime switch). The hook runs EA's body inside a
     // try; on an exception it logs and rethrows unchanged (throw;), so the caller and its ScriptError see what they saw before.
@@ -38,10 +41,21 @@ namespace Ts3Fixes
 
         static void ApplySwapInvokeDiag()
         {
-            if (!Instantiator.kSwapInvokeDiag && !AdaptWantsSwapInvokeDiag()) return;  // docs/316: the diag kit asks for it after repeated script errors
+            if (AdaptWantsSwapInvokeDiag()) ApplySwapInvokeDiagHook();  // docs/316: the diag kit asks for it after repeated script errors
+        }
+
+        static void ApplySwapInvokeDiagTuned()
+        {
+            if (Instantiator.kSwapInvokeDiag) ApplySwapInvokeDiagHook();
+        }
+
+        static void ApplySwapInvokeDiagHook()
+        {
+            if (EpSwapCount(typeof(SidHook)) > 0) return;  // reapply-safe: the hook is in
             Type mm = typeof(object).Assembly.GetType("System.Reflection.MonoMethod");
             if (mm == null) { AppliedLog().Add("swapinvokediag: System.Reflection.MonoMethod not found, not patched"); return; }
             Patch(mm, "Invoke", kSidArgs, typeof(SidHook), "InvokeHook", "InvokeOrig");
+            if (Instantiator.kSwapInvokeDiag) TunedLog("kSwapInvokeDiag", EpSwapCount(typeof(SidHook)) > 0, "MonoMethod.Invoke");
         }
 
         public class SidHook

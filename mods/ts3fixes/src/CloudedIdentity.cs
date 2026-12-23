@@ -24,7 +24,9 @@ namespace Ts3Fixes
     // Household, selected and unknown-scope Sims: their holders are never released (IsPlayerDesc), so a lot they hold refuses.
     public static partial class Fixes
     {
-        static bool CiOn() { return ShortcutOn("cloudedborn") && Instantiator.kCloudedStableIds; }
+        // the urn lookups must be in (ApplyCloudedIdentity): a held description they do not serve would be missing for EA (docs/12243)
+        static bool sCiHooksIn;
+        static bool CiOn() { return sCiHooksIn && ShortcutOn("cloudedborn") && Instantiator.kCloudedStableIds; }
 
         // ids per marked lot, kept for the process session like sCbMarkClasses (the reload after the mark reads them), cleared at
         // the next mark; bounded by one world's marked lots

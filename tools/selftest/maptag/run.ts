@@ -26,7 +26,7 @@ const tuning = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf
 must(/kCloudedMapTags = false;/.test(inst), 'switch defaults off');
 must(/<kCloudedMapTags value="False" \/>/.test(tuning), 'tuning XML default off');
 must(/if \(Instantiator\.kCloudedMapTags\) ApplyCloudedMapTags\(\);/.test(live), 'hooks only with the switch on');
-must(/static bool MtOn\(\) \{ return RhqOn\(\) && Instantiator\.kCloudedMapTags; \}/.test(m), 'needs the deferred query (records) and rh-live');
+must(/static bool MtOn\(\) \{ return sMtHooksIn && RhqOn\(\) && Instantiator\.kCloudedMapTags; \}/.test(m), 'needs the deferred query (records) and rh-live');
 // mods see EA types only: the clouded tag is EA's RabbitHoleMapTag built by EA's constructor and added through EA's AddTag
 must(/new RabbitHoleMapTag\(null, m\.Actor\)/.test(m) && /if \(m\.AddTag\(t\) != t\) sMt\.Remove\(t\);/.test(m), 'EA class, EA AddTag dedupe (no duplicate tag)');
 must(!/class \w+ : (Rabbit\w*)?MapTag\b/.test(m), 'no new MapTag subclass');

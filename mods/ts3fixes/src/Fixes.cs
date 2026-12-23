@@ -108,7 +108,7 @@ namespace Ts3Fixes
             ApplyPortalAdaptorLeak();
             ApplyCasGrid();
             ApplyCastFill();        // CastFill.cs, docs/875 (castfill: Create-a-Style pattern bin fill)
-            ApplySwapInvokeDiag();  // SwapInvokeDiag.cs, docs/312 (load-time tuning kSwapInvokeDiag)
+            ApplySwapInvokeDiag();  // SwapInvokeDiag.cs, docs/312 (the diag kit's request; the tuning kSwapInvokeDiag goes in from ApplyTuned)
             ApplyBlankTns();        // BlankTns.cs, docs/869 (blanktns: names the sender of a blank notice; counts only while off)
             ApplyNoTraitTips();     // NoTraitTips.cs, docs/2013 (notraittips: TraitTipsManager.ShowTraitTip returns at once while on)
             ApplySpatialCache();
@@ -657,6 +657,7 @@ namespace Ts3Fixes
             if (sTunedDone) return;
             sTunedDone = true;
             AppliedLog().Add("tuned: tuning-gated patches at " + when + (Instantiator.TuningSet ? "" : " (tuning not set: kInstantiator False)"));
+            ApplySwapInvokeDiagTuned();  // SwapInvokeDiag.cs, docs/12243: first, before a hook below can run a reflection call
             ApplyVenueScore();
             ApplyWakePark();
             ApplyUnseenLoopSkipStep();   // docs/632 option (a), after WakePark: its WaitForExitReason hook chains under ours
