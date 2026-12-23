@@ -17,7 +17,8 @@ otherwise.
 
 - Cause: a serenade starts two invisible effects around the player: Sims nearby enjoy the music, pets are annoyed by it. Only the sound event at the regular end of the song stops them. The clean-up for a serenade that is cut off stops the sound and forgets them.
 - When: The player is reset, sent away or loses the order in the middle of a serenade. The music is gone, but Sims near that player go on enjoying it and pets go on being annoyed, wherever he goes. The next serenade with the same instrument does not start new effects, because the old ones are still noted, and ends them when it finishes normally.
-- Fix: before EA's clean-up of a serenade, a noise that is still on is stopped with EA's own method. A serenade that ran to its end has stopped it already, then nothing happens. After a load, an instrument that makes noise while nobody uses it and no Sim has it in an order is made quiet in the same way.
+- Fix: before EA's clean-up of a serenade, a noise that this serenade made and that is still on is stopped with EA's own method. EA starts the sound and the noise in one event and ends both in one event, so the serenade that still has its sound is the one that made the noise. A serenade that ran to its end has stopped both already, and one that only waited has no sound: then nothing happens. After a load, an instrument that makes noise while nobody uses it and no Sim has it in an order is made quiet in the same way.
+- Corrected 2026-12-23: the first version stopped the noise at the clean-up of every serenade, also of one that only waited. Cancelling a waiting serenade then silenced the Sim who was playing the same instrument. Found by reading, not in game. The repro now cancels two waiting serenades first (one of another Sim, one of the player) and fails when the player is no longer heard; the marks of the pure check cover it too.
 
 ## barcounters
 

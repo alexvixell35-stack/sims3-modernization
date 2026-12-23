@@ -21,7 +21,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = SbrqLeft(true, false, false) && !SbrqLeft(false, false, false) && !SbrqLeft(true, true, false) && !SbrqLeft(true, false, true) && SbrqAskCounters(false, true) && !SbrqAskCounters(true, true) && !SbrqAskCounters(false, false);
+            bool rows = SbrqLeft(true, false, false) && !SbrqLeft(false, false, false) && !SbrqLeft(true, true, false) && !SbrqLeft(true, false, true) && SbrqCut(true, true) && !SbrqCut(true, false) && !SbrqCut(false, true) && SbrqAskCounters(false, true) && !SbrqAskCounters(true, true) && !SbrqAskCounters(false, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

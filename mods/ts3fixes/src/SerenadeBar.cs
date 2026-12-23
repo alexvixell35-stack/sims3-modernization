@@ -40,12 +40,12 @@ namespace Ts3Fixes
         }
         delegate void SbrqStopFn(Sim actor);
         static readonly Type sSbrqSer = typeof(BandInstrument).GetNestedType("Serenade", kSbrqAll);
-        static readonly FieldInfo sSbrqTool = sSbrqSer == null ? null : sSbrqSer.GetField("InstrumentToUse", kSbrqAll), sSbrqSound = typeof(MusicalInstrument).GetField("mSoundBroadcaster", kSbrqAll), sSbrqAnnoy = typeof(MusicalInstrument).GetField("mAnnoyBroadcaster", kSbrqAll);
+        static readonly FieldInfo sSbrqTool = sSbrqSer == null ? null : sSbrqSer.GetField("InstrumentToUse", kSbrqAll), sSbrqPlays = sSbrqSer == null ? null : sSbrqSer.GetField("mInstrumentSound", kSbrqAll), sSbrqSound = typeof(MusicalInstrument).GetField("mSoundBroadcaster", kSbrqAll), sSbrqAnnoy = typeof(MusicalInstrument).GetField("mAnnoyBroadcaster", kSbrqAll);
         static readonly MethodInfo sSbrqStop = typeof(MusicalInstrument).GetMethod("StopBroadcast", kSbrqAll, null, new Type[] { typeof(Sim) }, null);
 
         static void ApplySerenadeBar()
         {
-            if (ShortcutOn("serenadenoise") && SbrqHave("serenadenoise", sSbrqTool, "Serenade.InstrumentToUse") && SbrqHave("serenadenoise", sSbrqSound, "MusicalInstrument.mSoundBroadcaster") && SbrqHave("serenadenoise", sSbrqAnnoy, "MusicalInstrument.mAnnoyBroadcaster") && SbrqHave("serenadenoise", sSbrqStop, "MusicalInstrument.StopBroadcast"))
+            if (ShortcutOn("serenadenoise") && SbrqHave("serenadenoise", sSbrqTool, "Serenade.InstrumentToUse") && SbrqHave("serenadenoise", sSbrqPlays, "Serenade.mInstrumentSound") && SbrqHave("serenadenoise", sSbrqSound, "MusicalInstrument.mSoundBroadcaster") && SbrqHave("serenadenoise", sSbrqAnnoy, "MusicalInstrument.mAnnoyBroadcaster") && SbrqHave("serenadenoise", sSbrqStop, "MusicalInstrument.StopBroadcast"))
             {
                 Patch(sSbrqSer, "Cleanup", Type.EmptyTypes, typeof(SbrqSerenadeHook), "CleanupHook", "CleanupOrig");
                 World.OnWorldLoadFinishedEventHandler -= SbrqWorldLoaded;
@@ -59,6 +59,10 @@ namespace Ts3Fixes
 
         // A noise nobody will stop: it is on, and no Sim plays the instrument or has it in an order.
         internal static bool SbrqLeft(bool noise, bool inUse, bool ordered) { return noise && !inUse && !ordered; }
+
+        // A serenade that is cut off: the noise is on and this serenade made it. EA starts sound and noise in the same event and ends
+        // both in the same event, so a serenade that still has its sound is the one. One that only waited has none.
+        internal static bool SbrqCut(bool noise, bool ownSound) { return noise && ownSound; }
 
         internal static bool SbrqAskCounters(bool already, bool ordering) { return !already && ordering; }
 
@@ -89,8 +93,9 @@ namespace Ts3Fixes
                 try
                 {
                     m = sSbrqTool.GetValue(this) as MusicalInstrument;
-                    // before EA's clean-up: a serenade that has run to its end has stopped the noise already
-                    if (m != null && SbrqNoise(m)) SbrqQuiet(m, ((InteractionInstance)(object)this).InstanceActor);
+                    // before EA's clean-up, which forgets the sound: a serenade that has run to its end has stopped both already, and
+                    // one that only waited has made no noise (the noise is that of the Sim who plays)
+                    if (m != null && SbrqCut(SbrqNoise(m), sSbrqPlays.GetValue(this) != null)) SbrqQuiet(m, ((InteractionInstance)(object)this).InstanceActor);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSbrqNoise + 2]++; }
