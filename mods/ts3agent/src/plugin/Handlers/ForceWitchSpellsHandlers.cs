@@ -267,7 +267,10 @@ namespace Ts3Agent
             }
             else if (part == 6)
             {
-                if (a.LotCurrent != sWsfThing.LotCurrent) throw new McpException("unbreakablespell_force: the NPC is not on the object's lot");
+                // he may have walked off since the set-up: back beside the object first, and nothing he had planned
+                a.InteractionQueue.CancelAllInteractions();
+                if (a.LotCurrent != sWsfThing.LotCurrent && !GlobalFunctions.PlaceAtGoodLocation(a, new World.FindGoodLocationParams(sWsfThing.Position), false)) throw new McpException("unbreakablespell_force: could not place the NPC beside the object");
+                if (a.LotCurrent != sWsfThing.LotCurrent) throw new McpException("unbreakablespell_force: the NPC is not on the object's lot yet");
                 InteractionInstance cast = MagicWand.CastRestoration.Singleton.CreateInstance(Terrain.Singleton, a, p, false, true);
                 WsfVoid bad = (WsfVoid)WsfBind(typeof(WsfVoid), cast, typeof(MagicWand.CastRestoration), "OnSpellEpicFailure");
                 // looked at in every tick of the spell: the object breaks at its start, and a Sim may repair it before op read
@@ -342,7 +345,8 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 sWsfBase = (int[])WsfCounters().Clone();
-                WsfTrigger(part);
+                try { WsfTrigger(part); }
+                catch (Exception) { sWsfBase = null; throw; }  // op over must not answer true for a trigger that did nothing
                 r["triggered"] = true;
                 return r;
             }
