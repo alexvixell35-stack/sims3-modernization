@@ -102,7 +102,8 @@ namespace Ts3Agent
                 MvwfField(typeof(BeekeepingBox), "mHappinessLevel").SetValue(o, 61.5f);
                 MvwfField(typeof(BeekeepingBox), "mCleanlinessLevel").SetValue(o, 42.25f);
                 MvwfField(typeof(BeekeepingBox), "mHungerLevel").SetValue(o, 17.75f);
-                for (int i = 0; i < jars; i++) typeof(BeekeepingBox).GetMethod("ProduceHoney", kMvwfAll).Invoke(o, null);
+                AlarmTimerCallback honey = (AlarmTimerCallback)Delegate.CreateDelegate(typeof(AlarmTimerCallback), o, "ProduceHoney");  // bind-ok
+                for (int i = 0; i < jars; i++) honey();
             }
             return o;
         }
@@ -204,7 +205,6 @@ namespace Ts3Agent
 
         static object MvwfRun(Args a, string sw, string kind, int slot)
         {
-            RequireLive();
             Dictionary<string, object> undone = MvwfUndo();
             if (a.Str("op", "run") == "undo") return undone;
             ulong owner = Sim.ActiveActor.SimDescription.SimDescriptionId;
@@ -259,9 +259,9 @@ namespace Ts3Agent
             return r;
         }
 
-        static object MvwfMural(Args a) { return MvwfRun(a, "muralmove", "mural", 118261); }
-        static object MvwfCert(Args a) { return MvwfRun(a, "certificatekeep", "certificate", 118264); }
-        static object MvwfBee(Args a) { return MvwfRun(a, "beeboxmove", "bee box", 118267); }
+        static object MvwfMural(Args a) { RequireLive(); return MvwfRun(a, "muralmove", "mural", 118261); }
+        static object MvwfCert(Args a) { RequireLive(); return MvwfRun(a, "certificatekeep", "certificate", 118264); }
+        static object MvwfBee(Args a) { RequireLive(); return MvwfRun(a, "beeboxmove", "bee box", 118267); }
 
         // the levels of the bees run on while the game does; the honey does not, not within the first Sim hours
         static bool MvwfSame(GameObject want, GameObject o)
