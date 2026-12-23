@@ -81,7 +81,7 @@ namespace Ts3Agent
 
         static readonly Sim[] sFrcSims = new Sim[3];
         static SimDescription sFrcHad;
-        static bool sFrcPartner;
+        static bool sFrcPartner, sFrcBeen;
         static float sFrcLiking;
         static bool sFrcBug;
         static string sFrcWhat;
@@ -164,8 +164,8 @@ namespace Ts3Agent
                     sFrcLiking = l.LTR.Liking;
                     l.LTR.UpdateLiking(-100f - sFrcLiking);
                     sFrcHad = sFrcSims[1].SimDescription.Partner;
+                    sFrcBeen = (Relationship.Get(sFrcSims[1], sFrcSims[2], true).LTR.LTRInteractionBits & LongTermRelationship.InteractionBits.HaveBeenPartners) != 0;
                     sFrcPartner = true;
-                    sFrcSims[1].SimDescription.Partner = sFrcSims[2].SimDescription;  // the Sim who is asked is with somebody else
                     break;
                 }
                 case "makeoutwish":
@@ -184,6 +184,7 @@ namespace Ts3Agent
                 case "cuddlecheatorder":
                 {
                     Sim a = sFrcSims[0], b = sFrcSims[1];
+                    b.SimDescription.Partner = sFrcSims[2].SimDescription;  // the Sim who is asked is with somebody else; set here because the game can part the two between two steps
                     if (b.SimDescription.Partner != sFrcSims[2].SimDescription) throw new McpException("cuddlecheatorder_force: no partner set");
                     InteractionInstance i = StartBedCuddleA.Singleton.CreateInstance(b, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     bool active = a.CurrentInteraction != null, yes;
@@ -245,6 +246,7 @@ namespace Ts3Agent
             if (sFrcPartner)
             {
                 sFrcSims[1].SimDescription.Partner = sFrcHad;
+                if (!sFrcBeen) Relationship.Get(sFrcSims[1], sFrcSims[2], true).LTR.RemoveInteractionBit(LongTermRelationship.InteractionBits.HaveBeenPartners);  // EA notes it when a partner is set
                 Relationship l = Relationship.Get(sFrcSims[0], sFrcSims[1], true);
                 l.LTR.UpdateLiking(sFrcLiking - l.LTR.Liking);
                 foreach (Sim s in new Sim[] { sFrcSims[0], sFrcSims[1] }) if (s != null && !s.HasBeenDestroyed && s.Conversation != null) s.SocialComponent.LeaveConversation();
