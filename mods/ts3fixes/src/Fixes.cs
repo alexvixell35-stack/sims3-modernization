@@ -63,6 +63,7 @@ namespace Ts3Fixes
             PatchCounters();
             ApplyTaskCountHook();  // first: the setter must not have run yet
             ApplyAutShadowLocHooks();  // next: any localized string before ApplyAutShadow compiles them (inert while autshadow is off)
+            ApplyWorldNameHook();  // WorldNameCache.cs (docs/3901): worldnamecache, pass-through until ApplyWorldNameCache arms it
             Patch(typeof(GoHome), "Run", typeof(GoHomeHook), "RunHook", "RunOrig");
             // RabbitHole.RouteNearEntranceAndEnterRabbitHole: one hook, RheEnterHook (ApplyRhEntryRelax), runs RabbitHoleHook.EnterPre first
             // rhoutside (RabbitHoleDirect.cs, docs/806): the 7-argument overload every RouteOutside call ends in

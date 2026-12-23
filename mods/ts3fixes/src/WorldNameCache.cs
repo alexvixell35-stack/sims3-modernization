@@ -28,10 +28,16 @@ namespace Ts3Fixes
         static bool sWncTypeIn;  // the hook went in
         static WorldType sWncType;
 
+        // From Apply, not ApplyTuned: with other fixes in the build, something compiles the method before our place in
+        // ApplyTuned, and Patch refuses it then (seen in game). Passes through until ApplyWorldNameCache arms it.
+        static void ApplyWorldNameHook()
+        {
+            sWncTypeIn = Patch(typeof(GameUtils), "GetCurrentWorldType", Type.EmptyTypes, typeof(WncHook), "TypeHook", "TypeOrig");
+        }
+
         static void ApplyWorldNameCache()
         {
             if (!ShortcutOn("worldnamecache")) return;
-            sWncTypeIn = Patch(typeof(GameUtils), "GetCurrentWorldType", Type.EmptyTypes, typeof(WncHook), "TypeHook", "TypeOrig");
             AppliedLog().Add("tuned: kWorldNameCache on: GetCurrentWorldType " + (sWncTypeIn ? "hooked" : "not hooked"));
             if (!sWncTypeIn) return;
             World.OnWorldLoadFinishedEventHandler += WncLoaded;

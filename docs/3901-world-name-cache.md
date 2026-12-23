@@ -2,6 +2,8 @@
 
 2026-12-22. Built from the decompiled code. Two game loads: the off arm ran (hook of `GetCurrentWorldType` in, every call counted), the on arm has not run yet. Switch `worldnamecache` (tuning `kWorldNameCache`), **default ON** (performance; the same answers as EA inside a world session). Counters 37008-37015 (block `fixes-37008`).
 
+**The hook (12-23, `worldnamecache`).** Installed from `Fixes.Apply`, always, with the switch read per call. Before that in a build with about 1000 open PRs it was installed at app startup and refused in game ("already compiled"), because something in that build had already called the method [the refusal is verified, the reason inferred]. So this part did nothing. `force` said `NOTHOOKED` for this already. Not run in game since.
+
 ## 1. Cost [verified, decompiled]
 
 `GameUtils.GetCurrentWorldType()` (SimIFace) first tests EA's debug `CheatOverrideCurrentWorld`, then asks `gGameUtils` (an interface into ScriptCore, then an icall) on every call. There are about 56 call sites, and `IsOnVacation` (138 sites) and the other `Is...World` tests go through it. The hot one: `Autonomy.CheckAvailability` asks for every interaction whose availability has a world restriction, on every autonomy pair.
