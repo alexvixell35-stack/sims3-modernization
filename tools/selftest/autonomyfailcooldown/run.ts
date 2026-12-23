@@ -12,7 +12,7 @@ const ROOT = resolve(import.meta.dirname, '..', '..', '..');
 // rule's other code is the `if (imm != null)` block below it: no `imm`, FollowUpEnd or AfcImmOffer anywhere else.
 {
   const code = readFileSync(join(ROOT, 'mods', 'ts3fixes', 'src', 'AutonomyFailCooldown.cs'), 'utf8').split(/\r?\n/).map(l => l.replace(/\/\/.*$/, '').trimEnd());
-  const decl = code.findIndex(l => l.includes('AfcPusher imm = AfcRow.ImmGate(i.Autonomous, i.Hidden, IsPlayerSim(a), ShortcutOn("autonomyfailcooldownimm")) ? AfcImmOffer(i.InteractionDefinition, a) : null;'));
+  const decl = code.findIndex(l => l.includes('AfcPusher imm = AfcRow.ImmGate(i.Autonomous, i.Hidden, ShortcutOn("autonomyfailcooldownimm")) ? AfcImmOffer(i.InteractionDefinition, a) : null;'));
   const close = code.findIndex((l, n) => n > decl + 1 && l === '                }');
   const stray = code.map((l, n) => ({ l, n })).filter(x => (x.n < decl || x.n > close)
     && (/\bimm\b/.test(x.l) || x.l.includes('FollowUpEnd(') || x.l.includes('AfcImmOffer(') && !x.l.includes('static AfcPusher AfcImmOffer(')));

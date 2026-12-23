@@ -128,11 +128,19 @@ once, at startup). Code items: the base switch never acts for a household, selec
   (`kFridgeRestockingPriceMarkupPercentage`). Valuables go first if they come first (Lifefruit in pancakes, a Deathfish
   in fish and chips), and so do items no one eats: Glow Orbs, alchemy plants, horse / unicorn fertilizer and beeswax
   (StewSurprise's `Ingredient` slot).
-- Fix, in `UseUpIngredientsForOneServing` (the consumer; EA's body copy `FodUseUp` already exists for `butlerfridge`):
+- Fix, in `UseUpIngredientsForOneServing` (the consumer, swapped by `FodFridgeHook` in FoodFix.cs):
   specific slots first, then general ones, each the cheapest match (`Price` -1, not buyable, counts as the highest; ties:
   EA's order). A general slot skips an item whose `IsEdible` is false, unless it is a fish or the recipe names its key.
-  When the result equals EA's pick, EA's `CalculateCost` runs as before; otherwise the slots left are priced by EA's own
-  formula (copied: price, or the cheapest of an abstract type, plus the markup).
+  When the result equals EA's pick, EA's `UseUpIngredientsForOneServing` runs (with `butlerfridge`'s lent fridge for a
+  butler); otherwise the slots left are priced by EA's own formula (copied: price, or the cheapest of an abstract type,
+  plus the markup) and his copy of the rest of EA's method (`FodUseUpPicked`: remove the picked items, buy the rest,
+  bill) runs.
+- **Kept as a copy (2026-12-16 rework review).** The pick sits inside EA's `CalculateCost` / `BuildIngredientList` /
+  `RemoveIngredientFromList`, which `AutShadowChaLists.cs` lists (the autonomy worker runs them), so a swap there would
+  run our hook on the worker; no input to EA's method makes its first-match pick give this pick (a general slot before a
+  specific one takes the specific slot's item whatever the list order). The copy is now entered only when the fixed
+  pick differs from EA's (before the rework every cook with the switch on ran it); the outcome is the same as his PR's.
+  Fact request R7-IPF below.
 - Report correction: the hunter's rule skipped every `IsEdible` false item. Fish `IngredientData` is built by
   `IngredientData(string key, ...)` (Fish.cs), which never sets `IsEdible`, so that rule would have bought every fish for
   fish recipes. Fish are exempt. Pumpkin and Kelp are `IsEdible` false and are skipped by a general Vegetable slot
@@ -201,3 +209,17 @@ once, at startup). Code items: the base switch never acts for a household, selec
 - Everything in game: nothing was run. That the swaps go in (`hooks=3/3`) and that `NectarValue` accepts the write.
 - The marked items above: tofu props in game, the venue prices, Banana's value, the NPC side of `barfoodflags`, the
   `adultonlytypo` effect, the `ingrpickfirst` price display, the register dialog window.
+
+## Fact request R7-IPF (2026-12-16, what would let section 8 drop its copy)
+
+- Methods: `Recipe.CalculateCost(List<Ingredient>, List<Ingredient>, ref List<Ingredient>, ref List<Ingredient>, out List<IngredientData>)`,
+  `Recipe.BuildIngredientList`, `Recipe.RemoveIngredientFromList`.
+- Questions: (1) their callers in the game DLLs, and which of them the autonomy worker reaches (AutShadow closure); (2)
+  whether a ts3fixes swap of `RemoveIngredientFromList` or `BuildIngredientList` with a sim-thread test (`Fixes.OnSimThread`)
+  keeps AutShadow's closure check passing (docs/218 §5 ClosureSweep: is an own swap of a listed method accepted, and does
+  the worker then run the hook); (3) `BuildIngredientList`'s exact pick order (slots in order; the Sim's list before the
+  fridge's; the first child-or-self match), and whether it yields.
+- Why: with (1)-(3) answered, `ingrpickfirst` can choose its items in a scoped hook on EA's `BuildIngredientList` (or
+  `RemoveIngredientFromList`) on the sim thread only and let EA's `UseUpIngredientsForOneServing` and `CalculateCost`
+  do the rest, so `FodUseUpPicked` and `FddCost` (EA's pricing formula) go.
+

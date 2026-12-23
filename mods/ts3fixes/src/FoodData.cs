@@ -38,12 +38,14 @@ namespace Ts3Fixes
     //  ingrpickfirst: Recipe.UseUpIngredientsForOneServing takes the first match per slot in slot order, so a general slot
     //    eats a specific slot's item (TriTip's Potato, rebought at +50%) and valuable or inedible items (Glow Orbs,
     //    fertilizer). Carried by FodFridgeHook (FoodFix.cs, already swapped): specific slots first, then the cheapest match.
+    //    Kept as his copy of the rest of EA's method (FodUseUpPicked), entered only when the fixed pick differs from EA's.
     //  registeradultonly: the register food lists (ShoppingRegister.BuyAndEatFood, FoodStoreRegister.ItemDictionary) offer
     //    adult-only food (ColdOne) to teens, children and pregnant Sims; EA's own rule hides it there too.
     //  putawaydestroy: PutAwayLeftovers on a lot the active household owns with no household of its own (a resort) puts the
     //    leftovers in a fridge whose lot has no fridge inventory: EA destroys them. They stay in the Sim's hands instead.
     public static partial class Fixes
     {
+        static int sFddErrors;  // of v0.3.6, used only by the kept released bodies
         static readonly Type sFddNp = typeof(Recipe).GetNestedType("NonPersistableData", BindingFlags.NonPublic | BindingFlags.Public);
         static readonly FieldInfo sFddRecipe = typeof(Recipe).GetField("mNonPersistableData", kInstAll);
         static readonly FieldInfo sFddRegCost = FddNpField("mRegisterCost");
@@ -247,6 +249,16 @@ namespace Ts3Fixes
             return true;
         }
 
+        // The fixed pick for this cook when it differs from EA's (false: EA's method runs). employer: butlerfridge's
+        // employer household (FoodFix.cs), whose fridge the pick then reads; else the cook's own (FddPickOn).
+        static bool FddPickPlan(Recipe recipe, Sim sim, Household employer, out Sims3.Gameplay.Inventory fridge, out List<Ingredient> toSim, out List<Ingredient> toFridge, out List<IngredientData> remaining, out int cost)
+        {
+            fridge = employer == null ? null : employer.SharedFridgeInventory.Inventory;
+            toSim = new List<Ingredient>(); toFridge = new List<Ingredient>(); remaining = null; cost = 0;
+            if (recipe == null || !FddPickOn(recipe, sim, ref fridge)) return false;
+            return FddPick(recipe, Recipe.GetCookableIngredients(sim.Inventory), Recipe.GetCookableIngredients(fridge), toSim, toFridge, out remaining, out cost);
+        }
+
         // The fixed pick when it differs from EA's (false: EA's Recipe.CalculateCost runs). Lists filled only on true.
         // toSim null: the switch is off; a differing pick counts "would" and returns false.
         static bool FddPick(Recipe recipe, List<Ingredient> fromSim, List<Ingredient> fromFridge, List<Ingredient> toSim, List<Ingredient> toFridge, out List<IngredientData> remaining, out int cost)
@@ -364,6 +376,16 @@ namespace Ts3Fixes
                 try { return BuyOrig(sim, autonomous); }
                 finally { try { FddAdultEnd(); } catch (Exception) { FddCount("registeradultonly", kFddErr); } }
             }
+
+            // BuyHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool BuyHook_v036(Sim sim, bool autonomous)
+            {
+                bool on = false;
+                try { on = FddAdultBegin(sim); } catch (Exception) { sFddErrors++; try { FddAdultRestore(); } catch (Exception) { } on = false; }
+                if (!on) return BuyOrig(sim, autonomous);
+                try { return BuyOrig(sim, autonomous); }
+                finally { try { FddAdultEnd(); } catch (Exception) { sFddErrors++; } }
+            }
             public bool BuyOrig(Sim sim, bool autonomous) { return false; } // receives ShoppingRegister.BuyAndEatFood's original header
         }
 
@@ -378,6 +400,16 @@ namespace Ts3Fixes
                 if (!on) return DictOrig(sim);
                 try { return DictOrig(sim); }
                 finally { try { FddAdultEnd(); } catch (Exception) { FddCount("registeradultonly", kFddErr); } }
+            }
+
+            // DictHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public Dictionary<string, List<StoreItem>> DictHook_v036(Sim sim)
+            {
+                bool on = false;
+                try { on = FddAdultBegin(sim); } catch (Exception) { sFddErrors++; try { FddAdultRestore(); } catch (Exception) { } on = false; }
+                if (!on) return DictOrig(sim);
+                try { return DictOrig(sim); }
+                finally { try { FddAdultEnd(); } catch (Exception) { sFddErrors++; } }
             }
             public Dictionary<string, List<StoreItem>> DictOrig(Sim sim) { return null; } // receives FoodStoreRegister.ItemDictionary's original header
         }
@@ -405,6 +437,15 @@ namespace Ts3Fixes
                 try { keep = FddKeepLeftovers((Fridge)(object)this, instance); }
                 catch (ResetException) { throw; }
                 catch (Exception) { FddCount("putawaydestroy", kFddErr); keep = false; }
+                if (keep) return false;
+                return PutOrig(instance, container);
+            }
+
+            // PutHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool PutHook_v036(InteractionInstance instance, ServingContainer container)
+            {
+                bool keep = false;
+                try { keep = FddKeepLeftovers((Fridge)(object)this, instance); } catch (Exception) { sFddErrors++; keep = false; }
                 if (keep) return false;
                 return PutOrig(instance, container);
             }

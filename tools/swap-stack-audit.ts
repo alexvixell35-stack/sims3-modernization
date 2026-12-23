@@ -63,6 +63,7 @@ const TARGET_VARS: Record<string, string> = {
   'ErrorTrapSpread.cs:inv': 'mod:ErrorTrap', 'OverwatchNotice.cs:reset': 'mod:Overwatch', 'OverwatchProbe.cs:sc': 'mod:Overwatch',
   'GameSpeed78.cs:sAzTimer': 'AlarmManager+Timer', 'Scan84.cs:sBpwType': 'BarAdvanced+PutDownCarriedObjectHelper', 'Scan84.cs:sSwrType': 'TraitFunctions+SwipeSomething', 'Scan84.cs:t': 'OccultUnicorn+UnicornSpawn', 'Scan84.cs:add': 'DataDiscStorage+AddAllDataDiscs', 'Scan84.cs:dump': 'DataDiscStorage+DumpAllDataDiscs', 'HitchCause.cs:simReset': 'mod:Overwatch', 'HitchCause.cs:inst': 'mod:Overwatch', 'HitchCause.cs:cp': 'mod:Overwatch', 'HitchCause.cs:place': 'mod:Overwatch', 'OverwatchSpread.cs:sOwType': 'mod:Overwatch', 'OverwatchSpread.cs:alarmBase': 'mod:Overwatch', 'OverwatchStuck.cs:simEx': 'mod:Overwatch', 'OverwatchStuck.cs:simTypes': 'mod:Overwatch',
   'GameSpeed78.cs:sAzTimer': 'AlarmManager+Timer', 'SpawnerMapTag79.cs:sMtkVisType': 'Sims3.UI.MapTagController+MapTagVisibilityUpdate', 'HitchCause.cs:simReset': 'mod:Overwatch', 'HitchCause.cs:inst': 'mod:Overwatch', 'HitchCause.cs:cp': 'mod:Overwatch', 'HitchCause.cs:place': 'mod:Overwatch', 'OverwatchSpread.cs:sOwType': 'mod:Overwatch', 'OverwatchSpread.cs:alarmBase': 'mod:Overwatch', 'OverwatchStuck.cs:simEx': 'mod:Overwatch', 'OverwatchStuck.cs:simTypes': 'mod:Overwatch',
+  'SelectListenKeep.cs:vt': 'Sims3.Gameplay.UI.VisitorTracker',
   'SimFestKeep.cs:sSfPresent': 'ShowStage+EmceePresentSimFestAward', 'JoyrideCostume.cs:jd': 'GoForJoyride+Definition',
   'SituWatch.cs:sSwWwPrepare': 'Sims3.Gameplay.Situations.WelcomeWagonSituation+Prepare', 'SituWatch.cs:sSwTeenTalk': 'Sims3.Gameplay.Situations.PoliceBreakTeenPartySituation+TalkToTeen', 'SituWatch.cs:sSwKegTalk': 'Sims3.Gameplay.Situations.PoliceBreakJuiceKeggerPartySituation+TalkToStudent',
   'JoyrideCostume.cs:rd': 'RouteAndGetToCostumeForJoyride+Definition', 'SyncWaitLog.cs:si': 'SocialInteraction',
@@ -397,3 +398,10 @@ function selfCheck(): void {
 if (process.argv.includes('--self-check')) selfCheck();
 else if (process.argv.includes('--recompute')) process.exit(await recompute(process.argv.includes('--check'), process.argv.includes('--prune')));
 else process.exit(runGate());
+// mutant: ["Apply called twice passes",".filter(([, c]) => c > 1).map(([k, c]) => `${k} is called",".filter(([, c]) => c > 2).map(([k, c]) => `${k} is called"]
+// mutant: ["same swap twice passes",".filter(([, f]) => f.length > 1).map(([k, f]) => `${k} is patched",".filter(([, f]) => f.length > 2).map(([k, f]) => `${k} is patched"]
+// mutant: ["second call without a guard passes","f.length > 1 && body.has(k) &&","f.length > 2 && body.has(k) &&"]
+// mutant: ["swap without a stub passes","if (!p.stub && !kNoStub.has(p.hook)) bad.push(","if (false) bad.push("]
+// mutant: ["stale row passes","for (const r of rows) if (!now.has(key(r))) bad.push(","for (const r of rows) if (false) bad.push("]
+// mutant: ["hand proof overwritten","const fresh = opt.graph && machineProof(r.proof);","const fresh = opt.graph;"]
+// mutant: ["comment delegate reported","|| l.slice(0, at).includes('//')) return;",") return;"]

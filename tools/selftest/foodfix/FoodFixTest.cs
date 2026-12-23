@@ -135,6 +135,11 @@ static class FoodFixTest
         Check(FoodFixCore.ButlerFridge(true, true, false), "butler on an employer's lot: the employer's fridge");
         Check(!FoodFixCore.ButlerFridge(false, true, false), "a household cook: EA");
         Check(!FoodFixCore.ButlerFridge(true, false, false) && !FoodFixCore.ButlerFridge(true, true, true), "no lot household / same household: EA");
+        Check(FoodFixCore.OnlyOne(new bool[] { false, true, false }) == 1, "the one Household field of the fridge type");
+        Check(FoodFixCore.OnlyOne(new bool[] { true, false, true }) == -1, "two fields of the type: none taken, EA's method as it is");
+        Check(FoodFixCore.OnlyOne(new bool[] { false, false }) == -1 && FoodFixCore.OnlyOne(new bool[0]) == -1, "no field of the type: EA's method as it is");
+        Check(FoodFixCore.SwapHolds(true, true), "the property reads the employer's fridge back: EA's call runs with it");
+        Check(!FoodFixCore.SwapHolds(true, false) && !FoodFixCore.SwapHolds(false, true), "not read back, or nothing to put back: EA's method as it is");
 
         Console.WriteLine("foodfix: " + (sRun - sFail) + "/" + sRun + " ok");
         return sFail == 0 ? 0 : 1;
