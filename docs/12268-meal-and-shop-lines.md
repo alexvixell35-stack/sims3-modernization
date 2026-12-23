@@ -28,6 +28,7 @@ repros `ForceMealLineHandlers.cs`. No tuning value changes, no numbers of our ow
 
 **Saves:** the length is a saved field of the line. A platter that was full once keeps the higher value, also without the mod. It is gone with the
 platter. Platters in old saves are covered, because the length is looked at when somebody asks.
+- With `servingshare` (docs/686, on by default) Sims take their plates together and skip the line, so this fault shows only where that switch is off or does not apply. The forced repro turns `servingshare` off in both arms and on again afterwards.
 
 ## buyorder
 

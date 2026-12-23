@@ -144,7 +144,13 @@ namespace Ts3Agent
                 o.Destroy();
             }
             if (sFmlqRegister == null) throw new McpException("setup: no ShoppingRegister in the catalogue (pack missing?)");
-            if (!GlobalFunctions.PlaceAtGoodLocation(sFmlqRegister, at, false)) throw new McpException("setup: no room for the register");
+            // the four stand close together: when there is no room between them, another place on the lot, and the four go there
+            bool room = GlobalFunctions.PlaceAtGoodLocation(sFmlqRegister, at, false);
+            Lot lot = sFmlqSims[0].LotCurrent;
+            for (int i = 0; i < 20 && !room; i++) room = GlobalFunctions.PlaceAtGoodLocation(sFmlqRegister, new World.FindGoodLocationParams(lot.GetRandomPosition(true, true)), false);
+            if (!room) throw new McpException("setup: no room for the register on the lot of the seller (20 places tried)");
+            foreach (Sim s in sFmlqSims)
+                if (!GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(sFmlqRegister.Position), false)) throw new McpException("setup: no room for the four at the register");
         }
 
         // ---- mealeighth --------------------------------------------------------------------------------------------------------
@@ -173,7 +179,7 @@ namespace Ts3Agent
             int waiting = 0, away = 0;
             for (int i = 1; i < 8; i++) { if (line != null && line.Contains(sFmlqSims[i])) waiting++; else away++; }
             if (line == null || !line.Contains(sFmlqSims[0])) throw new McpException("setup: the head of the line is gone");
-            if (sFmlqMeal.NumServingsLeft != 8) throw new McpException("setup: somebody has taken a plate past the line");
+            if (sFmlqMeal.NumServingsLeft != 8) throw new McpException("setup: somebody has taken a plate past the line (servingshare " + (ModOn("servingshare") == true ? "is on: it lets them" : "is off") + ")");
             if (waiting < 6) throw new McpException("setup: only " + waiting + " of 7 Sims wait in the line (not arrived yet, or no way to the place)");
             bad = away > 0;
             return "8 servings, 1 Sim at the platter, 7 ordered: " + waiting + " wait in the line, " + away + " sent away";
