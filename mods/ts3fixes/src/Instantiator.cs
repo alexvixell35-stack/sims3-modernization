@@ -68,6 +68,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPetsaveorphan = true;  // ON by default (EA bug fix); petsaveorphan (docs/12220): when Death's own step of a pet's rescue fails, the social worker comes for the children
         [Tunable] public static bool kMournghosthome = true;  // ON by default (EA bug fix); mournghosthome (docs/12220): a ghost keeps its household when somebody mourns at its grave, so it can go back
         [Tunable] public static bool kGhosthomeback = false;  // off by default; ghosthomeback (docs/12220): after a load, a ghost who lost its household this way gets it back and returns to its grave five hours later
+        [Tunable] public static bool kSerenadenoise = true;  // ON by default (EA bug fix); serenadenoise (docs/12211): a serenade that is cut off stops its noise, also in saves that have such a noise
+        [Tunable] public static bool kBarcounters = true;  // ON by default (EA bug fix); barcounters (docs/12211): counters that belong to a bar are used for ordering
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

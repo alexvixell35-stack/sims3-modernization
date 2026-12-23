@@ -736,6 +736,7 @@ namespace Ts3Fixes
             ApplyFamilyFire();         // FamilyFire.cs (docs/12150): fireinsurecar, fireownedlot, firebravepanic, firesafe, orphanroommate; hooks only when on at load
             ApplyMournGhost();         // MournGhost.cs (docs/12220): mournghosthome, ghosthomeback; hooks only when on at load
             ApplyPetSaveOrphan();      // PetSaveOrphan.cs (docs/12220): petsaveorphan; hooks only when on at load
+            ApplySerenadeBar();        // SerenadeBar.cs (docs/12211): serenadenoise, barcounters; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2111,6 +2112,7 @@ namespace Ts3Fixes
         // [112400-112405] mournghosthome / ghosthomeback (MournGhost.cs, docs/12220; block 112400-112405): would / fixed / errors each, in that order.
         // [112406-112408] petsaveorphan (PetSaveOrphan.cs, docs/12220; block 112406-112408): would / fixed / errors each, in that order.
         // [109600-109612] rolecutarrive / rolecutagain (RoleCut.cs, docs/12130): arrival places asked / would / outdoor spot / workplace room / hand-off without ghost line / nothing found / placed; cuts remembered / would / longer limit given / ok / failed; errors.
+        // [109230-109235] serenadenoise / barcounters (SerenadeBar.cs, docs/12211; block 109230-109259): would / fixed / errors each, in that order.
         const int kCounterSlots = 112530;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2891,6 +2893,8 @@ namespace Ts3Fixes
                 case "mournghosthome": return Instantiator.kMournghosthome;  // MournGhost.cs (docs/12220): a ghost keeps its household when somebody mourns at its grave, so it can go back, ON (EA bug fix)
                 case "ghosthomeback": return Instantiator.kGhosthomeback;  // MournGhost.cs (docs/12220): after a load, a ghost who lost its household this way gets it back and returns to its grave five hours later, off
                 case "petsaveorphan": return Instantiator.kPetsaveorphan;  // PetSaveOrphan.cs (docs/12220): when Death's own step of a pet's rescue fails, the social worker comes for the children, ON (EA bug fix)
+                case "serenadenoise": return Instantiator.kSerenadenoise;  // SerenadeBar.cs (docs/12211): a serenade that is cut off stops its noise, also in saves that have such a noise, ON (EA bug fix)
+                case "barcounters": return Instantiator.kBarcounters;  // SerenadeBar.cs (docs/12211): counters that belong to a bar are used for ordering, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

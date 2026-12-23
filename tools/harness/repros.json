@@ -289109,5 +289109,741 @@
         ]
       }
     }
+  },
+  {
+    "id": "serenadenoise-force",
+    "bug": "a serenade starts two invisible effects around the player: Sims nearby enjoy the music, pets are annoyed by it. Only the sound event at the regular end of the song stops them. The clean-up for a serenade that is cut off stops the sound and forgets them (docs/12211)",
+    "fix": "ts3fixes SerenadeBar.cs: serenadenoise (default on, EA bug fix), docs/12211",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player is reset, sent away or loses the order in the middle of a serenade. The music is gone, but Sims near that player go on enjoying it and pets go on being annoyed, wherever he goes. The next serenade with the same instrument does not start new effects, because the old ones are still noted, and ends them when it finishes normally. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109230 up). on: 'verdict: FIXED' (fixed 109231 up). errors 109232 = 0.",
+    "switches": [
+      "serenadenoise"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadenoise": false
+        },
+        "mustMatch": "\"serenadenoise\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "serenadenoise_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a guitar stands on the home lot, two NPCs are picked"
+      },
+      {
+        "cmd": "serenadenoise_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the guitar's noise is started as in the middle of a serenade, then the serenade gets the clean-up that EA runs for an order that is cut off"
+      },
+      {
+        "cmd": "serenadenoise_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SerenadenoiseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "serenadenoise_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadenoise": true
+        },
+        "mustMatch": "\"serenadenoise\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "serenadenoise_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a guitar stands on the home lot, two NPCs are picked"
+      },
+      {
+        "cmd": "serenadenoise_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the guitar's noise is started as in the middle of a serenade, then the serenade gets the clean-up that EA runs for an order that is cut off"
+      },
+      {
+        "cmd": "serenadenoise_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SerenadenoiseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "serenadenoise_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadenoise": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadenoise": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "serenadenoise_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"serenadenoise force (switch off): serenade cut off with nobody at the guitar; the guitar still makes noise; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"serenadenoise force (switch on): serenade cut off with nobody at the guitar; the guitar still makes noise; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"serenadenoise force (switch off): serenade cut off with nobody at the guitar; the guitar still makes noise; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"serenadenoise force (switch on): serenade cut off with nobody at the guitar; the guitar still makes noise; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"serenadenoise force (switch off): serenade cut off with nobody at the guitar; the guitar still makes noise; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"serenadenoise force (switch on): serenade cut off with nobody at the guitar; the guitar still makes noise; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"serenadenoise\":false": {
+        "match": [
+          "{\"serenadenoise\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"serenadenoise\":true}"
+        ]
+      },
+      "\"serenadenoise\":true": {
+        "match": [
+          "{\"serenadenoise\":true}"
+        ],
+        "noMatch": [
+          "{\"serenadenoise\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "serenadenoise result (switch off): would 109230=1, fixed 109231=0, errors 109232=0"
+        ],
+        "noMatch": [
+          "serenadenoise result (switch on): would 109230=1, fixed 109231=1, errors 109232=0",
+          "serenadenoise result (switch off): would 109230=0, fixed 109231=0, errors 109232=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "serenadenoise result (switch on): would 109230=1, fixed 109231=1, errors 109232=0"
+        ],
+        "noMatch": [
+          "serenadenoise result (switch off): would 109230=1, fixed 109231=0, errors 109232=0",
+          "serenadenoise result (switch on): would 109230=1, fixed 109231=1, errors 109232=2",
+          "serenadenoise result (switch on): would 109230=1, fixed 109231=0, errors 109232=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "barcounters-force",
+    "bug": "EA wrote the whole way for ordering at counters beside a bar: the list of counters, how good each place is, where the drink goes and how the bartender serves there. The one call that chooses the place says \"without the counters\" (docs/12211)",
+    "fix": "ts3fixes SerenadeBar.cs: barcounters (default on, EA bug fix), docs/12211",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every order at a bar with counters beside it. The Sims crowd at the bar's few places, and the counters stay empty. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109233 up). on: 'verdict: FIXED' (fixed 109234 up). errors 109235 = 0.",
+    "switches": [
+      "barcounters"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the Sim walks by himself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barcounters": false
+        },
+        "mustMatch": "\"barcounters\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "barcounters_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC stands at the counter farthest from a bar (a bar and a counter are made when the town has none)"
+      },
+      {
+        "cmd": "barcounters_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "off arm: he orders a drink as a player would send him; the place he orders at is read before a bartender is needed"
+      },
+      {
+        "cmd": "barcounters_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BarcountersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "barcounters_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barcounters": true
+        },
+        "mustMatch": "\"barcounters\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "barcounters_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC stands at the counter farthest from a bar (a bar and a counter are made when the town has none)"
+      },
+      {
+        "cmd": "barcounters_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "on arm: he orders a drink as a player would send him; the place he orders at is read before a bartender is needed"
+      },
+      {
+        "cmd": "barcounters_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BarcountersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "barcounters_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barcounters": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "barcounters": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "barcounters_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"barcounters force (switch off): a Sim at the end counter orders at the bar itself; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"barcounters force (switch on): a Sim at the end counter orders at the bar itself; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"barcounters force (switch off): a Sim at the end counter orders at the bar itself; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"barcounters force (switch on): a Sim at the end counter orders at the bar itself; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"barcounters force (switch off): a Sim at the end counter orders at the bar itself; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"barcounters force (switch on): a Sim at the end counter orders at the bar itself; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"barcounters\":false": {
+        "match": [
+          "{\"barcounters\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"barcounters\":true}"
+        ]
+      },
+      "\"barcounters\":true": {
+        "match": [
+          "{\"barcounters\":true}"
+        ],
+        "noMatch": [
+          "{\"barcounters\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "barcounters result (switch off): would 109233=1, fixed 109234=0, errors 109235=0"
+        ],
+        "noMatch": [
+          "barcounters result (switch on): would 109233=1, fixed 109234=1, errors 109235=0",
+          "barcounters result (switch off): would 109233=0, fixed 109234=0, errors 109235=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "barcounters result (switch on): would 109233=1, fixed 109234=1, errors 109235=0"
+        ],
+        "noMatch": [
+          "barcounters result (switch off): would 109233=1, fixed 109234=0, errors 109235=0",
+          "barcounters result (switch on): would 109233=1, fixed 109234=1, errors 109235=2",
+          "barcounters result (switch on): would 109233=1, fixed 109234=0, errors 109235=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "serenadenoise-saveload",
+    "bug": "the noise of a serenade that was cut off is written into the save and is there again after every load (docs/12211)",
+    "fix": "ts3fixes SerenadeBar.cs: serenadenoise (default on, EA bug fix), docs/12211",
+    "save": "Baseline-BP-Spring",
+    "note": "A real save and reload. A serenade is cut off with the fix off, saved, loaded with serenadenoise off, then the same save with it on. That the noise is saved is read from the code; the off load is the test of it. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off load: verdict BROKEN, would 109230 up. on load: making noise 0, verdict FIXED, fixed 109231 up, errors 0.",
+    "switches": [
+      "serenadenoise"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadenoise": false
+        },
+        "mustMatch": "\"serenadenoise\":false",
+        "waitS": 1,
+        "note": "serenadenoise off"
+      },
+      {
+        "cmd": "serenadenoise_saveload",
+        "args": {
+          "op": "cansave"
+        },
+        "note": "nothing in the household that makes EA ask before the save",
+        "until": {
+          "cmd": "serenadenoise_saveload",
+          "args": {
+            "op": "cansave"
+          },
+          "all": [
+            {
+              "path": "cansave",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "serenadenoise_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "a guitar on the active household's lot"
+      },
+      {
+        "cmd": "serenadenoise_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "a serenade is cut off with the fix off: the noise stays"
+      },
+      {
+        "cmd": "serenadenoise_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "before the save",
+        "mustMatch": "census \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1222-serenadenoise"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-serenadenoise.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1222-serenadenoise.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-serenadenoise.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "off: switch state after the load"
+      },
+      {
+        "cmd": "serenadenoise_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "off: the noise came back with the save",
+        "mustMatch": "census \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SerenadenoiseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadenoise": true
+        },
+        "mustMatch": "\"serenadenoise\":true",
+        "waitS": 1,
+        "note": "serenadenoise on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1222-serenadenoise.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-serenadenoise.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "on: switch state after the load"
+      },
+      {
+        "cmd": "serenadenoise_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "on: after the load every unused instrument is quiet",
+        "mustMatch": "census \\(switch on\\).*making noise 0;.*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SerenadenoiseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1222-serenadenoise"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadenoise": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "serenadenoise_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "what is left of the setup goes"
+      }
+    ],
+    "regexCases": {
+      "\"serenadenoise\":true": {
+        "match": [
+          "{\"serenadenoise\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"serenadenoise\":false}"
+        ]
+      },
+      "\"serenadenoise\":false": {
+        "match": [
+          "{\"serenadenoise\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"serenadenoise\":true}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "serenadenoise result (switch off): would 109230=2, fixed 109231=0, errors 109232=0"
+        ],
+        "noMatch": [
+          "serenadenoise result (switch on): would 109230=2, fixed 109231=2, errors 109232=0",
+          "serenadenoise result (switch off): would 109230=0, fixed 109231=0, errors 109232=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "serenadenoise result (switch on): would 109230=2, fixed 109231=1, errors 109232=0"
+        ],
+        "noMatch": [
+          "serenadenoise result (switch off): would 109230=2, fixed 109231=0, errors 109232=0",
+          "serenadenoise result (switch on): would 109230=2, fixed 109231=1, errors 109232=1",
+          "serenadenoise result (switch on): would 109230=2, fixed 109231=0, errors 109232=0"
+        ]
+      },
+      "census \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "serenadenoise_saveload census (switch off): unused instruments 3, making noise 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "serenadenoise_saveload census (switch on): unused instruments 3, making noise 1; verdict: BROKEN",
+          "serenadenoise_saveload census (switch off): unused instruments 3, making noise 0; verdict: FIXED"
+        ]
+      },
+      "census \\(switch on\\).*making noise 0;.*verdict: FIXED": {
+        "match": [
+          "serenadenoise_saveload census (switch on): unused instruments 3, making noise 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "serenadenoise_saveload census (switch off): unused instruments 3, making noise 0; verdict: FIXED",
+          "serenadenoise_saveload census (switch on): unused instruments 3, making noise 1; verdict: BROKEN",
+          "serenadenoise_saveload census (switch on): unused instruments 0, making noise 0; verdict: NOBUG"
+        ]
+      }
+    }
   }
 ]

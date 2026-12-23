@@ -14677,6 +14677,26 @@
       "what": "rolecutarrive 109600-109606, rolecutagain 109607-109611, errors 109612",
       "at": "2026-12-23T00:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12211",
+      "kind": "doc",
+      "from": 12211,
+      "to": 12211,
+      "by": "player-reports-build-1222",
+      "what": "serenadenoise, barcounters",
+      "at": "2026-12-23T00:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-109230",
+      "kind": "fixes",
+      "from": 109230,
+      "to": 109259,
+      "by": "player-reports-build-1222",
+      "what": "serenadenoise 109230-109232, barcounters 109233-109235, the rest spare",
+      "at": "2026-12-23T00:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

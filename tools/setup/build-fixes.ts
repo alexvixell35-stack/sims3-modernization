@@ -85,6 +85,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPetsaveorphan value="True" />
     <kMournghosthome value="True" />
     <kGhosthomeback value="False" />
+    <kSerenadenoise value="True" />
+    <kBarcounters value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
