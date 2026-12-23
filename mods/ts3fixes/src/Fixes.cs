@@ -743,7 +743,7 @@ namespace Ts3Fixes
             ApplyStairNear();          // docs/876 (StairNear.cs): stairadj / stairobjpass / stairreset off, hh variants imported off (act only with the base switch); swaps PortalComponent.IsFullyBlocked (stairreset rides StairDup82's OnPortalStart hook, stairadj RouteBackoff's plan hooks)
             ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
-            ApplyOutfitWaitCap();      // docs/2088 (OutfitWaitCap.cs): outfitwaitcap, off by default; swaps the five transform-outfit loop functions (IdleUntilOutfitIsReady of OccultWerewolf+TransformationBase, Sim+ApplyZombieEffect, Sim+BeReanimatedSolo, Sim+BotFanBase, MagicWand+CastToadify) only when on at load
+            ApplyOutfitWaitCap();      // docs/2088 (OutfitWaitCap.cs): outfitwaitcap, on by default; swaps the five transform-outfit loop functions (IdleUntilOutfitIsReady of OccultWerewolf+TransformationBase, Sim+ApplyZombieEffect, Sim+BeReanimatedSolo, Sim+BotFanBase, MagicWand+CastToadify) at every load
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 §7; tools/probe-swap-order.ts checks)
@@ -2776,7 +2776,7 @@ namespace Ts3Fixes
                 case "aptgasleak": return Instantiator.kAptGasLeak;
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
-                case "outfitwaitcap": return Instantiator.kOutfitWaitCap;  // off (OutfitWaitCap.cs, docs/2088): a transform that waits for its outfit (werewolf, zombie, robot form, toad spell) ends the EA cancel way after a shared cap when the outfit never arrives
+                case "outfitwaitcap": return Instantiator.kOutfitWaitCap;  // on (OutfitWaitCap.cs, docs/2088): a transform that waits for its outfit (werewolf, zombie, robot form, toad spell) ends the EA cancel way after a shared cap when the outfit never arrives
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

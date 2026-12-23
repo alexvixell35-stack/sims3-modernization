@@ -22,7 +22,7 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('OutfitWaitCap.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kOutfitWaitCap = false;')) fail('kOutfitWaitCap must exist, default off');
+if (!inst.includes('[Tunable] public static bool kOutfitWaitCap = true;')) fail('kOutfitWaitCap must exist, default on');
 if (!fixes.includes('case "outfitwaitcap": return Instantiator.kOutfitWaitCap;')) fail('switch not wired');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
 if (!tuned.includes('ApplyOutfitWaitCap();')) fail('ApplyOutfitWaitCap must be called from ApplyTuned (tuning-gated)');
@@ -45,7 +45,7 @@ if (cut < 0) fail('the cut goes through the interaction\'s own Canceled branch')
 if (vis < 0 || vis > cut) fail('a hidden riser is shown before the cut');
 if (!step.includes('if (sOwcWaits.Count >= 32) OwcPrune();')) fail('the wait table stays bounded');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kOutfitWaitCap value="False" />')) fail('build-fixes.ts: kOutfitWaitCap must ship False');
+if (!bf.includes('<kOutfitWaitCap value="True" />')) fail('build-fixes.ts: kOutfitWaitCap must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red

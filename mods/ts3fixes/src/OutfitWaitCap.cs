@@ -9,7 +9,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // outfitwaitcap (tuning kOutfitWaitCap, default off; docs/2088). Five transform interactions wait for the transform
+    // outfitwaitcap (tuning kOutfitWaitCap, default on; docs/2088). Five transform interactions wait for the transform
     // outfit with DoLoop(ExitReason.Default, IdleUntilOutfitIsReady) and nothing else ends the wait [verified, decompiled]:
     // OccultWerewolf+TransformationBase.Run (werewolf / human), Sim+ApplyZombieEffect.Run, Sim+BeReanimatedSolo.Run,
     // Sim+BotFanBase.Run (robot form) and MagicWand+CastToadify.AdditionalInteractionPreparation (the caster waits for the

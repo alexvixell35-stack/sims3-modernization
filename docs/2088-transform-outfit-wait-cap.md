@@ -1,6 +1,6 @@
 # 2088. Transform outfit waits with no exit (`outfitwaitcap`)
 
-**Status:** built from code 2026-12-18, default off, NOT RUN in game. Branch `fix/outfitwaitcap-1218`, counters 9991-9995 (reservation `fixes-9991`), selftest `tools/selftest/outfitwaitcap`.
+**Status:** built 2026-12-18, **on by default** since 2026-12-23, proven in game 2026-12-23 (off BROKEN, on FIXED, errors 0). It was off only because it had not run. Branch `fix/outfitwaitcap-1218`, counters 9991-9995 (reservation `fixes-9991`), selftest `tools/selftest/outfitwaitcap`.
 
 ## 1. What players see
 
@@ -25,7 +25,7 @@ The ready callback comes only from `BuffTransformationInstance.GenerateAndApplyT
 
 Nothing else ends the wait.
 
-## 3. Fix (`outfitwaitcap`, `kOutfitWaitCap`, default off)
+## 3. Fix (`outfitwaitcap`, `kOutfitWaitCap`, default on)
 
 There is one shared cap for the five loop functions. Each hook runs EA's loop function first. If that did not end the wait (no `StageComplete`), the shared rule `OwcCore.Decide` compares the loop's lifetime with the cap. The cap needs both:
 - 60 sim minutes (`LoopData.mLifeTime`);
@@ -52,7 +52,7 @@ Counters:
 
 NRaas Hybrid has a `TransformationToWerewolfEx` (not read). Nothing found for the other four.
 
-## 5. Repro (not run)
+## 5. Repro
 
 1. Take an adult werewolf and make `GenerateTransformOutfit` fail. Either set the current outfit index past the category's count, or remove the Supernatural outfit and the uniform name.
 2. Call `OccultWerewolf.ForceTransformation`.
@@ -65,6 +65,8 @@ The same check works for the zombie rise with a forced `BeReanimatedSolo`. 9993 
 
 ## 6. Proof status
 
-Built from code, not run in game. The offline rule checks (13 rows, 7 mutants) and the wiring checks are in `tools/selftest/outfitwaitcap/run.ts`.
+Proven in game 2026-12-23 with `outfitwaitcap-forced` on the zombie rise: off, the zombie still waits after the cap (9992 = 1, BROKEN); on, the wait ends and the Sim is visible (9991 = 1, 9993 = 1, FIXED), errors 0. The other four waits use the same rule and have not been forced. The steps for the werewolf in section 5 have not been run. The offline rule checks (13 rows, 7 mutants) and the wiring checks are in `tools/selftest/outfitwaitcap/run.ts`.
 
-Two runs of `outfitwaitcap-forced` (2026-12-21 and 12-22) showed no wait at all. The likely reason, from the code: `moonzombie` (docs/2087) has been on by default since 12-21 and skips the rise of a Sim who is a zombie already, which is what the repro forces. Both arms now turn it off, and the last step says whether EA's rise got as far as its spot. The changed repro has not run in game.
+Two earlier runs of `outfitwaitcap-forced` (2026-12-21 and 12-22) showed no wait at all. The likely reason, from the code: `moonzombie` (docs/2087) has been on by default since 12-21 and skips the rise of a Sim who is a zombie already, which is what the repro forces. Both arms now turn it off, and the last step says whether EA's rise got as far as its spot. The run of 2026-12-23 used the changed repro.
+
+The 60 sim minutes and 30 real seconds are our own safety limit, no number of EA. For the player nothing gets smaller: only a wait that would never end is cut, and the Sim then keeps the outfit it wears and the transform does not happen.
