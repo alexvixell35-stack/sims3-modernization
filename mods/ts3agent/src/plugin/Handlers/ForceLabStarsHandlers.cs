@@ -1,0 +1,284 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12280 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    public static partial class Handlers
+    {
+        static void RegisterForceLabStars()
+        {
+            Dispatcher.Register("labcoatkeep_force", delegate (Args a) { return FlbRun(a, 0); });
+            Dispatcher.Register("starlist_force", delegate (Args a) { return FlbRun(a, 1); });
+            Dispatcher.Register("ghostlook_force", delegate (Args a) { return FlbRun(a, 2); });
+            Dispatcher.Register("potionagain_force", delegate (Args a) { return FlbRun(a, 3); });
+            Dispatcher.Register("yardhost_force", delegate (Args a) { return FlbRun(a, 4); });
+        }
+
+        static readonly string[] kFlbSwitch = { "labcoatkeep", "starlist", "ghostlook", "potionagain", "yardhost" };
+        const int kFlbFirstSlot = 116033;
+        const BindingFlags kFlbAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        delegate bool FlbDress(Sim actor, out SimOutfit outfit);
+
+        static int[] sFlbBase;
+        static bool sFlbSet, sFlbBug;
+        static string sFlbWhat, sFlbError;
+        static Sim sFlbSim, sFlbGhost;
+        static ChemistryLab sFlbLab;
+        static Telescope sFlbScope;
+        static InteractionInstance sFlbOrder;
+        static SimOutfit sFlbCoat;
+        static LogicSkill sFlbSkill;
+        static object sFlbKnown;
+        static Telescope.TelescopeDiscovery sFlbStar;
+        static List<Telescope.TelescopeDiscovery> sFlbList;
+        static readonly List<object[]> sFlbTuned = new List<object[]>();  // field, old value
+        static readonly List<Sim> sFlbAsleep = new List<Sim>();
+        static Lot sFlbLot;
+
+        static object FlbGet(object o, Type t, string f) { return t.GetField(f, kFlbAll).GetValue(o); }
+        static void FlbPut(object o, Type t, string f, object v) { t.GetField(f, kFlbAll).SetValue(o, v); }
+        static void FlbTune(string f, object v) { FieldInfo i = typeof(Telescope).GetField(f, kFlbAll); sFlbTuned.Add(new object[] { i, i.GetValue(null) }); i.SetValue(null, Convert.ChangeType(v, i.FieldType)); }
+        static Exception FlbStop(string s) { return new McpException("setup: " + s); }
+
+        static object FlbRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFlbSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { FlbUndo(); sFlbSet = true; FlbSetup(part); return r; }
+            if (op == "undo") { r["undone"] = sFlbSet; FlbUndo(); return r; }
+            if (!sFlbSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            int ws = kFlbFirstSlot + 3 * part;
+            if (c == null || c.Length <= ws + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger")
+            {
+                sFlbBase = (int[])c.Clone();
+                if (part == 3) FlbPotion();
+                else if (part == 4) FlbYard();
+                else
+                    Simulator.AddObject(new OneShotFunctionTask(delegate
+                    {
+                        try { if (part == 0) FlbCoat(); else FlbLook(part == 2); }
+                        catch (Exception e) { sFlbError = e.GetType().Name + ": " + e.Message; }
+                    }));
+                return r;
+            }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sFlbError != null) throw new McpException(sw + "_force: " + sFlbError);
+            if (sFlbBase == null || sFlbWhat == null) throw new McpException(sw + "_force: not finished yet, or no trigger before read");
+            int would = c[ws] - sFlbBase[ws], fixd = c[ws + 1] - sFlbBase[ws + 1], err = c[ws + 2] - sFlbBase[ws + 2];
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sFlbBug ? "BROKEN" : fixd > 0 && would == 0 && !sFlbBug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sFlbWhat + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static bool FlbTraits(Sim s)
+        {
+            return s.HasTrait(TraitNames.MeanSpirited) || s.HasTrait(TraitNames.Childish) || s.HasTrait(TraitNames.Loner) || s.HasTrait(TraitNames.Neurotic) || s.HasTrait(TraitNames.Coward);
+        }
+
+        static Sim FlbPick(Sim not)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != not && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && !s.SimDescription.IsEP11Bot
+                    && s.Service == null && s.SimDescription.AssignedRole == null && s.Posture == s.Standing && !FlbTraits(s) && s.CurrentOutfitCategory == OutfitCategories.Everyday) return s;
+            throw FlbStop("no standing grown NPC in everyday clothes without the five traits");
+        }
+
+        static T FlbNew<T>(string name, ProductVersion v) where T : GameObject
+        {
+            T g = GlobalFunctions.CreateObjectOutOfWorld(name, v) as T;
+            if (g == null) throw FlbStop("no object " + name);
+            return g;
+        }
+
+        static void FlbPlace(GameObject g, Sim near)
+        {
+            Vector3 pos, fwd;
+            if (!GlobalFunctions.FindGoodLocation(g, new World.FindGoodLocationParams(near.Position), out pos, out fwd)) throw FlbStop("no room beside the Sim");
+            g.SetPosition(pos); g.SetForward(fwd); g.AddToWorld();
+        }
+
+        static void FlbSetup(int part)
+        {
+            if (part == 0 || part == 3)
+            {
+                sFlbSim = FlbPick(null);
+                sFlbLab = FlbNew<ChemistryLab>("tableChemistry", ProductVersion.EP4);
+                FlbPlace(sFlbLab, sFlbSim);
+                if (part == 0) return;
+                sFlbSkill = (LogicSkill)sFlbSim.SkillManager.AddElement(SkillNames.Logic);
+                sFlbKnown = sFlbSkill.DiscoveredPotionTypes;
+                sFlbSkill.DiscoveredPotionTypes = new List<LogicSkill.PotionType>(new LogicSkill.PotionType[] { LogicSkill.PotionType.StinkJuice });
+                return;
+            }
+            if (part == 4)
+            {
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    if (sFlbSim == null && s.InWorld && s.IsHuman && s.IsAtHome && s.IsOutside && s.LotCurrent != null && s.LotCurrent.Household == s.Household && VisitSituation_None(s)) sFlbSim = s;
+                if (sFlbSim == null) throw FlbStop("nobody is outside at home");
+                sFlbLot = sFlbSim.LotCurrent;
+                foreach (Sim s in sFlbSim.Household.Sims)
+                    if (s.IsAtHome && s.IsOutside && !s.IsSleeping) { FlbPut(s, typeof(Sim), "mIsSleeping", true); sFlbAsleep.Add(s); }
+                return;
+            }
+            sFlbSim = FlbPick(null);
+            sFlbScope = FlbNew<Telescope>("Telescope", ProductVersion.BaseGame);
+            FlbPlace(sFlbScope, sFlbSim);
+            sFlbList = Telescope.DiscoveredObjects;
+            if (part == 2)
+            {
+                sFlbGhost = FlbPick(sFlbSim);
+                sFlbGhost.SetPosition(sFlbSim.Position + new Vector3(2f, 0f, 2f));
+                sFlbGhost.SimDescription.IsGhost = true;
+                FlbTune("kChanceOfSeeingGhostIfTheyExist", 101);
+                FlbTune("kNightTimeStart", -1);
+                return;
+            }
+            Sim finder = null;
+            foreach (Sim s in Household.ActiveHousehold.Sims) if (finder == null && s.InWorld && s.SimDescription.YoungAdultOrAbove) finder = s;
+            if (finder == null) throw FlbStop("no grown Sim in the household");
+            sFlbSkill = (LogicSkill)finder.SkillManager.AddElement(SkillNames.Logic);
+            sFlbStar = new Telescope.TelescopeDiscovery("Test find", finder.SimDescription, Telescope.TelescopeDiscoveryType.Comet);
+            ((IList)FlbGet(sFlbSkill, typeof(LogicSkill), "mDiscoveredObjects")).Add(sFlbStar);
+            Telescope.DiscoveredObjects = new List<Telescope.TelescopeDiscovery>();  // as after a load
+            foreach (Assembly m in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = m.GetType("Ts3Fixes.Fixes");
+                FieldInfo f = t == null ? null : t.GetField("sLbsListed", kFlbAll);
+                if (f != null) f.SetValue(null, false);
+            }
+        }
+
+        static bool VisitSituation_None(Sim s) { return Sims3.Gameplay.Situations.VisitSituation.FindVisitSituationInvolvingGuest(s) == null; }
+
+        static int FlbCoats(Sim s, ResourceKey key)
+        {
+            int n = 0;
+            foreach (SimOutfit o in s.SimDescription.GetOutfits(OutfitCategories.Career)) if (o.Key == key) n++;
+            return n;
+        }
+
+        // He changes into the coat with EA's own code, and the order ends as it does when it is broken off.
+        static void FlbCoat()
+        {
+            Type brew = typeof(ChemistryLab).GetNestedType("MakePotionBase", kFlbAll), find = typeof(ChemistryLab).GetNestedType("DiscoverPotion", kFlbAll);
+            sFlbSim.InteractionQueue.CancelAllInteractions();
+            int all = sFlbSim.SimDescription.GetOutfitCount(OutfitCategories.Career);
+            sFlbOrder = ((InteractionDefinition)FlbGet(null, find, "Singleton")).CreateInstance(sFlbLab, sFlbSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            FlbDress dress = (FlbDress)Delegate.CreateDelegate(typeof(FlbDress), sFlbOrder, brew.GetMethod("SwitchToLabOutfit", kFlbAll));  // bind-ok: ChemistryLab.MakePotionBase.SwitchToLabOutfit is concrete
+            SimOutfit coat;
+            if (!dress(sFlbSim, out coat) || coat == null) throw FlbStop("the Sim did not put on a lab coat");
+            sFlbCoat = coat;
+            int with = sFlbSim.SimDescription.GetOutfitCount(OutfitCategories.Career);
+            if (with != all + 1) throw FlbStop("career outfits before " + all + ", with the coat " + with);
+            FlbPut(sFlbOrder, brew, "mOutfit", coat);
+            FlbPut(sFlbOrder, brew, "mNeedToSwitchOutfitOnFinish", true);
+            sFlbOrder.Cleanup();
+            int after = sFlbSim.SimDescription.GetOutfitCount(OutfitCategories.Career);
+            sFlbBug = after > all;
+            if (!sFlbBug) sFlbCoat = null;
+            sFlbWhat = "a lab coat stays in his career outfits after the order " + sFlbBug + " (career outfits " + all + ", then " + after + ")";
+        }
+
+        // One look with EA's own code: the sky at night with a ghost near, or the galaxy.
+        static void FlbLook(bool ghost)
+        {
+            Type t = typeof(Telescope);
+            sFlbSim.InteractionQueue.CancelAllInteractions();
+            StateMachineClient smc = StateMachineClient.Acquire(sFlbSim, "Telescope");
+            smc.SetActor("x", sFlbSim);
+            smc.SetActor("telescope", sFlbScope);
+            smc.EnterState("x", "Enter");
+            smc.RequestState("x", "Loop Look");
+            FlbPut(sFlbScope, t, "mCurrentSim", sFlbSim);
+            FlbPut(sFlbScope, t, "mCurrentStateMachine", smc);
+            try
+            {
+                DateAndTime from = SimClock.CurrentTime();
+                if (ghost)
+                {
+                    sFlbScope.RunThoughtAlarmCallback();
+                    float took = SimClock.ElapsedTime(TimeUnit.Minutes, from);
+                    sFlbBug = sFlbSim.ThoughtBalloonManager.CurrentBalloon == null && took < 0.5f;
+                    sFlbWhat = "a ghost in the telescope passes without a balloon " + sFlbBug + " (the look took " + Math.Round(took, 1) + " minutes)";
+                }
+                else
+                {
+                    sFlbScope.RunSearchGalaxyCallback();
+                    sFlbBug = !Telescope.DiscoveredObjects.Contains(sFlbStar);
+                    sFlbWhat = "the star he named is unknown to the telescope " + sFlbBug + " (finds known " + Telescope.DiscoveredObjects.Count + ")";
+                }
+            }
+            finally
+            {
+                FlbPut(sFlbScope, t, "mCurrentSim", null);
+                FlbPut(sFlbScope, t, "mCurrentStateMachine", null);
+                smc.RequestState("x", "Exit");
+                smc.Dispose();
+            }
+        }
+
+        // The queue asks InteractionInstance.Test once more before it starts an order.
+        static void FlbPotion()
+        {
+            Type t = typeof(ChemistryLab), make = t.GetNestedType("MakePotion", kFlbAll);
+            FlbPut(sFlbLab, t, "mCurrentPotionType", LogicSkill.PotionType.StinkJuice);
+            FlbPut(sFlbLab, t, "mPotionProgress", 0.5f);
+            InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(make.GetNestedType("Definition", kFlbAll), new object[] { LogicSkill.PotionType.StinkJuice, true });
+            sFlbOrder = d.CreateInstance(sFlbLab, sFlbSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (!sFlbOrder.Test()) throw new McpException("control: the order to go on is refused with a half-done potion");
+            FlbPut(sFlbLab, t, "mPotionProgress", 0f);  // the first order has finished it
+            sFlbBug = sFlbOrder.Test();
+            sFlbWhat = "the order to go on may still start after the potion is finished " + sFlbBug;
+        }
+
+        static void FlbYard()
+        {
+            Sim host = sFlbLot.CheckForHostWhenVisiting(sFlbSim, sFlbLot, null, null);
+            sFlbBug = host != null && host.IsSleeping;
+            sFlbWhat = "the guest takes a sleeping Sim outside for his host " + sFlbBug;
+        }
+
+        static void FlbUndo()
+        {
+            foreach (Sim s in sFlbAsleep) if (!s.HasBeenDestroyed) FlbPut(s, typeof(Sim), "mIsSleeping", false);
+            sFlbAsleep.Clear();
+            foreach (object[] o in sFlbTuned) ((FieldInfo)o[0]).SetValue(null, o[1]);
+            sFlbTuned.Clear();
+            if (sFlbGhost != null && !sFlbGhost.HasBeenDestroyed) sFlbGhost.SimDescription.IsGhost = false;
+            if (sFlbStar != null) ((IList)FlbGet(sFlbSkill, typeof(LogicSkill), "mDiscoveredObjects")).Remove(sFlbStar);
+            if (sFlbList != null) Telescope.DiscoveredObjects = sFlbList;
+            if (sFlbKnown != null) sFlbSkill.DiscoveredPotionTypes = (List<LogicSkill.PotionType>)sFlbKnown;
+            if (sFlbCoat != null && !sFlbSim.HasBeenDestroyed)
+            {
+                ArrayList all = sFlbSim.SimDescription.GetOutfits(OutfitCategories.Career);
+                for (int i = all.Count - 1; i >= 0; i--)
+                    if (((SimOutfit)all[i]).Key == sFlbCoat.Key) { sFlbSim.SimDescription.RemoveOutfit(OutfitCategories.Career, i, true); break; }
+            }
+            if (sFlbLab != null && !sFlbLab.HasBeenDestroyed) sFlbLab.Destroy();
+            if (sFlbScope != null && !sFlbScope.HasBeenDestroyed) { sFlbScope.StopStargazing(); sFlbScope.Destroy(); }
+            sFlbBase = null; sFlbSet = sFlbBug = false; sFlbWhat = sFlbError = null;
+            sFlbSim = sFlbGhost = null; sFlbLab = null; sFlbScope = null; sFlbOrder = null; sFlbCoat = null; sFlbSkill = null; sFlbKnown = null; sFlbStar = null; sFlbList = null; sFlbLot = null;
+        }
+    }
+}

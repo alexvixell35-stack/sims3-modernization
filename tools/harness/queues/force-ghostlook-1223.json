@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ghostlook-force (2026-12-23): ghostlook off then on (runtime switch, default on): lets him look through the telescope at night with EA's own code, with a ghost for sure; off = BROKEN (would 116039), on = FIXED (fixed 116040). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ghostlook",
+      "note": "[est 8 min] ghostlook off then on (runtime switch, default on): lets him look through the telescope at night with EA's own code, with a ghost for sure; off = BROKEN (would 116039), on = FIXED (fixed 116040).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ghostlook-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGhostlook(, |$)": 1,
+        "^ts3fixes: ghostlook result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ghostlook result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ghostlook result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGhostlook(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGhostlook, kZzz",
+            "ts3fixes: settings on: kGhostlook"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGhostlookX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ghostlook result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostlook result (switch off): would 116039=1, fixed 116040=0, errors 116041=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostlook result (switch off): would 116039=0, fixed 116040=0, errors 116041=0",
+            "ts3fixes: ghostlook result (switch on): would 116039=1, fixed 116040=1, errors 116041=0",
+            "ghostlook result (switch off): would 116039=1, fixed 116040=0, errors 116041=0"
+          ]
+        },
+        "^ts3fixes: ghostlook result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostlook result (switch on): would 116039=1, fixed 116040=1, errors 116041=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostlook result (switch on): would 116039=1, fixed 116040=0, errors 116041=0",
+            "ts3fixes: ghostlook result (switch off): would 116039=1, fixed 116040=0, errors 116041=0",
+            "ghostlook result (switch on): would 116039=1, fixed 116040=1, errors 116041=0"
+          ]
+        },
+        "^ts3fixes: ghostlook result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostlook result (switch on): would 116039=1, fixed 116040=1, errors 116041=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostlook result (switch on): would 116039=1, fixed 116040=1, errors 116041=0",
+            "ts3fixes: ghostlook result (switch off): would 116039=1, fixed 116040=0, errors 116041=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

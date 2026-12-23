@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro yardhost-force (2026-12-23): yardhost off then on (runtime switch, default on): asks the lot for the host outside with EA's own code; off = BROKEN (would 116045), on = FIXED (fixed 116046). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-yardhost",
+      "note": "[est 8 min] yardhost off then on (runtime switch, default on): asks the lot for the host outside with EA's own code; off = BROKEN (would 116045), on = FIXED (fixed 116046).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "yardhost-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kYardhost(, |$)": 1,
+        "^ts3fixes: yardhost result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: yardhost result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: yardhost result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kYardhost(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kYardhost, kZzz",
+            "ts3fixes: settings on: kYardhost"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kYardhostX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: yardhost result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: yardhost result (switch off): would 116045=1, fixed 116046=0, errors 116047=0"
+          ],
+          "noMatch": [
+            "ts3fixes: yardhost result (switch off): would 116045=0, fixed 116046=0, errors 116047=0",
+            "ts3fixes: yardhost result (switch on): would 116045=1, fixed 116046=1, errors 116047=0",
+            "yardhost result (switch off): would 116045=1, fixed 116046=0, errors 116047=0"
+          ]
+        },
+        "^ts3fixes: yardhost result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: yardhost result (switch on): would 116045=1, fixed 116046=1, errors 116047=0"
+          ],
+          "noMatch": [
+            "ts3fixes: yardhost result (switch on): would 116045=1, fixed 116046=0, errors 116047=0",
+            "ts3fixes: yardhost result (switch off): would 116045=1, fixed 116046=0, errors 116047=0",
+            "yardhost result (switch on): would 116045=1, fixed 116046=1, errors 116047=0"
+          ]
+        },
+        "^ts3fixes: yardhost result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: yardhost result (switch on): would 116045=1, fixed 116046=1, errors 116047=2"
+          ],
+          "noMatch": [
+            "ts3fixes: yardhost result (switch on): would 116045=1, fixed 116046=1, errors 116047=0",
+            "ts3fixes: yardhost result (switch off): would 116045=1, fixed 116046=0, errors 116047=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+labcoatkeep_force,ForceLabStarsHandlers,Live,none (test setup: an NPC puts on a lab coat at a new chemistry table and the order ends; undo takes the coat out and destroys the table),harness,,handler,none
+starlist_force,ForceLabStarsHandlers,Live,none (test setup: gives a Sim of the household one named star and empties the telescope's list; undo puts both back),harness,,handler,none
+ghostlook_force,ForceLabStarsHandlers,Live,none (test setup: marks an NPC as a ghost and lets another look through a new telescope; undo puts both back),harness,,handler,none
+potionagain_force,ForceLabStarsHandlers,Live,none (test setup: an NPC gets an order at a new chemistry table; nothing runs; undo destroys the table),harness,,handler,none
+yardhost_force,ForceLabStarsHandlers,Live,none (test setup: marks an NPC outside at home as asleep; undo takes the mark away),harness,,handler,none

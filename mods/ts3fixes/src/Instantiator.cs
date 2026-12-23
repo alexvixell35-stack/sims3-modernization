@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kLabcoatkeep = true;  // ON by default (EA bug fix); labcoatkeep (docs/12280): the lab coat one use added leaves the career outfits after that use
+        [Tunable] public static bool kStarlist = true;  // ON by default (EA bug fix); starlist (docs/12280): stars named before a load are still known, those of another save are not
+        [Tunable] public static bool kGhostlook = true;  // ON by default (EA bug fix); ghostlook (docs/12280): a ghost in the telescope gets a reaction from every Sim
+        [Tunable] public static bool kPotionagain = true;  // ON by default (EA bug fix); potionagain (docs/12280): Continue for a potion that is finished already is dropped
+        [Tunable] public static bool kYardhost = true;  // ON by default (EA bug fix); yardhost (docs/12280): a guest talks only to a host outside who can let him in
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
