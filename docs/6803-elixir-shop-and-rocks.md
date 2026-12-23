@@ -72,5 +72,6 @@ Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent 
 
 Off must read `verdict: BROKEN` with `would` up, on `verdict: FIXED` with `fixed` up, errors 0. `undo` takes the changes back. The first
 repro does not make a real save and load, and the bot shop (same helper) is not forced.
+The proof for `shopstockorphan` is its repro with a real save and reload; the short one only empties the list by hand and counts nothing.
 
 Repro built, not yet run in game.
