@@ -576,6 +576,14 @@ static void InstallPlanCand(const wchar_t* ini) {
                 hooked++;
                 continue;
             }
+            // [RouteAsync] CutOnWait / ClosestWpsCut own the entry since 2026-11-13: we run after their stub. Refused here, the whole
+            // candidate cut and the cell A* loop's check stayed off, and a running search never saw a waiting sim's ask
+            if (i == PCC_CLOSEST && g_cowFindOrig) {
+                g_pccNext[i] = g_cowFindOrig;
+                InterlockedExchangePointer(&g_cowFindOrig, kPccHooks[i]);
+                hooked++;
+                continue;
+            }
             char name[80];
             sprintf_s(name, "%s (candidate %s)", kPccSites[i].name, split ? "split" : "cut");
             if (InstallDetour(name, kPccSites[i].at, kPccSites[i].pro, kPccSites[i].len, kPccHooks[i], &g_pccNext[i])) hooked++;

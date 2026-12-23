@@ -788,7 +788,7 @@ static LONG g_cowUnseenUs = 200000, g_cowNpcUs = 500000, g_cowLock = 1;  // ini
 // A job is cut at most kCowRuns times. In its last run a wait ends a townie's job for good, as CutOnWait does, once that run is
 // g_cowLastUs old: those are searches with no way out (1222u: 561 ms, 5,628 nodes, 134 locked doors, failed at its deadline) and
 // the sim stood still for them, up to 564 ms. Any other Sim's job runs to its end.
-static const LONG kCowRuns = 3;
+static const LONG kCowRuns = 6;
 static const LONG g_cowLastUs[2] = {100000, 300000};  // unseen, seen NPC
 static LONG g_cowAgainUs = 8000;         // ini CutOnWaitAgainMs
 static volatile LONG g_cowAgainJob;      // the running job's seq while an ask sends it back to the queue, else 0
