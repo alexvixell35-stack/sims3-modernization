@@ -254,7 +254,7 @@ footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harn
 linekeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a Sim waits at a toilet behind another one, whose place at the head of the line is set by hand; his second order for it is cancelled",stress,,handler,live
 sleepkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a Sim sleeps in a double bed; a nap order for the same bed is cancelled",stress,,handler,live
 wfhkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a workaholic resident works from home; a second such order is cancelled",stress,,handler,live
-wcnrockkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a Sim rocks; a second rock order is cancelled",stress,,handler,live
+rockmoodkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a Sim rocks; a second rock order is cancelled",stress,,handler,live
 swingwatchkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): posture of the child and running watch order are set by hand; the waiting watch order of another Sim is cancelled",stress,,handler,live
 dollkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): two Sims play together; the order of a third one is cancelled",stress,,handler,live
 flirtykeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): the played Sim flirts at a booth; a second order, put in past the test of EA that refuses it while he flirts, is cancelled",stress,,handler,live

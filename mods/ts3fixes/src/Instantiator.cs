@@ -13,7 +13,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kLinekeep = true;  // ON by default (EA bug fix); linekeep (docs/12323): cancelling a waiting order for an object no longer throws the Sim out of the line he is standing in for it
         [Tunable] public static bool kSleepkeep = true;  // ON by default (EA bug fix); sleepkeep (docs/12323): cancelling a waiting sleep or nap order no longer marks a sleeping Sim as awake
         [Tunable] public static bool kWfhkeep = true;  // ON by default (EA bug fix); wfhkeep (docs/12323): cancelling a second work-from-home order no longer ends the working-from-home mark of the Sim at work
-        [Tunable] public static bool kRockkeep = true;  // ON by default (EA bug fix); rockkeep (docs/12323): cancelling a waiting rock or read order no longer removes the moodlet of the Sim who is rocking
+        [Tunable] public static bool kRockmoodkeep = true;  // ON by default (EA bug fix); rockmoodkeep (docs/12323): cancelling a waiting rock or read order no longer removes the moodlet of the Sim who is rocking
         [Tunable] public static bool kSwingwatchkeep = true;  // ON by default (EA bug fix); swingwatchkeep (docs/12323): cancelling a waiting watch order no longer ends the bonus of the child who is being watched in the baby swing
         [Tunable] public static bool kDollkeep = true;  // ON by default (EA bug fix); dollkeep (docs/12323): cancelling a waiting dollhouse order no longer ends the shared play of the others
         [Tunable] public static bool kFlirtykeep = true;  // ON by default (EA bug fix); flirtykeep (docs/12323): cancelling a waiting Be Flirty order no longer ends the running one at the kissing booth

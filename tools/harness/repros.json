@@ -271653,14 +271653,14 @@
     }
   },
   {
-    "id": "wcnrockkeep-force",
+    "id": "rockmoodkeep-force",
     "bug": "cancelling a waiting rock order takes the Rocking Out moodlet from the Sim who rocks (docs/12323)",
-    "fix": "ts3fixes WaitCancel.cs: rockkeep (default on, EA bug fix), docs/12323",
+    "fix": "ts3fixes WaitCancel.cs: rockmoodkeep (default on, EA bug fix), docs/12323",
     "save": "Baseline-BP-Spring",
     "note": "Needs Movie Stuff. The test: a Sim rocks; a second rock order is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 116975 up). on: 'verdict: FIXED' (116976 up). errors 116977 = 0.",
     "switches": [
-      "rockkeep"
+      "rockmoodkeep"
     ],
     "steps": [
       {
@@ -271683,32 +271683,32 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.RockkeepCheck",
+          "path": "Ts3Fixes.Fixes.RockmoodkeepCheck",
           "args": [
             "run"
           ]
         },
-        "mustMatch": "rockkeep check \\(switch (on|off)\\): rows=True",
+        "mustMatch": "rockmoodkeep check \\(switch (on|off)\\): rows=True",
         "note": "the pure rows"
       },
       {
         "cmd": "patches",
         "args": {
-          "rockkeep": false
+          "rockmoodkeep": false
         },
         "timeoutS": 60,
-        "mustMatch": "\"rockkeep\":false",
+        "mustMatch": "\"rockmoodkeep\":false",
         "waitS": 1,
         "note": "arm off"
       },
       {
-        "cmd": "wcnrockkeep_force",
+        "cmd": "rockmoodkeep_force",
         "args": {
           "op": "start"
         },
         "timeoutS": 60,
         "until": {
-          "cmd": "wcnrockkeep_force",
+          "cmd": "rockmoodkeep_force",
           "args": {
             "op": "step"
           },
@@ -271725,26 +271725,26 @@
         "note": "off arm: a Sim rocks; a second rock order is cancelled"
       },
       {
-        "cmd": "wcnrockkeep_force",
+        "cmd": "rockmoodkeep_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "rockkeep force \\(switch off\\): .*verdict: BROKEN",
+        "mustMatch": "rockmoodkeep force \\(switch off\\): .*verdict: BROKEN",
         "note": "off arm verdict"
       },
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.RockkeepCheck",
+          "path": "Ts3Fixes.Fixes.RockmoodkeepCheck",
           "args": [
             "result"
           ]
         },
-        "mustMatch": "rockkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "mustMatch": "rockmoodkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "wcnrockkeep_force",
+        "cmd": "rockmoodkeep_force",
         "args": {
           "op": "undo"
         },
@@ -271755,21 +271755,21 @@
       {
         "cmd": "patches",
         "args": {
-          "rockkeep": true
+          "rockmoodkeep": true
         },
         "timeoutS": 60,
-        "mustMatch": "\"rockkeep\":true",
+        "mustMatch": "\"rockmoodkeep\":true",
         "waitS": 1,
         "note": "arm on"
       },
       {
-        "cmd": "wcnrockkeep_force",
+        "cmd": "rockmoodkeep_force",
         "args": {
           "op": "start"
         },
         "timeoutS": 60,
         "until": {
-          "cmd": "wcnrockkeep_force",
+          "cmd": "rockmoodkeep_force",
           "args": {
             "op": "step"
           },
@@ -271786,26 +271786,26 @@
         "note": "on arm: a Sim rocks; a second rock order is cancelled"
       },
       {
-        "cmd": "wcnrockkeep_force",
+        "cmd": "rockmoodkeep_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "rockkeep force \\(switch on\\): .*verdict: FIXED",
+        "mustMatch": "rockmoodkeep force \\(switch on\\): .*verdict: FIXED",
         "note": "on arm verdict"
       },
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.RockkeepCheck",
+          "path": "Ts3Fixes.Fixes.RockmoodkeepCheck",
           "args": [
             "result"
           ]
         },
-        "mustMatch": "rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "mustMatch": "rockmoodkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "wcnrockkeep_force",
+        "cmd": "rockmoodkeep_force",
         "args": {
           "op": "undo"
         },
@@ -271818,12 +271818,12 @@
       {
         "cmd": "patches",
         "args": {
-          "rockkeep": true
+          "rockmoodkeep": true
         },
         "note": "switch back to the default"
       },
       {
-        "cmd": "wcnrockkeep_force",
+        "cmd": "rockmoodkeep_force",
         "args": {
           "op": "undo"
         },
@@ -271831,66 +271831,66 @@
       }
     ],
     "regexCases": {
-      "\"rockkeep\":false": {
+      "\"rockmoodkeep\":false": {
         "match": [
-          "{\"rockkeep\":false,\"x\":true}"
+          "{\"rockmoodkeep\":false,\"x\":true}"
         ],
         "noMatch": [
-          "{\"rockkeep\":true}"
+          "{\"rockmoodkeep\":true}"
         ]
       },
-      "\"rockkeep\":true": {
+      "\"rockmoodkeep\":true": {
         "match": [
-          "{\"rockkeep\":true}"
+          "{\"rockmoodkeep\":true}"
         ],
         "noMatch": [
-          "{\"rockkeep\":false}"
+          "{\"rockmoodkeep\":false}"
         ]
       },
-      "rockkeep check \\(switch (on|off)\\): rows=True": {
+      "rockmoodkeep check \\(switch (on|off)\\): rows=True": {
         "match": [
-          "rockkeep check (switch on): rows=True; verdict: FIXED"
+          "rockmoodkeep check (switch on): rows=True; verdict: FIXED"
         ],
         "noMatch": [
-          "rockkeep check (switch on): rows=False; verdict: UNEXPECTED"
+          "rockmoodkeep check (switch on): rows=False; verdict: UNEXPECTED"
         ]
       },
-      "rockkeep force \\(switch off\\): .*verdict: BROKEN": {
+      "rockmoodkeep force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"rockkeep force (switch off): rocking chair: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"rockmoodkeep force (switch off): rocking chair: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"rockkeep force (switch on): rocking chair: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
-          "{\"line\": \"rockkeep force (switch off): rocking chair: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+          "{\"line\": \"rockmoodkeep force (switch on): rocking chair: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"rockmoodkeep force (switch off): rocking chair: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
         ]
       },
-      "rockkeep force \\(switch on\\): .*verdict: FIXED": {
+      "rockmoodkeep force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"rockkeep force (switch on): rocking chair: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"rockmoodkeep force (switch on): rocking chair: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"rockkeep force (switch off): rocking chair: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
-          "{\"line\": \"rockkeep force (switch on): rocking chair: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+          "{\"line\": \"rockmoodkeep force (switch off): rocking chair: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"rockmoodkeep force (switch on): rocking chair: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
         ]
       },
-      "rockkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+      "rockmoodkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
         "match": [
-          "rockkeep result (switch off): would 116975=1, fixed 116976=0, errors 116977=0"
+          "rockmoodkeep result (switch off): would 116975=1, fixed 116976=0, errors 116977=0"
         ],
         "noMatch": [
-          "rockkeep result (switch off): would 116975=0, fixed 116976=0, errors 116977=0",
-          "rockkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0",
-          "rockkeep result (switch off): would 116975=1, fixed 116976=0, errors 116977=1"
+          "rockmoodkeep result (switch off): would 116975=0, fixed 116976=0, errors 116977=0",
+          "rockmoodkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0",
+          "rockmoodkeep result (switch off): would 116975=1, fixed 116976=0, errors 116977=1"
         ]
       },
-      "rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+      "rockmoodkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
         "match": [
-          "rockkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0"
+          "rockmoodkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0"
         ],
         "noMatch": [
-          "rockkeep result (switch on): would 116975=1, fixed 116976=0, errors 116977=0",
-          "rockkeep result (switch off): would 116975=1, fixed 116976=1, errors 116977=0",
-          "rockkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=1"
+          "rockmoodkeep result (switch on): would 116975=1, fixed 116976=0, errors 116977=0",
+          "rockmoodkeep result (switch off): would 116975=1, fixed 116976=1, errors 116977=0",
+          "rockmoodkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=1"
         ]
       }
     }
