@@ -270679,6 +270679,195 @@
     ]
   },
   {
+    "id": "socialtestmemo-force",
+    "bug": "a click on a Sim runs the full SocialInteractionA.Definition.Test twice per social: once in SocialComponent.AddSocials and again in PieMenu.TestAndBringUpPieMenu, same pair, actor and priority (docs/4404)",
+    "fix": "ts3fixes SocialTestMemo.cs: socialtestmemo (default on, performance), docs/4404",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
+    "note": "Case trace: Sim.GetAllInteractionsForActor -> SocialComponent.GetAllInteractionsForSim -> GetUnfilteredSocials -> AddSocials tests each candidate; PieMenu.TestAndBringUpPieMenu tests each returned pair again with a fresh callback; nothing in between yields or changes the inputs, and the Test chain reads the Hit only for terrain targets or a target with no LotCurrent. The step runs that pie build (without the UI) inside the memo scope the OnPick hook opens and then retests every social pair outside it; a different answer counts as an error. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (socials tested twice). on: 'verdict: FIXED' (second Tests answered from the memo, no mismatches). errors 0. Counters: off would 40043 up; on fixed 40041 up; errors 40042 = 0.",
+    "switches": [
+      "socialtestmemo"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialtestmemo": false
+        },
+        "mustMatch": "\"socialtestmemo\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "socialtestmemo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim and an NPC target"
+      },
+      {
+        "cmd": "socialtestmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the pie build of a click on the target without the UI (GetAllInteractionsForActor + the pie menu's Tests) inside one memo scope"
+      },
+      {
+        "cmd": "socialtestmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialTestMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialtestmemo": true
+        },
+        "mustMatch": "\"socialtestmemo\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "socialtestmemo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim and an NPC target"
+      },
+      {
+        "cmd": "socialtestmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the pie build of a click on the target without the UI (GetAllInteractionsForActor + the pie menu's Tests) inside one memo scope"
+      },
+      {
+        "cmd": "socialtestmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialTestMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialtestmemo": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "socialtestmemo": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialtestmemo_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "clear the remembered state (setup changes nothing)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"socialtestmemo force (switch off): Ann Lee -> Bo Kim, pairs 60, socials 41, mismatches 0; social Tests repeated 41, answered from the memo 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"socialtestmemo force (switch on): Ann Lee -> Bo Kim, pairs 60, socials 41, mismatches 0; social Tests repeated 41, answered from the memo 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"socialtestmemo force (switch off): Ann Lee -> Bo Kim, pairs 60, socials 41, mismatches 0; social Tests repeated 41, answered from the memo 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"socialtestmemo force (switch on): Ann Lee -> Bo Kim, pairs 60, socials 41, mismatches 0; social Tests repeated 41, answered from the memo 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"socialtestmemo force (switch off): Ann Lee -> Bo Kim, pairs 60, socials 41, mismatches 0; social Tests repeated 41, answered from the memo 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"socialtestmemo force (switch on): Ann Lee -> Bo Kim, pairs 60, socials 41, mismatches 0; social Tests repeated 41, answered from the memo 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"socialtestmemo\":false": {
+        "match": [
+          "{\"socialtestmemo\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"socialtestmemo\":true}"
+        ]
+      },
+      "\"socialtestmemo\":true": {
+        "match": [
+          "{\"socialtestmemo\":true}"
+        ],
+        "noMatch": [
+          "{\"socialtestmemo\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "socialtestmemo result (switch off): would 40043=1, fixed 40040=0, fixed hh 40041=0, errors 40042=0"
+        ],
+        "noMatch": [
+          "socialtestmemo result (switch on): would 40043=1, fixed 40040=1, fixed hh 40041=0, errors 40042=0",
+          "socialtestmemo result (switch off): would 40043=0, fixed 40040=0, fixed hh 40041=0, errors 40042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "socialtestmemo result (switch on): would 40043=1, fixed 40040=1, fixed hh 40041=0, errors 40042=0",
+          "socialtestmemo result (switch on): would 40043=0, fixed 40040=0, fixed hh 40041=2, errors 40042=0"
+        ],
+        "noMatch": [
+          "socialtestmemo result (switch off): would 40043=1, fixed 40040=0, fixed hh 40041=0, errors 40042=0",
+          "socialtestmemo result (switch on): would 40043=1, fixed 40040=1, fixed hh 40041=0, errors 40042=2",
+          "socialtestmemo result (switch on): would 40043=1, fixed 40040=0, fixed hh 40041=0, errors 40042=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,194 +274052,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "socialtestmemo-force",
-    "bug": "a click on a Sim runs the full SocialInteractionA.Definition.Test twice per social: once in SocialComponent.AddSocials and again in PieMenu.TestAndBringUpPieMenu, same pair, actor and priority (docs/4404)",
-    "fix": "ts3fixes SocialTestMemo.cs: socialtestmemo (default on, performance), docs/4404",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
-    "note": "Case trace: Sim.GetAllInteractionsForActor -> SocialComponent.GetAllInteractionsForSim -> GetUnfilteredSocials -> AddSocials tests each candidate; PieMenu.TestAndBringUpPieMenu tests each returned pair again with a fresh callback; nothing in between yields or changes the inputs, and the Test chain reads the Hit only for terrain targets or a target with no LotCurrent. The step runs that pie build (without the UI) inside the memo scope the OnPick hook opens and then retests every social pair outside it; a different answer counts as an error. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (socials tested twice). on: 'verdict: FIXED' (second Tests answered from the memo, no mismatches). errors 0. Counters: off would 40043 up; on fixed 40041 up; errors 40042 = 0.",
-    "switches": [
-      "socialtestmemo"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialtestmemo": false
-        },
-        "mustMatch": "\"socialtestmemo\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "socialtestmemo_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim and an NPC target"
-      },
-      {
-        "cmd": "socialtestmemo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the pie build of a click on the target without the UI (GetAllInteractionsForActor + the pie menu's Tests) inside one memo scope"
-      },
-      {
-        "cmd": "socialtestmemo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SocialTestMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialtestmemo": true
-        },
-        "mustMatch": "\"socialtestmemo\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "socialtestmemo_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim and an NPC target"
-      },
-      {
-        "cmd": "socialtestmemo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the pie build of a click on the target without the UI (GetAllInteractionsForActor + the pie menu's Tests) inside one memo scope"
-      },
-      {
-        "cmd": "socialtestmemo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SocialTestMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialtestmemo": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "socialtestmemo": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "socialtestmemo_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "clear the remembered state (setup changes nothing)"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"socialtestmemo force (switch off): Ann Lee -> Bo Kim, pairs 60, socials 41, mismatches 0; social Tests repeated 41, answered from the memo 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"socialtestmemo force (switch on): Ann Lee -> Bo Kim, pairs 60, socials 41, mismatches 0; social Tests repeated 41, answered from the memo 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"socialtestmemo force (switch off): Ann Lee -> Bo Kim, pairs 60, socials 41, mismatches 0; social Tests repeated 41, answered from the memo 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"socialtestmemo force (switch on): Ann Lee -> Bo Kim, pairs 60, socials 41, mismatches 0; social Tests repeated 41, answered from the memo 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"socialtestmemo force (switch off): Ann Lee -> Bo Kim, pairs 60, socials 41, mismatches 0; social Tests repeated 41, answered from the memo 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"socialtestmemo force (switch on): Ann Lee -> Bo Kim, pairs 60, socials 41, mismatches 0; social Tests repeated 41, answered from the memo 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"socialtestmemo\":false": {
-        "match": [
-          "{\"socialtestmemo\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"socialtestmemo\":true}"
-        ]
-      },
-      "\"socialtestmemo\":true": {
-        "match": [
-          "{\"socialtestmemo\":true}"
-        ],
-        "noMatch": [
-          "{\"socialtestmemo\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "socialtestmemo result (switch off): would 40043=1, fixed 40040=0, fixed hh 40041=0, errors 40042=0"
-        ],
-        "noMatch": [
-          "socialtestmemo result (switch on): would 40043=1, fixed 40040=1, fixed hh 40041=0, errors 40042=0",
-          "socialtestmemo result (switch off): would 40043=0, fixed 40040=0, fixed hh 40041=0, errors 40042=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "socialtestmemo result (switch on): would 40043=1, fixed 40040=1, fixed hh 40041=0, errors 40042=0",
-          "socialtestmemo result (switch on): would 40043=0, fixed 40040=0, fixed hh 40041=2, errors 40042=0"
-        ],
-        "noMatch": [
-          "socialtestmemo result (switch off): would 40043=1, fixed 40040=0, fixed hh 40041=0, errors 40042=0",
-          "socialtestmemo result (switch on): would 40043=1, fixed 40040=1, fixed hh 40041=0, errors 40042=2",
-          "socialtestmemo result (switch on): would 40043=1, fixed 40040=0, fixed hh 40041=0, errors 40042=0"
-        ]
-      }
-    }
   }
 ]
