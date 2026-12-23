@@ -15,7 +15,7 @@ static void P5fJob(void* lock, int* list, int seq, DWORD holdMs = 0) {
     fo[0] = 0x0B1EC7;
     g_p5bFrame = fo;
     P4OnStart(&j);
-    InterlockedExchange(&j.state, J_QUEUED);
+    g_jobSerial++, InterlockedExchange(&j.state, J_QUEUED);
     SetEvent(g_p5bGo);
     bool held = false;
     const ULONGLONG t0 = GetTickCount64();

@@ -4257,6 +4257,8 @@ static volatile LONG g_rtEpoch;
 static void RtEpochBump() { InterlockedIncrement(&g_rtEpoch); }
 static AsyncSlot g_async;
 static AsyncJob g_jobs[kJobs];
+static volatile LONG g_jobSerial;  // jobs queued so far, counted after the state says so: a scan between the two is repeated (AsyncBusy)
+static LONG g_jobSerialIdle = -1;  // g_jobSerial when AsyncBusy last found no job
 static DWORD g_jobSeq;  // sim thread only
 // docs/631 [RouteAsync] PlayerFirst (default 0): the worker runs a queued job marked by ts3fixes playerfirst (a household or
 // selected Sim's route, or one of a user-directed interaction: UserDiag op 37 right before its START) before older unmarked
@@ -6132,6 +6134,7 @@ static bool JobQueue(AsyncJob* j, DWORD handle, int kind, const float* pt, bool 
     if (pt) memcpy(j->pt, pt, sizeof(j->pt));
     P4OnStart(j);
     InterlockedExchange(&j->state, J_QUEUED);
+    InterlockedIncrement(&g_jobSerial);
     LONG queued = 0;
     for (int i = 0; i < kJobs; i++) queued += g_jobs[i].state == J_QUEUED || g_jobs[i].state == J_RUNNING;
     Max(&k.asyncQueueMax, queued);
@@ -6432,9 +6435,11 @@ static volatile DWORD g_rjpSyncTid;  // routephases.cpp (docs/164): the sim thre
 static LONG LockAcquireFull(void* lock, void* edx, const DWORD* deadline, DWORD ret);
 // docs/165 F1: a lock other than +0x918 from a thread that is neither the job owner nor the open sync plan session, with no
 // QL-shared / SlotEnabledRO hold, ends in g_lockOrig unchanged on the full path: go there with no frame, key, TEB or SEH work
+// The job owner (the sim thread) too while no job runs or waits: nothing to pump for (docs/2058)
 static __forceinline LONG LockAcquirePlain(void* lock, void* edx, const DWORD* deadline, DWORD ret) {
     const DWORD tid = __readfsdword(0x24);  // TEB ClientId.UniqueThread = GetCurrentThreadId()
-    if (lock != g_rgLock && tid != g_async.owner && tid != g_rjpSyncTid && !(t_slHold | t_qlShared))
+    if (lock != g_rgLock && tid != g_rjpSyncTid && !(t_slHold | t_qlShared) &&
+        (tid != g_async.owner || (g_async.state != A_RUNNING && g_jobSerial == g_jobSerialIdle)))
         return g_lockOrig(lock, edx, deadline);
     return LockAcquireFull(lock, edx, deadline, ret);
 }
@@ -6482,10 +6487,14 @@ static __declspec(noinline) LONG LockAcquireFull(void* lock, void* edx, const DW
 }
 
 // A job runs or waits in the queue (only the owner thread queues jobs, so on the owner this cannot turn true meanwhile).
+// Asked at every game lock this thread takes: "no job" holds until the next one is queued (docs/2058).
 static bool AsyncBusy() {
     if (g_async.state == A_RUNNING) return true;
+    const LONG serial = g_jobSerial;
+    if (serial == g_jobSerialIdle) return false;
     for (int i = 0; i < kJobs; i++)
         if (g_jobs[i].state == J_QUEUED || g_jobs[i].state == J_RUNNING) return true;
+    g_jobSerialIdle = serial;
     return false;
 }
 

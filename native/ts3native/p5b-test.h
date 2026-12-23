@@ -101,7 +101,7 @@ static DWORD WINAPI P5bWorker(LPVOID) {
         WaitForSingleObject(g_p5bGo, INFINITE);
         if (g_p5bTStop) return 0;
         AsyncJob& j = g_jobs[0];
-        InterlockedExchange(&j.state, J_RUNNING);
+        g_jobSerial++, InterlockedExchange(&j.state, J_RUNNING);
         void* lock = g_p5bW + 0x918;
         for (;;) {  // ServeAsync: no start while a guarded sim call is open (Dekker on g_rgOffSimOpen), then the job's hold
             while (g_rgOffSimOpen) Sleep(0);
@@ -311,7 +311,7 @@ static void TestP5b() {
         assert(j.p4 == 2);
         const LONGLONG b0 = g_p5bBodyUs;
         const LONG w0 = k.p5bWinUs;
-        InterlockedExchange(&j.state, J_QUEUED);
+        g_jobSerial++, InterlockedExchange(&j.state, J_QUEUED);
         SetEvent(g_p5bGo);
         bool destroyed = false;
         const ULONGLONG t0 = GetTickCount64();

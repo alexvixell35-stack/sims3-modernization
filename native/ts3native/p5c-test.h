@@ -184,7 +184,7 @@ static void TestP5cIn(void* lock, const DWORD* hitKey, const DWORD* missKey, int
         g_p5cCutW = g_spWrites;
         const LONGLONG b0 = g_p5bBodyUs;
         const LONG w0 = k.p5bWinUs, tk0 = k.m2Taken, jc0 = k.p5cJobs;
-        InterlockedExchange(&j.state, J_QUEUED);
+        g_jobSerial++, InterlockedExchange(&j.state, J_QUEUED);
         SetEvent(g_p5bGo);
         bool destroyed = false, handDone = false;
         const ULONGLONG t0 = GetTickCount64();

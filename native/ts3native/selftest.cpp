@@ -6090,7 +6090,7 @@ static void TestFp2LostRemoval() {
         AsyncJob& q = g_jobs[kJobs - 1];
         const LONG st = q.state;
         const DWORD sq = q.seq;
-        q.state = J_QUEUED;
+        g_jobSerial++, q.state = J_QUEUED;
         q.seq = g_jobSeq;  // queued before op 31: does not end the hold
         assert(!FpgNextJobWaits() && FpgOp(31, 0) == 1 && !FpgNextJobWaits());
         q.seq = g_jobSeq + 1;
@@ -11698,7 +11698,7 @@ static void TestPcTwoSlots(int* list, int* s, int* g, u8* opts) {
         P4OnStart(&a);
         assert(a.p4Ver && g_rpHoldAt == a.p4Ver);
         InterlockedIncrement(&g_spWrites);  // a write after the cut (the running job's): the shared cut's count stays the cut's
-        g_jobs[0].state = J_RUNNING;
+        g_jobSerial++, g_jobs[0].state = J_RUNNING;
         P4OnStart(&b);
         assert(b.p4Ver == a.p4Ver && b.p4W == a.p4W && b.p4W != g_spWrites && k.p4Borrow == bw0 + 1);
         assert(PcAcquire(a.p4Ver, &ca) < 0);
@@ -11711,7 +11711,7 @@ static void TestPcTwoSlots(int* list, int* s, int* g, u8* opts) {
         assert(!b.p4Ver && b.p4Why == PS_BUSY && k.p4BorrowMiss == bm0 + 1);
         g_jobs[0].state = J_FREE;
         P4OnStart(&a);
-        g_jobs[0].state = J_RUNNING;
+        g_jobSerial++, g_jobs[0].state = J_RUNNING;
         P4OnStart(&b);
         g_jobs[0].state = js;
         assert(b.p4Ver == a.p4Ver);
@@ -11850,7 +11850,7 @@ static DWORD WINAPI StWorker(LPVOID) {
             continue;
         }
         AsyncJob& j = *jp;
-        InterlockedExchange(&j.state, J_RUNNING);
+        g_jobSerial++, InterlockedExchange(&j.state, J_RUNNING);
         g_stWorkPhase = 1;  // live plan under +0x918
         EnterCriticalSection(&g_stCs);
         P4LiveBegin(&j);
@@ -11909,7 +11909,7 @@ static void TestPcThreaded(int* list, int* s, int* g, u8* opts) {
         j.kind = 1, j.seq = 1000 + i, j.x87 = GetX87(), j.mxcsr = _mm_getcsr();
         P4OnStart(&j);  // the cut takes +0x918 on this thread
         const LONG done = g_stJobs;
-        InterlockedExchange(&j.state, J_QUEUED);
+        g_jobSerial++, InterlockedExchange(&j.state, J_QUEUED);
         SetEvent(g_stGo);
         // the sim goes on while the job is queued or runs: recorded writes (W1 / W2 leaves) wait for +0x918. Not RfStep's
         // unrecorded kinds here (portal list IC, lot table, polygon cache): the cut's signature compare finds those only at
@@ -11995,7 +11995,7 @@ static void TestPcThreadedB2b() {
         memset(&j, 0, sizeof(j));
         j.kind = 1, j.seq = 5000 + i, j.x87 = GetX87(), j.mxcsr = _mm_getcsr();
         P4OnStart(&j);
-        InterlockedExchange(&j.state, J_QUEUED);
+        g_jobSerial++, InterlockedExchange(&j.state, J_QUEUED);
         started++;
         SetEvent(g_stGo);
     }
@@ -12055,7 +12055,7 @@ static void TestPcThreadedB2b() {
         memset(&j, 0, sizeof(j));
         j.kind = 1, j.seq = 9000 + i, j.x87 = GetX87(), j.mxcsr = _mm_getcsr();
         P4OnStart(&j);
-        InterlockedExchange(&j.state, J_QUEUED);
+        g_jobSerial++, InterlockedExchange(&j.state, J_QUEUED);
         startedQ++;
         // 0.35.11: every 4th job no wake-up (the worker's 20 ms poll takes it), so the next START finds it still queued and
         // takes the queued-job cut; with a wake-up each time, under CPU load every START found the job running (0 cuts, 190 shared)
@@ -12979,7 +12979,7 @@ static void TestP4() {
     assert(strstr(rec, "\"refused\":\"door-miss\"") && strstr(rec, "\"copy\":null"));
     // fallbacks before the clone run: another job queued (no record), epoch moved, cold statics
     const LONG busy = k.snShadowBusy, recs = k.snJsonl;
-    g_jobs[0].state = J_QUEUED;
+    g_jobSerial++, g_jobs[0].state = J_QUEUED;
     P4RunJob(0, list, s, g, opts);
     g_jobs[0].state = J_FREE;
     assert(k.snShadowBusy == busy + 1 && k.snJsonl == recs);
