@@ -251,6 +251,12 @@ footprint_ghost_op,FootprintGhostHandlers,Any,none (a [Discourage] GhostTest op)
 footprint_ghost_verdict,FootprintGhostHandlers,Any,none (reads the tally),harness,after footprint_ghost_run,handler,none
 footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the slot; EA region sequence with a route job held by a test op; RemovalFirst off and on),cheat,after stove_wall_setup,handler,live
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
+tankstockfish_force,ForceFishTankHandlers,Live,"none (forced repro, test set-up): an NPC and a tank with five fish; puts two fish of the Sim into the tank with one free place",stress,,handler,none
+tankdeadhungry_force,ForceFishTankHandlers,Live,"none (forced repro, test set-up): a tank with three fish; marks one as starved and asks whether the tank wants food",stress,,handler,none
+tankfeedonce_force,ForceFishTankHandlers,Live,"none (forced repro, test set-up): a tank with two fed fish and an NPC; asks whether the stranger wants to feed it",stress,,handler,none
+feedallgoeson_force,ForceFishTankHandlers,Live,"none (forced repro, test set-up): an NPC and two bowls on the floor, which nobody can reach; orders 'Feed All Fish",stress,,handler,none
+bowldeadskip_force,ForceFishTankHandlers,Live,"none (forced repro, test set-up): three bowls, the second one with a dead fish; asks which bowl comes after the first",stress,,handler,none
+tankwatchend_force,ForceFishTankHandlers,Live,"none (forced repro, test set-up): an NPC and a tank; begins 'Watch' and breaks it off",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none
 dance_together_floor,DanceFloorHandlers,Live,"none: NPC pairs of a pool of up to 6 put on a club dance floor by setup_sims, then Dance Together pushed on them (one pair or every pair at once) (an NPC chooses it by autonomy in play); short-term context set Friendly when EA would refuse",cheat,"a lot with a dance floor and a dance object (Waylon's Haunt, BP); NPCs only: never the active household, a selectable Sim or a Sim with no household",handler,live
 career_ladder,CareerLadderHandlers,Live,none for townies (promote / demote cheat; joins a job first when the townie has none),cheat,townies only: active household skipped (issue #40 leak stress),handler,live

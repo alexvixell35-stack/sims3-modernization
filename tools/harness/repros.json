@@ -270679,6 +270679,1230 @@
     ]
   },
   {
+    "id": "tankstockfish-force",
+    "bug": "the Sim's fish is taken out of the inventory and the answer of the tank is not looked at. When the tank is full the fish is in no inventory and nowhere in the world (docs/11700)",
+    "fix": "ts3fixes FishTankFixes.cs: tankstockfish (default on, EA bug fix), docs/11700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Four fish in the tank, two free places: the player picks \"buy 2\" and a fish of his own. The list counts \"buy 2\" as one of the two rows. The bought pair fills the tank, and the own fish, perhaps the Deathfish, is gone. The same when somebody else stocks the tank while this Sim walks to it. Shipped: `kMaximumNumberOfFish` 6, `kFishAvailableForPurchaseAmount` 2 (\"The amount of fish that are usually bought at once\"). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104000 up). on: 'verdict: FIXED' (fixed 104001 up). errors 104002 = 0.",
+    "switches": [
+      "tankstockfish"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tankstockfish": false
+        },
+        "mustMatch": "\"tankstockfish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tankstockfish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a tank with five fish"
+      },
+      {
+        "cmd": "tankstockfish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts two fish of the Sim into the tank with one free place"
+      },
+      {
+        "cmd": "tankstockfish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TankstockfishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tankstockfish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tankstockfish": true
+        },
+        "mustMatch": "\"tankstockfish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tankstockfish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a tank with five fish"
+      },
+      {
+        "cmd": "tankstockfish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts two fish of the Sim into the tank with one free place"
+      },
+      {
+        "cmd": "tankstockfish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TankstockfishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tankstockfish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tankstockfish": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tankstockfish": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tankstockfish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tankstockfish force (switch off): a tank with one free place and two own fish: in the tank or with the Sim True and False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tankstockfish force (switch on): a tank with one free place and two own fish: in the tank or with the Sim True and False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tankstockfish force (switch off): a tank with one free place and two own fish: in the tank or with the Sim True and False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tankstockfish force (switch on): a tank with one free place and two own fish: in the tank or with the Sim True and False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tankstockfish force (switch off): a tank with one free place and two own fish: in the tank or with the Sim True and False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tankstockfish force (switch on): a tank with one free place and two own fish: in the tank or with the Sim True and False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tankstockfish\":false": {
+        "match": [
+          "{\"tankstockfish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tankstockfish\":true}"
+        ]
+      },
+      "\"tankstockfish\":true": {
+        "match": [
+          "{\"tankstockfish\":true}"
+        ],
+        "noMatch": [
+          "{\"tankstockfish\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tankstockfish result (switch off): would 104000=1, fixed 104001=0, errors 104002=0"
+        ],
+        "noMatch": [
+          "tankstockfish result (switch on): would 104000=1, fixed 104001=1, errors 104002=0",
+          "tankstockfish result (switch off): would 104000=0, fixed 104001=0, errors 104002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tankstockfish result (switch on): would 104000=1, fixed 104001=1, errors 104002=0"
+        ],
+        "noMatch": [
+          "tankstockfish result (switch off): would 104000=1, fixed 104001=0, errors 104002=0",
+          "tankstockfish result (switch on): would 104000=1, fixed 104001=1, errors 104002=2",
+          "tankstockfish result (switch on): would 104000=1, fixed 104001=0, errors 104002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tankdeadhungry-force",
+    "bug": "a fish that starves stays marked as hungry. The three questions \"is somebody hungry\", \"who starves next\" and \"who dies of the dirt\" do not leave the dead out (docs/11700)",
+    "fix": "ts3fixes FishTankFixes.cs: tankdeadhungry (default on, EA bug fix), docs/11700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After the first starved fish the same one \"dies\" again every three days (shipped `kIntervalToKillHungryFish` 4400 minutes) with the reactions of who watches, and the others can never starve. Everybody is called to feed at 7:00, 16:30 and 20:00 although all living fish are fed, and \"Feed All Fish\" stays on the menu. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104003 up). on: 'verdict: FIXED' (fixed 104004 up). errors 104005 = 0.",
+    "switches": [
+      "tankdeadhungry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tankdeadhungry": false
+        },
+        "mustMatch": "\"tankdeadhungry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tankdeadhungry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a tank with three fish"
+      },
+      {
+        "cmd": "tankdeadhungry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: marks one as starved and asks whether the tank wants food"
+      },
+      {
+        "cmd": "tankdeadhungry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TankdeadhungryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tankdeadhungry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tankdeadhungry": true
+        },
+        "mustMatch": "\"tankdeadhungry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tankdeadhungry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a tank with three fish"
+      },
+      {
+        "cmd": "tankdeadhungry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: marks one as starved and asks whether the tank wants food"
+      },
+      {
+        "cmd": "tankdeadhungry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TankdeadhungryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tankdeadhungry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tankdeadhungry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tankdeadhungry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tankdeadhungry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tankdeadhungry force (switch off): a tank with one dead fish and two fed ones asks for food True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tankdeadhungry force (switch on): a tank with one dead fish and two fed ones asks for food True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tankdeadhungry force (switch off): a tank with one dead fish and two fed ones asks for food True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tankdeadhungry force (switch on): a tank with one dead fish and two fed ones asks for food True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tankdeadhungry force (switch off): a tank with one dead fish and two fed ones asks for food True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tankdeadhungry force (switch on): a tank with one dead fish and two fed ones asks for food True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tankdeadhungry\":false": {
+        "match": [
+          "{\"tankdeadhungry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tankdeadhungry\":true}"
+        ]
+      },
+      "\"tankdeadhungry\":true": {
+        "match": [
+          "{\"tankdeadhungry\":true}"
+        ],
+        "noMatch": [
+          "{\"tankdeadhungry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tankdeadhungry result (switch off): would 104003=1, fixed 104004=0, errors 104005=0"
+        ],
+        "noMatch": [
+          "tankdeadhungry result (switch on): would 104003=1, fixed 104004=1, errors 104005=0",
+          "tankdeadhungry result (switch off): would 104003=0, fixed 104004=0, errors 104005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tankdeadhungry result (switch on): would 104003=1, fixed 104004=1, errors 104005=0"
+        ],
+        "noMatch": [
+          "tankdeadhungry result (switch off): would 104003=1, fixed 104004=0, errors 104005=0",
+          "tankdeadhungry result (switch on): would 104003=1, fixed 104004=1, errors 104005=2",
+          "tankdeadhungry result (switch on): would 104003=1, fixed 104004=0, errors 104005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tankfeedonce-force",
+    "bug": "the test of \"Feed\" only asks whether there is a fish. EA's own test for fish bowls also asks whether they were fed, whose household it is and whether somebody is on the way (docs/11700)",
+    "fix": "ts3fixes FishTankFixes.cs: tankfeedonce (default on, EA's own rule for bowls), docs/11700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The call at feeding time reaches 32 m through all walls (shipped `PulseRadius` 32), so the whole family and the guests walk to the tank one after the other and pour food into it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104006 up). on: 'verdict: FIXED' (fixed 104007 up). errors 104008 = 0.",
+    "switches": [
+      "tankfeedonce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tankfeedonce": false
+        },
+        "mustMatch": "\"tankfeedonce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tankfeedonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a tank with two fed fish and an NPC"
+      },
+      {
+        "cmd": "tankfeedonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether the stranger wants to feed it"
+      },
+      {
+        "cmd": "tankfeedonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TankfeedonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tankfeedonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tankfeedonce": true
+        },
+        "mustMatch": "\"tankfeedonce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tankfeedonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a tank with two fed fish and an NPC"
+      },
+      {
+        "cmd": "tankfeedonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether the stranger wants to feed it"
+      },
+      {
+        "cmd": "tankfeedonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TankfeedonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tankfeedonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tankfeedonce": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tankfeedonce": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tankfeedonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tankfeedonce force (switch off): a stranger wants to feed a tank that is fed True, an order is possible True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tankfeedonce force (switch on): a stranger wants to feed a tank that is fed True, an order is possible True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tankfeedonce force (switch off): a stranger wants to feed a tank that is fed True, an order is possible True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tankfeedonce force (switch on): a stranger wants to feed a tank that is fed True, an order is possible True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tankfeedonce force (switch off): a stranger wants to feed a tank that is fed True, an order is possible True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tankfeedonce force (switch on): a stranger wants to feed a tank that is fed True, an order is possible True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tankfeedonce\":false": {
+        "match": [
+          "{\"tankfeedonce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tankfeedonce\":true}"
+        ]
+      },
+      "\"tankfeedonce\":true": {
+        "match": [
+          "{\"tankfeedonce\":true}"
+        ],
+        "noMatch": [
+          "{\"tankfeedonce\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tankfeedonce result (switch off): would 104006=1, fixed 104007=0, errors 104008=0"
+        ],
+        "noMatch": [
+          "tankfeedonce result (switch on): would 104006=1, fixed 104007=1, errors 104008=0",
+          "tankfeedonce result (switch off): would 104006=0, fixed 104007=0, errors 104008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tankfeedonce result (switch on): would 104006=1, fixed 104007=1, errors 104008=0"
+        ],
+        "noMatch": [
+          "tankfeedonce result (switch off): would 104006=1, fixed 104007=0, errors 104008=0",
+          "tankfeedonce result (switch on): would 104006=1, fixed 104007=1, errors 104008=2",
+          "tankfeedonce result (switch on): would 104006=1, fixed 104007=0, errors 104008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "feedallgoeson-force",
+    "bug": "the order feeds the nearest hungry container, then the next one, and ends at the first that fails (docs/11700)",
+    "fix": "ts3fixes FishTankFixes.cs: feedallgoeson (default on, EA bug fix), docs/11700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One bowl stands behind a chair or somebody blocks the tank for a moment: all others stay hungry and the player does not hear of it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104009 up). on: 'verdict: FIXED' (fixed 104010 up). errors 104011 = 0.",
+    "switches": [
+      "feedallgoeson"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feedallgoeson": false
+        },
+        "mustMatch": "\"feedallgoeson\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "feedallgoeson_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and two bowls on the floor, which nobody can reach"
+      },
+      {
+        "cmd": "feedallgoeson_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: orders \"Feed All Fish\""
+      },
+      {
+        "cmd": "feedallgoeson_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FeedallgoesonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "feedallgoeson_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feedallgoeson": true
+        },
+        "mustMatch": "\"feedallgoeson\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "feedallgoeson_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and two bowls on the floor, which nobody can reach"
+      },
+      {
+        "cmd": "feedallgoeson_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: orders \"Feed All Fish\""
+      },
+      {
+        "cmd": "feedallgoeson_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FeedallgoesonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "feedallgoeson_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feedallgoeson": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "feedallgoeson": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "feedallgoeson_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"feedallgoeson force (switch off): two bowls that nobody can reach: passed over 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"feedallgoeson force (switch on): two bowls that nobody can reach: passed over 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"feedallgoeson force (switch off): two bowls that nobody can reach: passed over 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"feedallgoeson force (switch on): two bowls that nobody can reach: passed over 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"feedallgoeson force (switch off): two bowls that nobody can reach: passed over 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"feedallgoeson force (switch on): two bowls that nobody can reach: passed over 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"feedallgoeson\":false": {
+        "match": [
+          "{\"feedallgoeson\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"feedallgoeson\":true}"
+        ]
+      },
+      "\"feedallgoeson\":true": {
+        "match": [
+          "{\"feedallgoeson\":true}"
+        ],
+        "noMatch": [
+          "{\"feedallgoeson\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "feedallgoeson result (switch off): would 104009=1, fixed 104010=0, errors 104011=0"
+        ],
+        "noMatch": [
+          "feedallgoeson result (switch on): would 104009=1, fixed 104010=1, errors 104011=0",
+          "feedallgoeson result (switch off): would 104009=0, fixed 104010=0, errors 104011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "feedallgoeson result (switch on): would 104009=1, fixed 104010=1, errors 104011=0"
+        ],
+        "noMatch": [
+          "feedallgoeson result (switch off): would 104009=1, fixed 104010=0, errors 104011=0",
+          "feedallgoeson result (switch on): would 104009=1, fixed 104010=1, errors 104011=2",
+          "feedallgoeson result (switch on): would 104009=1, fixed 104010=0, errors 104011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bowldeadskip-force",
+    "bug": "the search for the next bowl does not ask whether the fish lives, and the test of the next action then refuses the dead one, so the round ends. The call at feeding time is started for a bowl without a living fish too; nobody can answer it, so nothing ever ends it (docs/11700)",
+    "fix": "ts3fixes FishTankFixes.cs: bowldeadskip (default on, EA bug fix), docs/11700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Three bowls on a shelf, the fish in the middle has died: the third one starves too. An empty bowl keeps asking every Sim near it for the rest of the time the lot is loaded. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104012 up). on: 'verdict: FIXED' (fixed 104013 up). errors 104014 = 0.",
+    "switches": [
+      "bowldeadskip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bowldeadskip": false
+        },
+        "mustMatch": "\"bowldeadskip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bowldeadskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three bowls, the second one with a dead fish"
+      },
+      {
+        "cmd": "bowldeadskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks which bowl comes after the first"
+      },
+      {
+        "cmd": "bowldeadskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BowldeadskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bowldeadskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bowldeadskip": true
+        },
+        "mustMatch": "\"bowldeadskip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bowldeadskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three bowls, the second one with a dead fish"
+      },
+      {
+        "cmd": "bowldeadskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks which bowl comes after the first"
+      },
+      {
+        "cmd": "bowldeadskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BowldeadskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bowldeadskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bowldeadskip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bowldeadskip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bowldeadskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bowldeadskip force (switch off): after the first bowl comes the one with the dead fish True, the living one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bowldeadskip force (switch on): after the first bowl comes the one with the dead fish True, the living one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bowldeadskip force (switch off): after the first bowl comes the one with the dead fish True, the living one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bowldeadskip force (switch on): after the first bowl comes the one with the dead fish True, the living one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bowldeadskip force (switch off): after the first bowl comes the one with the dead fish True, the living one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bowldeadskip force (switch on): after the first bowl comes the one with the dead fish True, the living one False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bowldeadskip\":false": {
+        "match": [
+          "{\"bowldeadskip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bowldeadskip\":true}"
+        ]
+      },
+      "\"bowldeadskip\":true": {
+        "match": [
+          "{\"bowldeadskip\":true}"
+        ],
+        "noMatch": [
+          "{\"bowldeadskip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bowldeadskip result (switch off): would 104012=1, fixed 104013=0, errors 104014=0"
+        ],
+        "noMatch": [
+          "bowldeadskip result (switch on): would 104012=1, fixed 104013=1, errors 104014=0",
+          "bowldeadskip result (switch off): would 104012=0, fixed 104013=0, errors 104014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bowldeadskip result (switch on): would 104012=1, fixed 104013=1, errors 104014=0"
+        ],
+        "noMatch": [
+          "bowldeadskip result (switch off): would 104012=1, fixed 104013=0, errors 104014=0",
+          "bowldeadskip result (switch on): would 104012=1, fixed 104013=1, errors 104014=2",
+          "bowldeadskip result (switch on): would 104012=1, fixed 104013=0, errors 104014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tankwatchend-force",
+    "bug": "the clean-up of \"Watch\" takes the Sim off the tank's own list and leaves out the shared clean-up that every other action does (docs/11700)",
+    "fix": "ts3fixes FishTankFixes.cs: tankwatchend (default on, EA bug fix), docs/11700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Sim's head stays turned to the tank until the next action that looks at something. After a reset the Sim also stays on the tank's list of users, so \"in use\" never ends. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104015 up). on: 'verdict: FIXED' (fixed 104016 up). errors 104017 = 0.",
+    "switches": [
+      "tankwatchend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tankwatchend": false
+        },
+        "mustMatch": "\"tankwatchend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tankwatchend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a tank"
+      },
+      {
+        "cmd": "tankwatchend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: begins \"Watch\" and breaks it off"
+      },
+      {
+        "cmd": "tankwatchend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TankwatchendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tankwatchend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tankwatchend": true
+        },
+        "mustMatch": "\"tankwatchend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tankwatchend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a tank"
+      },
+      {
+        "cmd": "tankwatchend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: begins \"Watch\" and breaks it off"
+      },
+      {
+        "cmd": "tankwatchend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TankwatchendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tankwatchend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tankwatchend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tankwatchend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tankwatchend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tankwatchend force (switch off): after a watch that was broken off the tank counts as used True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tankwatchend force (switch on): after a watch that was broken off the tank counts as used True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tankwatchend force (switch off): after a watch that was broken off the tank counts as used True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tankwatchend force (switch on): after a watch that was broken off the tank counts as used True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tankwatchend force (switch off): after a watch that was broken off the tank counts as used True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tankwatchend force (switch on): after a watch that was broken off the tank counts as used True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tankwatchend\":false": {
+        "match": [
+          "{\"tankwatchend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tankwatchend\":true}"
+        ]
+      },
+      "\"tankwatchend\":true": {
+        "match": [
+          "{\"tankwatchend\":true}"
+        ],
+        "noMatch": [
+          "{\"tankwatchend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tankwatchend result (switch off): would 104015=1, fixed 104016=0, errors 104017=0"
+        ],
+        "noMatch": [
+          "tankwatchend result (switch on): would 104015=1, fixed 104016=1, errors 104017=0",
+          "tankwatchend result (switch off): would 104015=0, fixed 104016=0, errors 104017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tankwatchend result (switch on): would 104015=1, fixed 104016=1, errors 104017=0"
+        ],
+        "noMatch": [
+          "tankwatchend result (switch off): would 104015=1, fixed 104016=0, errors 104017=0",
+          "tankwatchend result (switch on): would 104015=1, fixed 104016=1, errors 104017=2",
+          "tankwatchend result (switch on): would 104015=1, fixed 104016=0, errors 104017=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1229 +275087,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "tankstockfish-force",
-    "bug": "the Sim's fish is taken out of the inventory and the answer of the tank is not looked at. When the tank is full the fish is in no inventory and nowhere in the world (docs/11700)",
-    "fix": "ts3fixes FishTankFixes.cs: tankstockfish (default on, EA bug fix), docs/11700",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Four fish in the tank, two free places: the player picks \"buy 2\" and a fish of his own. The list counts \"buy 2\" as one of the two rows. The bought pair fills the tank, and the own fish, perhaps the Deathfish, is gone. The same when somebody else stocks the tank while this Sim walks to it. Shipped: `kMaximumNumberOfFish` 6, `kFishAvailableForPurchaseAmount` 2 (\"The amount of fish that are usually bought at once\"). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 104000 up). on: 'verdict: FIXED' (fixed 104001 up). errors 104002 = 0.",
-    "switches": [
-      "tankstockfish"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tankstockfish": false
-        },
-        "mustMatch": "\"tankstockfish\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "tankstockfish_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC and a tank with five fish"
-      },
-      {
-        "cmd": "tankstockfish_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: puts two fish of the Sim into the tank with one free place"
-      },
-      {
-        "cmd": "tankstockfish_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TankstockfishCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tankstockfish_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tankstockfish": true
-        },
-        "mustMatch": "\"tankstockfish\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "tankstockfish_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC and a tank with five fish"
-      },
-      {
-        "cmd": "tankstockfish_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: puts two fish of the Sim into the tank with one free place"
-      },
-      {
-        "cmd": "tankstockfish_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TankstockfishCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tankstockfish_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tankstockfish": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "tankstockfish": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "tankstockfish_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"tankstockfish force (switch off): a tank with one free place and two own fish: in the tank or with the Sim True and False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tankstockfish force (switch on): a tank with one free place and two own fish: in the tank or with the Sim True and False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"tankstockfish force (switch off): a tank with one free place and two own fish: in the tank or with the Sim True and False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"tankstockfish force (switch on): a tank with one free place and two own fish: in the tank or with the Sim True and False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tankstockfish force (switch off): a tank with one free place and two own fish: in the tank or with the Sim True and False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"tankstockfish force (switch on): a tank with one free place and two own fish: in the tank or with the Sim True and False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"tankstockfish\":false": {
-        "match": [
-          "{\"tankstockfish\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"tankstockfish\":true}"
-        ]
-      },
-      "\"tankstockfish\":true": {
-        "match": [
-          "{\"tankstockfish\":true}"
-        ],
-        "noMatch": [
-          "{\"tankstockfish\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "tankstockfish result (switch off): would 104000=1, fixed 104001=0, errors 104002=0"
-        ],
-        "noMatch": [
-          "tankstockfish result (switch on): would 104000=1, fixed 104001=1, errors 104002=0",
-          "tankstockfish result (switch off): would 104000=0, fixed 104001=0, errors 104002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "tankstockfish result (switch on): would 104000=1, fixed 104001=1, errors 104002=0"
-        ],
-        "noMatch": [
-          "tankstockfish result (switch off): would 104000=1, fixed 104001=0, errors 104002=0",
-          "tankstockfish result (switch on): would 104000=1, fixed 104001=1, errors 104002=2",
-          "tankstockfish result (switch on): would 104000=1, fixed 104001=0, errors 104002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "tankdeadhungry-force",
-    "bug": "a fish that starves stays marked as hungry. The three questions \"is somebody hungry\", \"who starves next\" and \"who dies of the dirt\" do not leave the dead out (docs/11700)",
-    "fix": "ts3fixes FishTankFixes.cs: tankdeadhungry (default on, EA bug fix), docs/11700",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: After the first starved fish the same one \"dies\" again every three days (shipped `kIntervalToKillHungryFish` 4400 minutes) with the reactions of who watches, and the others can never starve. Everybody is called to feed at 7:00, 16:30 and 20:00 although all living fish are fed, and \"Feed All Fish\" stays on the menu. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 104003 up). on: 'verdict: FIXED' (fixed 104004 up). errors 104005 = 0.",
-    "switches": [
-      "tankdeadhungry"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tankdeadhungry": false
-        },
-        "mustMatch": "\"tankdeadhungry\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "tankdeadhungry_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a tank with three fish"
-      },
-      {
-        "cmd": "tankdeadhungry_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: marks one as starved and asks whether the tank wants food"
-      },
-      {
-        "cmd": "tankdeadhungry_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TankdeadhungryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tankdeadhungry_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tankdeadhungry": true
-        },
-        "mustMatch": "\"tankdeadhungry\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "tankdeadhungry_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a tank with three fish"
-      },
-      {
-        "cmd": "tankdeadhungry_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: marks one as starved and asks whether the tank wants food"
-      },
-      {
-        "cmd": "tankdeadhungry_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TankdeadhungryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tankdeadhungry_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tankdeadhungry": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "tankdeadhungry": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "tankdeadhungry_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"tankdeadhungry force (switch off): a tank with one dead fish and two fed ones asks for food True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tankdeadhungry force (switch on): a tank with one dead fish and two fed ones asks for food True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"tankdeadhungry force (switch off): a tank with one dead fish and two fed ones asks for food True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"tankdeadhungry force (switch on): a tank with one dead fish and two fed ones asks for food True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tankdeadhungry force (switch off): a tank with one dead fish and two fed ones asks for food True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"tankdeadhungry force (switch on): a tank with one dead fish and two fed ones asks for food True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"tankdeadhungry\":false": {
-        "match": [
-          "{\"tankdeadhungry\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"tankdeadhungry\":true}"
-        ]
-      },
-      "\"tankdeadhungry\":true": {
-        "match": [
-          "{\"tankdeadhungry\":true}"
-        ],
-        "noMatch": [
-          "{\"tankdeadhungry\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "tankdeadhungry result (switch off): would 104003=1, fixed 104004=0, errors 104005=0"
-        ],
-        "noMatch": [
-          "tankdeadhungry result (switch on): would 104003=1, fixed 104004=1, errors 104005=0",
-          "tankdeadhungry result (switch off): would 104003=0, fixed 104004=0, errors 104005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "tankdeadhungry result (switch on): would 104003=1, fixed 104004=1, errors 104005=0"
-        ],
-        "noMatch": [
-          "tankdeadhungry result (switch off): would 104003=1, fixed 104004=0, errors 104005=0",
-          "tankdeadhungry result (switch on): would 104003=1, fixed 104004=1, errors 104005=2",
-          "tankdeadhungry result (switch on): would 104003=1, fixed 104004=0, errors 104005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "tankfeedonce-force",
-    "bug": "the test of \"Feed\" only asks whether there is a fish. EA's own test for fish bowls also asks whether they were fed, whose household it is and whether somebody is on the way (docs/11700)",
-    "fix": "ts3fixes FishTankFixes.cs: tankfeedonce (default on, EA's own rule for bowls), docs/11700",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The call at feeding time reaches 32 m through all walls (shipped `PulseRadius` 32), so the whole family and the guests walk to the tank one after the other and pour food into it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 104006 up). on: 'verdict: FIXED' (fixed 104007 up). errors 104008 = 0.",
-    "switches": [
-      "tankfeedonce"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tankfeedonce": false
-        },
-        "mustMatch": "\"tankfeedonce\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "tankfeedonce_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a tank with two fed fish and an NPC"
-      },
-      {
-        "cmd": "tankfeedonce_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks whether the stranger wants to feed it"
-      },
-      {
-        "cmd": "tankfeedonce_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TankfeedonceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tankfeedonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tankfeedonce": true
-        },
-        "mustMatch": "\"tankfeedonce\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "tankfeedonce_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a tank with two fed fish and an NPC"
-      },
-      {
-        "cmd": "tankfeedonce_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks whether the stranger wants to feed it"
-      },
-      {
-        "cmd": "tankfeedonce_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TankfeedonceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tankfeedonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tankfeedonce": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "tankfeedonce": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "tankfeedonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"tankfeedonce force (switch off): a stranger wants to feed a tank that is fed True, an order is possible True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tankfeedonce force (switch on): a stranger wants to feed a tank that is fed True, an order is possible True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"tankfeedonce force (switch off): a stranger wants to feed a tank that is fed True, an order is possible True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"tankfeedonce force (switch on): a stranger wants to feed a tank that is fed True, an order is possible True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tankfeedonce force (switch off): a stranger wants to feed a tank that is fed True, an order is possible True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"tankfeedonce force (switch on): a stranger wants to feed a tank that is fed True, an order is possible True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"tankfeedonce\":false": {
-        "match": [
-          "{\"tankfeedonce\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"tankfeedonce\":true}"
-        ]
-      },
-      "\"tankfeedonce\":true": {
-        "match": [
-          "{\"tankfeedonce\":true}"
-        ],
-        "noMatch": [
-          "{\"tankfeedonce\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "tankfeedonce result (switch off): would 104006=1, fixed 104007=0, errors 104008=0"
-        ],
-        "noMatch": [
-          "tankfeedonce result (switch on): would 104006=1, fixed 104007=1, errors 104008=0",
-          "tankfeedonce result (switch off): would 104006=0, fixed 104007=0, errors 104008=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "tankfeedonce result (switch on): would 104006=1, fixed 104007=1, errors 104008=0"
-        ],
-        "noMatch": [
-          "tankfeedonce result (switch off): would 104006=1, fixed 104007=0, errors 104008=0",
-          "tankfeedonce result (switch on): would 104006=1, fixed 104007=1, errors 104008=2",
-          "tankfeedonce result (switch on): would 104006=1, fixed 104007=0, errors 104008=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "feedallgoeson-force",
-    "bug": "the order feeds the nearest hungry container, then the next one, and ends at the first that fails (docs/11700)",
-    "fix": "ts3fixes FishTankFixes.cs: feedallgoeson (default on, EA bug fix), docs/11700",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: One bowl stands behind a chair or somebody blocks the tank for a moment: all others stay hungry and the player does not hear of it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 104009 up). on: 'verdict: FIXED' (fixed 104010 up). errors 104011 = 0.",
-    "switches": [
-      "feedallgoeson"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "feedallgoeson": false
-        },
-        "mustMatch": "\"feedallgoeson\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "feedallgoeson_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC and two bowls on the floor, which nobody can reach"
-      },
-      {
-        "cmd": "feedallgoeson_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 40,
-        "note": "off arm: orders \"Feed All Fish\""
-      },
-      {
-        "cmd": "feedallgoeson_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FeedallgoesonCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "feedallgoeson_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "feedallgoeson": true
-        },
-        "mustMatch": "\"feedallgoeson\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "feedallgoeson_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC and two bowls on the floor, which nobody can reach"
-      },
-      {
-        "cmd": "feedallgoeson_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 40,
-        "note": "on arm: orders \"Feed All Fish\""
-      },
-      {
-        "cmd": "feedallgoeson_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FeedallgoesonCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "feedallgoeson_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "feedallgoeson": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "feedallgoeson": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "feedallgoeson_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"feedallgoeson force (switch off): two bowls that nobody can reach: passed over 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"feedallgoeson force (switch on): two bowls that nobody can reach: passed over 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"feedallgoeson force (switch off): two bowls that nobody can reach: passed over 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"feedallgoeson force (switch on): two bowls that nobody can reach: passed over 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"feedallgoeson force (switch off): two bowls that nobody can reach: passed over 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"feedallgoeson force (switch on): two bowls that nobody can reach: passed over 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"feedallgoeson\":false": {
-        "match": [
-          "{\"feedallgoeson\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"feedallgoeson\":true}"
-        ]
-      },
-      "\"feedallgoeson\":true": {
-        "match": [
-          "{\"feedallgoeson\":true}"
-        ],
-        "noMatch": [
-          "{\"feedallgoeson\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "feedallgoeson result (switch off): would 104009=1, fixed 104010=0, errors 104011=0"
-        ],
-        "noMatch": [
-          "feedallgoeson result (switch on): would 104009=1, fixed 104010=1, errors 104011=0",
-          "feedallgoeson result (switch off): would 104009=0, fixed 104010=0, errors 104011=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "feedallgoeson result (switch on): would 104009=1, fixed 104010=1, errors 104011=0"
-        ],
-        "noMatch": [
-          "feedallgoeson result (switch off): would 104009=1, fixed 104010=0, errors 104011=0",
-          "feedallgoeson result (switch on): would 104009=1, fixed 104010=1, errors 104011=2",
-          "feedallgoeson result (switch on): would 104009=1, fixed 104010=0, errors 104011=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "bowldeadskip-force",
-    "bug": "the search for the next bowl does not ask whether the fish lives, and the test of the next action then refuses the dead one, so the round ends. The call at feeding time is started for a bowl without a living fish too; nobody can answer it, so nothing ever ends it (docs/11700)",
-    "fix": "ts3fixes FishTankFixes.cs: bowldeadskip (default on, EA bug fix), docs/11700",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Three bowls on a shelf, the fish in the middle has died: the third one starves too. An empty bowl keeps asking every Sim near it for the rest of the time the lot is loaded. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 104012 up). on: 'verdict: FIXED' (fixed 104013 up). errors 104014 = 0.",
-    "switches": [
-      "bowldeadskip"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bowldeadskip": false
-        },
-        "mustMatch": "\"bowldeadskip\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "bowldeadskip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: three bowls, the second one with a dead fish"
-      },
-      {
-        "cmd": "bowldeadskip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks which bowl comes after the first"
-      },
-      {
-        "cmd": "bowldeadskip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BowldeadskipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bowldeadskip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bowldeadskip": true
-        },
-        "mustMatch": "\"bowldeadskip\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "bowldeadskip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: three bowls, the second one with a dead fish"
-      },
-      {
-        "cmd": "bowldeadskip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks which bowl comes after the first"
-      },
-      {
-        "cmd": "bowldeadskip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BowldeadskipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bowldeadskip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bowldeadskip": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "bowldeadskip": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "bowldeadskip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"bowldeadskip force (switch off): after the first bowl comes the one with the dead fish True, the living one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bowldeadskip force (switch on): after the first bowl comes the one with the dead fish True, the living one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"bowldeadskip force (switch off): after the first bowl comes the one with the dead fish True, the living one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"bowldeadskip force (switch on): after the first bowl comes the one with the dead fish True, the living one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bowldeadskip force (switch off): after the first bowl comes the one with the dead fish True, the living one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"bowldeadskip force (switch on): after the first bowl comes the one with the dead fish True, the living one False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"bowldeadskip\":false": {
-        "match": [
-          "{\"bowldeadskip\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"bowldeadskip\":true}"
-        ]
-      },
-      "\"bowldeadskip\":true": {
-        "match": [
-          "{\"bowldeadskip\":true}"
-        ],
-        "noMatch": [
-          "{\"bowldeadskip\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "bowldeadskip result (switch off): would 104012=1, fixed 104013=0, errors 104014=0"
-        ],
-        "noMatch": [
-          "bowldeadskip result (switch on): would 104012=1, fixed 104013=1, errors 104014=0",
-          "bowldeadskip result (switch off): would 104012=0, fixed 104013=0, errors 104014=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "bowldeadskip result (switch on): would 104012=1, fixed 104013=1, errors 104014=0"
-        ],
-        "noMatch": [
-          "bowldeadskip result (switch off): would 104012=1, fixed 104013=0, errors 104014=0",
-          "bowldeadskip result (switch on): would 104012=1, fixed 104013=1, errors 104014=2",
-          "bowldeadskip result (switch on): would 104012=1, fixed 104013=0, errors 104014=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "tankwatchend-force",
-    "bug": "the clean-up of \"Watch\" takes the Sim off the tank's own list and leaves out the shared clean-up that every other action does (docs/11700)",
-    "fix": "ts3fixes FishTankFixes.cs: tankwatchend (default on, EA bug fix), docs/11700",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim's head stays turned to the tank until the next action that looks at something. After a reset the Sim also stays on the tank's list of users, so \"in use\" never ends. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 104015 up). on: 'verdict: FIXED' (fixed 104016 up). errors 104017 = 0.",
-    "switches": [
-      "tankwatchend"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tankwatchend": false
-        },
-        "mustMatch": "\"tankwatchend\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "tankwatchend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC and a tank"
-      },
-      {
-        "cmd": "tankwatchend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: begins \"Watch\" and breaks it off"
-      },
-      {
-        "cmd": "tankwatchend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TankwatchendCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tankwatchend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tankwatchend": true
-        },
-        "mustMatch": "\"tankwatchend\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "tankwatchend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC and a tank"
-      },
-      {
-        "cmd": "tankwatchend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: begins \"Watch\" and breaks it off"
-      },
-      {
-        "cmd": "tankwatchend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TankwatchendCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tankwatchend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tankwatchend": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "tankwatchend": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "tankwatchend_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"tankwatchend force (switch off): after a watch that was broken off the tank counts as used True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tankwatchend force (switch on): after a watch that was broken off the tank counts as used True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"tankwatchend force (switch off): after a watch that was broken off the tank counts as used True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"tankwatchend force (switch on): after a watch that was broken off the tank counts as used True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tankwatchend force (switch off): after a watch that was broken off the tank counts as used True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"tankwatchend force (switch on): after a watch that was broken off the tank counts as used True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"tankwatchend\":false": {
-        "match": [
-          "{\"tankwatchend\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"tankwatchend\":true}"
-        ]
-      },
-      "\"tankwatchend\":true": {
-        "match": [
-          "{\"tankwatchend\":true}"
-        ],
-        "noMatch": [
-          "{\"tankwatchend\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "tankwatchend result (switch off): would 104015=1, fixed 104016=0, errors 104017=0"
-        ],
-        "noMatch": [
-          "tankwatchend result (switch on): would 104015=1, fixed 104016=1, errors 104017=0",
-          "tankwatchend result (switch off): would 104015=0, fixed 104016=0, errors 104017=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "tankwatchend result (switch on): would 104015=1, fixed 104016=1, errors 104017=0"
-        ],
-        "noMatch": [
-          "tankwatchend result (switch off): would 104015=1, fixed 104016=0, errors 104017=0",
-          "tankwatchend result (switch on): would 104015=1, fixed 104016=1, errors 104017=2",
-          "tankwatchend result (switch on): would 104015=1, fixed 104016=0, errors 104017=0"
-        ]
-      }
-    }
   }
 ]
