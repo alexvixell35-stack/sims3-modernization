@@ -42,7 +42,8 @@ namespace Ts3Fixes
         const int kWprWould = 30260, kWprNpc = 30261, kWprHh = 30262, kWprErrors = 30263, kWprArmed = 30264, kWprAsked = 30265,
             kWprRefused = 30266, kWprPlayer = 30267, kWprUserCancel = 30268, kWprEnded = 30269;
         internal const float kWprStepMinutes = 15f;
-        static MethodInfo sWprPush;      // Occupation.RegularWorkDayGoToWorkHandle (protected virtual: Invoke dispatches to Career's)
+        delegate void WprPushFn();
+        static MethodInfo sWprPush;      // Occupation.RegularWorkDayGoToWorkHandle (protected virtual, see WprPush)
         static PropertyInfo sWprWorkDef; // Career.WorkInteractionDefinition (protected virtual)
         static readonly Dictionary<ulong, WprWatch> sWpr = new Dictionary<ulong, WprWatch>();
 
@@ -64,6 +65,13 @@ namespace Ts3Fixes
             if (!WprBind()) { AppliedLog().Add("workpushretry: not found: Occupation.RegularWorkDayGoToWorkHandle / Career.WorkInteractionDefinition"); return; }
             ApplyPlayerClick();
             Patch(typeof(Occupation), "CreateGoToWorkHandle", Type.EmptyTypes, typeof(WprHook), "CreateHook", "CreateOrig");
+        }
+
+        // The career's own override, bound at each call. gotoworkstale swaps Career's body, and MethodInfo.Invoke on a swapped method
+        // throws "Unable to invoke an invalid target" (tools/selftest/swapinvoke).
+        static void WprPush(Career c)
+        {
+            ((WprPushFn)Bind(typeof(WprPushFn), c, BodyOn(c.GetType(), sWprPush)))();
         }
 
         internal static bool WprBind()
@@ -205,7 +213,7 @@ namespace Ts3Fixes
                     case WprAct.Would: if (!w.WouldCounted) { w.WouldCounted = true; c[kWprWould]++; } break;
                     case WprAct.Ask:
                         c[kWprAsked]++;
-                        sWprPush.Invoke(w.Career, null); // EA's own push (Career.RegularWorkDayGoToWorkHandle, gotoworkstale's guard when on)
+                        WprPush(w.Career); // EA's own push (Career.RegularWorkDayGoToWorkHandle, gotoworkstale's guard when on)
                         queued = WprQueuedWork(s, def);
                         if (queued == null) c[kWprRefused]++;
                         else
