@@ -32,16 +32,25 @@ The greeting. When a played Sim goes into the yard and nobody of his family is i
 stays may be in the garden or in the pool at that moment, so the greeting is kept while he is on the lot (`Sim.RemoveGreetedLotForSim`,
 only during an end by the hour or by distress).
 
+Who counts as staying: a guest whose own visit is not ending. If the one with permission was rude himself or was asked to leave, he goes.
+An order to go cancels what the guest is doing, at the same priority as EA's order to go into the yard.
+
 Children:
 - A child stays alone where EA allows it: "Ask to Stay Over" is offered from child to child and asks for no parent, and `SlumberParty`
   gives each guest his own permission. So a child with his own permission stays. A child without one is sent away as before.
 - A baby or toddler stays only while a teen or older of his family with permission is on the lot, which is EA's own rule in
   `AllowedToStayOver`, or while he is in daycare.
 - EA lets nobody go out while a toddler of the family is inside. A toddler who stays no longer holds the others back.
+- A baby or toddler who has to go is never left behind: while nobody of the family carries him, nobody is sent home and EA's method runs
+  (a relative picks him up and carries him into the yard). Then the family stands in the yard as before this fix.
+
+Pets: a pet stays while a teen or older of its family with permission is on the lot. This is our choice: the permission is per Sim, and a pet
+whose owner sleeps there would be sent home alone. Without such a relative a pet with no permission of its own is sent away as before.
 
 With `stayoveralone` (docs/12193, not in this branch: a guest with permission stays when all hosts go out): it swaps
 `CheckForArrivingAndLeaving`, this one four other methods. Neither calls the other. When the hosts are out, the guest without permission gets EA's
-`GuestLeftAlone`, which sends only himself home. With `visittoolate` (released, off by default): it works after EA's reminder
+`GuestLeftAlone`, which sends only himself home. Known gap: on that way EA's greeting rule is unchanged, so a relative who stays and is outside at
+that moment can lose the greeting. With `visittoolate` (released, off by default): it works after EA's reminder
 and acts only when the whole family is outside, so it does nothing while a relative stays.
 
 ## rudeasleep
@@ -66,6 +75,8 @@ Are sleeping hosts woken? Settled from the code:
 - Fix: hosts with EA's own mark `Sim.IsSleeping` are taken off the list for that one call. They get no order, no moodlet, and their
   opinion of the guest does not change, because they noticed nothing. Everybody who is awake reacts as before. When all hosts sleep,
   nobody comes; the misbehaviour still counts for EA's limit, and at that limit EA asks the guest to leave.
+  The visit then goes on in EA's state `Socializing`, as after a warning; without that it would hang in the state of the warning.
+- Left out: a scolding with a text of its own (the customer of a job). It is for one named host and the player has to see the text.
 - Left out: hosts who carry out an order of the player. EA's code does not interrupt it, so there is nothing to fix. Two orders in the queue even
   push the new one out.
 - No distance and no number of ours.
@@ -82,7 +93,7 @@ does not count), and it calls EA's `Init` as before. So `rudeasleep` works with 
 - `HouseParty` sends children home at their hour together with their parents, also a parent with permission. EA's rule for children, left.
 - All hosts react: `GuestStartingInappropriateAction` for the trait Inappropriate asks for the same room and a radius. Right.
   `Socializing.Init` only gives the hosts a wish to talk and sends nobody.
-- Open, not changed: `TimeForGuestToLeave.Init` takes the first host of the list to ask a guest to leave, at `High` priority. An NPC who sleeps is woken for it
+- Open, not changed (another method than the one `rudeasleep` swaps): `TimeForGuestToLeave.Init` takes the first host of the list to ask a guest to leave, at `High` priority. An NPC who sleeps is woken for it
   although another host may be awake. Somebody has to do it, so which one is a question of taste.
 
 ## Repros
@@ -90,4 +101,4 @@ does not count), and it calls EA's `Init` as before. So `rudeasleep` works with 
 `stayfamily-force` and `rudeasleep-force`, queues `force-stayfamily-1223` and `force-rudeasleep-1223`. Two Sims of a neighbour family are put before the
 house of another. Off: `verdict: BROKEN`, on: `verdict: FIXED`, errors 0. Both have a control in each arm: after bad manners both guests are
 sent out; a host who is awake is sent to the guest. `rudeasleep-force` sets the sleeping mark on the host, he does not lie in a bed: it proves
-who is sent, not the waking itself. The path with your own two Sims (the yard, the greeting) and a toddler are not in the repro.
+who is sent, not the waking itself. The path with your own two Sims (the yard, the greeting), toddlers and pets are not in the repro.

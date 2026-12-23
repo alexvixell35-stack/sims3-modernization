@@ -25,7 +25,8 @@ namespace Ts3Fixes
             if (what != "run") return sw + " <run|result>";
             bool rows = StfSplits(VisitSituation.GuestLeaveReason.TooLate) && StfSplits(VisitSituation.GuestLeaveReason.GuestInMotiveDistress)
                 && !StfSplits(VisitSituation.GuestLeaveReason.InappropriateBehavior) && !StfSplits(VisitSituation.GuestLeaveReason.AskedToLeave)
-                && StfMayStay(true, false, false) && StfMayStay(true, true, true) && !StfMayStay(true, true, false) && !StfMayStay(false, false, true);
+                && StfMayStay(true, false, false, false) && StfMayStay(true, true, false, true) && !StfMayStay(true, true, false, false) && !StfMayStay(false, false, false, true)
+                && StfMayStay(false, false, true, true) && !StfMayStay(false, false, true, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
