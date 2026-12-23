@@ -58,6 +58,7 @@ namespace Ts3Agent
         static bool sFpshReady;
         static string sFpshErr, sFpshCase;
         static int[] sFpshBase;
+        static Household sFpshHome;  // the played family of the setup: another object after a load, then nothing here is touched any more
         static Sim sFpshPet, sFpshWorker, sFpshA, sFpshB, sFpshC;
         static SimDescription sFpshPetDesc;
         static SocialWorkerPetPutUpSituation sFpshVisit;
@@ -81,7 +82,7 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 FpshUndo();
-                sFpshPart = part; sFpshErr = null; sFpshCase = a.Str("case", "cancel");
+                sFpshHome = Household.ActiveHousehold; sFpshPart = part; sFpshErr = null; sFpshCase = a.Str("case", "cancel");
                 if (part == 2 && Array.IndexOf(new string[] { "cancel", "end", "slot", "two", "third" }, sFpshCase) < 0) throw new McpException("case: cancel|end|slot|two|third");
                 if (part < 2) FpshTask(FpshPetSetup); else { FpshShowerSetup(part); FpshTask(FpshWaitInShower); }
                 return r;
@@ -213,7 +214,7 @@ namespace Ts3Agent
                 n++;
                 if (!FpshFrozen(p)) continue;
                 frozen++;
-                sFpshPet = p; sFpshPetDesc = p.SimDescription; sFpshPart = 1; sFpshReady = true;
+                sFpshHome = h; sFpshPet = p; sFpshPetDesc = p.SimDescription; sFpshPart = 1; sFpshReady = true;
             }
             r["line"] = "petputupfree after the load (switch " + (ModOn("petputupfree") == true ? "on" : "off") + "): pets " + n + ", frozen " + frozen + "; verdict: " + (n == 0 ? "NOCASE" : frozen > 0 ? "FROZEN" : "FREE");
         }
@@ -444,9 +445,8 @@ namespace Ts3Agent
             }
         }
 
-        static void FpshUndo()
+        static void FpshPutBack()
         {
-            sFpshGen++;
             if (sFpshVisit != null && !sFpshVisit.SituationExited) sFpshVisit.Exit();
             if (sFpshPetDesc != null)
             {
@@ -479,6 +479,13 @@ namespace Ts3Agent
                 s.SetObjectToReset();
                 s.SetPosition(sFpshFrom[i]);
             }
+        }
+
+        static void FpshUndo()
+        {
+            sFpshGen++;
+            if (sFpshHome != null && sFpshHome == Household.ActiveHousehold) FpshPutBack();
+            sFpshHome = null;
             sFpshItems.Clear(); sFpshLove.Clear(); sFpshFirst.Clear(); sFpshMoved.Clear(); sFpshFrom.Clear();
             sFpshVisit = null; sFpshPet = sFpshWorker = sFpshA = sFpshB = sFpshC = null; sFpshPetDesc = null; sFpshShower = null; sFpshBath = null;
             sFpshBase = null; sFpshErr = null; sFpshPart = -1; sFpshReady = false;
