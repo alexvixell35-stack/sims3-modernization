@@ -295,6 +295,27 @@ namespace Ts3Agent
             return false;
         }
 
+        // A visible trait goes in the open way only (EA's AddHiddenElement refuses it), and one that bars it, or one of a full set, steps aside
+        // until the returned undo runs. Null: refused (pack missing), and everything is as before.
+        static Sims3.Gameplay.Function FtrTrait(TraitManager m, TraitNames t)
+        {
+            List<TraitNames> own = new List<TraitNames>();
+            Sims3.Gameplay.Function back = delegate
+            {
+                if (m.HasElement(t)) m.RemoveElement(t);
+                foreach (TraitNames o in own) if (!m.HasElement(o) && !m.AddElement(o)) m.AddHiddenElement(o);
+            };
+            while (!m.AddElement(t))
+            {
+                Trait other;
+                if (!m.IsConflictingTrait(t, out other)) foreach (Trait x in m.List) if (x.IsVisible) other = x;
+                if (other == null || own.Count == 3) { back(); return null; }
+                own.Add(other.Guid);
+                m.RemoveElement(other.Guid);
+            }
+            return back;
+        }
+
         static void FtrOccult()
         {
             SimDescription fan = null;
@@ -304,7 +325,8 @@ namespace Ts3Agent
                 if (d != null && d.TraitManager != null && !d.TraitManager.HasElement(TraitNames.SupernaturalSkeptic) && !d.TraitManager.HasElement(TraitNames.SupernaturalFanTrait)) fan = d;
             }
             if (fan == null) throw new McpException("setup: story progression finds nobody to turn into a vampire (Supernatural or Late Night missing, or the service is off)");
-            if (!fan.TraitManager.AddHiddenElement(TraitNames.SupernaturalFanTrait)) throw new McpException("setup: the trait could not be added");
+            Sims3.Gameplay.Function lent = FtrTrait(fan.TraitManager, TraitNames.SupernaturalFanTrait);
+            if (lent == null) throw new McpException("setup: the trait could not be added");
             int none = 0, reason = 0, skeptic = 0, played = 0;
             try
             {
@@ -317,7 +339,7 @@ namespace Ts3Agent
                     else if (d.TraitManager.HasElement(TraitNames.SupernaturalFanTrait) || FtrVampireFriend(d)) reason++;
                 }
             }
-            finally { fan.TraitManager.RemoveElement(TraitNames.SupernaturalFanTrait); }
+            finally { lent(); }
             sFtrBug = reason < 60 - none;
             sFtrCtl = none == 0 && played == 0;
             sFtrWhat = "60 choices for a new vampire: fans or friends of one " + reason + ", skeptics " + skeptic + ", nobody " + none + ", of the played family " + played;
