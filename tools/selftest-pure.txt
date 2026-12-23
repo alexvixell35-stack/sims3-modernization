@@ -657,4 +657,3 @@ tools/selftest/farsimpark/run.ts
 tools/selftest/farsimring/run.ts
 tools/selftest/farsimt4/run.ts
 tools/selftest/farsimvisit/run.ts
-tools/selftest/farsurface/run.ts
