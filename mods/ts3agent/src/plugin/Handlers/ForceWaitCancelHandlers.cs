@@ -58,6 +58,7 @@ namespace Ts3Agent
         const float kWcfHold = 100000f;  // our own number, Sim minutes: how long the place at the head of a line is held, longer than any run
         delegate bool WcfCond();
         delegate void WcfBack();
+        delegate bool WcfDreamFn(Sims3.Gameplay.Interfaces.DreamIdentification id, Sim s);
         delegate InteractionInstance WcfMakeOrder();
 
         static IEnumerator<string> sWcfRun;
@@ -472,11 +473,12 @@ namespace Ts3Agent
                 return rest.InteractionStartedAt.Ticks != 0 && a.Posture != null && a.Posture.Container == pod && pod.GetPartContaining(a) != null;
             })) yield return w;
             if (a.IsSleeping) throw new McpException("the Sim is asleep already");
-            MethodInfo begin = typeof(BedDreamPod).GetMethod("BeginDream", kWcfAll), data = typeof(BedDreamPod).GetMethod("GetDreamData", kWcfAll);
+            WcfDreamFn begin = (WcfDreamFn)Delegate.CreateDelegate(typeof(WcfDreamFn), pod, typeof(BedDreamPod).GetMethod("BeginDream", kWcfAll));  // bind-ok: EA's concrete method, gooddreamstart (docs/12331) hooks it
+            MethodInfo data = typeof(BedDreamPod).GetMethod("GetDreamData", kWcfAll);
             IDictionary dreams = (IDictionary)WcfGet(null, typeof(BedDreamPod), "sNonPersistableDreamDataList");
             object dream = null;
             foreach (object k in dreams.Keys) { dream = k; break; }
-            if (dream == null || !(bool)begin.Invoke(pod, new object[] { dream, a }) || data.Invoke(pod, new object[] { a }) == null) throw new McpException("the pod took no dream");
+            if (dream == null || !begin((Sims3.Gameplay.Interfaces.DreamIdentification)dream, a) || data.Invoke(pod, new object[] { a }) == null) throw new McpException("the pod took no dream");
             WcfMark();
             WcfAddCancel(a, delegate { return WcfOrder(BedDreamPod.DreamPodSleep.Singleton, pod, a); });
             bool left = data.Invoke(pod, new object[] { a }) != null;
