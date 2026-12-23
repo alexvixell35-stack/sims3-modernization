@@ -273924,6 +273924,22 @@
           "{\"beeattackstale_fixedhh\":1,\"beeattackstale_errors\":3}",
           "{\"beeattackstale_errors\":10}"
         ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"beeattackstale force (switch off): attacked Sim gone True; would 1, fixed 0, errors 0; verdict: BROKEN\",\"removed\":true}"
+        ],
+        "noMatch": [
+          "{\"line\":\"beeattackstale force (switch off): attacked Sim gone True; would 1, fixed 0, errors 0; verdict: NOBUG\",\"removed\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"beeattackstale force (switch on): attacked Sim gone True; would 1, fixed 0, errors 0; verdict: FIXED\",\"removed\":true}"
+        ],
+        "noMatch": [
+          "{\"line\":\"beeattackstale force (switch on): attacked Sim gone True; would 1, fixed 0, errors 0; verdict: NOBUG\",\"removed\":true}"
+        ]
       }
     },
     "steps": [
@@ -273956,9 +273972,32 @@
         "args": {
           "target": "@label:basbox"
         },
-        "note": "OFF arm: an NPC becomes the box's attack target (EA's attack lines), leaves the world, then EA's Feed Test runs",
+        "note": "OFF arm: an NPC becomes the box's attack target (EA's attack lines) and leaves the world; waits until EA has disposed it",
         "mustMatch": "\"test_before\":false",
         "hollow": "Feed was not refused during the live attack",
+        "max": 300,
+        "until": {
+          "cmd": "repro_beeattack",
+          "args": {
+            "phase": "gone"
+          },
+          "all": [
+            {
+              "path": "gone",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "repro_beeattack",
+        "args": {
+          "phase": "after"
+        },
+        "note": "OFF arm verdict: runs EA's Feed Test and removes the box",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
         "waitS": 1,
         "max": 300
       },
@@ -273999,9 +274038,32 @@
         "args": {
           "target": "@label:basbox"
         },
-        "note": "ON arm: an NPC becomes the box's attack target (EA's attack lines), leaves the world, then EA's Feed Test runs (fresh state)",
+        "note": "ON arm: an NPC becomes the box's attack target (EA's attack lines) and leaves the world; waits until EA has disposed it",
         "mustMatch": "\"test_before\":false",
         "hollow": "Feed was not refused during the live attack",
+        "max": 300,
+        "until": {
+          "cmd": "repro_beeattack",
+          "args": {
+            "phase": "gone"
+          },
+          "all": [
+            {
+              "path": "gone",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "repro_beeattack",
+        "args": {
+          "phase": "after"
+        },
+        "note": "ON arm verdict: runs EA's Feed Test and removes the box",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
         "waitS": 1,
         "max": 300
       },
