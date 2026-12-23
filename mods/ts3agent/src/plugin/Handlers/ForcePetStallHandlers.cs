@@ -68,7 +68,17 @@ namespace Ts3Agent
         delegate void FpsVoidFn();
         static object FpsGet(object o, Type t, string f) { return t.GetField(f, kFpsAll).GetValue(o); }
         static void FpsSet(object o, Type t, string f, object v) { t.GetField(f, kFpsAll).SetValue(o, v); }
-        static Delegate FpsFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFpsAll)); }  // bind-ok: EA's concrete methods
+        // By the parameters of the delegate: a Definition has a second, inherited Test with other ones, and calling that one ends the game.
+        static Delegate FpsFn(Type d, object o, Type t, string m)
+        {
+            ParameterInfo[] p = d.GetMethod("Invoke").GetParameters();
+            Type[] want = new Type[p.Length];
+            for (int i = 0; i < p.Length; i++) want[i] = p[i].ParameterType;
+            MethodInfo f = t.GetMethod(m, kFpsAll | BindingFlags.DeclaredOnly, null, want, null);
+            if (f == null) f = t.GetMethod(m, kFpsAll, null, want, null);
+            if (f == null) throw new McpException("setup: method not found: " + t.FullName + "." + m);
+            return Delegate.CreateDelegate(d, o, f);  // bind-ok: EA's concrete methods
+        }
         static InteractionInstance FpsMake(Type t, IGameObject target, Sim actor)
         {
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFpsAll | BindingFlags.DeclaredOnly).GetValue(null);
