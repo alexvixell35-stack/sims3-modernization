@@ -1,0 +1,211 @@
+{
+  "note": "The three forced repros of docs/12356 in one game session (2026-12-23), each off then on (runtime switches). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-trancesleepplaces",
+      "note": "[est 14 min] trancesleepplaces off then on (runtime switch, default on): EA's two orders give Energy with the reward and the elixir; off = BROKEN (would 118171), on = FIXED (118172).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "trancesleepplaces-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTranceSleepPlaces(, |$)": 1,
+        "^ts3fixes: trancesleepplaces result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: trancesleepplaces result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTranceSleepPlaces(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTranceSleepPlaces, kZzz",
+            "ts3fixes: settings on: kTranceSleepPlaces"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTranceSleepPlacesX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: trancesleepplaces result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: trancesleepplaces result (switch off): would 118171=1, fixed 118172=0"
+          ],
+          "noMatch": [
+            "ts3fixes: trancesleepplaces result (switch off): would 118171=0, fixed 118172=0",
+            "ts3fixes: trancesleepplaces result (switch on): would 118171=1, fixed 118172=1",
+            "trancesleepplaces result (switch off): would 118171=1, fixed 118172=0"
+          ]
+        },
+        "^ts3fixes: trancesleepplaces result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: trancesleepplaces result (switch on): would 118171=1, fixed 118172=1"
+          ],
+          "noMatch": [
+            "ts3fixes: trancesleepplaces result (switch on): would 118171=1, fixed 118172=0",
+            "ts3fixes: trancesleepplaces result (switch off): would 118171=1, fixed 118172=1",
+            "trancesleepplaces result (switch on): would 118171=1, fixed 118172=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-hypnoreset",
+      "note": "[est 14 min] hypnoreset off then on (runtime switch, default on): another Sim comes to the machine after a reset during a trick; off = BROKEN (would 118174), on = FIXED (118175).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "hypnoreset-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHypnoReset(, |$)": 1,
+        "^ts3fixes: hypnoreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: hypnoreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHypnoReset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHypnoReset, kZzz",
+            "ts3fixes: settings on: kHypnoReset"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHypnoResetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hypnoreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: hypnoreset result (switch off): would 118174=1, fixed 118175=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hypnoreset result (switch off): would 118174=0, fixed 118175=0",
+            "ts3fixes: hypnoreset result (switch on): would 118174=1, fixed 118175=1",
+            "hypnoreset result (switch off): would 118174=1, fixed 118175=0"
+          ]
+        },
+        "^ts3fixes: hypnoreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: hypnoreset result (switch on): would 118174=1, fixed 118175=1"
+          ],
+          "noMatch": [
+            "ts3fixes: hypnoreset result (switch on): would 118174=1, fixed 118175=0",
+            "ts3fixes: hypnoreset result (switch off): would 118174=1, fixed 118175=1",
+            "hypnoreset result (switch on): would 118174=1, fixed 118175=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-tentwoohooreset",
+      "note": "[est 14 min] tentwoohooreset off then on (runtime switch, default on): another Sim comes to tent and igloo after a reset during WooHoo; off = BROKEN (would 118177), on = FIXED (118178).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tentwoohooreset-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTentWooHooReset(, |$)": 1,
+        "^ts3fixes: tentwoohooreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: tentwoohooreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTentWooHooReset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTentWooHooReset, kZzz",
+            "ts3fixes: settings on: kTentWooHooReset"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTentWooHooResetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tentwoohooreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: tentwoohooreset result (switch off): would 118177=1, fixed 118178=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tentwoohooreset result (switch off): would 118177=0, fixed 118178=0",
+            "ts3fixes: tentwoohooreset result (switch on): would 118177=1, fixed 118178=1",
+            "tentwoohooreset result (switch off): would 118177=1, fixed 118178=0"
+          ]
+        },
+        "^ts3fixes: tentwoohooreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: tentwoohooreset result (switch on): would 118177=1, fixed 118178=1"
+          ],
+          "noMatch": [
+            "ts3fixes: tentwoohooreset result (switch on): would 118177=1, fixed 118178=0",
+            "ts3fixes: tentwoohooreset result (switch off): would 118177=1, fixed 118178=1",
+            "tentwoohooreset result (switch on): would 118177=1, fixed 118178=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

@@ -270679,6 +270679,729 @@
     ]
   },
   {
+    "id": "trancesleepplaces-force",
+    "bug": "Meditative Trance Sleep and the Sleeping Elixir do nothing in the tree house and the resort room (docs/12356)",
+    "fix": "ts3fixes SleepReset.cs: trancesleepplaces (default on, EA bug fix), docs/12356",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One resident. The start of EA's two sleep orders is called without anything, with the reward, then with reward and elixir; rate and Energy gained in 10 Sim minutes are compared. Controls: no reward, another order at the resort, the other needs. The orders themselves are not run. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118171 up). on: 'verdict: FIXED' (118172 up).",
+    "switches": [
+      "trancesleepplaces"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps count Sim minutes (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SleepResetCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trancesleepplaces": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"trancesleepplaces\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "trancesleepplaces_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "trancesleepplaces_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: EA's two orders give Energy with the reward and the elixir"
+      },
+      {
+        "cmd": "trancesleepplaces_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "trancesleepplaces force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SleepResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "trancesleepplaces result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "trancesleepplaces_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trancesleepplaces": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"trancesleepplaces\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "trancesleepplaces_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "trancesleepplaces_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: EA's two orders give Energy with the reward and the elixir"
+      },
+      {
+        "cmd": "trancesleepplaces_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "trancesleepplaces force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SleepResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "trancesleepplaces result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "trancesleepplaces_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "trancesleepplaces": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "trancesleepplaces_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "sleepreset check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "sleepreset check: hooks missing: SrzHypnoHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"trancesleepplaces\":false": {
+        "match": [
+          "{\"trancesleepplaces\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"trancesleepplaces\":true}"
+        ]
+      },
+      "\"trancesleepplaces\":true": {
+        "match": [
+          "{\"trancesleepplaces\":true}"
+        ],
+        "noMatch": [
+          "{\"trancesleepplaces\":false}"
+        ]
+      },
+      "trancesleepplaces force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"trancesleepplaces force (switch off): tree house with the reward x1.00 (gained x1.00), resort with the reward x1.00 (gained x1.00); controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"trancesleepplaces force (switch off): tree house with the reward x1.00 (gained x1.00), resort with the reward x1.00 (gained x1.00); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"trancesleepplaces force (switch on): tree house with the reward x1.25 (gained x1.30), resort with the reward x1.25 (gained x1.30); controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "trancesleepplaces force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"trancesleepplaces force (switch on): tree house with the reward x1.25 (gained x1.30), resort with the reward x1.25 (gained x1.30); controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"trancesleepplaces force (switch on): tree house with the reward x1.00 (gained x1.00), resort with the reward x1.00 (gained x1.00); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"trancesleepplaces force (switch off): tree house with the reward x1.00 (gained x1.00), resort with the reward x1.00 (gained x1.00); controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "trancesleepplaces result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"trancesleepplaces result (switch off): would 118171=1, fixed 118172=0, errors 117953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"trancesleepplaces result (switch off): would 118171=0, fixed 118172=0, errors 117953=0\"}",
+          "{\"result\": \"trancesleepplaces result (switch on): would 118171=1, fixed 118172=0, errors 117953=0\"}"
+        ]
+      },
+      "trancesleepplaces result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"trancesleepplaces result (switch on): would 118171=0, fixed 118172=1, errors 117953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"trancesleepplaces result (switch on): would 118171=0, fixed 118172=0, errors 117953=0\"}",
+          "{\"result\": \"trancesleepplaces result (switch off): would 118171=0, fixed 118172=1, errors 117953=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hypnoreset-force",
+    "bug": "a Sim reset during a hypnotizer trick leaves the onlookers reacting to an idle machine (docs/12356)",
+    "fix": "ts3fixes SleepReset.cs: hypnoreset (default on, EA bug fix), docs/12356",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two residents and EA's hypnotizer class on a toy's body. EA's reactions of a trick are started, the Sim is reset, another Sim is put beside the machine; then the machine is destroyed during a trick. Controls: an order that never began, an order that ended normally. The animation is not played. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118174 up). on: 'verdict: FIXED' (118175 up).",
+    "switches": [
+      "hypnoreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps count Sim minutes (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SleepResetCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hypnoreset": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"hypnoreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hypnoreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "hypnoreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: another Sim comes to the machine after a reset during a trick"
+      },
+      {
+        "cmd": "hypnoreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "hypnoreset force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SleepResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "hypnoreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hypnoreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hypnoreset": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"hypnoreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hypnoreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "hypnoreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: another Sim comes to the machine after a reset during a trick"
+      },
+      {
+        "cmd": "hypnoreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "hypnoreset force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SleepResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "hypnoreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hypnoreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hypnoreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hypnoreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "sleepreset check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "sleepreset check: hooks missing: SrzHypnoHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"hypnoreset\":false": {
+        "match": [
+          "{\"hypnoreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hypnoreset\":true}"
+        ]
+      },
+      "\"hypnoreset\":true": {
+        "match": [
+          "{\"hypnoreset\":true}"
+        ],
+        "noMatch": [
+          "{\"hypnoreset\":false}"
+        ]
+      },
+      "hypnoreset force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hypnoreset force (switch off): after a reset the idle machine reaches a newcomer: stage trick True, command True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hypnoreset force (switch off): after a reset the idle machine reaches a newcomer: stage trick True, command True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"hypnoreset force (switch on): after a reset the idle machine reaches a newcomer: stage trick False, command False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "hypnoreset force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hypnoreset force (switch on): after a reset the idle machine reaches a newcomer: stage trick False, command False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hypnoreset force (switch on): after a reset the idle machine reaches a newcomer: stage trick True, command True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"hypnoreset force (switch off): after a reset the idle machine reaches a newcomer: stage trick True, command True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "hypnoreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"hypnoreset result (switch off): would 118174=1, fixed 118175=0, errors 117953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"hypnoreset result (switch off): would 118174=0, fixed 118175=0, errors 117953=0\"}",
+          "{\"result\": \"hypnoreset result (switch on): would 118174=1, fixed 118175=0, errors 117953=0\"}"
+        ]
+      },
+      "hypnoreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"hypnoreset result (switch on): would 118174=0, fixed 118175=1, errors 117953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"hypnoreset result (switch on): would 118174=0, fixed 118175=0, errors 117953=0\"}",
+          "{\"result\": \"hypnoreset result (switch off): would 118174=0, fixed 118175=1, errors 117953=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tentwoohooreset-force",
+    "bug": "a Sim reset during WooHoo in a tent or igloo leaves it making everybody nearby react (docs/12356)",
+    "fix": "ts3fixes SleepReset.cs: tentwoohooreset (default on, EA bug fix), docs/12356",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Three residents, EA's tent and igloo classes on a toy's body. EA's order and start of the reaction, a reset, then another Sim beside it. Controls: a WooHoo to its end, the partner's order cleaned up meanwhile. The animation is not played. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118177 up). on: 'verdict: FIXED' (118178 up).",
+    "switches": [
+      "tentwoohooreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps count Sim minutes (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SleepResetCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tentwoohooreset": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"tentwoohooreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tentwoohooreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "tentwoohooreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: another Sim comes to tent and igloo after a reset during WooHoo"
+      },
+      {
+        "cmd": "tentwoohooreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tentwoohooreset force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SleepResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tentwoohooreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tentwoohooreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tentwoohooreset": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"tentwoohooreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tentwoohooreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "tentwoohooreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: another Sim comes to tent and igloo after a reset during WooHoo"
+      },
+      {
+        "cmd": "tentwoohooreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tentwoohooreset force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SleepResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tentwoohooreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tentwoohooreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tentwoohooreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tentwoohooreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "sleepreset check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "sleepreset check: hooks missing: SrzHypnoHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"tentwoohooreset\":false": {
+        "match": [
+          "{\"tentwoohooreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tentwoohooreset\":true}"
+        ]
+      },
+      "\"tentwoohooreset\":true": {
+        "match": [
+          "{\"tentwoohooreset\":true}"
+        ],
+        "noMatch": [
+          "{\"tentwoohooreset\":false}"
+        ]
+      },
+      "tentwoohooreset force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tentwoohooreset force (switch off): after a reset it reaches a newcomer: Tent True, Igloo True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tentwoohooreset force (switch off): after a reset it reaches a newcomer: Tent True, Igloo True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"tentwoohooreset force (switch on): after a reset it reaches a newcomer: Tent False, Igloo False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "tentwoohooreset force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tentwoohooreset force (switch on): after a reset it reaches a newcomer: Tent False, Igloo False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tentwoohooreset force (switch on): after a reset it reaches a newcomer: Tent True, Igloo True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"tentwoohooreset force (switch off): after a reset it reaches a newcomer: Tent True, Igloo True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "tentwoohooreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"tentwoohooreset result (switch off): would 118177=1, fixed 118178=0, errors 117953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"tentwoohooreset result (switch off): would 118177=0, fixed 118178=0, errors 117953=0\"}",
+          "{\"result\": \"tentwoohooreset result (switch on): would 118177=1, fixed 118178=0, errors 117953=0\"}"
+        ]
+      },
+      "tentwoohooreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"tentwoohooreset result (switch on): would 118177=0, fixed 118178=1, errors 117953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"tentwoohooreset result (switch on): would 118177=0, fixed 118178=0, errors 117953=0\"}",
+          "{\"result\": \"tentwoohooreset result (switch off): would 118177=0, fixed 118178=1, errors 117953=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
