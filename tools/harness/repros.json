@@ -270679,6 +270679,212 @@
     ]
   },
   {
+    "id": "containergiveback-sandbox-force",
+    "bug": "Selling or deleting a sandbox in buy mode destroys what a child buried in it (docs/2185)",
+    "fix": "ts3fixes ContainerGiveBack.cs: containergiveback (default on, improvement), docs/2185",
+    "save": "Baseline-BP-Spring (any save with an active household)",
+    "note": "Case trace: Sandbox adds its own inventory in OnStartup and has no Dispose or OnHandToolDeleted that gives it back; its order Bury ends with TryToAdd into that inventory. The step puts two toy boats into a catalogue sandbox owned by the home lot with that call, then makes EA's Destroy with LotManager.sIsBuildBuyModeOn set for that one call. A child's digging and Buy mode itself are not played. If no catalogue product makes a sandbox, the setup fails: that says nothing about the fix. The toys that reach the real family inventory are taken out again by undo. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (both toys destroyed, family inventory unchanged). on: 'verdict: FIXED' (both toys in the family inventory). errors 0. Counters: off would 28824 up; on fixed 28825 up, items 28826 +2; errors 28827 = 0.",
+    "switches": [
+      "containergiveback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "containergiveback": false
+        },
+        "mustMatch": "\"containergiveback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "containergiveback_force",
+        "args": {
+          "op": "setup",
+          "of": "sandbox"
+        },
+        "waitS": 2,
+        "note": "off arm: a catalogue sandbox owned by the home lot, two toy boats stored in it"
+      },
+      {
+        "cmd": "containergiveback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the buy-mode delete: EA's Destroy on the sandbox with LotManager.sIsBuildBuyModeOn set for that call"
+      },
+      {
+        "cmd": "containergiveback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContainerGiveBackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "containergiveback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the test toys leave the family inventory and are destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "containergiveback": true
+        },
+        "mustMatch": "\"containergiveback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "containergiveback_force",
+        "args": {
+          "op": "setup",
+          "of": "sandbox"
+        },
+        "waitS": 2,
+        "note": "on arm: a catalogue sandbox owned by the home lot, two toy boats stored in it"
+      },
+      {
+        "cmd": "containergiveback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the buy-mode delete: EA's Destroy on the sandbox with LotManager.sIsBuildBuyModeOn set for that call"
+      },
+      {
+        "cmd": "containergiveback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContainerGiveBackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "containergiveback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the test toys leave the family inventory and are destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "containergiveback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "containergiveback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "containergiveback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the test toys leave the family inventory and are destroyed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"containergiveback force (switch off): buy-mode delete of a TreasureChestChina holding 2 toys; toys destroyed 2, in the family inventory 0 (family inventory 4 -> 4); would 1, given back 0, items 0, errors 0; verdict: BROKEN\",\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"containergiveback force (switch on): buy-mode delete of a TreasureChestChina holding 2 toys; toys destroyed 0, in the family inventory 2 (family inventory 4 -> 6); would 0, given back 1, items 2, errors 0; verdict: FIXED\",\"x\":1}",
+          "{\"line\":\"containergiveback force (switch off): buy-mode delete of a TreasureChestChina holding 2 toys; toys destroyed 2, in the family inventory 0 (family inventory 4 -> 4); would 0, given back 0, items 0, errors 0; verdict: NOBUG\",\"x\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"containergiveback force (switch on): buy-mode delete of a TreasureChestChina holding 2 toys; toys destroyed 0, in the family inventory 2 (family inventory 4 -> 6); would 0, given back 1, items 2, errors 0; verdict: FIXED\",\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"containergiveback force (switch off): buy-mode delete of a TreasureChestChina holding 2 toys; toys destroyed 2, in the family inventory 0 (family inventory 4 -> 4); would 1, given back 0, items 0, errors 0; verdict: BROKEN\",\"x\":1}",
+          "{\"line\":\"containergiveback force (switch on): buy-mode delete of a TreasureChestChina holding 2 toys; toys destroyed 2, in the family inventory 0 (family inventory 4 -> 4); would 0, given back 0, items 0, errors 1; verdict: NOBUG\",\"x\":1}"
+        ]
+      },
+      "\"containergiveback\":false": {
+        "match": [
+          "{\"containergiveback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"containergiveback\":true}"
+        ]
+      },
+      "\"containergiveback\":true": {
+        "match": [
+          "{\"containergiveback\":true}"
+        ],
+        "noMatch": [
+          "{\"containergiveback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "containergiveback result (switch off): would 28824=1, fixed 28825=0, items 28826=0, errors 28827=0"
+        ],
+        "noMatch": [
+          "containergiveback result (switch on): would 28824=1, fixed 28825=1, items 28826=2, errors 28827=0",
+          "containergiveback result (switch off): would 28824=0, fixed 28825=0, items 28826=0, errors 28827=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "containergiveback result (switch on): would 28824=1, fixed 28825=1, items 28826=2, errors 28827=0"
+        ],
+        "noMatch": [
+          "containergiveback result (switch off): would 28824=1, fixed 28825=0, items 28826=0, errors 28827=0",
+          "containergiveback result (switch on): would 28824=1, fixed 28825=1, items 28826=2, errors 28827=2",
+          "containergiveback result (switch on): would 28824=1, fixed 28825=0, items 28826=0, errors 28827=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "containergiveback-force",
     "bug": "Selling or deleting a storage object in buy mode destroys what the player stored in it (InventoryComponent.Dispose > Inventory.Dispose > DestroyItems); EA gives the contents back to the family inventory for Bookshelf, two display cases, the Garden Station and the fish tank, but not for TreasureChest, NectarRack, InsectTerrariumDisplayCabinet or ToyBox (docs/2185)",
     "fix": "ts3fixes ContainerGiveBack.cs: containergiveback (default on, improvement), docs/2185",

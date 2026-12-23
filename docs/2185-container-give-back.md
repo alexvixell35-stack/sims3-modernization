@@ -30,6 +30,7 @@ to the active household, the stored items go to the active household's family in
 | `TreasureChest` | everything | a chest with a treasure info key (a tomb chest spawns its treasure from it) |
 | `NectarRack` | everything | a `Buyable` / `Tasteable` rack, or one that still holds generated stock (EA's `HasTreasure` test) |
 | `InsectTerrariumDisplayCabinet` | everything | - |
+| `Sandbox` | everything | - |
 | `ToyBox` | crafted toys only (`CraftedToyBoxToy`) | the stock toys |
 
 - "Belongs to the active household": the lot is its home lot, or a lot its `RealEstateManager` owns in full
@@ -37,6 +38,9 @@ to the active household, the stored items go to the active household's family in
 - Why only crafted toys for `ToyBox`: [verified] a toy box fills itself with free toys when it is created
   (`PopulateInventoryWithToys`). Giving those back would hand out free toys on every buy-and-sell. EA guards the same thing
   for a pre-stocked bookshelf by taking the books' value off the shelf.
+- `Sandbox` (added 2026-12-23): it starts empty, and only the order "Bury" puts things in: a child takes one thing from its
+  own inventory. The sandbox does not note who buried it. So a thing a visiting child buried goes to the family inventory of
+  the household that sells the sandbox, like the contents of the other containers. EA destroys it.
 - `PetToyCrate` is left out for that reason: [verified] it stocks itself with the same kinds of pet toys a player can add,
   so stored toys cannot be told from the free stock.
 - EA's own five on a second home are not covered: they destroy their items in their own `Dispose` before the component is
@@ -70,3 +74,6 @@ package: the switch is on at load, so the hook is in). The agent step `container
 creates a catalogue treasure chest owned by the home lot, stores two toy boats in it and destroys it with the buy-mode flag
 set for that one call. Off must show `would` 28824 and both toys destroyed; on must show `fixed` 28825, both toys in the
 family inventory and errors 0. Built from code, not yet run in game.
+
+`containergiveback-sandbox-force` (second job of the queue) does the same with a catalogue sandbox and two toys put in with
+the call "Bury" ends with. It does not play the digging and needs a sandbox in the catalogue.

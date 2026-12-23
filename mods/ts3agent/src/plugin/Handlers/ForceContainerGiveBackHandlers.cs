@@ -5,6 +5,7 @@ using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects.Environment;
 using Sims3.Gameplay.Objects.TombObjects;
 using Sims3.SimIFace;
 using Sims3.SimIFace.BuildBuy;
@@ -15,6 +16,8 @@ namespace Ts3Agent
     // destroys what is stored in it (InventoryComponent.Dispose > Inventory.Dispose > DestroyItems).
     //   {op: "setup"}   creates a catalogue treasure chest (the first product that makes a TreasureChest, no treasure key) owned
     //                   by the active household's home lot, kept out of the world, and stores two toy boats in it.
+    //                   With {of: "sandbox"} a catalogue sandbox takes the chest's place (repro containergiveback-sandbox-force):
+    //                   the toys go in with the call EA's "Bury" ends with, a child's digging is not played.
     //   {op: "trigger"} the buy-mode delete: EA's Destroy on the chest with LotManager.sIsBuildBuyModeOn set for that one
     //                   synchronous call (the flag EA's own five give-back containers test), then put back.
     //   {op: "read"}    line "containergiveback force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + the counter deltas.
@@ -47,15 +50,15 @@ namespace Ts3Agent
             return h.SharedFamilyInventory.Inventory;
         }
 
-        static GameObject CgfwMakeChest()
+        static GameObject CgfwMake<T>(string word) where T : GameObject
         {
             string pk;
-            if (sProductOfType.TryGetValue("treasurechest", out pk))
+            if (sProductOfType.TryGetValue(typeof(T).Name.ToLowerInvariant(), out pk))
                 foreach (BuildBuyProduct p in Catalog())
                     if (KeyString(p.ProductResourceKey) == pk) return GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject;
             List<BuildBuyProduct> first = new List<BuildBuyProduct>(), rest = new List<BuildBuyProduct>();
             foreach (BuildBuyProduct p in Catalog())
-                if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf("chest") >= 0 || (p.CatalogName ?? "").ToLowerInvariant().IndexOf("chest") >= 0) first.Add(p); else rest.Add(p);
+                if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf(word) >= 0 || (p.CatalogName ?? "").ToLowerInvariant().IndexOf(word) >= 0) first.Add(p); else rest.Add(p);
             first.AddRange(rest);
             int tries = 0;
             foreach (BuildBuyProduct p in first)
@@ -64,10 +67,10 @@ namespace Ts3Agent
                 GameObject g = null;
                 try { g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
                 if (g == null) continue;
-                if (g is TreasureChest) { sProductOfType["treasurechest"] = KeyString(p.ProductResourceKey); return g; }
+                if (g is T) { sProductOfType[typeof(T).Name.ToLowerInvariant()] = KeyString(p.ProductResourceKey); return g; }
                 try { g.Destroy(); } catch (Exception) { }
             }
-            throw new McpException("containergiveback_force: no catalogue product makes a TreasureChest (World Adventures not installed?)");
+            throw new McpException("containergiveback_force: no catalogue product makes a " + typeof(T).Name + " (its pack not installed?)");
         }
 
         static object ForceContainerGiveBack(Args a)
@@ -81,8 +84,8 @@ namespace Ts3Agent
                 CgfwFamily();
                 try
                 {
-                    sCgfwChest = CgfwMakeChest();
-                    if (sCgfwChest.Inventory == null) throw new McpException("containergiveback_force: the chest has no inventory");
+                    sCgfwChest = a.Str("of", "chest") == "sandbox" ? CgfwMake<Sandbox>("sandbox") : CgfwMake<TreasureChest>("chest");
+                    if (sCgfwChest.Inventory == null) throw new McpException("containergiveback_force: the " + sCgfwChest.GetType().Name + " has no inventory");
                     sCgfwChest.SetOwnerLot(Household.ActiveHousehold.LotHome);
                     for (int i = 0; i < kCgfwToys; i++)
                     {
@@ -90,7 +93,7 @@ namespace Ts3Agent
                         if (toy == null) continue;
                         if (sCgfwChest.Inventory.TryToAdd(toy)) sCgfwToys.Add(toy); else toy.Destroy();
                     }
-                    if (sCgfwToys.Count != kCgfwToys) throw new McpException("containergiveback_force: only " + sCgfwToys.Count + " of " + kCgfwToys + " toy boats went into the chest");
+                    if (sCgfwToys.Count != kCgfwToys) throw new McpException("containergiveback_force: only " + sCgfwToys.Count + " of " + kCgfwToys + " toy boats went into the " + sCgfwChest.GetType().Name);
                 }
                 catch (Exception) { CgfwUndo(); throw; }
                 sCgfwBase = null; sCgfwTriggered = false;

@@ -1,6 +1,7 @@
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Objects.Decorations;
+using Sims3.Gameplay.Objects.Environment;
 using Sims3.Gameplay.Objects.TombObjects;
 using Sims3.Gameplay.Objects.Toys;
 
@@ -26,10 +27,11 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return "containergiveback <run|result>";
-            bool rows = CgbWhat(true, false, false, false, false, false) == kCgbAll && CgbWhat(true, true, false, false, false, false) == kCgbNone
-                && CgbWhat(false, false, true, false, false, false) == kCgbAll && CgbWhat(false, false, true, true, false, false) == kCgbNone
-                && CgbWhat(false, false, false, false, true, false) == kCgbAll && CgbWhat(false, false, false, false, false, true) == kCgbCrafted
-                && CgbWhat(false, false, false, false, false, false) == kCgbNone
+            bool rows = CgbWhat(true, false, false, false, false, false, false) == kCgbAll && CgbWhat(true, true, false, false, false, false, false) == kCgbNone
+                && CgbWhat(false, false, true, false, false, false, false) == kCgbAll && CgbWhat(false, false, true, true, false, false, false) == kCgbNone
+                && CgbWhat(false, false, false, false, true, false, false) == kCgbAll && CgbWhat(false, false, false, false, false, true, false) == kCgbCrafted
+                && CgbWhat(false, false, false, false, false, false, false) == kCgbNone
+                && CgbWhat(false, false, false, false, false, false, true) == kCgbAll
                 && CgbApplies(true, true, true, kCgbAll, 1) && !CgbApplies(false, true, true, kCgbAll, 1) && !CgbApplies(true, false, true, kCgbAll, 1)
                 && !CgbApplies(true, true, false, kCgbAll, 1) && !CgbApplies(true, true, true, kCgbNone, 1) && !CgbApplies(true, true, true, kCgbCrafted, 0);
             int containers = 0, items = 0;
@@ -38,7 +40,7 @@ namespace Ts3Fixes
                 foreach (GameObject o in h.LotHome.GetObjects<GameObject>())
                 {
                     if (o == null || o.HasBeenDestroyed || o.Inventory == null) continue;
-                    if (!(o is TreasureChest) && !(o is NectarRack) && !(o is InsectTerrariumDisplayCabinet) && !(o is ToyBox)) continue;
+                    if (!(o is TreasureChest) && !(o is NectarRack) && !(o is InsectTerrariumDisplayCabinet) && !(o is ToyBox) && !(o is Sandbox)) continue;
                     int w = CgbWhatFor(o);
                     if (w == kCgbNone) continue;
                     containers++;

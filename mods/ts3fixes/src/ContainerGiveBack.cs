@@ -7,6 +7,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Decorations;
+using Sims3.Gameplay.Objects.Environment;
 using Sims3.Gameplay.Objects.TombObjects;
 using Sims3.Gameplay.Objects.Toys;
 using Sims3.Gameplay.RealEstate;
@@ -32,6 +33,7 @@ namespace Ts3Fixes
     //   ToyBox                         only crafted toys (CraftedToyBoxToy, made at the inventing workbench). A toy box fills
     //                                  itself with free toys when it is bought (PopulateInventoryWithToys), so giving those
     //                                  back would hand out free toys on every buy-and-sell.
+    //   Sandbox                        everything (it starts empty; only what a child buried is in it, whoever buried it).
     // Not covered: PetToyCrate (it stocks itself with the same kinds of pet toys a player can add, so stored toys cannot be
     // told from the free stock), EA's own five on a second home (they destroy their items in their own Dispose before this
     // hook runs), mailboxes. No notice: three of EA's five paths show none, and the Bookshelf text could not be read offline.
@@ -55,11 +57,11 @@ namespace Ts3Fixes
 
         // Pure (also used by the check): what is given back for a container kind and its state.
         //   chest: has a treasure info key; rack: Buyable or Tasteable, or generated stock left.
-        internal static int CgbWhat(bool isChest, bool chestHasKey, bool isRack, bool rackShopOrStock, bool isCabinet, bool isToyBox)
+        internal static int CgbWhat(bool isChest, bool chestHasKey, bool isRack, bool rackShopOrStock, bool isCabinet, bool isToyBox, bool isSandbox)
         {
             if (isChest) return chestHasKey ? kCgbNone : kCgbAll;
             if (isRack) return rackShopOrStock ? kCgbNone : kCgbAll;
-            if (isCabinet) return kCgbAll;
+            if (isCabinet || isSandbox) return kCgbAll;
             if (isToyBox) return kCgbCrafted;
             return kCgbNone;
         }
@@ -98,7 +100,7 @@ namespace Ts3Fixes
             if (chest != null) hasKey = !string.IsNullOrEmpty(CgbChestKey(chest, out keyKnown)) || !keyKnown;
             NectarRack rack = owner as NectarRack;
             bool rackOut = rack != null && (rack.Buyable || rack.Tasteable || CgbRackStock(rack));
-            return CgbWhat(chest != null, hasKey, rack != null, rackOut, owner is InsectTerrariumDisplayCabinet, owner is ToyBox);
+            return CgbWhat(chest != null, hasKey, rack != null, rackOut, owner is InsectTerrariumDisplayCabinet, owner is ToyBox, owner is Sandbox);
         }
 
         // The lot belongs to the active household: its home, or a property it owns in full.
