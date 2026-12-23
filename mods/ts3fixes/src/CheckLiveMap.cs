@@ -51,8 +51,8 @@ namespace Ts3Fixes
                 case "awkwardscience": return EpLive(typeof(B12AsHook), 1, "sAsOwner", sAsOwner, null);
                 case "backoff": return EpLive(typeof(RouteBackoffHook), 4);
                 case "badsecretkey": return EpLive(typeof(BSxHook), 1);
-                case "bakesalecancel": return EpJoin(EpJoin(EpJoin(EpLive(typeof(VnoAppleHook), 0), EpLive(typeof(VnoEatHook), 0)), EpLive(typeof(VnoMakeoverHook), 0)), EpLive(typeof(VnoTillHook), 0));
-                case "bakesalepoor": return EpJoin(EpJoin(EpJoin(EpLive(typeof(VnoAppleHook), 0), EpLive(typeof(VnoEatHook), 0)), EpLive(typeof(VnoMakeoverHook), 0)), EpLive(typeof(VnoTillHook), 0));
+                case "bakesalecancel": return EpLive(typeof(VnoTillHook), 0);
+                case "bakesalepoor": return EpLive(typeof(VnoTillHook), 0);
                 case "bakesaleseller": return EpLive(typeof(BakeSaleHook), 3, "sBstNpc", sBstNpc, null);
                 case "balloondepth": return EpLive(typeof(BdHook), 1);
                 case "bandjam": return EpLive(typeof(BjHook), 1);
@@ -178,7 +178,7 @@ namespace Ts3Fixes
                 case "computergametype": return EpLive(typeof(BCgtHook), 1, "sCgType", sCgType, null);
                 case "consignfeedbackscale": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
                 case "consignfeedbackscalehh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
-                case "contestplaces": return EpJoin(EpJoin(EpJoin(EpLive(typeof(VnoAppleHook), 0), EpLive(typeof(VnoEatHook), 0)), EpLive(typeof(VnoMakeoverHook), 0)), EpLive(typeof(VnoTillHook), 0));
+                case "contestplaces": return EpLive(typeof(VnoTillHook), 0);
                 case "contextswitchfun": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "contextswitchfunhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "convmerge": return EpLive(typeof(CmHook), 1);
@@ -507,7 +507,6 @@ namespace Ts3Fixes
                 case "maidactiveonly": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maidbonehildaquit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);
-                case "makeoverclosed": return EpJoin(EpJoin(EpJoin(EpLive(typeof(VnoAppleHook), 0), EpLive(typeof(VnoEatHook), 0)), EpLive(typeof(VnoMakeoverHook), 0)), EpLive(typeof(VnoTillHook), 0));
                 case "maptagtaskalive": return EpJoin(EpLive(typeof(MtkCtlHook), 1), EpLive(typeof(MtkVisHook), 0));
                 case "mapviewkeep": return EpLive(typeof(MapViewKeepHook), 0);
                 case "marrymovefunds": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));

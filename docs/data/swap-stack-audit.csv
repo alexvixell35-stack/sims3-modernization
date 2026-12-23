@@ -1789,4 +1789,3 @@ VnoEatHook.PickHook,sVnoEat,PopulatePieMenuPicker,VenueOrders.cs,PickOrig,no,not
 VnoAppleHook.PickHook,sVnoApple,PopulatePieMenuPicker,VenueOrders.cs,PickOrig,no,not recomputed (no call graph here),contestplaces (docs/12317),keep
 VnoBrowseHook.RunHook,Browse,Run,VenueOrders.cs,RunOrig,no,not recomputed (no call graph here),bakesalecancel/bakesalepoor (docs/12317),keep
 VnoTillHook.TillHook,BakeSaleTable,PurchaseBakedGood,VenueOrders.cs,TillOrig,no,not recomputed (no call graph here),bakesalecancel/bakesalepoor (docs/12317),keep
-VnoMakeoverHook.PostHook,Styling,PostMakeover,VenueOrders.cs,PostOrig,no,not recomputed (no call graph here),makeoverclosed (docs/12317),keep

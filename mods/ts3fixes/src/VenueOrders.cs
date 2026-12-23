@@ -10,7 +10,6 @@ using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.Miscellaneous;
-using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.Enums;
@@ -20,53 +19,68 @@ using Browse = Sims3.Gameplay.Objects.Miscellaneous.BakeSaleTable.BrowseOrPurcha
 
 namespace Ts3Fixes
 {
-    // Orders at contests, bake sales and the styling station that end other than they say (docs/12317). No tuning value changes.
+    // Orders at contests and bake sales that end other than they say (docs/12317). No tuning value changes.
     // [verified, decompiled]. Counters are would / fixed / errors. All hooks go in from Apply(); the switch is read per call.
     //
     //   contestplaces   [116813-116815] ON   "Invite Others" at the eating contest and the apple bobbing tank: only as many guests as places are free
     //   bakesalecancel  [116816-116818] ON   a purchase that either side cancels before the money moves sells nothing
     //   bakesalepoor    [116819-116821] ON   a buyer without enough money gets no goods, no "bought" notice and no meal
-    //   makeoverclosed  [116822-116824] ON   "Makeover Self" counts only if the editor opened
     public static partial class Fixes
     {
-        const int kVnoContest = 116813, kVnoCancel = 116816, kVnoPoor = 116819, kVnoCas = 116822;
+        const int kVnoContest = 116813, kVnoCancel = 116816, kVnoPoor = 116819;
         const int kVnoPlaces = 4;  // EA's: both contests keep their contestants in an array of four
         const BindingFlags kVnoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
-        // EA keeps both classes internal
-        static readonly Type sVnoEat = VnoObject("Sims3.Gameplay.Objects.Miscellaneous.EatingContestStand+InviteToEatingContest+Definition");
-        static readonly Type sVnoApple = VnoObject("Sims3.Gameplay.Objects.Miscellaneous.AppleBobbingContestTank+InviteToAppleBobbingContest+Definition");
-        static readonly FieldInfo sVnoEatSims = VnoSims(VnoObject("Sims3.Gameplay.Objects.Miscellaneous.EatingContestStand"));
-        static readonly FieldInfo sVnoAppleSims = VnoSims(VnoObject("Sims3.Gameplay.Objects.Miscellaneous.AppleBobbingContestTank"));
-        static readonly Type sVnoSelf = typeof(StylingStation).GetNestedType("MakeoverSelf", kVnoAll);
-        static readonly FieldInfo sVnoClothes = sVnoSelf == null ? null : sVnoSelf.GetField("mSwitchOutfitHelper", kVnoAll);
+        // EA keeps both classes internal. Looked up in the Apply step, not here: an error in a static initializer would stop every fix.
+        static FieldInfo sVnoEatSims, sVnoAppleSims;  // Sim[] mEaters
 
-        static Type VnoObject(string name) { return typeof(BakeSaleTable).Assembly.GetType(name); }  // null when it is not there
-        static FieldInfo VnoSims(Type contest) { return contest == null ? null : contest.GetField("mEaters", kVnoAll); }
-
-        // Nothing may get out of here: an exception would stop every fix that Apply() installs after this one.
+        // Nothing may get out of here: an exception would stop every fix that Apply() installs after this one. The contests and the
+        // bake sale go in on their own, so that one of them can fail alone. The two bake sale switches share their hooks.
         static void ApplyVenueOrders()
         {
-            try
-            {
-                Type[] picker = { typeof(InteractionInstanceParameters).MakeByRefType(), typeof(List<ObjectPicker.TabInfo>).MakeByRefType(),
-                    typeof(List<ObjectPicker.HeaderInfo>).MakeByRefType(), typeof(int).MakeByRefType() };
-                if (VnoHave("contestplaces", sVnoEat != null && sVnoEatSims != null, "EatingContestStand")) Patch(sVnoEat, "PopulatePieMenuPicker", picker, typeof(VnoEatHook), "PickHook", "PickOrig");
-                if (VnoHave("contestplaces", sVnoApple != null && sVnoAppleSims != null, "AppleBobbingContestTank")) Patch(sVnoApple, "PopulatePieMenuPicker", picker, typeof(VnoAppleHook), "PickHook", "PickOrig");
-                // The till only goes in when the order's own hook is there: that one puts the order's mark back.
-                if (Patch(typeof(Browse), "Run", Type.EmptyTypes, typeof(VnoBrowseHook), "RunHook", "RunOrig"))
-                    Patch(typeof(BakeSaleTable), "PurchaseBakedGood", new Type[] { typeof(GameObject).MakeByRefType(), typeof(Sim) }, typeof(VnoTillHook), "TillHook", "TillOrig");
-                if (VnoHave("makeoverclosed", sVnoClothes != null, "StylingStation+MakeoverSelf.mSwitchOutfitHelper"))
-                    Patch(typeof(Styling), "PostMakeover", new Type[] { typeof(Sim), typeof(Sim), typeof(Styling.MakeoverOutcome), typeof(bool), typeof(SkillLevel), typeof(bool), typeof(bool), typeof(Styling.OnMakeoverCompletedCallback) },
-                        typeof(VnoMakeoverHook), "PostHook", "PostOrig");
-            }
-            catch (Exception e) { AppliedLog().Add("venueorders: " + e.GetType().Name + " " + e.Message); }
+            try { ApplyVnoEat(); } catch (Exception e) { VnoFailed("contestplaces (eating contest)", e); }
+            try { ApplyVnoApple(); } catch (Exception e) { VnoFailed("contestplaces (apple bobbing)", e); }
+            try { ApplyVnoBakeSale(); } catch (Exception e) { VnoFailed("bakesalecancel, bakesalepoor", e); }
         }
 
-        static bool VnoHave(string sw, bool found, string name)
+        static void VnoFailed(string sw, Exception e) { AppliedLog().Add("FAILED " + sw + ": " + e.GetType().Name + " " + e.Message); }
+
+        static void ApplyVnoEat()
         {
-            if (!found) AppliedLog().Add(sw + ": not found: " + name);
-            return found;
+            Type sVnoEat = VnoContest("EatingContestStand", "InviteToEatingContest", out sVnoEatSims);
+            if (sVnoEat != null) Patch(sVnoEat, "PopulatePieMenuPicker", VnoPicker(), typeof(VnoEatHook), "PickHook", "PickOrig");
+        }
+
+        static void ApplyVnoApple()
+        {
+            Type sVnoApple = VnoContest("AppleBobbingContestTank", "InviteToAppleBobbingContest", out sVnoAppleSims);
+            if (sVnoApple != null) Patch(sVnoApple, "PopulatePieMenuPicker", VnoPicker(), typeof(VnoAppleHook), "PickHook", "PickOrig");
+        }
+
+        static void ApplyVnoBakeSale()
+        {
+            // The till only goes in when the order's own hook is there: that one puts the order's mark back.
+            if (Patch(typeof(Browse), "Run", Type.EmptyTypes, typeof(VnoBrowseHook), "RunHook", "RunOrig"))
+                Patch(typeof(BakeSaleTable), "PurchaseBakedGood", new Type[] { typeof(GameObject).MakeByRefType(), typeof(Sim) }, typeof(VnoTillHook), "TillHook", "TillOrig");
+            else AppliedLog().Add("FAILED bakesalecancel, bakesalepoor: the till hook was left out");
+        }
+
+        // The class of the contest's "Invite Others", and the field with its contestants; null (and a line in the log) when one is missing
+        static Type VnoContest(string contest, string order, out FieldInfo sims)
+        {
+            Assembly ea = typeof(BakeSaleTable).Assembly;
+            string name = "Sims3.Gameplay.Objects.Miscellaneous." + contest;
+            Type stand = ea.GetType(name), menu = ea.GetType(name + "+" + order + "+Definition");
+            sims = stand == null ? null : stand.GetField("mEaters", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (menu != null && sims != null) return menu;
+            AppliedLog().Add("FAILED contestplaces: not found: " + contest);
+            return null;
+        }
+
+        static Type[] VnoPicker()
+        {
+            return new Type[] { typeof(InteractionInstanceParameters).MakeByRefType(), typeof(List<ObjectPicker.TabInfo>).MakeByRefType(),
+                typeof(List<ObjectPicker.HeaderInfo>).MakeByRefType(), typeof(int).MakeByRefType() };
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
@@ -81,9 +95,6 @@ namespace Ts3Fixes
 
         internal const int kVnoSell = 0, kVnoCalledOff = 1, kVnoTooPoor = 2;
         internal static int VnoTill(bool cancelled, int funds, int price) { return cancelled ? kVnoCalledOff : funds < price ? kVnoTooPoor : kVnoSell; }
-
-        // The player's Sim, no editor (EA passes that on), and no new clothes either (those are the townies' way).
-        internal static bool VnoClosed(bool selectable, bool editorOpened, bool clothesReady) { return selectable && !editorOpened && !clothesReady; }
 
         // ---- contests ----------------------------------------------------------------------------------------------------
 
@@ -215,33 +226,6 @@ namespace Ts3Fixes
                 if (!VnoDecline((BakeSaleTable)(object)this, ref obj, a)) TillOrig(ref obj, a);
             }
             public void TillOrig(ref GameObject obj, Sim a) { }
-        }
-
-        // ---- styling station ---------------------------------------------------------------------------------------------
-
-        // userDirectedMakeoverInCAS is what Styling.DisplayCAS returned: true only after the editor was open. The same in simler90's version.
-        static bool VnoNoEditor(Sim customer, Sim styler, bool editorOpened)
-        {
-            try
-            {
-                if (customer == null || (object)customer != (object)styler || editorOpened || customer.InteractionQueue == null) return false;
-                InteractionInstance i = customer.InteractionQueue.RunningInteraction;
-                if (i == null || i.GetType() != sVnoSelf || !VnoClosed(customer.IsSelectable, editorOpened, sVnoClothes.GetValue(i) != null)) return false;
-                if (!ShortcutOn("makeoverclosed")) { PatchCounters()[kVnoCas]++; return false; }
-                PatchCounters()[kVnoCas + 1]++;
-                return true;
-            }
-            catch (Exception) { PatchCounters()[kVnoCas + 2]++; return false; }
-        }
-
-        public class VnoMakeoverHook
-        {
-            public static void PostHook(Sim customer, Sim styler, Styling.MakeoverOutcome makeoverOutcome, bool intentionallyEpicFailure, SkillLevel customerReactionType, bool markUserDirectedClothingChange, bool userDirectedMakeoverInCAS, Styling.OnMakeoverCompletedCallback onMakeoverCompleted)
-            {
-                if (VnoNoEditor(customer, styler, userDirectedMakeoverInCAS)) return;
-                PostOrig(customer, styler, makeoverOutcome, intentionallyEpicFailure, customerReactionType, markUserDirectedClothingChange, userDirectedMakeoverInCAS, onMakeoverCompleted);
-            }
-            public static void PostOrig(Sim customer, Sim styler, Styling.MakeoverOutcome makeoverOutcome, bool intentionallyEpicFailure, SkillLevel customerReactionType, bool markUserDirectedClothingChange, bool userDirectedMakeoverInCAS, Styling.OnMakeoverCompletedCallback onMakeoverCompleted) { }
         }
     }
 }

@@ -14168,7 +14168,7 @@
       "from": 12317,
       "to": 12317,
       "by": "venueorders-build-1223",
-      "what": "contestplaces, bakesalecancel, bakesalepoor, makeoverclosed",
+      "what": "contestplaces, bakesalecancel, bakesalepoor",
       "at": "2026-12-23T21:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 116813,
       "to": 116842,
       "by": "venueorders-build-1223",
-      "what": "contestplaces 116813-116815, bakesalecancel 116816-116818, bakesalepoor 116819-116821, makeoverclosed 116822-116824, the rest spare",
+      "what": "contestplaces 116813-116815, bakesalecancel 116816-116818, bakesalepoor 116819-116821, the rest spare",
       "at": "2026-12-23T21:00:00.000Z",
       "worktree": "<worktree>"
     }

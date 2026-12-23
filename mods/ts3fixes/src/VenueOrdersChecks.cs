@@ -18,12 +18,6 @@ namespace Ts3Fixes
         {
             return VnoCheck("bakesalepoor", what, kVnoPoor, VnoTill(false, 9, 10) == kVnoTooPoor && VnoTill(false, 10, 10) == kVnoSell, VnoTillIn());
         }
-        public static object MakeoverclosedCheck(string what)
-        {
-            return VnoCheck("makeoverclosed", what, kVnoCas, VnoClosed(true, false, false) && !VnoClosed(true, true, false) && !VnoClosed(false, false, false) && !VnoClosed(true, false, true),
-                EpSwapCount(typeof(VnoMakeoverHook)) > 0);
-        }
-
         static bool VnoTillIn() { return EpSwapCount(typeof(VnoBrowseHook)) > 0 && EpSwapCount(typeof(VnoTillHook)) > 0; }
 
         // would / fixed / errors are three slots in a row
