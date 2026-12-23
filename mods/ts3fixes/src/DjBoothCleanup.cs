@@ -60,7 +60,7 @@ namespace Ts3Fixes
         {
             sDjName.SetValue(ia, null);
             Sim actor = ia.InstanceActor;
-            sDjLine.Invoke(ia, null);
+            ((WcnVoidFn)Bind(typeof(WcnVoidFn), ia, sDjLine))();  // hooked by linekeep (WaitCancel.cs): called through a delegate, never by Invoke
             if (actor != null) ProgressMeter.CleanupProgressMeter(actor, ia);
             ia.EndCommodityUpdates(false);
             if (actor != null && actor.LookAtManager != null && !(ia is IImmediateInteraction) && actor.InteractionQueue.GetHeadInteraction() == ia)

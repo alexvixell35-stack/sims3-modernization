@@ -43,24 +43,12 @@ namespace Ts3Fixes
         const int kWcnLinekeep = 116966, kWcnSleepkeep = 116969, kWcnWfhkeep = 116972, kWcnRockkeep = 116975, kWcnSwingwatchkeep = 116978, kWcnDollkeep = 116981, kWcnDoorpetkeep = 116984, kWcnFlirtykeep = 116987, kWcnQueuekeep = 116990;
         const BindingFlags kWcnAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly FieldInfo sWcnLocked = typeof(InteractionQueue).GetField("mIsHeadInteractionLocked", kWcnAll);  // null: an order being prepared is not seen, EA's body runs
-        static readonly Type sWcnBedSleep = typeof(BedSleep);
-        static readonly Type sWcnBedNap = typeof(BedNap);
-        static readonly Type sWcnSeatNap = typeof(Sims3.Gameplay.Objects.Seating.Nap);
-        static readonly Type sWcnSurfaceNap = typeof(SleepAndNapOnObject);
-        static readonly Type sWcnToddlerSleep = typeof(Sims3.Gameplay.ActorSystems.Children.Sleep);
         static readonly Type sWcnPetSleep = typeof(PetBed).GetNestedType("SleepPet", kWcnAll);
-        static readonly Type sWcnFairyNap = typeof(FairyHouse).GetNestedType("Nap", kWcnAll);
-        static readonly Type sWcnPodSleep = typeof(BedDreamPod).GetNestedType("DreamPodSleep", kWcnAll);
         static readonly Type sWcnAltarSleep = typeof(Altar).GetNestedType("Sleep", kWcnAll);
-        static readonly Type sWcnWfh = typeof(Computer).GetNestedType("WorkFromHome", kWcnAll);
-        static readonly Type sWcnRock = typeof(RockingChair).GetNestedType("Rock", kWcnAll);
-        static readonly Type sWcnRockRead = typeof(ReadWhileRocking);
         static readonly Type sWcnDoll = typeof(DollHouse).GetNestedType("Play", kWcnAll);
         static readonly Type sWcnDoorSide = typeof(CommonDoor).GetNestedType("GoToSideOfDoor", kWcnAll);
-        static readonly Type sWcnDoorOut = typeof(GoOutside);
         static readonly Type sWcnFlirty = typeof(KissingBooth).GetNestedType("BeFlirty", kWcnAll);
         static readonly Type sWcnOilPuddle = typeof(ServoBotOilPuddle).GetNestedType("CleanUp", kWcnAll);
-        static readonly Type sWcnSnowAngel = typeof(SnowAngel).GetNestedType("DestroySnowAngel", kWcnAll);
         static readonly Type sWcnScarecrow = typeof(JungleGym).Assembly.GetType("Sims3.Gameplay.Objects.Environment.Scarecrow+Watch");
         static readonly Type sWcnCatGym = typeof(CatJungleGym).GetNestedType("PlayIn", kWcnAll);
         static readonly Type sWcnGym = typeof(JungleGym).GetNestedType("PlayOn", kWcnAll);
@@ -71,43 +59,43 @@ namespace Ts3Fixes
         static void ApplyWaitCancel()
         {
             Patch(typeof(InteractionInstance), "RemoveFromLine", Type.EmptyTypes, typeof(WcnLineHook), "RemoveHook", "RemoveOrig");
-            Patch(sWcnBedSleep, "Cleanup", Type.EmptyTypes, typeof(WcnBedSleepHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnBedNap, "Cleanup", Type.EmptyTypes, typeof(WcnBedNapHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnSeatNap, "Cleanup", Type.EmptyTypes, typeof(WcnSeatNapHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnSurfaceNap, "Cleanup", Type.EmptyTypes, typeof(WcnSurfaceNapHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnToddlerSleep, "Cleanup", Type.EmptyTypes, typeof(WcnToddlerSleepHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnPetSleep, "Cleanup", Type.EmptyTypes, typeof(WcnPetSleepHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnFairyNap, "Cleanup", Type.EmptyTypes, typeof(WcnFairyNapHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnPodSleep, "Cleanup", Type.EmptyTypes, typeof(WcnPodSleepHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnAltarSleep, "Cleanup", Type.EmptyTypes, typeof(WcnAltarSleepHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnWfh, "Cleanup", Type.EmptyTypes, typeof(WcnWfhHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnRock, "Cleanup", Type.EmptyTypes, typeof(WcnRockHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnRockRead, "Cleanup", Type.EmptyTypes, typeof(WcnRockReadHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnDoll, "Cleanup", Type.EmptyTypes, typeof(WcnDollHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnDoorSide, "Cleanup", Type.EmptyTypes, typeof(WcnDoorSideHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnDoorOut, "Cleanup", Type.EmptyTypes, typeof(WcnDoorOutHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnFlirty, "Cleanup", Type.EmptyTypes, typeof(WcnFlirtyHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnOilPuddle, "Cleanup", Type.EmptyTypes, typeof(WcnOilPuddleHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnSnowAngel, "Cleanup", Type.EmptyTypes, typeof(WcnSnowAngelHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnScarecrow, "Cleanup", Type.EmptyTypes, typeof(WcnScarecrowHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnCatGym, "Cleanup", Type.EmptyTypes, typeof(WcnCatGymHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnGym, "Cleanup", Type.EmptyTypes, typeof(WcnGymHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnPoolPractice, "Cleanup", Type.EmptyTypes, typeof(WcnPoolPracticeHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnPoolTrick, "Cleanup", Type.EmptyTypes, typeof(WcnPoolTrickHook), "CleanupHook", "CleanupOrig");
-            Patch(sWcnPoolTips, "Cleanup", Type.EmptyTypes, typeof(WcnPoolTipsHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(BedSleep), "Cleanup", Type.EmptyTypes, typeof(WcnBedSleepHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(BedNap), "Cleanup", Type.EmptyTypes, typeof(WcnBedNapHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(Sims3.Gameplay.Objects.Seating.Nap), "Cleanup", Type.EmptyTypes, typeof(WcnSeatNapHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(SleepAndNapOnObject), "Cleanup", Type.EmptyTypes, typeof(WcnSurfaceNapHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(Sims3.Gameplay.ActorSystems.Children.Sleep), "Cleanup", Type.EmptyTypes, typeof(WcnToddlerSleepHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(PetBed).GetNestedType("SleepPet", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnPetSleepHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(FairyHouse.Nap), "Cleanup", Type.EmptyTypes, typeof(WcnFairyNapHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(BedDreamPod.DreamPodSleep), "Cleanup", Type.EmptyTypes, typeof(WcnPodSleepHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(Altar).GetNestedType("Sleep", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnAltarSleepHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(Computer.WorkFromHome), "Cleanup", Type.EmptyTypes, typeof(WcnWfhHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(RockingChair.Rock), "Cleanup", Type.EmptyTypes, typeof(WcnRockHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(ReadWhileRocking), "Cleanup", Type.EmptyTypes, typeof(WcnRockReadHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(DollHouse).GetNestedType("Play", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnDollHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(CommonDoor).GetNestedType("GoToSideOfDoor", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnDoorSideHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(GoOutside), "Cleanup", Type.EmptyTypes, typeof(WcnDoorOutHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(KissingBooth).GetNestedType("BeFlirty", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnFlirtyHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(ServoBotOilPuddle).GetNestedType("CleanUp", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnOilPuddleHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(SnowAngel.DestroySnowAngel), "Cleanup", Type.EmptyTypes, typeof(WcnSnowAngelHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(JungleGym).Assembly.GetType("Sims3.Gameplay.Objects.Environment.Scarecrow+Watch"), "Cleanup", Type.EmptyTypes, typeof(WcnScarecrowHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(CatJungleGym).GetNestedType("PlayIn", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnCatGymHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(JungleGym).GetNestedType("PlayOn", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnGymHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(PoolTable).GetNestedType("PracticeTrickShot", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnPoolPracticeHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(PoolTable).GetNestedType("PerformTrickShot", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnPoolTrickHook), "CleanupHook", "CleanupOrig");
+            Patch(typeof(PoolTable).GetNestedType("PerformForTips", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnPoolTipsHook), "CleanupHook", "CleanupOrig");
             // Store content: the assembly or the class may be missing
             try
             {
                 sWcnSwingWatch = Type.GetType("Sims3.Store.Objects.BabySwing+WatchChild, Sims3StoreObjects", false);
-                if (sWcnSwingWatch != null) Patch(sWcnSwingWatch, "Cleanup", Type.EmptyTypes, typeof(WcnSwingWatchHook), "CleanupHook", "CleanupOrig");
+                if (sWcnSwingWatch != null) Patch(typeof(PoolTable).GetNestedType("PerformForTips", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnSwingWatchHook), "CleanupHook", "CleanupOrig");
                 sWcnTabRead = Type.GetType("Sims3.Store.Objects.Tablet+ReadBookOnTablet, Sims3StoreObjects", false);
-                if (sWcnTabRead != null) Patch(sWcnTabRead, "Cleanup", Type.EmptyTypes, typeof(WcnTabReadHook), "CleanupHook", "CleanupOrig");
+                if (sWcnTabRead != null) Patch(typeof(PoolTable).GetNestedType("PerformForTips", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnTabReadHook), "CleanupHook", "CleanupOrig");
                 sWcnTabShop = Type.GetType("Sims3.Store.Objects.Tablet+ShopForBooksOnTablet, Sims3StoreObjects", false);
-                if (sWcnTabShop != null) Patch(sWcnTabShop, "Cleanup", Type.EmptyTypes, typeof(WcnTabShopHook), "CleanupHook", "CleanupOrig");
+                if (sWcnTabShop != null) Patch(typeof(PoolTable).GetNestedType("PerformForTips", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnTabShopHook), "CleanupHook", "CleanupOrig");
                 sWcnTabListen = Type.GetType("Sims3.Store.Objects.Tablet+ListenToAudioProgram, Sims3StoreObjects", false);
-                if (sWcnTabListen != null) Patch(sWcnTabListen, "Cleanup", Type.EmptyTypes, typeof(WcnTabListenHook), "CleanupHook", "CleanupOrig");
+                if (sWcnTabListen != null) Patch(typeof(PoolTable).GetNestedType("PerformForTips", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnTabListenHook), "CleanupHook", "CleanupOrig");
                 sWcnTabGame = Type.GetType("Sims3.Store.Objects.Tablet+PlayGameOnTablet, Sims3StoreObjects", false);
-                if (sWcnTabGame != null) Patch(sWcnTabGame, "Cleanup", Type.EmptyTypes, typeof(WcnTabGameHook), "CleanupHook", "CleanupOrig");
+                if (sWcnTabGame != null) Patch(typeof(PoolTable).GetNestedType("PerformForTips", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnTabGameHook), "CleanupHook", "CleanupOrig");
             }
             catch (Exception e) { AppliedLog().Add("waitcancel: Store classes not hooked: " + e.Message); }
         }
@@ -207,27 +195,27 @@ namespace Ts3Fixes
 
         public class WcnBedSleepHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, sWcnBedSleep, "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(BedSleep), "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnBedNapHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, sWcnBedNap, "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(BedNap), "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnSeatNapHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, sWcnSeatNap, "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(Sims3.Gameplay.Objects.Seating.Nap), "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnSurfaceNapHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, sWcnSurfaceNap, "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(SleepAndNapOnObject), "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnToddlerSleepHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, sWcnToddlerSleep, "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(Sims3.Gameplay.ActorSystems.Children.Sleep), "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnPetSleepHook
@@ -237,12 +225,12 @@ namespace Ts3Fixes
         }
         public class WcnFairyNapHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, sWcnFairyNap, "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(FairyHouse.Nap), "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnPodSleepHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, sWcnPodSleep, "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(BedDreamPod.DreamPodSleep), "sleepkeep", kWcnSleepkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnAltarSleepHook
@@ -252,17 +240,17 @@ namespace Ts3Fixes
         }
         public class WcnWfhHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, sWcnWfh, "wfhkeep", kWcnWfhkeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(Computer.WorkFromHome), "wfhkeep", kWcnWfhkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnRockHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, sWcnRock, "rockkeep", kWcnRockkeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(RockingChair.Rock), "rockkeep", kWcnRockkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnRockReadHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, sWcnRockRead, "rockkeep", kWcnRockkeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(ReadWhileRocking), "rockkeep", kWcnRockkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnDollHook
@@ -277,7 +265,7 @@ namespace Ts3Fixes
         }
         public class WcnDoorOutHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, sWcnDoorOut, "doorpetkeep", kWcnDoorpetkeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(GoOutside), "doorpetkeep", kWcnDoorpetkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnFlirtyHook
@@ -292,7 +280,7 @@ namespace Ts3Fixes
         }
         public class WcnSnowAngelHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, sWcnSnowAngel, "queuekeep", kWcnQueuekeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(SnowAngel.DestroySnowAngel), "queuekeep", kWcnQueuekeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnScarecrowHook
