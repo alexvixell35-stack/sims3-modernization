@@ -27,6 +27,7 @@ namespace Ts3Fixes
     // Check: FeastLateGuestChecks.cs.
     public static partial class Fixes
     {
+        delegate void FlgHungerFn(Sim s, bool makeHungry);
         const int kFlgWould = 27404, kFlgNpc = 27405, kFlgHh = 27406, kFlgErrors = 27407;
         static FieldInfo sFlgStarted;
         static MethodInfo sFlgEnable;
@@ -60,7 +61,7 @@ namespace Ts3Fixes
                     int act = FlgAction((bool)sFlgStarted.GetValue(p), sim != null && !sim.HasBeenDestroyed, ShortcutOn("feastlateguest"));
                     if (act == 0) return;
                     if (act == 1) { c[kFlgWould]++; return; } // switch flipped off after load: EA's freeze kept
-                    sFlgEnable.Invoke(p, new object[] { sim, true });
+                    ((FlgHungerFn)Bind(typeof(FlgHungerFn), p, sFlgEnable))(sim, true);  // not Invoke: occultmotivelock (#1680) hooks it
                     c[IsPlayerSim(sim) ? kFlgHh : kFlgNpc]++;
                 }
                 catch (ResetException) { throw; }
