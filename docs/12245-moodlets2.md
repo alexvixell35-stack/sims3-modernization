@@ -72,6 +72,6 @@ The timed one clearly fits all of them: each is over at once, and the other mood
 
 What the repros do not cover:
 
-- `massagebackache`: the last step of the loop is called directly. No massage table is used, no Sim lies down, and the case with Sore is left to EA's code and not run.
+- `massagebackache`: the last step of the loop is called directly. The order is made by hand; its two fields for the acting Sim are set as EA sets them (an earlier version of the test left one empty, so the fix saw nobody and did nothing). No massage table is used, no Sim lies down, and the case with Sore is left to EA's code and not run.
 - `vibrateamused`: EA's line that gives the moodlet is called directly. The bed, its chances and the wait of 240 minutes are not run.
 - `prankamused`: the trap code of a chair, a sofa and a computer runs as EA wrote it, on objects that are not armed. For the fairy trap and the bartender only EA's line that gives the moodlet is called. No Sim sits down, no bartender talks, the liking is not read, no Plumbot is used, and the 240 minutes are not run. A world without one of the three objects reports "none here" for it.
