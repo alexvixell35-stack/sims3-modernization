@@ -62,3 +62,8 @@ EA's way home: `GameStates.SwitchWorlds` packs the family (`Bin.ExportHouseholdF
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`tripdeath-trip` (queue `tripdeath-trip-1222`, steps `tripdeath_trip` start / kill / count) is a real trip to France and back with one or
+two deaths. Expected at home: one urn per dead Sim, dead, out of the family, no partner, no job, and the pet's urn back in the pocket.
+It has to pass before a merge. The forced repros count the urns before and after. `tripgravehome-force` runs the packing step alone, not
+the packing itself, and calls EA's last step of the way home with made-up travel data; the import between them is covered by the trip only.

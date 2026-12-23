@@ -1,7 +1,7 @@
 {
   "note": "tripdeath-trip (2026-12-23): Save-relevant: this trip there and back has to pass before the merge. Built 2026-12-23 from code, not yet run in game.",
   "stopQueueOnFail": false,
-  "rewind": false,
+  "rewind": "auto",
   "jobs": [
     {
       "id": "tripdeath-trip",
