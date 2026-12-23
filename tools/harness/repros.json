@@ -270679,6 +270679,226 @@
     ]
   },
   {
+    "id": "petbowlowner-force",
+    "bug": "PetBowl.SetOwner (called by EatFood.Run on every lot but dog parks and cat jungles) makes any pet that is not a wild animal the bowl's owner, also a stray or a visiting pet whose household does not live on the lot; the old owner's HouseholdSimsChanged handler is never removed (docs/2119)",
+    "fix": "ts3fixes PetBowlOwner.cs: petbowlowner + petbowlownerhh (default on), docs/2119",
+    "save": "Baseline-BP-Spring (any world with residential lots; Pets loaded)",
+    "note": "Case trace: EatFood.Run calls SetOwner(Actor) unless the lot is a dog park or cat jungle; SetOwner's only gate is newOwner != null && IsPet && !IsWildAnimal && newOwner != mOwner, then RelinquishOwnershipOfBowls(newOwner), mOwner = newOwner and its household's HouseholdSimsChanged += handler. No residence test and no other branch, so a non-resident pet always takes the bowl. The force step uses a bowl on a residential lot that is not the active household's home (creates one from the catalog, free, when none exists; undo destroys it) and the nearest instantiated cat or dog of another household not living there (spawn_sims adds one NPC cat first), and calls EA's SetOwner once. NPC lot and NPC pet: the base switch decides. Off = the pet becomes the owner (would 10352), on = the owner stays (fixed 10350). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 10352 up; on fixed (refused) 10350 up; errors 10353 = 0.",
+    "switches": [
+      "petbowlowner",
+      "petbowlownerhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 1,
+          "species": "Cat"
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "one NPC cat in a non-active household (instantiated near its home lot)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbowlowner": false
+        },
+        "mustMatch": "\"petbowlowner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petbowlowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pet bowl on a residential lot that is not the active home (created when none) and the nearest cat or dog of another household"
+      },
+      {
+        "cmd": "petbowlowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's PetBowl.SetOwner(pet) once, the call EatFood.Run makes"
+      },
+      {
+        "cmd": "petbowlowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetBowlOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petbowlowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbowlowner": true,
+          "petbowlownerhh": true
+        },
+        "mustMatch": "\"petbowlowner\":true",
+        "waitS": 1,
+        "note": "arm on (household scope on too)"
+      },
+      {
+        "cmd": "petbowlowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pet bowl on a residential lot that is not the active home (created when none) and the nearest cat or dog of another household"
+      },
+      {
+        "cmd": "petbowlowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's PetBowl.SetOwner(pet) once, the call EatFood.Run makes"
+      },
+      {
+        "cmd": "petbowlowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetBowlOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed( hh)? \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petbowlowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbowlowner": true,
+          "petbowlownerhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petbowlowner": true,
+          "petbowlownerhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "petbowlowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"petbowlowner force (switch off): Tom Cat, bowl on Elm Lot, old owner none, owner after the call the non-resident pet; case seen and EA's owner change ran 1, fix refused 0, errors 0; verdict: BROKEN\",\"would_10352\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"petbowlowner force (switch on): Tom Cat, bowl on Elm Lot, old owner none, owner after the call unchanged; case seen and EA's owner change ran 0, fix refused 1, errors 0; verdict: FIXED\",\"would_10352\":0}",
+          "{\"line\":\"petbowlowner force (switch off): Tom Cat, bowl on Elm Lot, old owner none, owner after the call unchanged; case seen and EA's owner change ran 0, fix refused 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"petbowlowner force (switch on): Tom Cat, bowl on Elm Lot, old owner none, owner after the call unchanged; case seen and EA's owner change ran 0, fix refused 1, errors 0; verdict: FIXED\",\"would_10352\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"petbowlowner force (switch off): Tom Cat, bowl on Elm Lot, old owner none, owner after the call the non-resident pet; case seen and EA's owner change ran 1, fix refused 0, errors 0; verdict: BROKEN\",\"would_10352\":1}",
+          "{\"line\":\"petbowlowner force (switch on): Tom Cat, bowl on Elm Lot, old owner none, owner after the call the non-resident pet; case seen and EA's owner change ran 1, fix refused 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petbowlowner result (switch off): would 10352=1, fixed 10350=0, released 10351=0, errors 10353=0"
+        ],
+        "noMatch": [
+          "petbowlowner result (switch off): would 10352=0, fixed 10350=0, released 10351=0, errors 10353=0",
+          "petbowlowner result (switch on): would 10352=1, fixed 10350=1, released 10351=0, errors 10353=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed( hh)? \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petbowlowner result (switch on): would 10352=1, fixed 10350=1, released 10351=0, errors 10353=0"
+        ],
+        "noMatch": [
+          "petbowlowner result (switch on): would 10352=1, fixed 10350=0, released 10351=0, errors 10353=0",
+          "petbowlowner result (switch on): would 10352=1, fixed 10350=1, released 10351=0, errors 10353=2",
+          "petbowlowner result (switch off): would 10352=1, fixed 10350=1, released 10351=0, errors 10353=0"
+        ]
+      },
+      "\"petbowlowner\":false": {
+        "match": [
+          "{\"petbowlowner\":false,\"petbowlownerhh\":true}"
+        ],
+        "noMatch": [
+          "{\"petbowlowner\":true}",
+          "{\"petbowlownerhh\":false}"
+        ]
+      },
+      "\"petbowlowner\":true": {
+        "match": [
+          "{\"petbowlowner\":true,\"petbowlownerhh\":true}"
+        ],
+        "noMatch": [
+          "{\"petbowlowner\":false}",
+          "{\"petbowlownerhh\":true}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,225 +274083,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "petbowlowner-force",
-    "bug": "PetBowl.SetOwner (called by EatFood.Run on every lot but dog parks and cat jungles) makes any pet that is not a wild animal the bowl's owner, also a stray or a visiting pet whose household does not live on the lot; the old owner's HouseholdSimsChanged handler is never removed (docs/2119)",
-    "fix": "ts3fixes PetBowlOwner.cs: petbowlowner + petbowlownerhh (default on), docs/2119",
-    "save": "Baseline-BP-Spring (any world with residential lots; Pets loaded)",
-    "note": "Case trace: EatFood.Run calls SetOwner(Actor) unless the lot is a dog park or cat jungle; SetOwner's only gate is newOwner != null && IsPet && !IsWildAnimal && newOwner != mOwner, then RelinquishOwnershipOfBowls(newOwner), mOwner = newOwner and its household's HouseholdSimsChanged += handler. No residence test and no other branch, so a non-resident pet always takes the bowl. The force step uses a bowl on a residential lot that is not the active household's home (creates one from the catalog, free, when none exists; undo destroys it) and the nearest instantiated cat or dog of another household not living there (spawn_sims adds one NPC cat first), and calls EA's SetOwner once. NPC lot and NPC pet: the base switch decides. Off = the pet becomes the owner (would 10352), on = the owner stays (fixed 10350). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 10352 up; on fixed (refused) 10350 up; errors 10353 = 0.",
-    "switches": [
-      "petbowlowner",
-      "petbowlownerhh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "spawn_sims",
-        "args": {
-          "count": 1,
-          "species": "Cat"
-        },
-        "setup": true,
-        "waitS": 3,
-        "note": "one NPC cat in a non-active household (instantiated near its home lot)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "petbowlowner": false
-        },
-        "mustMatch": "\"petbowlowner\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "petbowlowner_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a pet bowl on a residential lot that is not the active home (created when none) and the nearest cat or dog of another household"
-      },
-      {
-        "cmd": "petbowlowner_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's PetBowl.SetOwner(pet) once, the call EatFood.Run makes"
-      },
-      {
-        "cmd": "petbowlowner_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PetBowlOwnerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "petbowlowner_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo what setup added"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "petbowlowner": true,
-          "petbowlownerhh": true
-        },
-        "mustMatch": "\"petbowlowner\":true",
-        "waitS": 1,
-        "note": "arm on (household scope on too)"
-      },
-      {
-        "cmd": "petbowlowner_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a pet bowl on a residential lot that is not the active home (created when none) and the nearest cat or dog of another household"
-      },
-      {
-        "cmd": "petbowlowner_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's PetBowl.SetOwner(pet) once, the call EatFood.Run makes"
-      },
-      {
-        "cmd": "petbowlowner_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PetBowlOwnerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed( hh)? \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "petbowlowner_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo what setup added"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "petbowlowner": true,
-          "petbowlownerhh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "petbowlowner": true,
-          "petbowlownerhh": true
-        },
-        "note": "switches back to the default"
-      },
-      {
-        "cmd": "petbowlowner_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo what setup added"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"petbowlowner force (switch off): Tom Cat, bowl on Elm Lot, old owner none, owner after the call the non-resident pet; case seen and EA's owner change ran 1, fix refused 0, errors 0; verdict: BROKEN\",\"would_10352\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"petbowlowner force (switch on): Tom Cat, bowl on Elm Lot, old owner none, owner after the call unchanged; case seen and EA's owner change ran 0, fix refused 1, errors 0; verdict: FIXED\",\"would_10352\":0}",
-          "{\"line\":\"petbowlowner force (switch off): Tom Cat, bowl on Elm Lot, old owner none, owner after the call unchanged; case seen and EA's owner change ran 0, fix refused 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"petbowlowner force (switch on): Tom Cat, bowl on Elm Lot, old owner none, owner after the call unchanged; case seen and EA's owner change ran 0, fix refused 1, errors 0; verdict: FIXED\",\"would_10352\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"petbowlowner force (switch off): Tom Cat, bowl on Elm Lot, old owner none, owner after the call the non-resident pet; case seen and EA's owner change ran 1, fix refused 0, errors 0; verdict: BROKEN\",\"would_10352\":1}",
-          "{\"line\":\"petbowlowner force (switch on): Tom Cat, bowl on Elm Lot, old owner none, owner after the call the non-resident pet; case seen and EA's owner change ran 1, fix refused 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "petbowlowner result (switch off): would 10352=1, fixed 10350=0, released 10351=0, errors 10353=0"
-        ],
-        "noMatch": [
-          "petbowlowner result (switch off): would 10352=0, fixed 10350=0, released 10351=0, errors 10353=0",
-          "petbowlowner result (switch on): would 10352=1, fixed 10350=1, released 10351=0, errors 10353=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed( hh)? \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "petbowlowner result (switch on): would 10352=1, fixed 10350=1, released 10351=0, errors 10353=0"
-        ],
-        "noMatch": [
-          "petbowlowner result (switch on): would 10352=1, fixed 10350=0, released 10351=0, errors 10353=0",
-          "petbowlowner result (switch on): would 10352=1, fixed 10350=1, released 10351=0, errors 10353=2",
-          "petbowlowner result (switch off): would 10352=1, fixed 10350=1, released 10351=0, errors 10353=0"
-        ]
-      },
-      "\"petbowlowner\":false": {
-        "match": [
-          "{\"petbowlowner\":false,\"petbowlownerhh\":true}"
-        ],
-        "noMatch": [
-          "{\"petbowlowner\":true}",
-          "{\"petbowlownerhh\":false}"
-        ]
-      },
-      "\"petbowlowner\":true": {
-        "match": [
-          "{\"petbowlowner\":true,\"petbowlownerhh\":true}"
-        ],
-        "noMatch": [
-          "{\"petbowlowner\":false}",
-          "{\"petbowlownerhh\":true}"
-        ]
-      }
-    }
   }
 ]
