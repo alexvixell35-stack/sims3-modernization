@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro jukesilent-force (2026-12-23): jukesilent off then on (runtime switch, default on): resets the jukebox and sends EA's \"upgrade has changed\" to the stereo; off = BROKEN (would 115565), on = FIXED (fixed 115566). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-jukesilent",
+      "note": "[est 8 min] jukesilent off then on (runtime switch, default on): resets the jukebox and sends EA's \"upgrade has changed\" to the stereo; off = BROKEN (would 115565), on = FIXED (fixed 115566).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "jukesilent-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kJukesilent(, |$)": 1,
+        "^ts3fixes: jukesilent result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: jukesilent result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: jukesilent result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kJukesilent(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kJukesilent, kZzz",
+            "ts3fixes: settings on: kJukesilent"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kJukesilentX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: jukesilent result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jukesilent result (switch off): would 115565=1, fixed 115566=0, errors 115567=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jukesilent result (switch off): would 115565=0, fixed 115566=0, errors 115567=0",
+            "ts3fixes: jukesilent result (switch on): would 115565=1, fixed 115566=1, errors 115567=0",
+            "jukesilent result (switch off): would 115565=1, fixed 115566=0, errors 115567=0"
+          ]
+        },
+        "^ts3fixes: jukesilent result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jukesilent result (switch on): would 115565=1, fixed 115566=1, errors 115567=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jukesilent result (switch on): would 115565=1, fixed 115566=0, errors 115567=0",
+            "ts3fixes: jukesilent result (switch off): would 115565=1, fixed 115566=0, errors 115567=0",
+            "jukesilent result (switch on): would 115565=1, fixed 115566=1, errors 115567=0"
+          ]
+        },
+        "^ts3fixes: jukesilent result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jukesilent result (switch on): would 115565=1, fixed 115566=1, errors 115567=2"
+          ],
+          "noMatch": [
+            "ts3fixes: jukesilent result (switch on): would 115565=1, fixed 115566=1, errors 115567=0",
+            "ts3fixes: jukesilent result (switch off): would 115565=1, fixed 115566=0, errors 115567=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

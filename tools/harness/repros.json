@@ -270679,6 +270679,1142 @@
     ]
   },
   {
+    "id": "jukestay-force",
+    "bug": "on a community lot EA turns every jukebox off each time any Sim leaves, also when others are still there (docs/12264)",
+    "fix": "ts3fixes JukeboxFix.cs: jukestay (default on, EA bug fix), docs/12264",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: on a community lot EA turns every jukebox off each time any Sim leaves, also when others are still there. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115553 up). on: 'verdict: FIXED' (fixed 115554 up). errors 115555 = 0.",
+    "switches": [
+      "jukestay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Jukebox",
+          "name": "jukebox",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a jukebox on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukestay": false
+        },
+        "mustMatch": "\"jukestay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jukestay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an NPC leaves a lot with a jukebox while a Sim of the household stays there, then the household Sim leaves too",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "jukestay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: tells the jukebox that an NPC has left"
+      },
+      {
+        "cmd": "jukestay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukestayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jukestay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukestay": true
+        },
+        "mustMatch": "\"jukestay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jukestay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an NPC leaves a lot with a jukebox while a Sim of the household stays there, then the household Sim leaves too",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "jukestay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: tells the jukebox that an NPC has left"
+      },
+      {
+        "cmd": "jukestay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukestayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jukestay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukestay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jukestay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jukestay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jukestay force (switch off): an NPC leaves, a Sim of the household stays: the music stops True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jukestay force (switch on): an NPC leaves, a Sim of the household stays: the music stops True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jukestay force (switch off): an NPC leaves, a Sim of the household stays: the music stops True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jukestay force (switch on): an NPC leaves, a Sim of the household stays: the music stops True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jukestay force (switch off): an NPC leaves, a Sim of the household stays: the music stops True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jukestay force (switch on): an NPC leaves, a Sim of the household stays: the music stops True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jukestay\":false": {
+        "match": [
+          "{\"jukestay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jukestay\":true}"
+        ]
+      },
+      "\"jukestay\":true": {
+        "match": [
+          "{\"jukestay\":true}"
+        ],
+        "noMatch": [
+          "{\"jukestay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jukestay result (switch off): would 115553=1, fixed 115554=0, errors 115555=0"
+        ],
+        "noMatch": [
+          "jukestay result (switch on): would 115553=1, fixed 115554=1, errors 115555=0",
+          "jukestay result (switch off): would 115553=0, fixed 115554=0, errors 115555=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jukestay result (switch on): would 115553=1, fixed 115554=1, errors 115555=0"
+        ],
+        "noMatch": [
+          "jukestay result (switch off): would 115553=1, fixed 115554=0, errors 115555=0",
+          "jukestay result (switch on): would 115553=1, fixed 115554=1, errors 115555=2",
+          "jukestay result (switch on): would 115553=1, fixed 115554=0, errors 115555=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "playlistcancel-force",
+    "bug": "Cancel in \"Set Playlist\" gives back an empty list, and the jukebox stores it (docs/12264)",
+    "fix": "ts3fixes JukeboxFix.cs: playlistcancel (default on, EA bug fix), docs/12264",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cancel in \"Set Playlist\" gives back an empty list, and the jukebox stores it. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115556 up). on: 'verdict: FIXED' (fixed 115557 up). errors 115558 = 0.",
+    "switches": [
+      "playlistcancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Jukebox",
+          "name": "jukebox",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a jukebox on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playlistcancel": false
+        },
+        "mustMatch": "\"playlistcancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "playlistcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a jukebox with a playlist of 3 songs",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "playlistcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "off arm: opens \"Set Playlist\"; the next step presses Cancel"
+      },
+      {
+        "cmd": "respond_dialog",
+        "args": {
+          "button": "#2822726153"
+        },
+        "waitS": 3,
+        "note": "presses Cancel"
+      },
+      {
+        "cmd": "playlistcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaylistcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "playlistcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playlistcancel": true
+        },
+        "mustMatch": "\"playlistcancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "playlistcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a jukebox with a playlist of 3 songs",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "playlistcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "on arm: opens \"Set Playlist\"; the next step presses Cancel"
+      },
+      {
+        "cmd": "respond_dialog",
+        "args": {
+          "button": "#2822726153"
+        },
+        "waitS": 3,
+        "note": "presses Cancel"
+      },
+      {
+        "cmd": "playlistcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaylistcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "playlistcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playlistcancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "playlistcancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "playlistcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"playlistcancel force (switch off): after Cancel the playlist of 3 songs has 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"playlistcancel force (switch on): after Cancel the playlist of 3 songs has 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"playlistcancel force (switch off): after Cancel the playlist of 3 songs has 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"playlistcancel force (switch on): after Cancel the playlist of 3 songs has 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"playlistcancel force (switch off): after Cancel the playlist of 3 songs has 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"playlistcancel force (switch on): after Cancel the playlist of 3 songs has 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"playlistcancel\":false": {
+        "match": [
+          "{\"playlistcancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"playlistcancel\":true}"
+        ]
+      },
+      "\"playlistcancel\":true": {
+        "match": [
+          "{\"playlistcancel\":true}"
+        ],
+        "noMatch": [
+          "{\"playlistcancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "playlistcancel result (switch off): would 115556=1, fixed 115557=0, errors 115558=0"
+        ],
+        "noMatch": [
+          "playlistcancel result (switch on): would 115556=1, fixed 115557=1, errors 115558=0",
+          "playlistcancel result (switch off): would 115556=0, fixed 115557=0, errors 115558=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "playlistcancel result (switch on): would 115556=1, fixed 115557=1, errors 115558=0"
+        ],
+        "noMatch": [
+          "playlistcancel result (switch off): would 115556=1, fixed 115557=0, errors 115558=0",
+          "playlistcancel result (switch on): would 115556=1, fixed 115557=1, errors 115558=2",
+          "playlistcancel result (switch on): would 115556=1, fixed 115557=0, errors 115558=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "playlistfirst-force",
+    "bug": "EA adds one to the place in the list before it plays, so a playlist starts with its second song (docs/12264)",
+    "fix": "ts3fixes JukeboxFix.cs: playlistfirst (default on, EA bug fix), docs/12264",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA adds one to the place in the list before it plays, so a playlist starts with its second song. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115559 up). on: 'verdict: FIXED' (fixed 115560 up). errors 115561 = 0.",
+    "switches": [
+      "playlistfirst"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Jukebox",
+          "name": "jukebox",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a jukebox on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playlistfirst": false
+        },
+        "mustMatch": "\"playlistfirst\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "playlistfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a jukebox with a playlist of 3 songs",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "playlistfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts the playlist and asks which song plays"
+      },
+      {
+        "cmd": "playlistfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaylistfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "playlistfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playlistfirst": true
+        },
+        "mustMatch": "\"playlistfirst\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "playlistfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a jukebox with a playlist of 3 songs",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "playlistfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts the playlist and asks which song plays"
+      },
+      {
+        "cmd": "playlistfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaylistfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "playlistfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playlistfirst": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "playlistfirst": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "playlistfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"playlistfirst force (switch off): the first song played is number 2 of 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"playlistfirst force (switch on): the first song played is number 2 of 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"playlistfirst force (switch off): the first song played is number 2 of 3; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"playlistfirst force (switch on): the first song played is number 2 of 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"playlistfirst force (switch off): the first song played is number 2 of 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"playlistfirst force (switch on): the first song played is number 2 of 3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"playlistfirst\":false": {
+        "match": [
+          "{\"playlistfirst\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"playlistfirst\":true}"
+        ]
+      },
+      "\"playlistfirst\":true": {
+        "match": [
+          "{\"playlistfirst\":true}"
+        ],
+        "noMatch": [
+          "{\"playlistfirst\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "playlistfirst result (switch off): would 115559=1, fixed 115560=0, errors 115561=0"
+        ],
+        "noMatch": [
+          "playlistfirst result (switch on): would 115559=1, fixed 115560=1, errors 115561=0",
+          "playlistfirst result (switch off): would 115559=0, fixed 115560=0, errors 115561=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "playlistfirst result (switch on): would 115559=1, fixed 115560=1, errors 115561=0"
+        ],
+        "noMatch": [
+          "playlistfirst result (switch off): would 115559=1, fixed 115560=0, errors 115561=0",
+          "playlistfirst result (switch on): would 115559=1, fixed 115560=1, errors 115561=2",
+          "playlistfirst result (switch on): would 115559=1, fixed 115560=0, errors 115561=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jukecouples-force",
+    "bug": "the test for couples looks for a dance class that is never used, so couples dance on when the jukebox is off (docs/12264)",
+    "fix": "ts3fixes JukeboxFix.cs: jukecouples (default on, EA bug fix), docs/12264",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the test for couples looks for a dance class that is never used, so couples dance on when the jukebox is off. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115562 up). on: 'verdict: FIXED' (fixed 115563 up). errors 115564 = 0.",
+    "switches": [
+      "jukecouples"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Jukebox",
+          "name": "jukebox",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a jukebox on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukecouples": false
+        },
+        "mustMatch": "\"jukecouples\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jukecouples_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "off arm: a Sim of the household and an NPC dance together to the jukebox",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "jukecouples_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: turns the jukebox off"
+      },
+      {
+        "cmd": "jukecouples_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukecouplesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jukecouples_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukecouples": true
+        },
+        "mustMatch": "\"jukecouples\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jukecouples_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "on arm: a Sim of the household and an NPC dance together to the jukebox",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "jukecouples_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: turns the jukebox off"
+      },
+      {
+        "cmd": "jukecouples_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukecouplesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jukecouples_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukecouples": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jukecouples": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jukecouples_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jukecouples force (switch off): with the jukebox off the couple still dances True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jukecouples force (switch on): with the jukebox off the couple still dances True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jukecouples force (switch off): with the jukebox off the couple still dances True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jukecouples force (switch on): with the jukebox off the couple still dances True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jukecouples force (switch off): with the jukebox off the couple still dances True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jukecouples force (switch on): with the jukebox off the couple still dances True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jukecouples\":false": {
+        "match": [
+          "{\"jukecouples\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jukecouples\":true}"
+        ]
+      },
+      "\"jukecouples\":true": {
+        "match": [
+          "{\"jukecouples\":true}"
+        ],
+        "noMatch": [
+          "{\"jukecouples\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jukecouples result (switch off): would 115562=1, fixed 115563=0, errors 115564=0"
+        ],
+        "noMatch": [
+          "jukecouples result (switch on): would 115562=1, fixed 115563=1, errors 115564=0",
+          "jukecouples result (switch off): would 115562=0, fixed 115563=0, errors 115564=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jukecouples result (switch on): would 115562=1, fixed 115563=1, errors 115564=0"
+        ],
+        "noMatch": [
+          "jukecouples result (switch off): would 115562=1, fixed 115563=0, errors 115564=0",
+          "jukecouples result (switch on): would 115562=1, fixed 115563=1, errors 115564=2",
+          "jukecouples result (switch on): would 115562=1, fixed 115563=0, errors 115564=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jukesilent-force",
+    "bug": "a reset starts the music broadcast of a jukebox that is off, and the wiring upgrade does the same for a stereo that is off (docs/12264)",
+    "fix": "ts3fixes JukeboxFix.cs: jukesilent (default on, EA bug fix), docs/12264",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a reset starts the music broadcast of a jukebox that is off, and the wiring upgrade does the same for a stereo that is off. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115565 up). on: 'verdict: FIXED' (fixed 115566 up). errors 115567 = 0.",
+    "switches": [
+      "jukesilent"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Jukebox",
+          "name": "jukebox",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a jukebox on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Stereo",
+          "name": "stereo",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a stereo on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukesilent": false
+        },
+        "mustMatch": "\"jukesilent\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jukesilent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a jukebox and a stereo, both off",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "jukesilent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "off arm: resets the jukebox and sends EA's \"upgrade has changed\" to the stereo"
+      },
+      {
+        "cmd": "jukesilent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukesilentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jukesilent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukesilent": true
+        },
+        "mustMatch": "\"jukesilent\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jukesilent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a jukebox and a stereo, both off",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "jukesilent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "on arm: resets the jukebox and sends EA's \"upgrade has changed\" to the stereo"
+      },
+      {
+        "cmd": "jukesilent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukesilentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jukesilent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukesilent": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jukesilent": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jukesilent_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jukesilent force (switch off): a jukebox and a stereo that are off count as music True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jukesilent force (switch on): a jukebox and a stereo that are off count as music True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jukesilent force (switch off): a jukebox and a stereo that are off count as music True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jukesilent force (switch on): a jukebox and a stereo that are off count as music True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jukesilent force (switch off): a jukebox and a stereo that are off count as music True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jukesilent force (switch on): a jukebox and a stereo that are off count as music True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jukesilent\":false": {
+        "match": [
+          "{\"jukesilent\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jukesilent\":true}"
+        ]
+      },
+      "\"jukesilent\":true": {
+        "match": [
+          "{\"jukesilent\":true}"
+        ],
+        "noMatch": [
+          "{\"jukesilent\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jukesilent result (switch off): would 115565=1, fixed 115566=0, errors 115567=0"
+        ],
+        "noMatch": [
+          "jukesilent result (switch on): would 115565=1, fixed 115566=1, errors 115567=0",
+          "jukesilent result (switch off): would 115565=0, fixed 115566=0, errors 115567=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jukesilent result (switch on): would 115565=1, fixed 115566=1, errors 115567=0"
+        ],
+        "noMatch": [
+          "jukesilent result (switch off): would 115565=1, fixed 115566=0, errors 115567=0",
+          "jukesilent result (switch on): would 115565=1, fixed 115566=1, errors 115567=2",
+          "jukesilent result (switch on): would 115565=1, fixed 115566=0, errors 115567=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

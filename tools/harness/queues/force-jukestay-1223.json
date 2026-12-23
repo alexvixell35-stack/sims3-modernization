@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro jukestay-force (2026-12-23): jukestay off then on (runtime switch, default on): tells the jukebox that an NPC has left; off = BROKEN (would 115553), on = FIXED (fixed 115554). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-jukestay",
+      "note": "[est 8 min] jukestay off then on (runtime switch, default on): tells the jukebox that an NPC has left; off = BROKEN (would 115553), on = FIXED (fixed 115554).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "jukestay-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kJukestay(, |$)": 1,
+        "^ts3fixes: jukestay result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: jukestay result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: jukestay result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kJukestay(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kJukestay, kZzz",
+            "ts3fixes: settings on: kJukestay"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kJukestayX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: jukestay result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jukestay result (switch off): would 115553=1, fixed 115554=0, errors 115555=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jukestay result (switch off): would 115553=0, fixed 115554=0, errors 115555=0",
+            "ts3fixes: jukestay result (switch on): would 115553=1, fixed 115554=1, errors 115555=0",
+            "jukestay result (switch off): would 115553=1, fixed 115554=0, errors 115555=0"
+          ]
+        },
+        "^ts3fixes: jukestay result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jukestay result (switch on): would 115553=1, fixed 115554=1, errors 115555=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jukestay result (switch on): would 115553=1, fixed 115554=0, errors 115555=0",
+            "ts3fixes: jukestay result (switch off): would 115553=1, fixed 115554=0, errors 115555=0",
+            "jukestay result (switch on): would 115553=1, fixed 115554=1, errors 115555=0"
+          ]
+        },
+        "^ts3fixes: jukestay result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jukestay result (switch on): would 115553=1, fixed 115554=1, errors 115555=2"
+          ],
+          "noMatch": [
+            "ts3fixes: jukestay result (switch on): would 115553=1, fixed 115554=1, errors 115555=0",
+            "ts3fixes: jukestay result (switch off): would 115553=1, fixed 115554=0, errors 115555=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
