@@ -271647,7 +271647,7 @@
     "bug": "every singer ordered by phone stays in the save as a hidden Sim (docs/12355)",
     "fix": "ts3fixes LeftBehind.cs: singagramleft (default on, EA bug fix), docs/12355",
     "save": "Baseline-BP-Spring",
-    "note": "One real save and one load. First, with the switch off, a singer comes, sings and stays hidden: the control for a singer of an older save. Then the switch goes on: one singer is removed after the song, one who became a friend stays. The save is written and loaded: the removed one is gone, the friend and the older one are there. Built 2026-12-23 from code, not yet run in game.",
+    "note": "One real save and one load. First, with the switch off, a singer comes, sings and stays hidden: the control for a singer of an older save. Then the switch goes on: one singer is removed after the song, one who became a friend stays. The save is written and loaded: the removed one is gone, the friend, with his relationship to the caller, and the older one are there. The song goes to another Sim than the caller, as in EA's picker. The first run (2026-12-23) stopped at the control: the test had ordered the song for the caller himself. Not yet run in this form.",
     "expect": "after the load: verdict HEALED.",
     "switches": [
       "singagramleft"

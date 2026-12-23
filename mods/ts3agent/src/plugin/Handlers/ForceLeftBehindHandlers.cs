@@ -442,6 +442,34 @@ namespace Ts3Agent
             throw new McpException("setup: the call sent no singer");
         }
 
+        // Who gets the song. Never the caller: EA's picker does not offer him, and after the song EA reads the relationship between
+        // the two, which is null for one and the same Sim. That error got the singer reset, and an error catcher deletes him then.
+        static Sim LbhfListener(Sim me)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != me && s.IsSelectable && s.IsHuman && s.InWorld && s.LotCurrent == me.LotHome && s.SimDescription.YoungAdultOrAbove && s.Parent == null && !s.IsSleeping && !s.SimDescription.IsPregnant)
+                    return LbhfPlayed(delegate (Sim x) { return x == s; });
+            return LbhfPick(delegate (Sim x) { return x.SimDescription.YoungAdultOrAbove && x.LotCurrent == x.LotHome; });
+        }
+
+        static bool LbhfLeaves(Sim s) { return !s.HasBeenDestroyed && s.InteractionQueue.GetCurrentInteraction() is Sims3.Gameplay.Core.DriveAwayInServiceCar; }
+
+        // The caller's relationship with a singer, "none" without one; by id, so that it can be asked after a load.
+        static string LbhfTie(ulong id)
+        {
+            SimDescription a = SimDescription.Find(sLbhfCaller), b = SimDescription.Find(id);
+            Relationship r = a == null || b == null ? null : Relationship.Get(a, b, false);
+            return r == null ? "none" : r.CurrentLTR.ToString();
+        }
+
+        static string LbhfLookById(string who, ulong id)
+        {
+            SimDescription a = SimDescription.Find(sLbhfCaller), d = SimDescription.Find(id);
+            return "; " + who + " " + (d == null ? "[no record]" : a == null ? "[the caller has no record]" : d.CreatedSim == null ? "[record without a Sim, in the save's service household " + LbhfListed(d) + ", relationship " + LbhfTie(id) + "]" : LbhfLook(d.CreatedSim, d, a));
+        }
+
+        static ulong sLbhfCaller;
+        static string sLbhfFriendTie;  // before the save
         static ulong sLbhfOld;  // left behind with the switch off, before the save
         static ulong[] sLbhfIds;  // the removed singer and the friend; read again after this test's own load
 
@@ -456,16 +484,19 @@ namespace Ts3Agent
                 return new Dictionary<string, object> { { "line", "off: a hidden singer is left behind, as an older save has them" } };
             }
             bool gone = SimDescription.Find(sLbhfIds[0]) == null, friend = LbhfSimThere(sLbhfIds[1]), old = LbhfSimThere(sLbhfOld);
+            string tie = LbhfTie(sLbhfIds[1]), look = LbhfLookById("removed one", sLbhfIds[0]) + LbhfLookById("friend", sLbhfIds[1]) + LbhfLookById("older one", sLbhfOld);
             Dictionary<string, object> r = Util.Obj();
             if (op == "keep")
             {
                 if (!sLbhfDone || !sLbhfGood) throw new McpException("control failed: the second singer was not removed");
                 sLbhfBack.Clear();  // nothing of this session may be undone in the loaded one
-                r["line"] = gone && friend && old ? "on: removed, the friend and the older singer stay; ready to save" : "on: WRONG: removed " + gone + ", friend there " + friend + ", older singer there " + old;
+                sLbhfFriendTie = tie;
+                bool tied = tie != "none" && tie != "Stranger" && tie != "Undefined";
+                r["line"] = (gone && friend && tied && old ? "on: removed, the friend and the older singer stay; ready to save" : "on: WRONG: removed " + gone + ", friend there " + friend + ", older singer there " + old) + ", the friend is " + tie + look;
                 return r;
             }
-            r["line"] = "after the load: removed singer there " + !gone + ", friend there " + friend + ", older singer there " + old + "; verdict: " + (gone && friend && old ? "HEALED" : "NOT HEALED");
-            sLbhfIds = null; sLbhfOld = 0;
+            r["line"] = "after the load: removed singer there " + !gone + ", friend there " + friend + ", older singer there " + old + ", the friend was " + sLbhfFriendTie + " and is " + tie + "; verdict: " + (gone && friend && old && tie == sLbhfFriendTie ? "HEALED" : "NOT HEALED") + look;
+            sLbhfIds = null; sLbhfOld = 0; sLbhfCaller = 0; sLbhfFriendTie = null;
             return r;
         }
 
@@ -503,15 +534,19 @@ namespace Ts3Agent
         static IEnumerable<string> LbhfSingerRun()
         {
             Sim me = LbhfPlayed(delegate (Sim s) { return s.LotCurrent == s.LotHome; });
+            Sim to = LbhfListener(me);
+            Lot where = to.LotCurrent;
+            sLbhfCaller = me.SimDescription.SimDescriptionId;
             // control: a singer who made friends with the household stays
             LbhfMark();
-            SimDescription friend = LbhfGram(me, me);
+            SimDescription friend = LbhfGram(me, to);
             Sim fs = friend.CreatedSim;
             sLbhfBack.Add(delegate { if (LbhfListed(friend)) { LbhfDestroy(friend.CreatedSim); friend.Dispose(); } });
             Sims3.Gameplay.Socializing.Relationship.Get(me, fs, true).LTR.SetLiking(80f);
             string first = LbhfLook(fs, friend, me.SimDescription), last = first, gone = null;
+            bool left = false;
             if (LbhfWhy(fs, friend) != "relationship") throw new McpException("setup: the first singer is no friend for the fix: " + LbhfWhy(fs, friend) + " " + first);
-            foreach (string w in LbhfUntil("control: the first singer does his job", 600f, delegate { if (!fs.HasBeenDestroyed && LbhfListed(friend)) last = LbhfLook(fs, friend, me.SimDescription); return fs.HasBeenDestroyed || LbhfFind<Sims3.Gameplay.Core.DriveAwayInServiceCar>(fs) == null; })) yield return w;
+            foreach (string w in LbhfUntil("control: the first singer does his job", 600f, delegate { left |= LbhfLeaves(fs); if (!fs.HasBeenDestroyed && LbhfListed(friend)) last = LbhfLook(fs, friend, me.SimDescription); return fs.HasBeenDestroyed || LbhfFind<Sims3.Gameplay.Core.DriveAwayInServiceCar>(fs) == null; })) yield return w;
             foreach (string w in LbhfRest("control", 3))
             {
                 if (fs.HasBeenDestroyed || !LbhfListed(friend)) { if (gone == null) gone = LbhfLook(fs, friend, me.SimDescription); }
@@ -519,18 +554,20 @@ namespace Ts3Agent
                 yield return w;
             }
             string found = "at the start " + first + "; last seen " + last + (gone == null ? "" : "; first seen gone " + gone) + "; now " + LbhfLook(fs, friend, me.SimDescription);
+            if (!left) throw new McpException("setup: the first singer never began to drive away, his song ended in an error: " + found);
             LbhfControl("a singer who is a friend stays: " + found, !fs.HasBeenDestroyed && LbhfListed(friend));
             string why = LbhfWhy(fs, friend);
             LbhfControl("the fix keeps him because he is a friend: " + why + ", " + found, why == "relationship" && LbhfMoved(3) == 1);
 
             LbhfMark();
-            SimDescription d = LbhfGram(me, me);
+            SimDescription d = LbhfGram(me, to);
             Sim singer = d.CreatedSim;
             sLbhfBack.Add(delegate { if (LbhfListed(d)) { LbhfDestroy(d.CreatedSim); d.Dispose(); } });
-            bool sang = false;
-            foreach (string w in LbhfUntil("the second singer does his job", 600f, delegate { sang |= !singer.HasBeenDestroyed && singer.LotCurrent == me.LotHome; return singer.HasBeenDestroyed || LbhfFind<Sims3.Gameplay.Core.DriveAwayInServiceCar>(singer) == null; })) yield return w;
+            bool sang = false, went = false;
+            foreach (string w in LbhfUntil("the second singer does his job", 600f, delegate { went |= LbhfLeaves(singer); sang |= !singer.HasBeenDestroyed && singer.LotCurrent == where; return singer.HasBeenDestroyed || LbhfFind<Sims3.Gameplay.Core.DriveAwayInServiceCar>(singer) == null; })) yield return w;
             foreach (string w in LbhfRest("after the job", 5)) yield return w;
             if (!sang) throw new McpException("setup: the singer never came to the lot");
+            if (!went) throw new McpException("setup: the second singer never began to drive away, his song ended in an error: " + LbhfLook(singer, d, me.SimDescription));
             LbhfTake();
             sLbhfIds = new ulong[] { d.SimDescriptionId, friend.SimDescriptionId };
             sLbhfBug = LbhfListed(d) && !singer.HasBeenDestroyed && !singer.InWorld;

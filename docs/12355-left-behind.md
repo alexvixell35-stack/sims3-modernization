@@ -1,6 +1,6 @@
 # 12355: what a short job leaves behind
 
-Status: 2026-12-23, built, NOT RUN in game. Everything below is read from EA's code (decompiled and IL). simler90's core changes none of
+Status: 2026-12-23, built, NOT PROVEN in game (one run of the save test stopped in its own setup, see singagramleft). Everything below is read from EA's code (decompiled and IL). simler90's core changes none of
 the hooked methods (docs/data/mod-method-diff.csv).
 
 Code: `mods/ts3fixes/src/LeftBehind.cs`, `LeftBehindChecks.cs`. Repros: `<switch>-force`, `singagramleft-saveload`; queue
@@ -64,6 +64,14 @@ destroyed his car already.
 - When one step fails, the next ones still run and the error is counted.
 - Singers of earlier orders are only counted (118155), never removed.
 - A singer whose order was thrown away (a reset) stands on the lot for good in EA's game; he fades out and goes too.
+
+The first run of the save test (2026-12-23, switch off) stopped at its control "a singer who is a friend stays". That was the test, not
+EA and not this fix: it ordered the song for the caller himself, which EA's picker never offers. After the song `SingAGram.Run` reads the
+relationship between caller and listener, null for one and the same Sim. The error ended his order, and NRaas ErrorTrap (part of the test
+setup) deletes a Sim without a home after an error. The drive away itself deletes nobody: `Car.OnRemoveSimFromVehicle` destroys only the
+drivers of taxi, limousine, bus and fire engine. So "every order leaves a hidden Sim" stands. The test now sends the song to another Sim, stops with
+"setup:" when the singer never drives away, and wants the friend's record, Sim and relationship before the save and after the load.
+A singer whose Sim was deleted by such an error keeps his record; this fix leaves that record alone.
 
 ## Together with other branches
 
