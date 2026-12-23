@@ -692,7 +692,7 @@ namespace Ts3Fixes
             ApplySlotRetry();          // docs/686 §24 (SlotRetry.cs): slotretry, off by default (counts either way); swaps RoutingComponent.RouteToSlot (Slot[] core) and SimRoutingComponent.RouteToUnusedPart
             ApplyFacilityPlan();       // docs/686 §36 (FacilityPlan.cs): facilityplan / facilityquick / facilitychain and their household switches, off by default (counts either way); swaps GameObject.GetInUseAutonomyMultiplier, InteractionInstance.Begin/EndCommodityUpdates; its wait step is in ApplyLineSwitch's hook
             ApplyDoorSeat();           // docs/686 §39 (DoorSeat.cs): doorseat / doorseathh / seatreach / seatreachhh / seatsnap, ON by default (counts either way); swaps ChairDining.CanScootBack / CanEnableFeetFootprint, ChairBarStool.CanScootBack
-            ApplyDoorAdjJig();         // docs/914 �5 (DoorAdjJig.cs): dooradjjig / dooradjjighh, off by default (counts either way); swaps World.TestObjectPlacement (2 overloads), Umbrella.RouteToUpgradeJig, SocialJigTwoPersonHorseKick.PlaceJig
+            ApplyDoorAdjJig();         // docs/914 §5 (DoorAdjJig.cs): dooradjjig / dooradjjighh, off by default (counts either way); swaps World.TestObjectPlacement (2 overloads), Umbrella.RouteToUpgradeJig, SocialJigTwoPersonHorseKick.PlaceJig
             ApplyNextPlan();           // docs/686 §38 (NextPlan.cs): nextplan / nextplanhh / nextplanlog, off by default (counts either way); LoopIdle step in LoopIdleHook.cs; swaps GameObject.GetInUseAutonomyMultiplier, InteractionInstance.OnAddedToQueue / OnRemovedFromQueue, Autonomy.RunAutonomy(bool) (stacked)
             ApplySinkFree();           // docs/686 §40 (SinkFree.cs): sinkfree / sinkfreehh / sinkfreelog, sinkfree ON (NPCs), hh and log off (counts either way); swaps ServingContainer.ServingContainer_CleanUp.GetBestObjectToWashDishes
             ApplyFridgeFf();           // docs/686 §36.11 (FridgeFf.cs): fridgeff / fridgeffunseen, off; swaps Fridge_Have.Run, Fridge_EatLeftovers.Run
@@ -3444,8 +3444,8 @@ namespace Ts3Fixes
                 case "dooradjslothh": return Instantiator.kDoorAdjSlotHh;  // DoorAdj.cs (docs/914), off
                 case "dooradjsnap": return Instantiator.kDoorAdjSnap;  // DoorAdj.cs (docs/914), off
                 case "dooradjsnaphh": return Instantiator.kDoorAdjSnapHh;  // DoorAdj.cs (docs/914), off
-                case "dooradjjig": return Instantiator.kDoorAdjJig;  // DoorAdjJig.cs (docs/914 �5), off
-                case "dooradjjighh": return Instantiator.kDoorAdjJigHh;  // DoorAdjJig.cs (docs/914 �5), off
+                case "dooradjjig": return Instantiator.kDoorAdjJig;  // DoorAdjJig.cs (docs/914 §5), off
+                case "dooradjjighh": return Instantiator.kDoorAdjJigHh;  // DoorAdjJig.cs (docs/914 §5), off
                 case "nextplanlog": return Instantiator.kNextPlanLog;  // NextPlan.cs: one line per pass (capped), off
                 case "sinkfree": return Instantiator.kSinkFree;  // SinkFree.cs (docs/686 §40): dish cleanup washes at the nearest free sink when EA's pick is busy (NPCs), ON
                 case "sinkfreehh": return Instantiator.kSinkFreeHh;  // SinkFree.cs: the same for household and selected Sims, off
