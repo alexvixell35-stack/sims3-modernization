@@ -96,6 +96,7 @@ tools/selftest/bookhand/run.ts
 tools/selftest/buffupdate/run.ts
 tools/selftest/burglarapt/run.ts
 tools/selftest/camsafe/run.ts
+tools/selftest/career/run.ts PURE
 tools/selftest/careerfix/run.ts
 tools/selftest/carnoroute/run.ts
 tools/selftest/savestacke/run.ts
