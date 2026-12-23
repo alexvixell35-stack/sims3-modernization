@@ -27,7 +27,7 @@ namespace Ts3Agent
     {
         static void RegisterForceBindGhost() { Dispatcher.Register("bindghost_force", ForceBindGhost); }
 
-        static readonly List<ulong> sBgfUsed = new List<ulong>();
+        static readonly List<ulong> sBgfUsed1629 = new List<ulong>();
 
         static int BgfPets(Household h)
         {
@@ -49,7 +49,7 @@ namespace Ts3Agent
                 foreach (Urnstone u in Sims3.Gameplay.Queries.GetObjects<Urnstone>())
                 {
                     SimDescription d = u != null ? u.DeadSimsDescription : null;
-                    if (d == null || !d.IsHuman || d.CreatedSim != null || u.MyGhost != null || u.InInventory || sBgfUsed.Contains(d.SimDescriptionId)) continue;
+                    if (d == null || !d.IsHuman || d.CreatedSim != null || u.MyGhost != null || u.InInventory || sBgfUsed1629.Contains(d.SimDescriptionId)) continue;
                     urn = u;
                     break;
                 }
@@ -62,7 +62,7 @@ namespace Ts3Agent
                 }
                 if (hh == null) throw new McpException("bindghost_force alarm: no NPC household with a home lot and room for a human");
                 SimDescription dead = urn.DeadSimsDescription;
-                sBgfUsed.Add(dead.SimDescriptionId);
+                sBgfUsed1629.Add(dead.SimDescriptionId);
                 if (!urn.GhostSpawn(false) || urn.MyGhost == null) throw new McpException("bindghost_force alarm: EA's GhostSpawn refused " + dead.FullName);
                 Sim ghost = urn.MyGhost;
                 AlarmHandle h0 = (AlarmHandle)alarm.GetValue(urn);
