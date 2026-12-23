@@ -270679,6 +270679,263 @@
     ]
   },
   {
+    "id": "careerlimo-force",
+    "bug": "SimRoutingComponent.SetRouteOptions (every route a Sim creates) calls GetOwnedAndUsableVehicle only for a CarUFO test (Seasons); for a Sim at limo level with no car, Sim.GetCareerCar builds a new out-of-world limo (Political, Business, Criminal, Music, retired; performer careers) that nobody releases: one leaked car per route",
+    "fix": "ts3fixes CareerLimo.cs: careerlimo + careerlimosweep (default ON), docs/4700",
+    "save": "Baseline-BP",
+    "note": "Case trace: GetOwnedAndUsableVehicle answers the interaction's vehicle, a firefighter car, the reserved vehicle, a performer car, the scam limo, the preferred vehicle, a motorcycle or bike by trait, the inventory, parked cars, and last Sim.GetCareerCar. The step makes an NPC without a job (or one already in Political) Political at kLevelForLimo with EA's own AcquireOccupation and PromoteSim, and throws when EA's answer is not a throwaway CarLimo (the Sim has a car: the case cannot be shown). Then 20 x EA's CreateRoute. The sweep check runs two passes (the first marks, the second acts), so the off arm's 20 limos are destroyed in the on arm. Needs Seasons (EP8). The force steps need an install without simler90's Gameplay Core Mod: its GetOwnedAndUsableVehicle asks the career branches only with bAddPending true and the UFO test passes false, so there no limo leaks and the off arm stops with that reason. The two n 0 steps before it (career car KEPT) work with it.",
+    "expect": "off: 'verdict: BROKEN' (20 new out-of-world limos), sweep would 41806 up. on: 'verdict: FIXED' (no new limo), sweep fixed 41805 up (the off arm's limos). errors 41802 = 0.",
+    "switches": [
+      "careerlimo",
+      "careerlimosweep"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "popups answered (speed none: never touches the clock)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerlimo": false,
+          "careerlimosweep": false
+        },
+        "mustMatch": "\"careerlimo\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "careerlimo_force",
+        "args": {
+          "n": 0
+        },
+        "mustMatch": "\\(switch off\\).*verdict: KEPT",
+        "waitS": 1,
+        "note": "switch off: outside the UFO test the Sim still gets its career limo (also with simler90's core mod)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerlimo": true,
+          "careerlimosweep": true
+        },
+        "mustMatch": "\"careerlimo\":true",
+        "waitS": 1,
+        "note": "on for the career car check"
+      },
+      {
+        "cmd": "careerlimo_force",
+        "args": {
+          "n": 0
+        },
+        "mustMatch": "\\(switch on\\).*verdict: KEPT",
+        "waitS": 1,
+        "note": "switch on: outside the UFO test the Sim still gets its career limo (also with simler90's core mod)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerlimo": false,
+          "careerlimosweep": false
+        },
+        "mustMatch": "\"careerlimo\":false",
+        "waitS": 1,
+        "note": "arm off again"
+      },
+      {
+        "cmd": "careerlimo_force",
+        "args": {
+          "n": 20
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 2,
+        "note": "off arm: 20 routes leak 20 limos"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerLimoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerLimoCheck",
+          "args": [
+            "sweep"
+          ]
+        },
+        "mustMatch": "careerlimosweep result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm sweep: the leaked limos are orphans, nothing destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerlimo": true,
+          "careerlimosweep": true
+        },
+        "mustMatch": "\"careerlimo\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "careerlimo_force",
+        "args": {
+          "n": 20
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 2,
+        "note": "on arm: no car built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerLimoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerLimoCheck",
+          "args": [
+            "sweep"
+          ]
+        },
+        "mustMatch": "careerlimosweep result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm sweep: the off arm limos are destroyed"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "careerlimo": true,
+          "careerlimosweep": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\"careerlimo\":false": {
+        "match": [
+          "{\"careerlimo\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"careerlimo\":true}",
+          "{\"careerlimox\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: KEPT": {
+        "match": [
+          "{\"line\":\"careerlimo career car (switch off): Ann Lee, Political level 7, Sim.GetCareerCar answer CarLimo, Political.GetCareerCar answer CarLimo; verdict: KEPT\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"careerlimo career car (switch on): Ann Lee, Political level 7, Sim.GetCareerCar answer CarLimo, Political.GetCareerCar answer CarLimo; verdict: KEPT\"}",
+          "{\"line\":\"careerlimo career car (switch off): Ann Lee, Political level 7, Sim.GetCareerCar answer null, Political.GetCareerCar answer CarLimo; verdict: LOST\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: KEPT": {
+        "match": [
+          "{\"line\":\"careerlimo career car (switch on): Ann Lee, Political level 7, Sim.GetCareerCar answer CarLimo, Political.GetCareerCar answer CarLimo; verdict: KEPT\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"careerlimo career car (switch off): Ann Lee, Political level 7, Sim.GetCareerCar answer CarLimo, Political.GetCareerCar answer CarLimo; verdict: KEPT\"}",
+          "{\"line\":\"careerlimo career car (switch on): Ann Lee, Political level 7, Sim.GetCareerCar answer null, Political.GetCareerCar answer CarLimo; verdict: LOST\"}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"careerlimo force (switch off): Ann Lee, Political level 7 (limo from 7), 20 routes created; new out-of-world limos 20, would 20, fixed 0, errors 0; verdict: BROKEN\",\"made\":20}"
+        ],
+        "noMatch": [
+          "{\"line\":\"careerlimo force (switch on): Ann Lee, Political level 7 (limo from 7), 20 routes created; new out-of-world limos 20, would 20, fixed 0, errors 0; verdict: BROKEN\",\"made\":20}",
+          "{\"line\":\"careerlimo force (switch off): Ann Lee, Political level 7 (limo from 7), 20 routes created; new out-of-world limos 20, would 20, fixed 0, errors 0; verdict: NOBUG\",\"made\":20}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "careerlimo result (switch off): would 41801=20, fixed 41800=0, performer cars destroyed 41803=0, reached 41804=20, errors 41802=0"
+        ],
+        "noMatch": [
+          "careerlimo result (switch on): would 41801=20, fixed 41800=0, performer cars destroyed 41803=0, reached 41804=20, errors 41802=0",
+          "careerlimo result (switch off): would 41801=0, fixed 41800=0, performer cars destroyed 41803=0, reached 41804=20, errors 41802=0"
+        ]
+      },
+      "careerlimosweep result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "careerlimosweep result (switch off): would 41806=20, fixed 41805=0, marked 41807=20, passes 41808=2, errors 41802=0"
+        ],
+        "noMatch": [
+          "careerlimosweep result (switch on): would 41806=20, fixed 41805=0, marked 41807=20, passes 41808=2, errors 41802=0",
+          "careerlimosweep result (switch off): would 41806=0, fixed 41805=0, marked 41807=20, passes 41808=2, errors 41802=0"
+        ]
+      },
+      "\"careerlimo\":true": {
+        "match": [
+          "{\"careerlimo\":true,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"careerlimo\":false}",
+          "{\"careerlimox\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"careerlimo force (switch on): Ann Lee, Political level 7 (limo from 7), 20 routes created; new out-of-world limos 0, would 0, fixed 20, errors 0; verdict: FIXED\",\"made\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"careerlimo force (switch off): Ann Lee, Political level 7 (limo from 7), 20 routes created; new out-of-world limos 0, would 0, fixed 20, errors 0; verdict: FIXED\",\"made\":0}",
+          "{\"line\":\"careerlimo force (switch on): Ann Lee, Political level 7 (limo from 7), 20 routes created; new out-of-world limos 0, would 0, fixed 20, errors 0; verdict: NOBUG\",\"made\":0}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "careerlimo result (switch on): would 41801=20, fixed 41800=20, performer cars destroyed 41803=0, reached 41804=40, errors 41802=0"
+        ],
+        "noMatch": [
+          "careerlimo result (switch off): would 41801=20, fixed 41800=20, performer cars destroyed 41803=0, reached 41804=40, errors 41802=0",
+          "careerlimo result (switch on): would 41801=0, fixed 41800=0, performer cars destroyed 41803=0, reached 41804=40, errors 41802=0",
+          "careerlimo result (switch on): would 41801=20, fixed 41800=20, performer cars destroyed 41803=0, reached 41804=40, errors 41802=3"
+        ]
+      },
+      "careerlimosweep result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "careerlimosweep result (switch on): would 41806=20, fixed 41805=20, marked 41807=20, passes 41808=4, errors 41802=0"
+        ],
+        "noMatch": [
+          "careerlimosweep result (switch off): would 41806=20, fixed 41805=20, marked 41807=20, passes 41808=4, errors 41802=0",
+          "careerlimosweep result (switch on): would 41806=0, fixed 41805=0, marked 41807=20, passes 41808=4, errors 41802=0",
+          "careerlimosweep result (switch on): would 41806=20, fixed 41805=20, marked 41807=20, passes 41808=4, errors 41802=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,262 +274120,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "careerlimo-force",
-    "bug": "SimRoutingComponent.SetRouteOptions (every route a Sim creates) calls GetOwnedAndUsableVehicle only for a CarUFO test (Seasons); for a Sim at limo level with no car, Sim.GetCareerCar builds a new out-of-world limo (Political, Business, Criminal, Music, retired; performer careers) that nobody releases: one leaked car per route",
-    "fix": "ts3fixes CareerLimo.cs: careerlimo + careerlimosweep (default ON), docs/4700",
-    "save": "Baseline-BP",
-    "note": "Case trace: GetOwnedAndUsableVehicle answers the interaction's vehicle, a firefighter car, the reserved vehicle, a performer car, the scam limo, the preferred vehicle, a motorcycle or bike by trait, the inventory, parked cars, and last Sim.GetCareerCar. The step makes an NPC without a job (or one already in Political) Political at kLevelForLimo with EA's own AcquireOccupation and PromoteSim, and throws when EA's answer is not a throwaway CarLimo (the Sim has a car: the case cannot be shown). Then 20 x EA's CreateRoute. The sweep check runs two passes (the first marks, the second acts), so the off arm's 20 limos are destroyed in the on arm. Needs Seasons (EP8). The force steps need an install without simler90's Gameplay Core Mod: its GetOwnedAndUsableVehicle asks the career branches only with bAddPending true and the UFO test passes false, so there no limo leaks and the off arm stops with that reason. The two n 0 steps before it (career car KEPT) work with it.",
-    "expect": "off: 'verdict: BROKEN' (20 new out-of-world limos), sweep would 41806 up. on: 'verdict: FIXED' (no new limo), sweep fixed 41805 up (the off arm's limos). errors 41802 = 0.",
-    "switches": [
-      "careerlimo",
-      "careerlimosweep"
-    ],
-    "steps": [
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "popups answered (speed none: never touches the clock)"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 2
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careerlimo": false,
-          "careerlimosweep": false
-        },
-        "mustMatch": "\"careerlimo\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "careerlimo_force",
-        "args": {
-          "n": 0
-        },
-        "mustMatch": "\\(switch off\\).*verdict: KEPT",
-        "waitS": 1,
-        "note": "switch off: outside the UFO test the Sim still gets its career limo (also with simler90's core mod)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careerlimo": true,
-          "careerlimosweep": true
-        },
-        "mustMatch": "\"careerlimo\":true",
-        "waitS": 1,
-        "note": "on for the career car check"
-      },
-      {
-        "cmd": "careerlimo_force",
-        "args": {
-          "n": 0
-        },
-        "mustMatch": "\\(switch on\\).*verdict: KEPT",
-        "waitS": 1,
-        "note": "switch on: outside the UFO test the Sim still gets its career limo (also with simler90's core mod)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careerlimo": false,
-          "careerlimosweep": false
-        },
-        "mustMatch": "\"careerlimo\":false",
-        "waitS": 1,
-        "note": "arm off again"
-      },
-      {
-        "cmd": "careerlimo_force",
-        "args": {
-          "n": 20
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "waitS": 2,
-        "note": "off arm: 20 routes leak 20 limos"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CareerLimoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CareerLimoCheck",
-          "args": [
-            "sweep"
-          ]
-        },
-        "mustMatch": "careerlimosweep result \\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm sweep: the leaked limos are orphans, nothing destroyed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careerlimo": true,
-          "careerlimosweep": true
-        },
-        "mustMatch": "\"careerlimo\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "careerlimo_force",
-        "args": {
-          "n": 20
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "waitS": 2,
-        "note": "on arm: no car built"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CareerLimoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CareerLimoCheck",
-          "args": [
-            "sweep"
-          ]
-        },
-        "mustMatch": "careerlimosweep result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm sweep: the off arm limos are destroyed"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "careerlimo": true,
-          "careerlimosweep": true
-        },
-        "note": "switches back to the default (on)"
-      }
-    ],
-    "regexCases": {
-      "\"careerlimo\":false": {
-        "match": [
-          "{\"careerlimo\":false,\"other\":true}"
-        ],
-        "noMatch": [
-          "{\"careerlimo\":true}",
-          "{\"careerlimox\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: KEPT": {
-        "match": [
-          "{\"line\":\"careerlimo career car (switch off): Ann Lee, Political level 7, Sim.GetCareerCar answer CarLimo, Political.GetCareerCar answer CarLimo; verdict: KEPT\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"careerlimo career car (switch on): Ann Lee, Political level 7, Sim.GetCareerCar answer CarLimo, Political.GetCareerCar answer CarLimo; verdict: KEPT\"}",
-          "{\"line\":\"careerlimo career car (switch off): Ann Lee, Political level 7, Sim.GetCareerCar answer null, Political.GetCareerCar answer CarLimo; verdict: LOST\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: KEPT": {
-        "match": [
-          "{\"line\":\"careerlimo career car (switch on): Ann Lee, Political level 7, Sim.GetCareerCar answer CarLimo, Political.GetCareerCar answer CarLimo; verdict: KEPT\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"careerlimo career car (switch off): Ann Lee, Political level 7, Sim.GetCareerCar answer CarLimo, Political.GetCareerCar answer CarLimo; verdict: KEPT\"}",
-          "{\"line\":\"careerlimo career car (switch on): Ann Lee, Political level 7, Sim.GetCareerCar answer null, Political.GetCareerCar answer CarLimo; verdict: LOST\"}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"careerlimo force (switch off): Ann Lee, Political level 7 (limo from 7), 20 routes created; new out-of-world limos 20, would 20, fixed 0, errors 0; verdict: BROKEN\",\"made\":20}"
-        ],
-        "noMatch": [
-          "{\"line\":\"careerlimo force (switch on): Ann Lee, Political level 7 (limo from 7), 20 routes created; new out-of-world limos 20, would 20, fixed 0, errors 0; verdict: BROKEN\",\"made\":20}",
-          "{\"line\":\"careerlimo force (switch off): Ann Lee, Political level 7 (limo from 7), 20 routes created; new out-of-world limos 20, would 20, fixed 0, errors 0; verdict: NOBUG\",\"made\":20}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "careerlimo result (switch off): would 41801=20, fixed 41800=0, performer cars destroyed 41803=0, reached 41804=20, errors 41802=0"
-        ],
-        "noMatch": [
-          "careerlimo result (switch on): would 41801=20, fixed 41800=0, performer cars destroyed 41803=0, reached 41804=20, errors 41802=0",
-          "careerlimo result (switch off): would 41801=0, fixed 41800=0, performer cars destroyed 41803=0, reached 41804=20, errors 41802=0"
-        ]
-      },
-      "careerlimosweep result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "careerlimosweep result (switch off): would 41806=20, fixed 41805=0, marked 41807=20, passes 41808=2, errors 41802=0"
-        ],
-        "noMatch": [
-          "careerlimosweep result (switch on): would 41806=20, fixed 41805=0, marked 41807=20, passes 41808=2, errors 41802=0",
-          "careerlimosweep result (switch off): would 41806=0, fixed 41805=0, marked 41807=20, passes 41808=2, errors 41802=0"
-        ]
-      },
-      "\"careerlimo\":true": {
-        "match": [
-          "{\"careerlimo\":true,\"other\":true}"
-        ],
-        "noMatch": [
-          "{\"careerlimo\":false}",
-          "{\"careerlimox\":true}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"careerlimo force (switch on): Ann Lee, Political level 7 (limo from 7), 20 routes created; new out-of-world limos 0, would 0, fixed 20, errors 0; verdict: FIXED\",\"made\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"careerlimo force (switch off): Ann Lee, Political level 7 (limo from 7), 20 routes created; new out-of-world limos 0, would 0, fixed 20, errors 0; verdict: FIXED\",\"made\":0}",
-          "{\"line\":\"careerlimo force (switch on): Ann Lee, Political level 7 (limo from 7), 20 routes created; new out-of-world limos 0, would 0, fixed 20, errors 0; verdict: NOBUG\",\"made\":0}"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "careerlimo result (switch on): would 41801=20, fixed 41800=20, performer cars destroyed 41803=0, reached 41804=40, errors 41802=0"
-        ],
-        "noMatch": [
-          "careerlimo result (switch off): would 41801=20, fixed 41800=20, performer cars destroyed 41803=0, reached 41804=40, errors 41802=0",
-          "careerlimo result (switch on): would 41801=0, fixed 41800=0, performer cars destroyed 41803=0, reached 41804=40, errors 41802=0",
-          "careerlimo result (switch on): would 41801=20, fixed 41800=20, performer cars destroyed 41803=0, reached 41804=40, errors 41802=3"
-        ]
-      },
-      "careerlimosweep result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "careerlimosweep result (switch on): would 41806=20, fixed 41805=20, marked 41807=20, passes 41808=4, errors 41802=0"
-        ],
-        "noMatch": [
-          "careerlimosweep result (switch off): would 41806=20, fixed 41805=20, marked 41807=20, passes 41808=4, errors 41802=0",
-          "careerlimosweep result (switch on): would 41806=0, fixed 41805=0, marked 41807=20, passes 41808=4, errors 41802=0",
-          "careerlimosweep result (switch on): would 41806=20, fixed 41805=20, marked 41807=20, passes 41808=4, errors 41802=3"
-        ]
-      }
-    }
   }
 ]
