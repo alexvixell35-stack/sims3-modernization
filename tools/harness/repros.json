@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "kidstvtimer-force",
+    "bug": "TV.WatchTV leaves a pregnant Sim's kids-TV timer (Pregnancy.mTvStartTime) open when a watch exits before its end-of-Run stop (home movie in use, reset, channel change before the Sim joins the watcher list); WatchTV.Cleanup never stops it, so a later stop pays the whole gap into the twin multiplier (docs/5500)",
+    "fix": "ts3fixes KidsTvTimer.cs: kidstvtimer (default on, EA bug fix), docs/5500",
+    "save": "Baseline-BP-Spring (any world with an NPC who is pregnant or an NPC couple, and a TV)",
+    "note": "Case trace: the only stops are WatchTV.Run's end (kids channel only) and TV.OnChannelChangeNotifyPregnantSims (watcher list only); Cleanup, the home-movie early return and a reset have none, so no fallback closes the timer. The force step opens the timer with EA's StartWatchingKidsTv (as Run does before the early return), starts it again (as a later watch does), then runs EA's WatchTV.Cleanup for her (as EA does on every exit and on a queue cancel), and reads mTvStartTime and mMultipleBabiesMultiplier around the calls. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (timer still open, would 46600 up). on: 'verdict: FIXED' (timer closed, multiplier unchanged, dropped 46602 and start dropped 46604 up). errors 46603 = 0.",
+    "switches": [
+      "kidstvtimer"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kidstvtimer": false
+        },
+        "mustMatch": "\"kidstvtimer\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "kidstvtimer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pregnant NPC (EA's Pregnancy.Start on an NPC couple if none) and a TV; her timer saved and closed"
+      },
+      {
+        "cmd": "kidstvtimer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's StartWatchingKidsTv twice, then EA's WatchTV.Cleanup on a WatchTV of hers"
+      },
+      {
+        "cmd": "kidstvtimer_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KidsTvTimerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kidstvtimer_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kidstvtimer": true
+        },
+        "mustMatch": "\"kidstvtimer\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "kidstvtimer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pregnant NPC (EA's Pregnancy.Start on an NPC couple if none) and a TV; her timer saved and closed"
+      },
+      {
+        "cmd": "kidstvtimer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's StartWatchingKidsTv twice, then EA's WatchTV.Cleanup on a WatchTV of hers"
+      },
+      {
+        "cmd": "kidstvtimer_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KidsTvTimerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*dropped \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kidstvtimer_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kidstvtimer": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kidstvtimer": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "kidstvtimer_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"kidstvtimer force (switch off): Ann Lee, timer open after Cleanup True, multiplier 1 -> 1; would 2, closed 0, dropped 0, start dropped 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kidstvtimer force (switch on): Ann Lee, timer open after Cleanup False, multiplier 1 -> 1; would 0, closed 0, dropped 1, start dropped 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"kidstvtimer force (switch off): Ann Lee, timer open after Cleanup True, multiplier 1 -> 1; would 2, closed 0, dropped 0, start dropped 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"kidstvtimer force (switch on): Ann Lee, timer open after Cleanup False, multiplier 1 -> 1; would 0, closed 0, dropped 1, start dropped 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kidstvtimer force (switch off): Ann Lee, timer open after Cleanup True, multiplier 1 -> 1; would 2, closed 0, dropped 0, start dropped 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"kidstvtimer force (switch on): Ann Lee, timer open after Cleanup False, multiplier 1 -> 1; would 0, closed 0, dropped 1, start dropped 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"kidstvtimer\":false": {
+        "match": [
+          "{\"kidstvtimer\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"kidstvtimer\":true}"
+        ]
+      },
+      "\"kidstvtimer\":true": {
+        "match": [
+          "{\"kidstvtimer\":true}"
+        ],
+        "noMatch": [
+          "{\"kidstvtimer\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "kidstvtimer result (switch off): would 46600=2, closed 46601=0, dropped 46602=0, start dropped 46604=0, errors 46603=0"
+        ],
+        "noMatch": [
+          "kidstvtimer result (switch on): would 46600=2, closed 46601=0, dropped 46602=1, start dropped 46604=1, errors 46603=0",
+          "kidstvtimer result (switch off): would 46600=0, closed 46601=0, dropped 46602=0, start dropped 46604=0, errors 46603=0"
+        ]
+      },
+      "\\(switch on\\): .*dropped \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kidstvtimer result (switch on): would 46600=2, closed 46601=0, dropped 46602=1, start dropped 46604=1, errors 46603=0"
+        ],
+        "noMatch": [
+          "kidstvtimer result (switch off): would 46600=2, closed 46601=0, dropped 46602=0, start dropped 46604=0, errors 46603=0",
+          "kidstvtimer result (switch on): would 46600=2, closed 46601=0, dropped 46602=1, start dropped 46604=1, errors 46603=3",
+          "kidstvtimer result (switch on): would 46600=2, closed 46601=0, dropped 46602=0, start dropped 46604=0, errors 46603=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,209 +274067,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "kidstvtimer-force",
-    "bug": "TV.WatchTV leaves a pregnant Sim's kids-TV timer (Pregnancy.mTvStartTime) open when a watch exits before its end-of-Run stop (home movie in use, reset, channel change before the Sim joins the watcher list); WatchTV.Cleanup never stops it, so a later stop pays the whole gap into the twin multiplier (docs/5500)",
-    "fix": "ts3fixes KidsTvTimer.cs: kidstvtimer (default on, EA bug fix), docs/5500",
-    "save": "Baseline-BP-Spring (any world with an NPC who is pregnant or an NPC couple, and a TV)",
-    "note": "Case trace: the only stops are WatchTV.Run's end (kids channel only) and TV.OnChannelChangeNotifyPregnantSims (watcher list only); Cleanup, the home-movie early return and a reset have none, so no fallback closes the timer. The force step opens the timer with EA's StartWatchingKidsTv (as Run does before the early return), starts it again (as a later watch does), then runs EA's WatchTV.Cleanup for her (as EA does on every exit and on a queue cancel), and reads mTvStartTime and mMultipleBabiesMultiplier around the calls. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (timer still open, would 46600 up). on: 'verdict: FIXED' (timer closed, multiplier unchanged, dropped 46602 and start dropped 46604 up). errors 46603 = 0.",
-    "switches": [
-      "kidstvtimer"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "kidstvtimer": false
-        },
-        "mustMatch": "\"kidstvtimer\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "kidstvtimer_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a pregnant NPC (EA's Pregnancy.Start on an NPC couple if none) and a TV; her timer saved and closed"
-      },
-      {
-        "cmd": "kidstvtimer_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's StartWatchingKidsTv twice, then EA's WatchTV.Cleanup on a WatchTV of hers"
-      },
-      {
-        "cmd": "kidstvtimer_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.KidsTvTimerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "kidstvtimer_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "kidstvtimer": true
-        },
-        "mustMatch": "\"kidstvtimer\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "kidstvtimer_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a pregnant NPC (EA's Pregnancy.Start on an NPC couple if none) and a TV; her timer saved and closed"
-      },
-      {
-        "cmd": "kidstvtimer_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's StartWatchingKidsTv twice, then EA's WatchTV.Cleanup on a WatchTV of hers"
-      },
-      {
-        "cmd": "kidstvtimer_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.KidsTvTimerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*dropped \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "kidstvtimer_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "kidstvtimer": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "kidstvtimer": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "kidstvtimer_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"kidstvtimer force (switch off): Ann Lee, timer open after Cleanup True, multiplier 1 -> 1; would 2, closed 0, dropped 0, start dropped 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"kidstvtimer force (switch on): Ann Lee, timer open after Cleanup False, multiplier 1 -> 1; would 0, closed 0, dropped 1, start dropped 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"kidstvtimer force (switch off): Ann Lee, timer open after Cleanup True, multiplier 1 -> 1; would 2, closed 0, dropped 0, start dropped 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"kidstvtimer force (switch on): Ann Lee, timer open after Cleanup False, multiplier 1 -> 1; would 0, closed 0, dropped 1, start dropped 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"kidstvtimer force (switch off): Ann Lee, timer open after Cleanup True, multiplier 1 -> 1; would 2, closed 0, dropped 0, start dropped 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"kidstvtimer force (switch on): Ann Lee, timer open after Cleanup False, multiplier 1 -> 1; would 0, closed 0, dropped 1, start dropped 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"kidstvtimer\":false": {
-        "match": [
-          "{\"kidstvtimer\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"kidstvtimer\":true}"
-        ]
-      },
-      "\"kidstvtimer\":true": {
-        "match": [
-          "{\"kidstvtimer\":true}"
-        ],
-        "noMatch": [
-          "{\"kidstvtimer\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "kidstvtimer result (switch off): would 46600=2, closed 46601=0, dropped 46602=0, start dropped 46604=0, errors 46603=0"
-        ],
-        "noMatch": [
-          "kidstvtimer result (switch on): would 46600=2, closed 46601=0, dropped 46602=1, start dropped 46604=1, errors 46603=0",
-          "kidstvtimer result (switch off): would 46600=0, closed 46601=0, dropped 46602=0, start dropped 46604=0, errors 46603=0"
-        ]
-      },
-      "\\(switch on\\): .*dropped \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "kidstvtimer result (switch on): would 46600=2, closed 46601=0, dropped 46602=1, start dropped 46604=1, errors 46603=0"
-        ],
-        "noMatch": [
-          "kidstvtimer result (switch off): would 46600=2, closed 46601=0, dropped 46602=0, start dropped 46604=0, errors 46603=0",
-          "kidstvtimer result (switch on): would 46600=2, closed 46601=0, dropped 46602=1, start dropped 46604=1, errors 46603=3",
-          "kidstvtimer result (switch on): would 46600=2, closed 46601=0, dropped 46602=0, start dropped 46604=0, errors 46603=0"
-        ]
-      }
-    }
   }
 ]
