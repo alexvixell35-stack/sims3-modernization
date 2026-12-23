@@ -57,9 +57,10 @@ namespace Ts3Agent
         static void FhguSetup(int part)
         {
             Lot home = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
+            // no house with flats of others: outside such a house is public for EA, and it opens no visit there
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (!FhguGood(s) || s.LotHome == null || !s.LotHome.IsResidentialLot || part == 0 && s.LotHome.GetSwimmingPoolCount() == 0) continue;
+                if (!FhguGood(s) || s.LotHome == null || !s.LotHome.IsResidentialLot || s.LotHome.HasVirtualResidentialSlots || part == 0 && s.LotHome.GetSwimmingPoolCount() == 0) continue;
                 if (sFhguHost == null || s.LotHome == home && sFhguLot != home) { sFhguHost = s; sFhguLot = s.LotHome; }
             }
             if (sFhguHost == null) throw new McpException(part == 0 ? "setup: nobody is in town who lives in a house with a pool" : "setup: no host in town");
@@ -77,7 +78,7 @@ namespace Ts3Agent
             foreach (Sim s in new Sim[] { sFhguHost, sFhguGuest })
             {
                 TstgHold(s, true);  // or he goes on to where he was going
-                if ((s == sFhguGuest || s.LotCurrent != sFhguLot) && !GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(sFhguLot.EntryPoint()), false)) throw new McpException("setup: no room for a test Sim at the house");
+                if (s == sFhguGuest || s.LotCurrent != sFhguLot) TstgPlace(s, sFhguLot);
             }
             sFhguGuest.GreetSimOnLot(sFhguLot);
         }
@@ -148,11 +149,16 @@ namespace Ts3Agent
             if (c == null || c.Length <= 119319) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger")
             {
-                if (sFhguGuest.LotCurrent != sFhguLot) TstgPlace(sFhguGuest, sFhguLot);
+                // the reset came after setup and can have moved them; without a host at home EA makes a visit but gives none back
+                foreach (Sim s in new Sim[] { sFhguHost, sFhguGuest }) if (s.LotCurrent != sFhguLot) TstgPlace(s, sFhguLot);
                 TstgWake(sFhguHost); TstgWake(sFhguGuest);  // the tests ask EA's autonomy
-                if (sFhguGuest.LotCurrent != sFhguLot) throw new McpException("setup: the guest is not at the house");
+                if (sFhguGuest.LotCurrent != sFhguLot || sFhguHost.LotCurrent != sFhguLot) throw new McpException("setup: not at the house: guest " + (sFhguGuest.LotCurrent != sFhguLot) + ", host " + (sFhguHost.LotCurrent != sFhguLot));
                 sFhguVisit = VisitSituation.Create(sFhguGuest, sFhguLot);
-                if (sFhguVisit == null) throw new McpException("setup: EA opened no visit");
+                if (sFhguVisit == null)
+                {
+                    sFhguVisit = VisitSituation.FindVisitSituationInvolvingGuest(sFhguGuest);  // for the undo
+                    throw new McpException("setup: EA opened no visit (guest in a public room " + sFhguGuest.IsInPublicResidentialRoom + ", host at home " + (sFhguHost.LotCurrent == sFhguLot) + ", a visit without a host was made " + (sFhguVisit != null) + ")");
+                }
                 sFhguVisit.SetStateSocializing();
                 FhguAge(0f);
                 sFhguLine = null; sFhguBad = false; sFhguControl = false;
