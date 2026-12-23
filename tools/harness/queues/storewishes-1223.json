@@ -1,0 +1,211 @@
+{
+  "note": "The three forced repros of docs/12346 in one game session (2026-12-23), each off then on (runtime switches, all default on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-storecookwish",
+      "note": "[est 8 min] storecookwish off then on (runtime switch, default on): a cook finishes two meals at the oven and one at the fryer; off = BROKEN (would 117861), on = FIXED (117862).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "storecookwish-force"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStoreCookWish(, |$)": 1,
+        "^ts3fixes: storecookwish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: storecookwish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStoreCookWish(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStoreCookWish, kZzz",
+            "ts3fixes: settings on: kStoreCookWish"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStoreCookWishX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: storecookwish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: storecookwish result (switch off): would 117861=1, fixed 117862=0"
+          ],
+          "noMatch": [
+            "ts3fixes: storecookwish result (switch off): would 117861=0, fixed 117862=0",
+            "ts3fixes: storecookwish result (switch on): would 117861=1, fixed 117862=1",
+            "storecookwish result (switch off): would 117861=1, fixed 117862=0"
+          ]
+        },
+        "^ts3fixes: storecookwish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: storecookwish result (switch on): would 117861=1, fixed 117862=1"
+          ],
+          "noMatch": [
+            "ts3fixes: storecookwish result (switch on): would 117861=1, fixed 117862=0",
+            "ts3fixes: storecookwish result (switch off): would 117861=1, fixed 117862=1",
+            "storecookwish result (switch on): would 117861=1, fixed 117862=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 4,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-djrequesttip",
+      "note": "[est 8 min] djrequesttip off then on (runtime switch, default on): a Sim tips the DJ for a requested song; off = BROKEN (would 117864), on = FIXED (117865).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "djrequesttip-force"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDjRequestTip(, |$)": 1,
+        "^ts3fixes: djrequesttip result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: djrequesttip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDjRequestTip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDjRequestTip, kZzz",
+            "ts3fixes: settings on: kDjRequestTip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDjRequestTipX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: djrequesttip result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: djrequesttip result (switch off): would 117864=1, fixed 117865=0"
+          ],
+          "noMatch": [
+            "ts3fixes: djrequesttip result (switch off): would 117864=0, fixed 117865=0",
+            "ts3fixes: djrequesttip result (switch on): would 117864=1, fixed 117865=1",
+            "djrequesttip result (switch off): would 117864=1, fixed 117865=0"
+          ]
+        },
+        "^ts3fixes: djrequesttip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: djrequesttip result (switch on): would 117864=1, fixed 117865=1"
+          ],
+          "noMatch": [
+            "ts3fixes: djrequesttip result (switch on): would 117864=1, fixed 117865=0",
+            "ts3fixes: djrequesttip result (switch off): would 117864=1, fixed 117865=1",
+            "djrequesttip result (switch on): would 117864=1, fixed 117865=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 4,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-wellangler",
+      "note": "[est 8 min] wellangler off then on (runtime switch, default on): an Angler's fishing order at the well is looked at; off = BROKEN (would 117867), on = FIXED (117868).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wellangler-force"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWellAngler(, |$)": 1,
+        "^ts3fixes: wellangler result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: wellangler result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWellAngler(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWellAngler, kZzz",
+            "ts3fixes: settings on: kWellAngler"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWellAnglerX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wellangler result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: wellangler result (switch off): would 117867=1, fixed 117868=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wellangler result (switch off): would 117867=0, fixed 117868=0",
+            "ts3fixes: wellangler result (switch on): would 117867=1, fixed 117868=1",
+            "wellangler result (switch off): would 117867=1, fixed 117868=0"
+          ]
+        },
+        "^ts3fixes: wellangler result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: wellangler result (switch on): would 117867=1, fixed 117868=1"
+          ],
+          "noMatch": [
+            "ts3fixes: wellangler result (switch on): would 117867=1, fixed 117868=0",
+            "ts3fixes: wellangler result (switch off): would 117867=1, fixed 117868=1",
+            "wellangler result (switch on): would 117867=1, fixed 117868=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 4,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+storecookwish_force,ForceStoreWishesHandlers,Live,"none (forced repro, test set-up): a resident is put at an oven and a fryer and made to end three meals",stress,,handler,live
+djrequesttip_force,ForceStoreWishesHandlers,Live,"none (forced repro, test set-up): two residents, one is made the DJ of a new booth, the other tips him",stress,,handler,live
+wellangler_force,ForceStoreWishesHandlers,Live,"none (forced repro, test set-up): a resident gets the trait Angler and a new wishing well",stress,,handler,live

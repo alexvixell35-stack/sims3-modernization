@@ -270679,6 +270679,729 @@
     ]
   },
   {
+    "id": "storecookwish-force",
+    "bug": "a meal from the Store wood fire oven or deep fryer completes no cooking wish (docs/12346)",
+    "fix": "ts3fixes StoreWishes.cs: storecookwish (default on, EA bug fix), docs/12346",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's end of a meal is called at the wood fire oven (once good, once burnt) and at the deep fryer. Store content is missing on the test machine: EA's classes stand on the body of a toy xylophone, the Store animations are left out. Controls: a meal ended as at the stove counts once; a fryer without a dish counts nothing. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117861 up). on: 'verdict: FIXED' (117862 up).",
+    "switches": [
+      "storecookwish"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoreWishCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storecookwish": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"storecookwish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "storecookwish_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "storecookwish_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a cook finishes two meals at the oven and one at the fryer"
+      },
+      {
+        "cmd": "storecookwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "storecookwish force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoreWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "storecookwish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "storecookwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storecookwish": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"storecookwish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "storecookwish_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "storecookwish_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a cook finishes two meals at the oven and one at the fryer"
+      },
+      {
+        "cmd": "storecookwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "storecookwish force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoreWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "storecookwish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "storecookwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "storecookwish": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "storecookwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "storewish check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "storewish check: hooks missing: StwqWellHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"storecookwish\":false": {
+        "match": [
+          "{\"storecookwish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"storecookwish\":true}"
+        ]
+      },
+      "\"storecookwish\":true": {
+        "match": [
+          "{\"storecookwish\":true}"
+        ],
+        "noMatch": [
+          "{\"storecookwish\":false}"
+        ]
+      },
+      "storecookwish force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"storecookwish force (switch off): 2 meals from the oven (1 burnt) and 1 from the fryer: cooked events 0, right cook, dish and recipe 0, burnt events 0, safe for wishes about ingredients 0, list left behind False; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storecookwish force (switch off): 2 meals from the oven (1 burnt) and 1 from the fryer: cooked events 0, right cook, dish and recipe 0, burnt events 0, safe for wishes about ingredients 0, list left behind False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"storecookwish force (switch on): 2 meals from the oven (1 burnt) and 1 from the fryer: cooked events 3, right cook, dish and recipe 3, burnt events 1, safe for wishes about ingredients 3, list left behind False; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "storecookwish force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"storecookwish force (switch on): 2 meals from the oven (1 burnt) and 1 from the fryer: cooked events 3, right cook, dish and recipe 3, burnt events 1, safe for wishes about ingredients 3, list left behind False; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storecookwish force (switch on): 2 meals from the oven (1 burnt) and 1 from the fryer: cooked events 3, right cook, dish and recipe 3, burnt events 1, safe for wishes about ingredients 3, list left behind False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"storecookwish force (switch off): 2 meals from the oven (1 burnt) and 1 from the fryer: cooked events 0, right cook, dish and recipe 0, burnt events 0, safe for wishes about ingredients 0, list left behind False; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "storecookwish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"storecookwish result (switch off): would 117861=1, fixed 117862=0, errors 117863=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"storecookwish result (switch off): would 117861=0, fixed 117862=0, errors 117863=0\"}",
+          "{\"result\": \"storecookwish result (switch on): would 117861=1, fixed 117862=0, errors 117863=0\"}"
+        ]
+      },
+      "storecookwish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"storecookwish result (switch on): would 117861=0, fixed 117862=1, errors 117863=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"storecookwish result (switch on): would 117861=0, fixed 117862=0, errors 117863=0\"}",
+          "{\"result\": \"storecookwish result (switch off): would 117861=0, fixed 117862=1, errors 117863=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "djrequesttip-force",
+    "bug": "the tip for a requested song does not count for the DJ booth tip wish (docs/12346)",
+    "fix": "ts3fixes StoreWishes.cs: djrequesttip (default on, EA bug fix), docs/12346",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's own tip after a requested song is run by the Sim, with the walk and the payment. EA's DJ booth stands on the body of a toy xylophone. Control: a watcher's tip counts once with its amount, as today. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117864 up). on: 'verdict: FIXED' (117865 up).",
+    "switches": [
+      "djrequesttip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoreWishCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djrequesttip": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"djrequesttip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "djrequesttip_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "djrequesttip_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Sim tips the DJ for a requested song"
+      },
+      {
+        "cmd": "djrequesttip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "djrequesttip force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoreWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "djrequesttip result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djrequesttip_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djrequesttip": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"djrequesttip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "djrequesttip_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "djrequesttip_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Sim tips the DJ for a requested song"
+      },
+      {
+        "cmd": "djrequesttip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "djrequesttip force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoreWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "djrequesttip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djrequesttip_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "djrequesttip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "djrequesttip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "storewish check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "storewish check: hooks missing: StwqWellHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"djrequesttip\":false": {
+        "match": [
+          "{\"djrequesttip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"djrequesttip\":true}"
+        ]
+      },
+      "\"djrequesttip\":true": {
+        "match": [
+          "{\"djrequesttip\":true}"
+        ],
+        "noMatch": [
+          "{\"djrequesttip\":false}"
+        ]
+      },
+      "djrequesttip force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"djrequesttip force (switch off): the DJ got 1 for a requested song, tip events 0 over 0; the tipper's money changed by 0; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djrequesttip force (switch off): the DJ got 1 for a requested song, tip events 0 over 0; the tipper's money changed by 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"djrequesttip force (switch on): the DJ got 1 for a requested song, tip events 1 over 1; the tipper's money changed by 0; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "djrequesttip force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"djrequesttip force (switch on): the DJ got 1 for a requested song, tip events 1 over 1; the tipper's money changed by 0; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djrequesttip force (switch on): the DJ got 1 for a requested song, tip events 1 over 1; the tipper's money changed by 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"djrequesttip force (switch off): the DJ got 1 for a requested song, tip events 0 over 0; the tipper's money changed by 0; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "djrequesttip result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"djrequesttip result (switch off): would 117864=1, fixed 117865=0, errors 117866=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"djrequesttip result (switch off): would 117864=0, fixed 117865=0, errors 117866=0\"}",
+          "{\"result\": \"djrequesttip result (switch on): would 117864=1, fixed 117865=0, errors 117866=0\"}"
+        ]
+      },
+      "djrequesttip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"djrequesttip result (switch on): would 117864=0, fixed 117865=1, errors 117866=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"djrequesttip result (switch on): would 117864=0, fixed 117865=0, errors 117866=0\"}",
+          "{\"result\": \"djrequesttip result (switch off): would 117864=0, fixed 117865=1, errors 117866=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wellangler-force",
+    "bug": "an Angler gains nothing by fishing at the Store wishing well (docs/12346)",
+    "fix": "ts3fixes StoreWishes.cs: wellangler (default on, EA bug fix), docs/12346",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's fishing loop at the wishing well is called with a time, for a bite without a fish. Store content is missing on the test machine: EA's class stands on the body of a toy xylophone, no animation runs. Control: a Sim without the trait waits as before and gets no extra fun. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117867 up). on: 'verdict: FIXED' (117868 up).",
+    "switches": [
+      "wellangler"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoreWishCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wellangler": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"wellangler\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wellangler_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "wellangler_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: an Angler's fishing order at the well is looked at"
+      },
+      {
+        "cmd": "wellangler_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "wellangler force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoreWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "wellangler result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wellangler_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wellangler": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"wellangler\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wellangler_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "wellangler_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: an Angler's fishing order at the well is looked at"
+      },
+      {
+        "cmd": "wellangler_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "wellangler force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoreWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "wellangler result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wellangler_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wellangler": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wellangler_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "storewish check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "storewish check: hooks missing: StwqWellHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"wellangler\":false": {
+        "match": [
+          "{\"wellangler\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wellangler\":true}"
+        ]
+      },
+      "\"wellangler\":true": {
+        "match": [
+          "{\"wellangler\":true}"
+        ],
+        "noMatch": [
+          "{\"wellangler\":false}"
+        ]
+      },
+      "wellangler force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wellangler force (switch off): an Angler at the well: first wait 40 of 40, next wait 45 of 45 (pond's share 0.85), extra fun entries 0; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wellangler force (switch off): an Angler at the well: first wait 40 of 40, next wait 45 of 45 (pond's share 0.85), extra fun entries 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"wellangler force (switch on): an Angler at the well: first wait 34 of 40, next wait 38.25 of 45 (pond's share 0.85), extra fun entries 1; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "wellangler force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wellangler force (switch on): an Angler at the well: first wait 34 of 40, next wait 38.25 of 45 (pond's share 0.85), extra fun entries 1; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wellangler force (switch on): an Angler at the well: first wait 34 of 40, next wait 38.25 of 45 (pond's share 0.85), extra fun entries 1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"wellangler force (switch off): an Angler at the well: first wait 40 of 40, next wait 45 of 45 (pond's share 0.85), extra fun entries 0; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "wellangler result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"wellangler result (switch off): would 117867=1, fixed 117868=0, errors 117869=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"wellangler result (switch off): would 117867=0, fixed 117868=0, errors 117869=0\"}",
+          "{\"result\": \"wellangler result (switch on): would 117867=1, fixed 117868=0, errors 117869=0\"}"
+        ]
+      },
+      "wellangler result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"wellangler result (switch on): would 117867=0, fixed 117868=1, errors 117869=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"wellangler result (switch on): would 117867=0, fixed 117868=0, errors 117869=0\"}",
+          "{\"result\": \"wellangler result (switch off): would 117867=0, fixed 117868=1, errors 117869=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
