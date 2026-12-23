@@ -28,20 +28,20 @@ namespace Ts3Agent
     {
         static void RegisterForceEmergencyCrew()
         {
-            Dispatcher.Register("emergencyfirst_force", delegate (Args a) { return FecRun(a, 0); });
-            Dispatcher.Register("firecrew_force", delegate (Args a) { return FecRun(a, 1); });
-            Dispatcher.Register("burglarwaitcop_force", delegate (Args a) { return FecRun(a, 2); });
-            Dispatcher.Register("firefighterwalk_force", delegate (Args a) { return FecRun(a, 3); });
-            Dispatcher.Register("firefinetwice_force", delegate (Args a) { return FecRun(a, 4); });
+            Dispatcher.Register("emergencyfirst_force", delegate (Args a) { return FecqRun(a, 0); });
+            Dispatcher.Register("firecrew_force", delegate (Args a) { return FecqRun(a, 1); });
+            Dispatcher.Register("burglarwaitcop_force", delegate (Args a) { return FecqRun(a, 2); });
+            Dispatcher.Register("firefighterwalk_force", delegate (Args a) { return FecqRun(a, 3); });
+            Dispatcher.Register("firefinetwice_force", delegate (Args a) { return FecqRun(a, 4); });
         }
 
-        static readonly string[] kFecSwitch = { "emergencyfirst", "firecrew", "burglarwaitcop", "firefighterwalk", "firefinetwice" };
-        static readonly int[] kFecWould = { 81000, 81003, 81006, 81009, 81012 };
-        const BindingFlags kFecAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFecBase;
-        static bool sFecSet;
+        static readonly string[] kFecqSwitch = { "emergencyfirst", "firecrew", "burglarwaitcop", "firefighterwalk", "firefinetwice" };
+        static readonly int[] kFecqWould = { 81000, 81003, 81006, 81009, 81012 };
+        const BindingFlags kFecqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFecqBase;
+        static bool sFecqSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FecPick(params Sim[] not)
+        static Sim FecqPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -55,98 +55,98 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T FecObj<T>(params string[] names) where T : GameObject
+        static T FecqObj<T>(params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
                 T t = g as T;
-                if (t != null) { sFecMade.Add(t); return t; }
+                if (t != null) { sFecqMade.Add(t); return t; }
                 if (g != null) g.Destroy();
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
         }
 
-        static readonly List<GameObject> sFecMade = new List<GameObject>();
-        delegate void FecVoidFn();
-        static object FecGet(object o, Type t, string f) { return t.GetField(f, kFecAll).GetValue(o); }
-        static void FecSet(object o, Type t, string f, object v) { t.GetField(f, kFecAll).SetValue(o, v); }
-        static Delegate FecFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFecAll)); }  // bind-ok: EA's concrete methods
-        static InteractionInstance FecMake(Type t, IGameObject target, Sim actor)
+        static readonly List<GameObject> sFecqMade = new List<GameObject>();
+        delegate void FecqVoidFn();
+        static object FecqGet(object o, Type t, string f) { return t.GetField(f, kFecqAll).GetValue(o); }
+        static void FecqSet(object o, Type t, string f, object v) { t.GetField(f, kFecqAll).SetValue(o, v); }
+        static Delegate FecqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFecqAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FecqMake(Type t, IGameObject target, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFecAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFecqAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
         // A lived-in lot of another household, for a call that has nothing to do with the player.
-        static Lot FecLot()
+        static Lot FecqLot()
         {
             foreach (Lot l in LotManager.AllLots) if (!l.IsWorldLot && l.IsResidentialLot && l.Household != null && !l.Household.IsActive && l.FireManager.NoFire && !l.HasVirtualResidentialSlots && l.GetSimsCount() == 0) return l;
             throw new McpException("no empty lot of another household");
         }
 
-        delegate SimDescription FecFindFn(Lot lot);
-        delegate ServiceSituation FecMakeFn(Lot lot, Sim worker, int cost, ObjectGuid asked);
-        delegate void FecAddFn(Sim worker, Lot lot, ServiceSituation job);
-        static readonly List<Sim> sFecSent = new List<Sim>();
-        static readonly List<Service> sFecFrom = new List<Service>();
+        delegate SimDescription FecqFindFn(Lot lot);
+        delegate ServiceSituation FecqMakeFn(Lot lot, Sim worker, int cost, ObjectGuid asked);
+        delegate void FecqAddFn(Sim worker, Lot lot, ServiceSituation job);
+        static readonly List<Sim> sFecqSent = new List<Sim>();
+        static readonly List<Service> sFecqFrom = new List<Service>();
 
         // Sends a worker of this service to the lot by EA's own steps, without waiting for the hour or the round.
-        static Sim FecSend(Service v, Lot lot)
+        static Sim FecqSend(Service v, Lot lot)
         {
             if (v == null) throw new McpException("this service does not exist in this world");
             Type t = v.GetType();
-            SimDescription d = ((FecFindFn)Delegate.CreateDelegate(typeof(FecFindFn), v, t.GetMethod("FindSimForAssignment", kFecAll)))(lot);  // bind-ok: EA's concrete methods
+            SimDescription d = ((FecqFindFn)Delegate.CreateDelegate(typeof(FecqFindFn), v, t.GetMethod("FindSimForAssignment", kFecqAll)))(lot);  // bind-ok: EA's concrete methods
             if (d == null) throw new McpException("no worker for " + v.ServiceType);
             Sim s = v.CreateSim(lot, d);
-            sFecSent.Add(s);
-            sFecFrom.Add(v);
-            ServiceSituation job = ((FecMakeFn)Delegate.CreateDelegate(typeof(FecMakeFn), v, t.GetMethod("InternalCreateSituation", kFecAll)))(lot, s, 0, ObjectGuid.InvalidObjectGuid);  // bind-ok
-            ((FecAddFn)Delegate.CreateDelegate(typeof(FecAddFn), v, typeof(Service).GetMethod("AddAssignment", kFecAll)))(s, lot, job);  // bind-ok
+            sFecqSent.Add(s);
+            sFecqFrom.Add(v);
+            ServiceSituation job = ((FecqMakeFn)Delegate.CreateDelegate(typeof(FecqMakeFn), v, t.GetMethod("InternalCreateSituation", kFecqAll)))(lot, s, 0, ObjectGuid.InvalidObjectGuid);  // bind-ok
+            ((FecqAddFn)Delegate.CreateDelegate(typeof(FecqAddFn), v, typeof(Service).GetMethod("AddAssignment", kFecqAll)))(s, lot, job);  // bind-ok
             return s;
         }
 
-        static Service FecOf(ServiceType type)  // for the services that are internal to the game
+        static Service FecqOf(ServiceType type)  // for the services that are internal to the game
         {
             foreach (Service s in Services.AllServices) if (s != null && s.ServiceType == type) return s;
             return null;
         }
 
-        static void FecBack()
+        static void FecqBack()
         {
-            for (int i = 0; i < sFecSent.Count; i++)
+            for (int i = 0; i < sFecqSent.Count; i++)
             {
-                Sim s = sFecSent[i];
+                Sim s = sFecqSent[i];
                 if (s == null || s.HasBeenDestroyed) continue;
-                sFecFrom[i].RemoveAssignment(s);
+                sFecqFrom[i].RemoveAssignment(s);
                 if (!s.HasBeenDestroyed) s.Destroy();
             }
-            sFecSent.Clear();
-            sFecFrom.Clear();
+            sFecqSent.Clear();
+            sFecqFrom.Clear();
         }
-        static Lot sFecLot;
-        static Sim sFecMan;
-        static Service sFecBy;
-        static bool sFecBug, sFecFired;
-        static string sFecWhat;
+        static Lot sFecqLot;
+        static Sim sFecqMan;
+        static Service sFecqBy;
+        static bool sFecqBug, sFecqFired;
+        static string sFecqWhat;
 
-        static object FecRun(Args a, int part)
+        static object FecqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFecSwitch[part], op = a.Str("op", "read");
+            string sw = kFecqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FecUndo(); sFecSet = true; FecSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFecSet; FecUndo(); return r; }
-            if (!sFecSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FecqUndo(); sFecqSet = true; FecqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFecqSet; FecqUndo(); return r; }
+            if (!sFecqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 81014) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFecBase = (int[])c.Clone(); FecTrigger(part, r); return r; }
+            if (op == "trigger") { sFecqBase = (int[])c.Clone(); FecqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFecBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFecWould[part];
-            int would = c[ws] - sFecBase[ws], fixd = c[ws + 1] - sFecBase[ws + 1], err = c[ws + 2] - sFecBase[ws + 2];
+            if (sFecqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFecqWould[part];
+            int would = c[ws] - sFecqBase[ws], fixd = c[ws + 1] - sFecqBase[ws + 1], err = c[ws + 2] - sFecqBase[ws + 2];
             bool bug;
-            string detail = FecRead(part, out bug);
+            string detail = FecqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -154,145 +154,145 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FecSetup(int part, Dictionary<string, object> r)
+        static void FecqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFecSwitch[part];
+            string sw = kFecqSwitch[part];
             switch (sw)
             {
                 case "emergencyfirst":
                 {
-                    sFecLot = FecLot();
-                    if (Police.Instance == null || Police.Instance.IsServiceRequested(sFecLot)) throw new McpException("emergencyfirst_force: no police here, or called already");
+                    sFecqLot = FecqLot();
+                    if (Police.Instance == null || Police.Instance.IsServiceRequested(sFecqLot)) throw new McpException("emergencyfirst_force: no police here, or called already");
                     break;
                 }
                 case "firecrew":
                 {
-                    sFecLot = FecLot();
+                    sFecqLot = FecqLot();
                     if (Firefighter.Instance == null) throw new McpException("firecrew_force: no fire department here");
                     break;
                 }
                 case "burglarwaitcop":
                 {
-                    sFecLot = FecLot();
-                    sFecMan = FecSend(FecOf(ServiceType.Burglar), sFecLot);
-                    Sim cop = FecSend(Police.Instance, sFecLot);
-                    if (cop.LotCurrent == sFecLot) throw new McpException("burglarwaitcop_force: the officer starts on the lot");
+                    sFecqLot = FecqLot();
+                    sFecqMan = FecqSend(FecqOf(ServiceType.Burglar), sFecqLot);
+                    Sim cop = FecqSend(Police.Instance, sFecqLot);
+                    if (cop.LotCurrent == sFecqLot) throw new McpException("burglarwaitcop_force: the officer starts on the lot");
                     break;
                 }
                 case "firefighterwalk":
                 {
-                    sFecMan = FecPick();
-                    sFecBy = sFecMan.SimDescription.CreatedByService;
-                    sFecMan.SimDescription.CreatedByService = Firefighter.Instance;
-                    sFecFired = sFecMan.CanBeFired;
-                    if (FecOf(ServiceType.FakeMetaAutonomy) == null || Firefighter.Instance == null) throw new McpException("firefighterwalk_force: the services are missing here");
+                    sFecqMan = FecqPick();
+                    sFecqBy = sFecqMan.SimDescription.CreatedByService;
+                    sFecqMan.SimDescription.CreatedByService = Firefighter.Instance;
+                    sFecqFired = sFecqMan.CanBeFired;
+                    if (FecqOf(ServiceType.FakeMetaAutonomy) == null || Firefighter.Instance == null) throw new McpException("firefighterwalk_force: the services are missing here");
                     break;
                 }
                 case "firefinetwice":
                 {
-                    sFecLot = FecLot();
-                    if (Firefighter.sFirefighterDictionary != null) Firefighter.sFirefighterDictionary.Remove(sFecLot.LotId);
-                    sFecMan = FecSend(Firefighter.Instance, sFecLot);
+                    sFecqLot = FecqLot();
+                    if (Firefighter.sFirefighterDictionary != null) Firefighter.sFirefighterDictionary.Remove(sFecqLot.LotId);
+                    sFecqMan = FecqSend(Firefighter.Instance, sFecqLot);
                     break;
                 }
             }
         }
 
-        static void FecTrigger(int part, Dictionary<string, object> r)
+        static void FecqTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFecSwitch[part];
+            string sw = kFecqSwitch[part];
             switch (sw)
             {
                 case "emergencyfirst":
                 {
-                    object round = typeof(Services).GetField("sInstance", kFecAll).GetValue(null);
-                    FieldInfo at = typeof(Services).GetField("mServiceIndex", kFecAll);
+                    object round = typeof(Services).GetField("sInstance", kFecqAll).GetValue(null);
+                    FieldInfo at = typeof(Services).GetField("mServiceIndex", kFecqAll);
                     List<Service> all = Services.AllServices;
                     if (all.Count < 4) throw new McpException("emergencyfirst_force: too few services");
                     int n = all.IndexOf(Police.Instance) + 1;
                     at.SetValue(round, n);  // the round has just passed the police
-                    Police.Instance.MakeServiceRequest(sFecLot, true, ObjectGuid.InvalidObjectGuid);
+                    Police.Instance.MakeServiceRequest(sFecqLot, true, ObjectGuid.InvalidObjectGuid);
                     n = (int)at.GetValue(round);
-                    sFecBug = !(n < all.Count && all[n] == Police.Instance);
-                    Police.Instance.ClearServiceForLot(sFecLot);  // in the same moment, so nobody is sent
-                    sFecWhat = "the police are called right after their turn: they wait for a whole round of " + all.Count + " services " + sFecBug;
+                    sFecqBug = !(n < all.Count && all[n] == Police.Instance);
+                    Police.Instance.ClearServiceForLot(sFecqLot);  // in the same moment, so nobody is sent
+                    sFecqWhat = "the police are called right after their turn: they wait for a whole round of " + all.Count + " services " + sFecqBug;
                     break;
                 }
                 case "firecrew":
                 {
-                    int per = (int)FecGet(null, typeof(Firefighter), "kNumTilesPerFirefighter");
-                    object fires = FecGet(sFecLot.FireManager, typeof(FireManager), "mFires");
+                    int per = (int)FecqGet(null, typeof(Firefighter), "kNumTilesPerFirefighter");
+                    object fires = FecqGet(sFecqLot.FireManager, typeof(FireManager), "mFires");
                     List<Fire> many = new List<Fire>();
                     for (int i = 0; i <= 2 * per; i++) many.Add(null);  // enough burning tiles for three firefighters
                     try
                     {
-                        FecSet(sFecLot.FireManager, typeof(FireManager), "mFires", many);
-                        Firefighter.Instance.MakeServiceRequest(sFecLot, true, ObjectGuid.InvalidObjectGuid);
-                        ((FecVoidFn)FecFn(typeof(FecVoidFn), Firefighter.Instance, typeof(Service), "CheckForAssignment"))();  // one turn of the fire department
+                        FecqSet(sFecqLot.FireManager, typeof(FireManager), "mFires", many);
+                        Firefighter.Instance.MakeServiceRequest(sFecqLot, true, ObjectGuid.InvalidObjectGuid);
+                        ((FecqVoidFn)FecqFn(typeof(FecqVoidFn), Firefighter.Instance, typeof(Service), "CheckForAssignment"))();  // one turn of the fire department
                     }
-                    finally { FecSet(sFecLot.FireManager, typeof(FireManager), "mFires", fires); }
-                    foreach (Sim s in Firefighter.Instance.GetSimsAssignedToLot(sFecLot)) { sFecSent.Add(s); sFecFrom.Add(Firefighter.Instance); }
+                    finally { FecqSet(sFecqLot.FireManager, typeof(FireManager), "mFires", fires); }
+                    foreach (Sim s in Firefighter.Instance.GetSimsAssignedToLot(sFecqLot)) { sFecqSent.Add(s); sFecqFrom.Add(Firefighter.Instance); }
                     int riders = 0;
-                    foreach (Sim s in sFecSent)
+                    foreach (Sim s in sFecqSent)
                     {
                         InteractionInstance i = s.InteractionQueue.GetHeadInteraction();
                         DriveToLotInServiceCar.Definition d = i == null ? null : i.InteractionDefinition as DriveToLotInServiceCar.Definition;
                         if (d != null && d.Workers != null) riders += d.Workers.Count;
                     }
-                    sFecBug = sFecSent.Count < 3;
-                    sFecWhat = "a fire that needs 3 firefighters: " + sFecSent.Count + " sent in one turn, " + riders + " in one engine, too few " + sFecBug;
+                    sFecqBug = sFecqSent.Count < 3;
+                    sFecqWhat = "a fire that needs 3 firefighters: " + sFecqSent.Count + " sent in one turn, " + riders + " in one engine, too few " + sFecqBug;
                     break;
                 }
                 case "burglarwaitcop":
                 {
-                    BurglarSituation b = ServiceSituation.FindServiceSituationInvolving(sFecMan) as BurglarSituation;
+                    BurglarSituation b = ServiceSituation.FindServiceSituationInvolving(sFecqMan) as BurglarSituation;
                     if (b == null) throw new McpException("burglarwaitcop_force: the burglar has no job");
                     b.HasBeenDefeated = true;
-                    BurglarSituation.SetToWaitToBeApprehendedState(sFecMan);  // the two calls of EA's "after the fight"
-                    BurglarSituation.SetToLeavingUnsuccessfulState(sFecMan);
-                    sFecBug = !(b.Child is BurglarSituation.WaitToBeApprehended);
-                    sFecWhat = "the burglar is beaten while an officer drives here: he runs off " + sFecBug;
+                    BurglarSituation.SetToWaitToBeApprehendedState(sFecqMan);  // the two calls of EA's "after the fight"
+                    BurglarSituation.SetToLeavingUnsuccessfulState(sFecqMan);
+                    sFecqBug = !(b.Child is BurglarSituation.WaitToBeApprehended);
+                    sFecqWhat = "the burglar is beaten while an officer drives here: he runs off " + sFecqBug;
                     break;
                 }
                 case "firefighterwalk":
                 {
-                    FecOf(ServiceType.FakeMetaAutonomy).UpdateCreatedSim(sFecMan);  // what happens to a firefighter who comes to town on his day off
-                    sFecBug = sFecMan.SimRoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.FastRun);
-                    sFecWhat = "a firefighter off duty in town runs at full speed " + sFecBug;
+                    FecqOf(ServiceType.FakeMetaAutonomy).UpdateCreatedSim(sFecqMan);  // what happens to a firefighter who comes to town on his day off
+                    sFecqBug = sFecqMan.SimRoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.FastRun);
+                    sFecqWhat = "a firefighter off duty in town runs at full speed " + sFecqBug;
                     break;
                 }
                 case "firefinetwice":
                 {
                     int n = 0;
-                    Firefighter.sFirefighterDictionary[sFecLot.LotId].ValidFirefighterRequest = false;  // nothing burned
-                    ServiceSituation.FindServiceSituationInvolving(sFecMan).ChargeForService(delegate(Sim s, float x) { n++; });
-                    sFecBug = n > 1;
-                    sFecWhat = "a false call: the firefighter is sent home " + n + " times, too often " + sFecBug;
+                    Firefighter.sFirefighterDictionary[sFecqLot.LotId].ValidFirefighterRequest = false;  // nothing burned
+                    ServiceSituation.FindServiceSituationInvolving(sFecqMan).ChargeForService(delegate(Sim s, float x) { n++; });
+                    sFecqBug = n > 1;
+                    sFecqWhat = "a false call: the firefighter is sent home " + n + " times, too often " + sFecqBug;
                     break;
                 }
             }
         }
 
-        static string FecRead(int part, out bool bug)
+        static string FecqRead(int part, out bool bug)
         {
-            bug = sFecBug;
-            return sFecWhat;
+            bug = sFecqBug;
+            return sFecqWhat;
         }
 
-        static void FecUndo()
+        static void FecqUndo()
         {
-            FecBack();
-            if (sFecLot != null && Police.Instance != null) Police.Instance.ClearServiceForLot(sFecLot);
-            if (sFecLot != null && Firefighter.Instance != null) Firefighter.Instance.ClearServiceForLot(sFecLot);
-            if (sFecLot != null && Firefighter.sFirefighterDictionary != null) Firefighter.sFirefighterDictionary.Remove(sFecLot.LotId);
-            if (sFecMan != null && !sFecMan.HasBeenDestroyed)
+            FecqBack();
+            if (sFecqLot != null && Police.Instance != null) Police.Instance.ClearServiceForLot(sFecqLot);
+            if (sFecqLot != null && Firefighter.Instance != null) Firefighter.Instance.ClearServiceForLot(sFecqLot);
+            if (sFecqLot != null && Firefighter.sFirefighterDictionary != null) Firefighter.sFirefighterDictionary.Remove(sFecqLot.LotId);
+            if (sFecqMan != null && !sFecqMan.HasBeenDestroyed)
             {
-                sFecMan.SimDescription.CreatedByService = sFecBy;
-                sFecMan.CanBeFired = sFecFired;
-                sFecMan.SimRoutingComponent.ClearWalkStyle(Sim.WalkStyle.FastRun);
+                sFecqMan.SimDescription.CreatedByService = sFecqBy;
+                sFecqMan.CanBeFired = sFecqFired;
+                sFecqMan.SimRoutingComponent.ClearWalkStyle(Sim.WalkStyle.FastRun);
             }
-            sFecLot = null; sFecMan = null; sFecBy = null; sFecBug = false; sFecWhat = null;
-            sFecSet = false; sFecBase = null;
+            sFecqLot = null; sFecqMan = null; sFecqBy = null; sFecqBug = false; sFecqWhat = null;
+            sFecqSet = false; sFecqBase = null;
         }
     }
 }
