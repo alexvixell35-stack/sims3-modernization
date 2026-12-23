@@ -21,7 +21,7 @@ namespace Ts3Fixes
     // time, hooks installed): an outdoor situation's portal ask into the outside or room check seen, EA's answer kept.
     public static partial class Fixes
     {
-        const int kPoPortal = 4126, kPoRoom = 4127, kPoErrors = 4128, kPoWould = 16360;
+        const int kPoPortal = 4126, kPoRoom = 4127, kPoErrors = 4128, kPoWould1279 = 16360;
         static bool sPoOn;
 
         static void ApplyPrivacyOutdoor()
@@ -51,7 +51,7 @@ namespace Ts3Fixes
                 {
                     PrivacySituation p = (object)this as PrivacySituation;
                     outside = PoOutside(p);
-                    if (!outside && PoWould(p) && args != null && args.RoomTo == p.RoomId) PatchCounters()[kPoWould]++;
+                    if (!outside && PoWould(p) && args != null && args.RoomTo == p.RoomId) PatchCounters()[kPoWould1279]++;
                 }
                 catch (Exception) { PatchCounters()[kPoErrors]++; }
                 if (outside)
@@ -70,7 +70,7 @@ namespace Ts3Fixes
                 {
                     PrivacySituation p = (object)this as PrivacySituation;
                     outside = PoOutside(p);
-                    if (!outside && PoWould(p)) PatchCounters()[kPoWould]++;
+                    if (!outside && PoWould(p)) PatchCounters()[kPoWould1279]++;
                 }
                 catch (Exception) { PatchCounters()[kPoErrors]++; }
                 if (outside) { PatchCounters()[kPoRoom]++; return true; }
