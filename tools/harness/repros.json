@@ -270679,6 +270679,187 @@
     ]
   },
   {
+    "id": "ptopayevent-force",
+    "bug": "Occupation.PayPto (paid vacation / sick days) and Occupation.RetirementAlarmCallback (pension) call PayOwnerSim, which already sends GotPaidEvent when the owner has a household, then send the same GotPaidEvent again, so 'earn N simoleons' wishes and challenges count those pays twice (docs/2812)",
+    "fix": "ts3fixes PtoPayEvent.cs: ptopayevent (default on, restores EA intent), docs/2812",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: PayOwnerSim (and the ActiveCareer / SkillBasedCareer overrides, which call it first) sends GotPaidEvent whenever OwnerDescription.Household != null; PayPto and RetirementAlarmCallback send their own right after. EventTracker.SendEvent runs the listeners synchronously, so a kGotPaid listener counts them at the call. The force step picks an NPC with a paying Career and a household, marks a paid day off (mPaySimForTimeOff, as UpdateDaysOff does), calls EA's PayPto, then EA's RetirementAlarmCallback on the same career (no notice for an NPC), counts the GotPaidEvents for that Sim per call and gives the money back. Off: 2 per call; on: 1 per call.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30220 up; on fixed 30221 up; errors 30222 = 0.",
+    "switches": [
+      "ptopayevent"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ptopayevent": false
+        },
+        "mustMatch": "\"ptopayevent\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ptopayevent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a paying Career and a household"
+      },
+      {
+        "cmd": "ptopayevent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's PayPto (one paid day off) and RetirementAlarmCallback, GotPaidEvents counted per call, money given back"
+      },
+      {
+        "cmd": "ptopayevent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PtoPayEventCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ptopayevent": true
+        },
+        "mustMatch": "\"ptopayevent\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ptopayevent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a paying Career and a household"
+      },
+      {
+        "cmd": "ptopayevent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's PayPto (one paid day off) and RetirementAlarmCallback, GotPaidEvents counted per call, money given back"
+      },
+      {
+        "cmd": "ptopayevent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PtoPayEventCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ptopayevent": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ptopayevent": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ptopayevent force (switch off): Ann Lee (Career): paid day off 312 sent 2 GotPaidEvent, pension 150 sent 2; doubled kept 2, dropped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ptopayevent force (switch on): Ann Lee (Career): paid day off 312 sent 1 GotPaidEvent, pension 150 sent 1; doubled kept 0, dropped 2, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"ptopayevent force (switch off): Ann Lee (Career): paid day off 312 sent 2 GotPaidEvent, pension 150 sent 2; doubled kept 2, dropped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ptopayevent force (switch on): Ann Lee (Career): paid day off 312 sent 1 GotPaidEvent, pension 150 sent 1; doubled kept 0, dropped 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ptopayevent force (switch off): Ann Lee (Career): paid day off 312 sent 2 GotPaidEvent, pension 150 sent 2; doubled kept 2, dropped 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"ptopayevent force (switch on): Ann Lee (Career): paid day off 312 sent 1 GotPaidEvent, pension 150 sent 1; doubled kept 0, dropped 2, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"ptopayevent\":false": {
+        "match": [
+          "{\"ptopayevent\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ptopayevent\":true}"
+        ]
+      },
+      "\"ptopayevent\":true": {
+        "match": [
+          "{\"ptopayevent\":true}"
+        ],
+        "noMatch": [
+          "{\"ptopayevent\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ptopayevent result (switch off): would 30220=2, fixed 30221=0, errors 30222=0"
+        ],
+        "noMatch": [
+          "ptopayevent result (switch on): would 30220=2, fixed 30221=2, errors 30222=0",
+          "ptopayevent result (switch off): would 30220=0, fixed 30221=0, errors 30222=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ptopayevent result (switch on): would 30220=2, fixed 30221=2, errors 30222=0"
+        ],
+        "noMatch": [
+          "ptopayevent result (switch off): would 30220=2, fixed 30221=0, errors 30222=0",
+          "ptopayevent result (switch on): would 30220=2, fixed 30221=2, errors 30222=3",
+          "ptopayevent result (switch on): would 30220=2, fixed 30221=0, errors 30222=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,186 +274044,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "ptopayevent-force",
-    "bug": "Occupation.PayPto (paid vacation / sick days) and Occupation.RetirementAlarmCallback (pension) call PayOwnerSim, which already sends GotPaidEvent when the owner has a household, then send the same GotPaidEvent again, so 'earn N simoleons' wishes and challenges count those pays twice (docs/2812)",
-    "fix": "ts3fixes PtoPayEvent.cs: ptopayevent (default on, restores EA intent), docs/2812",
-    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: PayOwnerSim (and the ActiveCareer / SkillBasedCareer overrides, which call it first) sends GotPaidEvent whenever OwnerDescription.Household != null; PayPto and RetirementAlarmCallback send their own right after. EventTracker.SendEvent runs the listeners synchronously, so a kGotPaid listener counts them at the call. The force step picks an NPC with a paying Career and a household, marks a paid day off (mPaySimForTimeOff, as UpdateDaysOff does), calls EA's PayPto, then EA's RetirementAlarmCallback on the same career (no notice for an NPC), counts the GotPaidEvents for that Sim per call and gives the money back. Off: 2 per call; on: 1 per call.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30220 up; on fixed 30221 up; errors 30222 = 0.",
-    "switches": [
-      "ptopayevent"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, Sims instantiated",
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ptopayevent": false
-        },
-        "mustMatch": "\"ptopayevent\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ptopayevent_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a paying Career and a household"
-      },
-      {
-        "cmd": "ptopayevent_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's PayPto (one paid day off) and RetirementAlarmCallback, GotPaidEvents counted per call, money given back"
-      },
-      {
-        "cmd": "ptopayevent_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PtoPayEventCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ptopayevent": true
-        },
-        "mustMatch": "\"ptopayevent\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "ptopayevent_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a paying Career and a household"
-      },
-      {
-        "cmd": "ptopayevent_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's PayPto (one paid day off) and RetirementAlarmCallback, GotPaidEvents counted per call, money given back"
-      },
-      {
-        "cmd": "ptopayevent_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PtoPayEventCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ptopayevent": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ptopayevent": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"ptopayevent force (switch off): Ann Lee (Career): paid day off 312 sent 2 GotPaidEvent, pension 150 sent 2; doubled kept 2, dropped 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ptopayevent force (switch on): Ann Lee (Career): paid day off 312 sent 1 GotPaidEvent, pension 150 sent 1; doubled kept 0, dropped 2, errors 0; verdict: FIXED\"}",
-          "{\"line\": \"ptopayevent force (switch off): Ann Lee (Career): paid day off 312 sent 2 GotPaidEvent, pension 150 sent 2; doubled kept 2, dropped 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"ptopayevent force (switch on): Ann Lee (Career): paid day off 312 sent 1 GotPaidEvent, pension 150 sent 1; doubled kept 0, dropped 2, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ptopayevent force (switch off): Ann Lee (Career): paid day off 312 sent 2 GotPaidEvent, pension 150 sent 2; doubled kept 2, dropped 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\": \"ptopayevent force (switch on): Ann Lee (Career): paid day off 312 sent 1 GotPaidEvent, pension 150 sent 1; doubled kept 0, dropped 2, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"ptopayevent\":false": {
-        "match": [
-          "{\"ptopayevent\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ptopayevent\":true}"
-        ]
-      },
-      "\"ptopayevent\":true": {
-        "match": [
-          "{\"ptopayevent\":true}"
-        ],
-        "noMatch": [
-          "{\"ptopayevent\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ptopayevent result (switch off): would 30220=2, fixed 30221=0, errors 30222=0"
-        ],
-        "noMatch": [
-          "ptopayevent result (switch on): would 30220=2, fixed 30221=2, errors 30222=0",
-          "ptopayevent result (switch off): would 30220=0, fixed 30221=0, errors 30222=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ptopayevent result (switch on): would 30220=2, fixed 30221=2, errors 30222=0"
-        ],
-        "noMatch": [
-          "ptopayevent result (switch off): would 30220=2, fixed 30221=0, errors 30222=0",
-          "ptopayevent result (switch on): would 30220=2, fixed 30221=2, errors 30222=3",
-          "ptopayevent result (switch on): would 30220=2, fixed 30221=0, errors 30222=0"
-        ]
-      }
-    }
   }
 ]
