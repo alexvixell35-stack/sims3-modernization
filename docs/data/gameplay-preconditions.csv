@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+repro_beeattack,ReproBeeAttackHandlers,Live,"none (forced repro, test set-up): an NPC made for the test becomes the box's attack target and leaves the world; then EA's Feed test runs and the box is removed",stress,,handler,live
