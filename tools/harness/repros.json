@@ -270953,6 +270953,13 @@
         "timeoutS": 90
       },
       {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 20
+        },
+        "note": "the autopilot leaves the window to this repro"
+      },
+      {
         "cmd": "playlistcancel_force",
         "args": {
           "op": "trigger"
@@ -270961,10 +270968,11 @@
         "note": "off arm: opens \"Set Playlist\"; the next step presses Cancel"
       },
       {
-        "cmd": "respond_dialog",
+        "cmd": "playlistcancel_force",
         "args": {
-          "button": "#2822726153"
+          "op": "cancel"
         },
+        "mustMatch": "\"closed\":true",
         "waitS": 3,
         "note": "presses Cancel"
       },
@@ -271014,6 +271022,13 @@
         "timeoutS": 90
       },
       {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 20
+        },
+        "note": "the autopilot leaves the window to this repro"
+      },
+      {
         "cmd": "playlistcancel_force",
         "args": {
           "op": "trigger"
@@ -271022,10 +271037,11 @@
         "note": "on arm: opens \"Set Playlist\"; the next step presses Cancel"
       },
       {
-        "cmd": "respond_dialog",
+        "cmd": "playlistcancel_force",
         "args": {
-          "button": "#2822726153"
+          "op": "cancel"
         },
+        "mustMatch": "\"closed\":true",
         "waitS": 3,
         "note": "presses Cancel"
       },
@@ -271081,6 +271097,14 @@
       }
     ],
     "regexCases": {
+      "\"closed\":true": {
+        "match": [
+          "{\"closed\":true}"
+        ],
+        "noMatch": [
+          "{\"closed\":false}"
+        ]
+      },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
           "{\"line\": \"playlistcancel force (switch off): after Cancel the playlist of 3 songs has 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"

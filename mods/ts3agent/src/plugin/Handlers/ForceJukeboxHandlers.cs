@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
@@ -37,6 +38,7 @@ namespace Ts3Agent
         const BindingFlags kFjbAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         delegate void FjbLotFn(Sim s, Lot from, Lot to);
         delegate void FjbVoidFn();
+        delegate void FjbClickFn(Sims3.UI.WindowBase sender, Sims3.UI.UIButtonClickEventArgs e);
         delegate void FjbUpgradeFn(Upgrade a, Upgrade b);
         static int[] sFjbBase;
         static bool sFjbSet, sFjbShown;
@@ -111,11 +113,12 @@ namespace Ts3Agent
             if (op == "setup") { FjbUndo(); sFjbSet = true; FjbSetup(part); return r; }
             if (op == "undo") { r["undone"] = sFjbSet; FjbUndo(); return r; }
             if (!sFjbSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "cancel" && part == 1) { FjbCancel(true); r["closed"] = true; return r; }
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             int ws = kFjbFirstSlot + 3 * part;
             if (c == null || c.Length <= ws + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFjbBase = (int[])c.Clone(); FjbTrigger(part); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo" + (part == 1 ? "|cancel" : ""));
             if (sFjbBase == null) throw new McpException(sw + "_force: run op trigger before read");
             FjbRead(part);
             int would = c[ws] - sFjbBase[ws], fixd = c[ws + 1] - sFjbBase[ws + 1], err = c[ws + 2] - sFjbBase[ws + 2];
@@ -197,7 +200,9 @@ namespace Ts3Agent
                     RunAsync("Set Playlist", delegate
                     {
                         // what EA's order does with the answer
-                        sFjbBox.JukeBoxPlayList = Sims3.UI.View.SetPlayListDialog.Show(sFjbBox.ObjectId, Jukebox.SongData.sAllSongs, sFjbBox.JukeBoxPlayList);
+                        Jukebox box = sFjbBox;
+                        List<ISongData> got = Sims3.UI.View.SetPlayListDialog.Show(box.ObjectId, Jukebox.SongData.sAllSongs, box.JukeBoxPlayList);
+                        if (sFjbBox == box) box.JukeBoxPlayList = got;  // not after undo
                         sFjbShown = true;
                     });
                     break;
@@ -265,8 +270,42 @@ namespace Ts3Agent
 
         static void FjbDjQuiet() { ((FjbVoidFn)FjbFn(typeof(FjbVoidFn), sFjbDj, typeof(DJTurntable), "ResetBroadcaster"))(); }
 
+        // "Set Playlist" while it is on screen, else null. Found through its own event handlers: DialogButtons did not list this window's
+        // Cancel and OK (they sit in a Sims3CustomDialog inside the window), so respond_dialog could not press them.
+        static Sims3.UI.View.SetPlayListDialog FjbWindow()
+        {
+            IDictionary all = typeof(Sims3.UI.UIManager).GetField("mEventRegistry", kFjbAll).GetValue(null) as IDictionary;
+            if (all == null) return null;
+            FieldInfo handlers = typeof(Sims3.UI.UIManager).Assembly.GetType("Sims3.UI.UIEventHandlerGlueBase").GetField("mEventHandlers", kFjbAll);
+            foreach (object data in all.Values)
+            {
+                IDictionary calls = data == null ? null : data.GetType().GetField("EventTypesAndCallbacks").GetValue(data) as IDictionary;
+                if (calls == null) continue;
+                foreach (object glue in calls.Values)
+                    foreach (Delegate d in (List<Delegate>)handlers.GetValue(glue))
+                    {
+                        Sims3.UI.View.SetPlayListDialog w = d == null ? null : d.Target as Sims3.UI.View.SetPlayListDialog;
+                        if (w != null && w.ModalDialogWindow != null) return w;
+                    }
+            }
+            return null;
+        }
+
+        // What a click on Cancel runs.
+        static void FjbCancel(bool must)
+        {
+            Sims3.UI.View.SetPlayListDialog w = FjbWindow();
+            if (w == null) { if (must) throw new McpException("\"Set Playlist\" is not open"); return; }
+            Sims3.UI.WindowBase win = w.ModalDialogWindow;
+            Sims3.UI.UIButtonClickEventArgs e = new Sims3.UI.UIButtonClickEventArgs();
+            e.Init(kButtonClick, win, win, (int)w.CancelID, 0, 0, 0f, 0f, 0f, 0f, false, null);
+            ((FjbClickFn)FjbFn(typeof(FjbClickFn), w, typeof(Sims3.UI.View.SetPlayListDialog), "OnCancel"))(win, e);
+            if (FjbWindow() != null) throw new McpException("\"Set Playlist\" is still open after Cancel");
+        }
+
         static void FjbUndo()
         {
+            FjbCancel(false);
             if (sFjbDj != null && !sFjbDj.HasBeenDestroyed && !sFjbDj.TurnedOn) FjbDjQuiet();
             if (sFjbBox != null && !sFjbBox.HasBeenDestroyed)
             {
