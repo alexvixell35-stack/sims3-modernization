@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kContestplaces = true;  // ON (EA bug fix); contestplaces (docs/12317): an invitation to the eating contest or the apple bobbing tank offers only as many guests as places are free
+        [Tunable] public static bool kBakesalecancel = true;  // ON (EA bug fix); bakesalecancel (docs/12317): a bake sale purchase that is cancelled before the money moves sells nothing
+        [Tunable] public static bool kBakesalepoor = true;  // ON (EA bug fix); bakesalepoor (docs/12317): a bake sale customer without enough money gets no goods, no "bought" notice and no meal
+        [Tunable] public static bool kMakeoverclosed = true;  // ON (EA bug fix); makeoverclosed (docs/12317): "Makeover Self" counts only if the editor really opened
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
