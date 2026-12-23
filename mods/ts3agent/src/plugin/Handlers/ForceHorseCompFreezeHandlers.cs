@@ -22,6 +22,7 @@ namespace Ts3Agent
     // Each run puts the touched kinds back to their state before it, per kind.
     public static partial class Handlers
     {
+        delegate void HcfResumeFn(Sim sim);
         static void RegisterForceHorseCompFreeze() { Dispatcher.Register("horsecompfreeze_force", ForceHorseCompFreeze); }
 
         static int[] HcfCounters()
@@ -72,8 +73,9 @@ namespace Ts3Agent
             {
                 MethodInfo mi = typeof(EquestrianCenter.EnterEquestrianCompetition).GetMethod("ResumeMotives", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
                 if (mi == null) throw new McpException("horsecompfreeze_force: EnterEquestrianCompetition.ResumeMotives not found");
-                mi.Invoke(ia, new object[] { horse });
-                mi.Invoke(ia, new object[] { rider });
+                HcfResumeFn back = (HcfResumeFn)Delegate.CreateDelegate(typeof(HcfResumeFn), ia, mi);  // bind-ok: concrete; hooked, so Invoke would throw
+                back(horse);
+                back(rider);
             }
             string tail = "none";
             try { ia.Cleanup(); }
