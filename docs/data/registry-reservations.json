@@ -14163,12 +14163,12 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "fixes-4046",
+      "id": "fixes-97945",
       "kind": "fixes",
-      "from": 4046,
-      "to": 4046,
+      "from": 97945,
+      "to": 97945,
       "by": "alexvixell35-stack",
-      "what": "burnttilefloor expired tiles renewed together (BurntTileFloor.cs), contributor range, reserved by hand: free in source, registry and open PRs",
+      "what": "(moved from 4046) burnttilefloor expired tiles renewed together (BurntTileFloor.cs), contributor range, reserved by hand: free in source, registry and open PRs",
       "at": "2026-12-03T21:30:00.000Z"
     }
   ]

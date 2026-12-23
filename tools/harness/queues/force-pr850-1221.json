@@ -4,7 +4,7 @@
   "jobs": [
     {
       "id": "force-burnttilefloor",
-      "note": "[est 8 min] burnttilefloor renewal after expiry (repro burnttilefloor-force, Keaton lot). Pass: renewed (fixed 4046) > 0, errors 0.",
+      "note": "[est 8 min] burnttilefloor renewal after expiry (repro burnttilefloor-force, Keaton lot). Pass: renewed (fixed 97945) > 0, errors 0.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -42,26 +42,26 @@
         },
         "^ts3fixes: burnttilefloor result \\(switch on\\): learned \\d+=[1-9]": {
           "match": [
-            "ts3fixes: burnttilefloor result (switch on): learned 1139=3, fixed 4046=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0"
+            "ts3fixes: burnttilefloor result (switch on): learned 1139=3, fixed 97945=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0"
           ],
           "noMatch": [
-            "ts3fixes: burnttilefloor result (switch on): learned 1139=0, fixed 4046=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0"
+            "ts3fixes: burnttilefloor result (switch on): learned 1139=0, fixed 97945=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0"
           ]
         },
         "^ts3fixes: burnttilefloor result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: burnttilefloor result (switch on): learned 1139=3, fixed 4046=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0"
+            "ts3fixes: burnttilefloor result (switch on): learned 1139=3, fixed 97945=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0"
           ],
           "noMatch": [
-            "ts3fixes: burnttilefloor result (switch on): learned 1139=3, fixed 4046=0, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0"
+            "ts3fixes: burnttilefloor result (switch on): learned 1139=3, fixed 97945=0, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0"
           ]
         },
         "^ts3fixes: burnttilefloor result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: burnttilefloor result (switch on): learned 1139=3, fixed 4046=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=1"
+            "ts3fixes: burnttilefloor result (switch on): learned 1139=3, fixed 97945=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=1"
           ],
           "noMatch": [
-            "ts3fixes: burnttilefloor result (switch on): learned 1139=3, fixed 4046=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0"
+            "ts3fixes: burnttilefloor result (switch on): learned 1139=3, fixed 97945=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0"
           ]
         },
         "^FAIL\\b": {

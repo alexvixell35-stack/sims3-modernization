@@ -36,11 +36,11 @@ namespace Ts3Fixes
     // tile stays burnt in the save. Other GetBurntTiles callers are untouched.
     // Counters (registry fixes-1135, fixes-1139): [1135] tiles left out, [1136] lists that lost a tile, [1137] lists left
     // empty, [1138] errors, [1139] tiles learned unreachable, [1140] NoDestination fails on a tile already learned (0 = the
-    // memo held), [4046] expired tiles renewed together (fixes-4046). Harness check: BurntTileCheck ("list", "push",
+    // memo held), [97945] expired tiles renewed together (fixes-97945). Harness check: BurntTileCheck ("list", "push",
     // "result"), repro burnt-tile-floor.
     public static partial class Fixes
     {
-        const int kCBtDropped = 1135, kCBtLists = 1136, kCBtEmpty = 1137, kCBtErr = 1138, kCBtLearned = 1139, kCBtRepeat = 1140, kCBtRenewed = 4046;
+        const int kCBtDropped = 1135, kCBtLists = 1136, kCBtEmpty = 1137, kCBtErr = 1138, kCBtLearned = 1139, kCBtRepeat = 1140, kCBtRenewed = 97945;
         // 7 sim-days: 24 sim-hours expired within ~2 real minutes at ultra speed (rerun2 on arm: every learned tile failed again
         // 122-155 s after it was learned, docs/277 §8.3); build/buy object changes on the lot still forget at once
         const float kBtMemoHours = 168f;
@@ -156,7 +156,7 @@ namespace Ts3Fixes
             if (what == "result")
             {
                 string line = "burnttilefloor result (switch " + (ShortcutOn("burnttilefloor") ? "on" : "off") + "): learned 1139=" + c[kCBtLearned]
-                    + ", fixed 4046=" + c[kCBtRenewed] + ", repeat 1140=" + c[kCBtRepeat] + ", tiles left out 1135=" + c[kCBtDropped] + ", lists 1136=" + c[kCBtLists]
+                    + ", fixed 97945=" + c[kCBtRenewed] + ", repeat 1140=" + c[kCBtRepeat] + ", tiles left out 1135=" + c[kCBtDropped] + ", lists 1136=" + c[kCBtLists]
                     + ", left empty 1137=" + c[kCBtEmpty] + ", errors 1138=" + c[kCBtErr];
                 DiagLine(line);
                 return line;

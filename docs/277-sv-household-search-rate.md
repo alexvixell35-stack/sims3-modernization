@@ -374,4 +374,4 @@ with the switch on: the Sims' own autonomy, no push.
 - Default ON since the PR #837 import (2026-12-03): contributor harness evidence, EA bug fix (household Sims included,
   outcome as vanilla), consistent cut of ~5x in every run, 0 script errors (`docs/data/results/2026-12-03-burnttilefloor-natural-dalexlol.md`).
 
-**Renewal proof (PR #850, 2026-12-21):** forced repro `burnttilefloor-force` (queue `tools/harness/queues/force-pr850-1221.json`) learns the Keaton tile, ages it past kBtMemoHours with `BurntTileCheck expire`, pushes again; `read` gives `verdict: FIXED` when the expired tiles were renewed together (counter 4046). `result` logs one `burnttilefloor result (switch on|off)` line. Built from code, not yet run in game.
+**Renewal proof (PR #850, 2026-12-21):** forced repro `burnttilefloor-force` (queue `tools/harness/queues/force-pr850-1221.json`) learns the Keaton tile, ages it past kBtMemoHours with `BurntTileCheck expire`, pushes again; `read` gives `verdict: FIXED` when the expired tiles were renewed together (counter 97945). `result` logs one `burnttilefloor result (switch on|off)` line. Built from code, not yet run in game.
