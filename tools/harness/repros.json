@@ -270679,6 +270679,1245 @@
     ]
   },
   {
+    "id": "harvestbest-force",
+    "bug": "\"Best Quality Grown\" in the collection shows the last harvest, not the best one (docs/12333)",
+    "fix": "ts3fixes SmallFinds3.cs: harvestbest (default on, EA bug fix), docs/12333",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a gardener harvests a perfect and later a normal apple and looks at the collection. The test: a nice and then a perfect apple (control), then a normal one, each through EA's call of the harvest order. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117353 up). on: 'verdict: FIXED' (117354 up).",
+    "switches": [
+      "harvestbest"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; golf rule right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harvestbest": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"harvestbest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "harvestbest_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "harvestbest_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a nice and then a perfect apple (control), then a normal one, each through EA's call of the harvest order"
+      },
+      {
+        "cmd": "harvestbest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "harvestbest force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "harvestbest result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "harvestbest_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harvestbest": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"harvestbest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "harvestbest_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "harvestbest_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a nice and then a perfect apple (control), then a normal one, each through EA's call of the harvest order"
+      },
+      {
+        "cmd": "harvestbest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "harvestbest force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "harvestbest result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "harvestbest_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "harvestbest": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "harvestbest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; golf rule right; verdict: OK": {
+        "match": [
+          "smallfinds3 check: hooks missing: none; golf rule right; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds3 check: hooks missing: SfqzGolfHook; golf rule right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"harvestbest\":false": {
+        "match": [
+          "{\"harvestbest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"harvestbest\":true}"
+        ]
+      },
+      "\"harvestbest\":true": {
+        "match": [
+          "{\"harvestbest\":true}"
+        ],
+        "noMatch": [
+          "{\"harvestbest\":false}"
+        ]
+      },
+      "harvestbest force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"harvestbest force (switch off): best quality grown after a perfect and then a normal apple: Neutral; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"harvestbest force (switch off): best quality grown after a perfect and then a normal apple: Neutral; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"harvestbest force (switch on): best quality grown after a perfect and then a normal apple: Perfect; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "harvestbest force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"harvestbest force (switch on): best quality grown after a perfect and then a normal apple: Perfect; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"harvestbest force (switch on): best quality grown after a perfect and then a normal apple: Neutral; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"harvestbest force (switch off): best quality grown after a perfect and then a normal apple: Neutral; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "harvestbest result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"harvestbest result (switch off): would 117353=1, fixed 117354=0, errors 117355=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"harvestbest result (switch off): would 117353=0, fixed 117354=0, errors 117355=0\"}",
+          "{\"result\": \"harvestbest result (switch on): would 117353=1, fixed 117354=0, errors 117355=0\"}"
+        ]
+      },
+      "harvestbest result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"harvestbest result (switch on): would 117353=0, fixed 117354=1, errors 117355=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"harvestbest result (switch on): would 117353=0, fixed 117354=0, errors 117355=0\"}",
+          "{\"result\": \"harvestbest result (switch off): would 117353=0, fixed 117354=1, errors 117355=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "artvalue-force",
+    "bug": "bought art worth 1000 or more changes its value by the small step for medium value (docs/12333)",
+    "fix": "ts3fixes SmallFinds3.cs: artvalue (default on, EA bug fix), docs/12333",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a player hangs up an expensive painting of the catalogue and waits for its value to change, once a day. The test: a piece of bought art of this world gets the price 20 and 500 (control), then 5000, and EA's daily method runs 1500 times at each price. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117350 up). on: 'verdict: FIXED' (117351 up).",
+    "switches": [
+      "artvalue"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; golf rule right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "artvalue": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"artvalue\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "artvalue_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "artvalue_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a piece of bought art of this world gets the price 20 and 500 (control), then 5000, and EA's daily method runs 1500 times at each price"
+      },
+      {
+        "cmd": "artvalue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "artvalue force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "artvalue result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "artvalue_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "artvalue": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"artvalue\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "artvalue_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "artvalue_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a piece of bought art of this world gets the price 20 and 500 (control), then 5000, and EA's daily method runs 1500 times at each price"
+      },
+      {
+        "cmd": "artvalue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "artvalue force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "artvalue result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "artvalue_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "artvalue": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "artvalue_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; golf rule right; verdict: OK": {
+        "match": [
+          "smallfinds3 check: hooks missing: none; golf rule right; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds3 check: hooks missing: SfqzGolfHook; golf rule right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"artvalue\":false": {
+        "match": [
+          "{\"artvalue\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"artvalue\":true}"
+        ]
+      },
+      "\"artvalue\":true": {
+        "match": [
+          "{\"artvalue\":true}"
+        ],
+        "noMatch": [
+          "{\"artvalue\":false}"
+        ]
+      },
+      "artvalue force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"artvalue force (switch off): largest change of a day in 1500: PaintingX for 20 2 (EA's step 2), for 500 15 (15), for 5000 15 (50); controls ok; would 1500, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"artvalue force (switch off): largest change of a day in 1500: PaintingX for 20 2 (EA's step 2), for 500 15 (15), for 5000 15 (50); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"artvalue force (switch on): largest change of a day in 1500: PaintingX for 20 2 (EA's step 2), for 500 15 (15), for 5000 50 (50); controls ok; would 0, fixed 1500; verdict: FIXED\"}"
+        ]
+      },
+      "artvalue force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"artvalue force (switch on): largest change of a day in 1500: PaintingX for 20 2 (EA's step 2), for 500 15 (15), for 5000 50 (50); controls ok; would 0, fixed 1500; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"artvalue force (switch on): largest change of a day in 1500: PaintingX for 20 2 (EA's step 2), for 500 15 (15), for 5000 15 (50); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"artvalue force (switch off): largest change of a day in 1500: PaintingX for 20 2 (EA's step 2), for 500 15 (15), for 5000 15 (50); controls ok; would 1500, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "artvalue result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"artvalue result (switch off): would 117350=1, fixed 117351=0, errors 117352=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"artvalue result (switch off): would 117350=0, fixed 117351=0, errors 117352=0\"}",
+          "{\"result\": \"artvalue result (switch on): would 117350=1, fixed 117351=0, errors 117352=0\"}"
+        ]
+      },
+      "artvalue result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"artvalue result (switch on): would 117350=0, fixed 117351=1, errors 117352=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"artvalue result (switch on): would 117350=0, fixed 117351=0, errors 117352=0\"}",
+          "{\"result\": \"artvalue result (switch off): would 117350=0, fixed 117351=1, errors 117352=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "golfmood-force",
+    "bug": "the mood of a golfer changes the shot only at 100 and more, and a bad mood helps a beginner (docs/12333)",
+    "fix": "ts3fixes SmallFinds3.cs: golfmood (default off), docs/12333",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim plays golf in a bad, a middling and a good mood. The test: misses and the best player in the best mood (control), then 3000 shots at each of four moods and three golf levels; the shortest one shows what the mood adds. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117347 up). on: 'verdict: FIXED' (117348 up).",
+    "switches": [
+      "golfmood"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; golf rule right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "golfmood": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"golfmood\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "golfmood_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "golfmood_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: misses and the best player in the best mood (control), then 3000 shots at each of four moods and three golf levels; the shortest one shows what the mood adds"
+      },
+      {
+        "cmd": "golfmood_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "golfmood force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "golfmood result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "golfmood_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "golfmood": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"golfmood\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "golfmood_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "golfmood_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: misses and the best player in the best mood (control), then 3000 shots at each of four moods and three golf levels; the shortest one shows what the mood adds"
+      },
+      {
+        "cmd": "golfmood_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "golfmood force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "golfmood result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "golfmood_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "golfmood": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "golfmood_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; golf rule right; verdict: OK": {
+        "match": [
+          "smallfinds3 check: hooks missing: none; golf rule right; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds3 check: hooks missing: SfqzGolfHook; golf rule right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"golfmood\":false": {
+        "match": [
+          "{\"golfmood\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"golfmood\":true}"
+        ]
+      },
+      "\"golfmood\":true": {
+        "match": [
+          "{\"golfmood\":true}"
+        ],
+        "noMatch": [
+          "{\"golfmood\":false}"
+        ]
+      },
+      "golfmood force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"golfmood force (switch off): yards the mood adds, level 0: mood -100 20 mood 0 20 mood 50 20 mood 100 90; level 5: mood -100 8 mood 0 8 mood 50 8 mood 100 66; level 10: mood -100 0 mood 0 0 mood 50 0 mood 100 50; controls ok; would 30000, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"golfmood force (switch off): yards the mood adds, level 0: mood -100 20 mood 0 20 mood 50 20 mood 100 90; level 5: mood -100 8 mood 0 8 mood 50 8 mood 100 66; level 10: mood -100 0 mood 0 0 mood 50 0 mood 100 50; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"golfmood force (switch on): yards the mood adds, level 0: mood -100 -20 mood 0 15 mood 50 32 mood 100 50; level 5: mood -100 -8 mood 0 21 mood 50 35 mood 100 50; level 10: mood -100 0 mood 0 25 mood 50 37 mood 100 50; controls ok; would 0, fixed 30000; verdict: FIXED\"}"
+        ]
+      },
+      "golfmood force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"golfmood force (switch on): yards the mood adds, level 0: mood -100 -20 mood 0 15 mood 50 32 mood 100 50; level 5: mood -100 -8 mood 0 21 mood 50 35 mood 100 50; level 10: mood -100 0 mood 0 25 mood 50 37 mood 100 50; controls ok; would 0, fixed 30000; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"golfmood force (switch on): yards the mood adds, level 0: mood -100 20 mood 0 20 mood 50 20 mood 100 90; level 5: mood -100 8 mood 0 8 mood 50 8 mood 100 66; level 10: mood -100 0 mood 0 0 mood 50 0 mood 100 50; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"golfmood force (switch off): yards the mood adds, level 0: mood -100 20 mood 0 20 mood 50 20 mood 100 90; level 5: mood -100 8 mood 0 8 mood 50 8 mood 100 66; level 10: mood -100 0 mood 0 0 mood 50 0 mood 100 50; controls ok; would 30000, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "golfmood result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"golfmood result (switch off): would 117347=1, fixed 117348=0, errors 117349=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"golfmood result (switch off): would 117347=0, fixed 117348=0, errors 117349=0\"}",
+          "{\"result\": \"golfmood result (switch on): would 117347=1, fixed 117348=0, errors 117349=0\"}"
+        ]
+      },
+      "golfmood result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"golfmood result (switch on): would 117347=0, fixed 117348=1, errors 117349=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"golfmood result (switch on): would 117347=0, fixed 117348=0, errors 117349=0\"}",
+          "{\"result\": \"golfmood result (switch off): would 117347=0, fixed 117348=1, errors 117349=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nectarracksale-force",
+    "bug": "a nectar rack that is set for sale or for tasting destroys the bottles the family put into it (docs/12333)",
+    "fix": "ts3fixes SmallFinds3.cs: nectarracksale (default on, EA bug fix), docs/12333",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a player fills a rack with his own nectar and clicks \"for sale\" on it in build mode. The test: an empty rack is set for sale and then for tasting (control), then a rack with three bottles of the Sim is set for sale. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117341 up). on: 'verdict: FIXED' (117342 up).",
+    "switches": [
+      "nectarracksale"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; golf rule right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "NectarRackCheap",
+          "free": true,
+          "must_place": true,
+          "max_tries": 4000,
+          "near": "home"
+        },
+        "timeoutS": 300,
+        "waitS": 5,
+        "note": "an empty nectar rack on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarracksale": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"nectarracksale\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nectarracksale_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "nectarracksale_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: an empty rack is set for sale and then for tasting (control), then a rack with three bottles of the Sim is set for sale"
+      },
+      {
+        "cmd": "nectarracksale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "nectarracksale force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "nectarracksale result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nectarracksale_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarracksale": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"nectarracksale\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nectarracksale_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "nectarracksale_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: an empty rack is set for sale and then for tasting (control), then a rack with three bottles of the Sim is set for sale"
+      },
+      {
+        "cmd": "nectarracksale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "nectarracksale force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "nectarracksale result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nectarracksale_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarracksale": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nectarracksale_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; golf rule right; verdict: OK": {
+        "match": [
+          "smallfinds3 check: hooks missing: none; golf rule right; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds3 check: hooks missing: SfqzGolfHook; golf rule right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"nectarracksale\":false": {
+        "match": [
+          "{\"nectarracksale\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nectarracksale\":true}"
+        ]
+      },
+      "\"nectarracksale\":true": {
+        "match": [
+          "{\"nectarracksale\":true}"
+        ],
+        "noMatch": [
+          "{\"nectarracksale\":false}"
+        ]
+      },
+      "nectarracksale force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nectarracksale force (switch off): three bottles of the Sim in the rack: destroyed 3, in the family inventory 0 (its count +0), the rack is for sale with 12 bottles of EA (as an empty one: 12); controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nectarracksale force (switch off): three bottles of the Sim in the rack: destroyed 3, in the family inventory 0 (its count +0), the rack is for sale with 12 bottles of EA (as an empty one: 12); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"nectarracksale force (switch on): three bottles of the Sim in the rack: destroyed 0, in the family inventory 3 (its count +3), the rack is for sale with 12 bottles of EA (as an empty one: 12); controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "nectarracksale force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nectarracksale force (switch on): three bottles of the Sim in the rack: destroyed 0, in the family inventory 3 (its count +3), the rack is for sale with 12 bottles of EA (as an empty one: 12); controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nectarracksale force (switch on): three bottles of the Sim in the rack: destroyed 3, in the family inventory 0 (its count +0), the rack is for sale with 12 bottles of EA (as an empty one: 12); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"nectarracksale force (switch off): three bottles of the Sim in the rack: destroyed 3, in the family inventory 0 (its count +0), the rack is for sale with 12 bottles of EA (as an empty one: 12); controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "nectarracksale result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"nectarracksale result (switch off): would 117341=1, fixed 117342=0, errors 117343=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"nectarracksale result (switch off): would 117341=0, fixed 117342=0, errors 117343=0\"}",
+          "{\"result\": \"nectarracksale result (switch on): would 117341=1, fixed 117342=0, errors 117343=0\"}"
+        ]
+      },
+      "nectarracksale result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"nectarracksale result (switch on): would 117341=0, fixed 117342=1, errors 117343=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"nectarracksale result (switch on): would 117341=0, fixed 117342=0, errors 117343=0\"}",
+          "{\"result\": \"nectarracksale result (switch off): would 117341=0, fixed 117342=1, errors 117343=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "altarelixir-force",
+    "bug": "the Sleeping Elixir does nothing in the altar bed (docs/12333)",
+    "fix": "ts3fixes SmallFinds3.cs: altarelixir (default on, EA bug fix), docs/12333",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a vampire drinks the Sleeping Elixir and sleeps in the altar bed. The test: a resident made a vampire for the test sleeps in the altar bed for 20 Sim minutes without the elixir (control), then with it, and each sleep is cancelled. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117344 up). on: 'verdict: FIXED' (117345 up).",
+    "switches": [
+      "altarelixir"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; golf rule right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Altar",
+          "free": true,
+          "must_place": true,
+          "max_tries": 4000,
+          "near": "home"
+        },
+        "timeoutS": 300,
+        "waitS": 5,
+        "note": "an altar bed on the home lot (class match)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "altarelixir": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"altarelixir\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "altarelixir_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "altarelixir_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a resident made a vampire for the test sleeps in the altar bed for 20 Sim minutes without the elixir (control), then with it, and each sleep is cancelled"
+      },
+      {
+        "cmd": "altarelixir_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "altarelixir force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "altarelixir result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "altarelixir_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "the same hour again: the off arm took more than one Sim hour"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "altarelixir": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"altarelixir\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "altarelixir_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "altarelixir_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a resident made a vampire for the test sleeps in the altar bed for 20 Sim minutes without the elixir (control), then with it, and each sleep is cancelled"
+      },
+      {
+        "cmd": "altarelixir_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "altarelixir force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds3Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "altarelixir result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "altarelixir_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "altarelixir": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "altarelixir_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; golf rule right; verdict: OK": {
+        "match": [
+          "smallfinds3 check: hooks missing: none; golf rule right; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds3 check: hooks missing: SfqzGolfHook; golf rule right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"altarelixir\":false": {
+        "match": [
+          "{\"altarelixir\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"altarelixir\":true}"
+        ]
+      },
+      "\"altarelixir\":true": {
+        "match": [
+          "{\"altarelixir\":true}"
+        ],
+        "noMatch": [
+          "{\"altarelixir\":false}"
+        ]
+      },
+      "altarelixir force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"altarelixir force (switch off): energy in the altar bed x1 without the elixir, x1 with it (the elixir's factor is 3); won in 20 minutes 4 and 4; ended with the cancelled sleep; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"altarelixir force (switch off): energy in the altar bed x1 without the elixir, x1 with it (the elixir's factor is 3); won in 20 minutes 4 and 4; ended with the cancelled sleep; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"altarelixir force (switch on): energy in the altar bed x1 without the elixir, x3 with it (the elixir's factor is 3); won in 20 minutes 4 and 12; ended with the cancelled sleep; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "altarelixir force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"altarelixir force (switch on): energy in the altar bed x1 without the elixir, x3 with it (the elixir's factor is 3); won in 20 minutes 4 and 12; ended with the cancelled sleep; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"altarelixir force (switch on): energy in the altar bed x1 without the elixir, x1 with it (the elixir's factor is 3); won in 20 minutes 4 and 4; ended with the cancelled sleep; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"altarelixir force (switch off): energy in the altar bed x1 without the elixir, x1 with it (the elixir's factor is 3); won in 20 minutes 4 and 4; ended with the cancelled sleep; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "altarelixir result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"altarelixir result (switch off): would 117344=1, fixed 117345=0, errors 117346=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"altarelixir result (switch off): would 117344=0, fixed 117345=0, errors 117346=0\"}",
+          "{\"result\": \"altarelixir result (switch on): would 117344=1, fixed 117345=0, errors 117346=0\"}"
+        ]
+      },
+      "altarelixir result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"altarelixir result (switch on): would 117344=0, fixed 117345=1, errors 117346=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"altarelixir result (switch on): would 117344=0, fixed 117345=0, errors 117346=0\"}",
+          "{\"result\": \"altarelixir result (switch off): would 117344=0, fixed 117345=1, errors 117346=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

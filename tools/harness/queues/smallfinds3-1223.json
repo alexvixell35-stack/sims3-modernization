@@ -1,0 +1,336 @@
+{
+  "note": "The five forced repros of docs/12333 in one game session (2026-12-23), each off then on (runtime switches; golfmood is off by default and ends off). altarelixir is the last: it makes a resident a vampire and lets time pass. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-harvestbest",
+      "note": "[est 6 min] harvestbest off then on (runtime switch, default on): a nice and then a perfect apple (control), then a normal one, each through EA's call of the harvest order; off = BROKEN (would 117353), on = FIXED (117354).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "harvestbest-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHarvestBest(, |$)": 1,
+        "^ts3fixes: harvestbest result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: harvestbest result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHarvestBest(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHarvestBest, kZzz",
+            "ts3fixes: settings on: kHarvestBest"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHarvestBestX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: harvestbest result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: harvestbest result (switch off): would 117353=1, fixed 117354=0"
+          ],
+          "noMatch": [
+            "ts3fixes: harvestbest result (switch off): would 117353=0, fixed 117354=0",
+            "ts3fixes: harvestbest result (switch on): would 117353=1, fixed 117354=1",
+            "harvestbest result (switch off): would 117353=1, fixed 117354=0"
+          ]
+        },
+        "^ts3fixes: harvestbest result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: harvestbest result (switch on): would 117353=1, fixed 117354=1"
+          ],
+          "noMatch": [
+            "ts3fixes: harvestbest result (switch on): would 117353=1, fixed 117354=0",
+            "ts3fixes: harvestbest result (switch off): would 117353=1, fixed 117354=1",
+            "harvestbest result (switch on): would 117353=1, fixed 117354=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-artvalue",
+      "note": "[est 6 min] artvalue off then on (runtime switch, default on): a piece of bought art of this world gets the price 20 and 500 (control), then 5000, and EA's daily method runs 1500 times at each price; off = BROKEN (would 117350), on = FIXED (117351).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "artvalue-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kArtValue(, |$)": 1,
+        "^ts3fixes: artvalue result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: artvalue result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kArtValue(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kArtValue, kZzz",
+            "ts3fixes: settings on: kArtValue"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kArtValueX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: artvalue result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: artvalue result (switch off): would 117350=1, fixed 117351=0"
+          ],
+          "noMatch": [
+            "ts3fixes: artvalue result (switch off): would 117350=0, fixed 117351=0",
+            "ts3fixes: artvalue result (switch on): would 117350=1, fixed 117351=1",
+            "artvalue result (switch off): would 117350=1, fixed 117351=0"
+          ]
+        },
+        "^ts3fixes: artvalue result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: artvalue result (switch on): would 117350=1, fixed 117351=1"
+          ],
+          "noMatch": [
+            "ts3fixes: artvalue result (switch on): would 117350=1, fixed 117351=0",
+            "ts3fixes: artvalue result (switch off): would 117350=1, fixed 117351=1",
+            "artvalue result (switch on): would 117350=1, fixed 117351=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-golfmood",
+      "note": "[est 6 min] golfmood off then on (runtime switch, default off): misses and the best player in the best mood (control), then 3000 shots at each of four moods and three golf levels; the shortest one shows what the mood adds; off = BROKEN (would 117347), on = FIXED (117348).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "golfmood-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: golfmood result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: golfmood result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: golfmood result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: golfmood result (switch off): would 117347=1, fixed 117348=0"
+          ],
+          "noMatch": [
+            "ts3fixes: golfmood result (switch off): would 117347=0, fixed 117348=0",
+            "ts3fixes: golfmood result (switch on): would 117347=1, fixed 117348=1",
+            "golfmood result (switch off): would 117347=1, fixed 117348=0"
+          ]
+        },
+        "^ts3fixes: golfmood result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: golfmood result (switch on): would 117347=1, fixed 117348=1"
+          ],
+          "noMatch": [
+            "ts3fixes: golfmood result (switch on): would 117347=1, fixed 117348=0",
+            "ts3fixes: golfmood result (switch off): would 117347=1, fixed 117348=1",
+            "golfmood result (switch on): would 117347=1, fixed 117348=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-nectarracksale",
+      "note": "[est 6 min] nectarracksale off then on (runtime switch, default on): an empty rack is set for sale and then for tasting (control), then a rack with three bottles of the Sim is set for sale; off = BROKEN (would 117341), on = FIXED (117342).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "nectarracksale-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNectarRackSale(, |$)": 1,
+        "^ts3fixes: nectarracksale result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: nectarracksale result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNectarRackSale(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNectarRackSale, kZzz",
+            "ts3fixes: settings on: kNectarRackSale"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNectarRackSaleX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: nectarracksale result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: nectarracksale result (switch off): would 117341=1, fixed 117342=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nectarracksale result (switch off): would 117341=0, fixed 117342=0",
+            "ts3fixes: nectarracksale result (switch on): would 117341=1, fixed 117342=1",
+            "nectarracksale result (switch off): would 117341=1, fixed 117342=0"
+          ]
+        },
+        "^ts3fixes: nectarracksale result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: nectarracksale result (switch on): would 117341=1, fixed 117342=1"
+          ],
+          "noMatch": [
+            "ts3fixes: nectarracksale result (switch on): would 117341=1, fixed 117342=0",
+            "ts3fixes: nectarracksale result (switch off): would 117341=1, fixed 117342=1",
+            "nectarracksale result (switch on): would 117341=1, fixed 117342=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-altarelixir",
+      "note": "[est 12 min] altarelixir off then on (runtime switch, default on): a resident made a vampire for the test sleeps in the altar bed for 20 Sim minutes without the elixir (control), then with it, and each sleep is cancelled; off = BROKEN (would 117344), on = FIXED (117345).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "altarelixir-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAltarElixir(, |$)": 1,
+        "^ts3fixes: altarelixir result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: altarelixir result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAltarElixir(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAltarElixir, kZzz",
+            "ts3fixes: settings on: kAltarElixir"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAltarElixirX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: altarelixir result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: altarelixir result (switch off): would 117344=1, fixed 117345=0"
+          ],
+          "noMatch": [
+            "ts3fixes: altarelixir result (switch off): would 117344=0, fixed 117345=0",
+            "ts3fixes: altarelixir result (switch on): would 117344=1, fixed 117345=1",
+            "altarelixir result (switch off): would 117344=1, fixed 117345=0"
+          ]
+        },
+        "^ts3fixes: altarelixir result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: altarelixir result (switch on): would 117344=1, fixed 117345=1"
+          ],
+          "noMatch": [
+            "ts3fixes: altarelixir result (switch on): would 117344=1, fixed 117345=0",
+            "ts3fixes: altarelixir result (switch off): would 117344=1, fixed 117345=1",
+            "altarelixir result (switch on): would 117344=1, fixed 117345=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

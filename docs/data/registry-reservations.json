@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-12333",
+      "kind": "doc",
+      "from": 12333,
+      "to": 12333,
+      "by": "smallfinds3-1223",
+      "what": "nectarracksale, altarelixir, golfmood, artvalue, harvestbest",
+      "at": "2026-12-23T13:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-117341",
+      "kind": "fixes",
+      "from": 117341,
+      "to": 117380,
+      "by": "smallfinds3-1223",
+      "what": "nectarracksale 117341-117343, altarelixir 117344-117346, golfmood 117347-117349, artvalue 117350-117352, harvestbest 117353-117355, the rest spare",
+      "at": "2026-12-23T13:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+nectarracksale_force,ForceSmallFinds3Handlers,Live,"none (forced repro, test set-up): sets a nectar rack of the selected Sim for sale by EA's own orders; three test bottles",stress,,handler,live
+altarelixir_force,ForceSmallFinds3Handlers,Live,"none (forced repro, test set-up): a resident made a vampire sleeps in an altar bed; undo makes him human again",stress,,handler,live
+golfmood_force,ForceSmallFinds3Handlers,Live,"none (forced repro, test set-up): asks EA's golf table for shots; no Sim plays",stress,,handler,live
+artvalue_force,ForceSmallFinds3Handlers,Live,"none (forced repro, test set-up): a piece of art of the world gets three prices and EA's daily method runs on it; undo puts price and value back",stress,,handler,live
+harvestbest_force,ForceSmallFinds3Handlers,Live,"none (forced repro, test set-up): a resident gets the collecting skill and three test apples; undo takes the skill away",stress,,handler,live
