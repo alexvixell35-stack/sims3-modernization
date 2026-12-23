@@ -1,0 +1,326 @@
+{
+  "note": "household-on-1215-ea (2026-12-15, written, not run; R6 of PR #3): the new household repros of docs/handoff/household-on-1215.md, for Dalexlol or the laptops. Correctness only, one game at a time via chain.ts. Every other household-repro row of that table names an existing repro (run as is with the twin on). Pinned 2026-12-16 to set redemptor-all-1216-ea169 with the version read-back 0.36.350-v035rc1. stairobjpasshh and rhexitsharehh stay ON (clip accepted, Rodney 12-16); their household proof runs (jobs hh-rhexitsharehh-force-ea, hh-stairobjpasshh-check-ea).",
+  "edition": "ea",
+  "stopQueueOnFail": false,
+  "gateBranch": "merge/redemptor-all-1216",
+  "agentPackage": "game-copy/ts3agent.package.redemptor-all-1216-ea169",
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "hh-stairwaitendhh-check-ea",
+      "note": "[est 4 min] stairwaitendhh rule check (pure, both arms in one load) on Baseline-BP; stairwaitend read back ON. Pass: repro steps ok (mustMatch BROKEN off / FIXED on), 0 FAIL lines, 0 script errors.",
+      "asi": "game-copy/ts3native.asi.redemptor-all-1216-ea169",
+      "iniBase": "game-copy/ts3native.ini.redemptor-all-1216",
+      "fixesPackage": "game-copy/ts3fixes.package.redemptor-all-1216-ea169",
+      "pinReason": "repinned 2026-12-16 to set redemptor-all-1216-ea169 (branch merge/redemptor-all-1216: v0.3.5 final-7 + stack-map-next + Redemptor R1/R3/R4/R6/R7; stairobjpasshh, rhexitsharehh and 7 clip / snap recovery twins ON, clip accepted (Rodney 12-16)): ts3native.asi.redemptor-all-1216-ea169, ts3native.ini.redemptor-all-1216, ts3fixes.package.redemptor-all-1216-ea169, ts3agent.package.redemptor-all-1216-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "stairwaitendhh-check"
+        }
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3native 0[.]36[.]350-v035rc1 ": 1,
+        "^ts3fixes: settings on: (.*, )?kStairWaitEnd(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]350-v035rc1 ": {
+          "match": [
+            "ts3native 0.36.350-v035rc1 2026-12-16 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.349-v035b 2026-12-14 12:00:00",
+            "ts3native 0.36.350-v035rc1x 2026-12-16 12:00:00"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kStairWaitEnd(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kStairWaitEnd, kZzz",
+            "ts3fixes: settings on: kStairWaitEnd"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kStairWaitEndHh, kZzz",
+            "ts3fixes: settings off: kStairWaitEnd"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL stairwaitendhh-check step 2: mustMatch"
+          ],
+          "noMatch": [
+            "FAILED to read x",
+            "repro: PASS"
+          ]
+        }
+      }
+    },
+    {
+      "id": "hh-stairwaitendhh-landing-ea",
+      "note": "[est 14 min] household stair jam (Collins landing, the load of standwait-landing-crowd), stairwaitendhh off then on. Pass: on arm 9549 >= 1, errors 0, no Collins Sim reset; an off arm with 9550 = 0 is N/A (jam not formed), rerun.",
+      "asi": "game-copy/ts3native.asi.redemptor-all-1216-ea169",
+      "iniBase": "game-copy/ts3native.ini.redemptor-all-1216",
+      "fixesPackage": "game-copy/ts3fixes.package.redemptor-all-1216-ea169",
+      "pinReason": "repinned 2026-12-16 to set redemptor-all-1216-ea169 (branch merge/redemptor-all-1216: v0.3.5 final-7 + stack-map-next + Redemptor R1/R3/R4/R6/R7; stairobjpasshh, rhexitsharehh and 7 clip / snap recovery twins ON, clip accepted (Rodney 12-16)): ts3native.asi.redemptor-all-1216-ea169, ts3native.ini.redemptor-all-1216, ts3fixes.package.redemptor-all-1216-ea169, ts3agent.package.redemptor-all-1216-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP",
+      "run": {
+        "profile": {
+          "minutes": 12,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "stairwaitendhh-landing"
+        }
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3native 0[.]36[.]350-v035rc1 ": 1,
+        "^ts3fixes: settings on: (.*, )?kStairWaitEnd(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]350-v035rc1 ": {
+          "match": [
+            "ts3native 0.36.350-v035rc1 2026-12-16 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.349-v035b 2026-12-14 12:00:00",
+            "ts3native 0.36.350-v035rc1x 2026-12-16 12:00:00"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kStairWaitEnd(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kStairWaitEnd, kZzz",
+            "ts3fixes: settings on: kStairWaitEnd"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kStairWaitEndHh, kZzz",
+            "ts3fixes: settings off: kStairWaitEnd"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL stairwaitendhh-check step 2: mustMatch"
+          ],
+          "noMatch": [
+            "FAILED to read x",
+            "repro: PASS"
+          ]
+        }
+      }
+    },
+    {
+      "id": "hh-privacyshoo-household-ea",
+      "note": "[est 10 min] privacyshoo + privacyshoohh, household shooer (Bunch house, Baseline-SV-Spring), off then on. Pass: an on-arm privacyshoo: line of a household shooer ended by us; off arm about 7 sim-min with the room clear while waiting (else N/A: not triggered).",
+      "asi": "game-copy/ts3native.asi.redemptor-all-1216-ea169",
+      "iniBase": "game-copy/ts3native.ini.redemptor-all-1216",
+      "fixesPackage": "game-copy/ts3fixes.package.redemptor-all-1216-ea169",
+      "pinReason": "repinned 2026-12-16 to set redemptor-all-1216-ea169 (branch merge/redemptor-all-1216: v0.3.5 final-7 + stack-map-next + Redemptor R1/R3/R4/R6/R7; stairobjpasshh, rhexitsharehh and 7 clip / snap recovery twins ON, clip accepted (Rodney 12-16)): ts3native.asi.redemptor-all-1216-ea169, ts3native.ini.redemptor-all-1216, ts3fixes.package.redemptor-all-1216-ea169, ts3agent.package.redemptor-all-1216-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "profile": {
+          "minutes": 8,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "privacyshoo-household-force"
+        }
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3native 0[.]36[.]350-v035rc1 ": 1,
+        "privacyshoo: .+ \\(household\\) \\w+: \\d+ round\\(s\\), [0-9.]+ sim-min to \\w+, room clear while waiting [0-9.]+ sim-min, ended by us [1-9]": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]350-v035rc1 ": {
+          "match": [
+            "ts3native 0.36.350-v035rc1 2026-12-16 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.349-v035b 2026-12-14 12:00:00",
+            "ts3native 0.36.350-v035rc1x 2026-12-16 12:00:00"
+          ]
+        },
+        "privacyshoo: .+ \\(household\\) \\w+: \\d+ round\\(s\\), [0-9.]+ sim-min to \\w+, room clear while waiting [0-9.]+ sim-min, ended by us [1-9]": {
+          "match": [
+            "privacyshoo: Lisa Bunch (household) ToiletPrivacySituation: 1 round(s), 1.25 sim-min to Undisturbed, room clear while waiting 0.25 sim-min, ended by us 1; list: Jack Bunch (Use)"
+          ],
+          "noMatch": [
+            "privacyshoo: Lisa Bunch (household) ToiletPrivacySituation: 1 round(s), 7.00 sim-min to Undisturbed, room clear while waiting 6.50 sim-min, ended by us 0; list: Jack Bunch (Use)",
+            "privacyshoo: Gobias Koffi (NPC) ToiletPrivacySituation: 1 round(s), 1.25 sim-min to Undisturbed, room clear while waiting 0.25 sim-min, ended by us 1; list: -"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL stairwaitendhh-check step 2: mustMatch"
+          ],
+          "noMatch": [
+            "FAILED to read x",
+            "repro: PASS"
+          ]
+        }
+      }
+    },
+    {
+      "id": "hh-rhexitsharehh-force-ea",
+      "note": "[est 15 min] rhexitsharehh household repro (ON since 12-16, clip accepted; household repro still wanted as proof): rhexitshare-force, six household young adults at City Hall, Sunset Valley new game; the repro sets rhsharehh / rhexitshare / rhexitsharehh off then on itself. Pass: off verdict BROKEN, on verdict FIXED (shared a held exit slot up), errors 0, no Sim reset, 0 script errors; FAIL = turn kRhExitShareHh back off.",
+      "asi": "game-copy/ts3native.asi.redemptor-all-1216-ea169",
+      "iniBase": "game-copy/ts3native.ini.redemptor-all-1216",
+      "fixesPackage": "game-copy/ts3fixes.package.redemptor-all-1216-ea169",
+      "pinReason": "repinned 2026-12-16 to set redemptor-all-1216-ea169 (branch merge/redemptor-all-1216: v0.3.5 final-7 + stack-map-next + Redemptor R1/R3/R4/R6/R7; stairobjpasshh, rhexitsharehh and 7 clip / snap recovery twins ON, clip accepted (Rodney 12-16)): ts3native.asi.redemptor-all-1216-ea169, ts3native.ini.redemptor-all-1216, ts3fixes.package.redemptor-all-1216-ea169, ts3agent.package.redemptor-all-1216-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "menu",
+      "run": {
+        "profile": {
+          "minutes": 3,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "loadWorld": "Sunset Valley.world",
+          "repros": [
+            {
+              "id": "rhexitshare-force",
+              "minutes": 10
+            }
+          ]
+        }
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3native 0[.]36[.]350-v035rc1 ": 1,
+        "^ts3fixes: settings on: (.*, )?kRhExitShare(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]350-v035rc1 ": {
+          "match": [
+            "ts3native 0.36.350-v035rc1 2026-12-16 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.349-v035b 2026-12-14 12:00:00",
+            "ts3native 0.36.350-v035rc1x 2026-12-16 12:00:00"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kRhExitShare(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kRhExitShare, kZzz",
+            "ts3fixes: settings on: kRhExitShare"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kRhExitShareDiag, kZzz",
+            "ts3fixes: settings off: kRhExitShare"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL stairwaitendhh-check step 2: mustMatch"
+          ],
+          "noMatch": [
+            "FAILED to read x",
+            "repro: PASS"
+          ]
+        }
+      }
+    },
+    {
+      "id": "hh-stairobjpasshh-check-ea",
+      "note": "[est 4 min] stairobjpasshh (ON since 12-16, clip accepted; household repro still wanted as proof): stairnear-check rule check + active lot stair scan on Baseline-BP. It does NOT force an obstructed landing for a household Sim: a forced household repro (object on every lane end of a stair, household Sim ordered upstairs, stairobjpass + stairobjpasshh on) is still to write. Pass: repro steps ok, 0 FAIL lines, 0 script errors.",
+      "asi": "game-copy/ts3native.asi.redemptor-all-1216-ea169",
+      "iniBase": "game-copy/ts3native.ini.redemptor-all-1216",
+      "fixesPackage": "game-copy/ts3fixes.package.redemptor-all-1216-ea169",
+      "pinReason": "repinned 2026-12-16 to set redemptor-all-1216-ea169 (branch merge/redemptor-all-1216: v0.3.5 final-7 + stack-map-next + Redemptor R1/R3/R4/R6/R7; stairobjpasshh, rhexitsharehh and 7 clip / snap recovery twins ON, clip accepted (Rodney 12-16)): ts3native.asi.redemptor-all-1216-ea169, ts3native.ini.redemptor-all-1216, ts3fixes.package.redemptor-all-1216-ea169, ts3agent.package.redemptor-all-1216-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "stairnear-check",
+          "fixesReport": "stairadj,stairobjpass,stairreset"
+        }
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3native 0[.]36[.]350-v035rc1 ": 1,
+        "^ts3fixes: settings on: (.*, )?kStairObjPass(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]350-v035rc1 ": {
+          "match": [
+            "ts3native 0.36.350-v035rc1 2026-12-16 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.349-v035b 2026-12-14 12:00:00",
+            "ts3native 0.36.350-v035rc1x 2026-12-16 12:00:00"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kStairObjPass(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kStairObjPass, kZzz",
+            "ts3fixes: settings on: kStairObjPass"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kStairObjPassDiag, kZzz",
+            "ts3fixes: settings off: kStairObjPass"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL stairwaitendhh-check step 2: mustMatch"
+          ],
+          "noMatch": [
+            "FAILED to read x",
+            "repro: PASS"
+          ]
+        }
+      }
+    }
+  ]
+}
