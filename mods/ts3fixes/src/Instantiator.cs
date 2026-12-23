@@ -9,6 +9,8 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kFirepitfish = true;  // ON by default (EA bug fix); firepitfish (docs/12262): a roasted fish that has been eaten at the fire pit is deleted
+        [Tunable] public static bool kPetbathhere = true;  // ON by default (EA bug fix); petbathhere (docs/12262): a bathtub away from home offers the pets that are there, not those at home
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
