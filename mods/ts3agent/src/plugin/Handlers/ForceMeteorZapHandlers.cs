@@ -47,11 +47,12 @@ namespace Ts3Agent
             Dispatcher.Register("zapself_force", MzfSelfRun);
             Dispatcher.Register("zapwalkfirst_force", MzfZapRun);
             Dispatcher.Register("cloudraystay_force", MzfCloudRun);
+            Dispatcher.Register("meteorindoors_force", MzfIndoorsRun);
+            Dispatcher.Register("meteorwalkaway_force", MzfWalkRun);
         }
 
         static object MzfOp(string sw, int would, Args a, string cases, MzfDo setup)
         {
-            RequireLive();
             string op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
             if (op == "undo") { r["undone"] = sMzfUndo.Count; MzfUndoAll(); return r; }
@@ -186,7 +187,7 @@ namespace Ts3Agent
         // both arms, so that the editor does not open. The family's money is held at the wanted sum until EA takes it, and given back at the end.
         // exact: exactly the price. little: one Simoleon less once the surgery has begun. plus (control): one more than the price.
 
-        static object MzfSurgeryRun(Args a) { return MzfOp("surgeryexact", 116948, a, "exact|little|plus", MzfSurgerySetup); }
+        static object MzfSurgeryRun(Args a) { RequireLive(); return MzfOp("surgeryexact", 116948, a, "exact|little|plus", MzfSurgerySetup); }
 
         static void MzfSurgerySetup()
         {

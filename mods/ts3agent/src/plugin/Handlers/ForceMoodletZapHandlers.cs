@@ -27,8 +27,8 @@ namespace Ts3Agent
     //   near (control): 3 m, works in both arms; fail (control): the zap goes wrong; cancel (control, only meant for the switch on): the zapper is called off on the way.
     public static partial class Handlers
     {
-        static object MzfSelfRun(Args a) { return MzfOp("zapself", 116951, a, "self|ordinary", MzfZapSetup); }
-        static object MzfZapRun(Args a) { return MzfOp("zapwalkfirst", 116942, a, "far|near|fail|cancel", MzfZapSetup); }
+        static object MzfSelfRun(Args a) { RequireLive(); return MzfOp("zapself", 116951, a, "self|ordinary", MzfZapSetup); }
+        static object MzfZapRun(Args a) { RequireLive(); return MzfOp("zapwalkfirst", 116942, a, "far|near|fail|cancel", MzfZapSetup); }
 
         // A new object of EA's in the Sim's inventory
         static T MzfGive<T>(Sim s, string name, ProductVersion version) where T : GameObject

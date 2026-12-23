@@ -347,3 +347,5 @@ surgeryexact_force,ForceMeteorZapHandlers,Live,"none: a test Sim in the played f
 zapself_force,ForceMoodletZapHandlers,Live,"none: a test Sim zaps herself with the Moodlet Manager (docs/12322 repro)",stress,,handler,live
 zapwalkfirst_force,ForceMoodletZapHandlers,Live,"none: a test Sim zaps another one far away with the Moodlet Manager (docs/12322 repro)",stress,,handler,live
 cloudraystay_force,ForceCloudRayHandlers,Live,"none: a test Sim shoots a cloud at another and is reset in the middle (docs/12322 repro)",stress,,handler,live
+meteorindoors_force,ForceMeteorHandlers,Live,"none: a meteor comes down at the door of an empty house, one test Sim indoors and one outside (docs/12322 repro)",stress,,handler,live
+meteorwalkaway_force,ForceMeteorHandlers,Live,"none: a meteor comes down beside a test Sim of the played family who has the player's order to walk (docs/12322 repro)",stress,,handler,live

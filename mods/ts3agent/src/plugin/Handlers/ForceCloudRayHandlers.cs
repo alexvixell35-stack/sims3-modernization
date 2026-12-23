@@ -25,7 +25,7 @@ namespace Ts3Agent
     // cut: the shooter is reset as soon as the cloud is there. whole (control): the shot ends as it should, the target panics, the cloud goes.
     public static partial class Handlers
     {
-        static object MzfCloudRun(Args a) { return MzfOp("cloudraystay", 116945, a, "cut|whole", MzfCloudSetup); }
+        static object MzfCloudRun(Args a) { RequireLive(); return MzfOp("cloudraystay", 116945, a, "cut|whole", MzfCloudSetup); }
 
         static void MzfCloudSetup()
         {
