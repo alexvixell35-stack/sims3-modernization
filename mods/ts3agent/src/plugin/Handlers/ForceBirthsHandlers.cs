@@ -10,6 +10,7 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Miscellaneous;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
@@ -37,6 +38,8 @@ namespace Ts3Agent
         static TrashPile sFbrtPile;
         static Pregnancy.HaveBabyHospital sFbrtBirth;
         static InteractionInstance sFbrtMeal;
+        static float sFbrtLiking;
+        static bool sFbrtLikingSet;
         static AlarmHandle sFbrtAlarm = AlarmHandle.kInvalidHandle;
         static readonly List<SimDescription> sFbrtFamily = new List<SimDescription>();
 
@@ -112,6 +115,12 @@ namespace Ts3Agent
                 // the state after the companion's order was cancelled: he is on the list and somewhere else (FbrtBirth)
                 RabbitHole hospital = RabbitHole.GetClosestRabbitHoleOfType(RabbitHoleType.Hospital, sFbrtMom.Position);
                 if (hospital == null) throw new McpException("setup: no hospital in this town");
+                // EA sends the father to the hospital when the two like each other enough, and then he is there and not elsewhere. After the first
+                // arm they do, so their liking is put just under EA's gate; undo puts it back.
+                Relationship rel = Relationship.Get(sFbrtMom, sFbrtDad, true);
+                sFbrtLiking = rel.LTR.Liking;
+                sFbrtLikingSet = true;
+                rel.LTR.SetLiking((float)FbrtField(typeof(Pregnancy.HaveBabyHospital), "kLikingGateToGoToHospital").GetValue(null) - 5f);
                 FbrtField(typeof(Pregnancy), "mMultipleBabiesMultiplier").SetValue(p, 100f);
                 sFbrtMom.BuffManager.AddElement(BuffNames.BabyIsComing, Origin.FromPregnancy);
                 sFbrtBirth = Pregnancy.HaveBabyHospital.Singleton.CreateInstance(hospital, sFbrtMom, new InteractionPriority(InteractionPriorityLevel.Pregnancy), false, false) as Pregnancy.HaveBabyHospital;
@@ -137,7 +146,8 @@ namespace Ts3Agent
             if (part == 0)
             {
                 List<Sim> born = FbrtField(typeof(Pregnancy.HaveBabyHospital), "mNewborns").GetValue(sFbrtBirth) as List<Sim>;
-                if (born == null) throw new McpException("setup: no baby yet, birth due " + sFbrtStopped + ", mother does " + (sFbrtMom.CurrentInteraction == null ? "nothing" : sFbrtMom.CurrentInteraction.GetType().Name));
+                if (born == null) throw new McpException("setup: no baby yet, birth due " + sFbrtStopped + ", she is inside " + sFbrtMom.SimInRabbitHolePosture + ", the companion is at the hospital " + (sFbrtDad.LotCurrent == sFbrtBirth.Target.LotCurrent) + " and does " + (sFbrtDad.CurrentInteraction == null ? "nothing" : sFbrtDad.CurrentInteraction.GetType().Name) + ","
+                    + " mother does " + (sFbrtMom.CurrentInteraction == null ? "nothing" : sFbrtMom.CurrentInteraction.GetType().Name));
                 bug = sFbrtBirth.SimFollowers != null && sFbrtBirth.SimFollowers.Contains(sFbrtDad);
                 int lost = 0;
                 foreach (Sim b in born) if (b == null || b.HasBeenDestroyed) lost++;
@@ -199,6 +209,8 @@ namespace Ts3Agent
         {
             AlarmManager.Global.RemoveAlarm(sFbrtAlarm);
             sFbrtAlarm = AlarmHandle.kInvalidHandle;
+            if (sFbrtLikingSet && sFbrtMom != null && !sFbrtMom.HasBeenDestroyed && sFbrtDad != null && !sFbrtDad.HasBeenDestroyed) Relationship.Get(sFbrtMom, sFbrtDad, true).LTR.SetLiking(sFbrtLiking);
+            sFbrtLikingSet = false;
             if (sFbrtMom != null && !sFbrtMom.HasBeenDestroyed)
             {
                 foreach (SimDescription d in new List<SimDescription>(sFbrtMom.Household.AllSimDescriptions))
