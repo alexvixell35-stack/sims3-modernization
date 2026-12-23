@@ -17275,6 +17275,16 @@
       "what": "missing localization keys: lockeyremap (2202), 2203-2204 spare",
       "at": "2026-12-19T16:44:23.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12318",
+      "kind": "doc",
+      "from": 12318,
+      "to": 12318,
+      "by": "applyguard-build-1223",
+      "what": "every step of Fixes.Apply / ApplyTuned fails on its own (build-fixes.ts writes the try/catch into the compiled copy); no counter slots",
+      "at": "2026-12-23T18:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

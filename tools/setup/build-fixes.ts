@@ -15,6 +15,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { TYPE_S3SA, fnv64, s3saEncode, writePackage } from '../dbpf.ts';
 import { publicize } from './publicize.ts';
+import { guardSteps } from './step-guard.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const CSC = process.env.TS3_CSC ?? 'C:/Windows/Microsoft.NET/Framework/v4.0.30319/csc.exe'; // TS3_CSC: another C# compiler, e.g. Roslyn on Linux
@@ -2311,17 +2312,21 @@ const refPath = (r: string) => {
   writeFileSync(pub, publicize(readFileSync(join(REF_DIR, `${r}.dll`)), PUB_REF[r]));
   return pub;
 };
-const compile = (srcDir: string, out: string, extraRefs: string[] = []) => (lintStatics(srcDir),
+const compile = (srcDir: string, out: string, extraRefs: string[] = [], instead: Record<string, string> = {}) => (lintStatics(srcDir),
   execFileSync(CSC, ['/nologo', '/nostdlib+', '/noconfig', '/target:library', '/optimize+', '/langversion:5', '/warn:4',
     '/nowarn:414,169,649', `/out:${out}`, ...REFS.map(r => `/reference:${refPath(r)}`), ...extraRefs.map(r => `/reference:${r}`),
     // file names relative to cwd: absolute paths from a worktree overflow Windows' 32 K command line
-    ...readdirSync(srcDir).filter(f => f.endsWith('.cs'))], { windowsHide: true, stdio: 'inherit', cwd: srcDir }));
+    ...readdirSync(srcDir).filter(f => f.endsWith('.cs')).map(f => instead[f] ?? f)], { windowsHide: true, stdio: 'inherit', cwd: srcDir }));
 // builds.json tuning (and queue.ts tuningPinMiss) reads this XML only: a default-ON tunable missing here reads as off
 // (far-rh-l1-1210 12-10: kFarCareer / kFarRhL1 absent, repin dry-run refused, pins hand-edited)
 for (const f of readdirSync(src).filter(f => f.endsWith('.cs')))
   for (const m of readFileSync(join(src, f), 'utf8').matchAll(/\[Tunable\]\s*public static bool (k\w+)\s*=\s*true\s*;/g))
     if (!TUNING_XML.includes(`<${m[1]} value=`)) throw new Error(`${f}: [Tunable] ${m[1]} = true is not in TUNING_XML: add <${m[1]} value="True" />`);
-compile(src, dll);
+// docs/12318: each step of Fixes.Apply / ApplyTuned fails on its own. Only this compiled copy has the try/catch; compiler messages name the source.
+const guarded = guardSteps(readFileSync(join(src, 'Fixes.cs'), 'utf8'), join(src, 'Fixes.cs')), guardedCs = join(outDir, 'Fixes.guarded.cs');
+writeFileSync(guardedCs, guarded.text);
+for (const b of guarded.bare) console.log(`Fixes.cs:${b.line}: ${b.name} is no plain call, so a throw there still stops the steps after it (docs/12318)`);
+compile(src, dll, [], { 'Fixes.cs': guardedCs });
 // what only the game's Mono finds: unresolved refs and name-only GetMethod lookups that are ambiguous in the game's
 // assemblies (one in a static initializer killed every fix in r43). Local-only: skipped without game-copy.
 execFileSync(process.execPath, [join(ROOT, 'tools', 'static', 'refs-resolve-check.ts'), dll, '--src', src], { windowsHide: true, stdio: 'inherit' });

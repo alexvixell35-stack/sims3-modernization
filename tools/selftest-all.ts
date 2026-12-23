@@ -193,6 +193,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/casdefaultskin/run.ts': CSC,
   'tools/selftest/casoccultlog/run.ts': CSC,
   'tools/selftest/stalelevel/run.ts': CSC,
+  'tools/selftest/stepguard/run.ts': CSC,
   'tools/selftest/caspropagateextra/run.ts': CSC,
   'tools/selftest/caspropagateoutfits/run.ts': CSC,
   'tools/selftest/castintreset/run.ts': CSC,
@@ -402,6 +403,8 @@ const MTS_EXT = 'Chrome extension script (chrome.* APIs); its parsers run in too
 // Paths kept out of the public repo by .gitattributes export-ignore (maintainer-only tools).
 const INTERNAL = ['tools/mts-helper/', '.claude/hooks/']; // hooks: the maintainer's agent rules are not published, only orchestrator-guard.ts is
 const NO_SELF_CHECK: Record<string, string> = {
+  'tools/harness/step-fails.ts': 'covered by tools/selftest/stepguard/run.ts',
+  'tools/setup/step-guard.ts': 'covered by tools/selftest/stepguard/run.ts',
   'tools/claude-handoff-lab/del.ts': 'live handoff lab helper: needs a real claude session, not run offline',
   'tools/claude-handoff-lab/facts.ts': 'live handoff lab helper: needs a real claude session, not run offline',
   'tools/claude-handoff-lab/lab.ts': 'live handoff lab helper: needs a real claude session, not run offline',
