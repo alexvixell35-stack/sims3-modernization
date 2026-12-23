@@ -270679,6 +270679,195 @@
     ]
   },
   {
+    "id": "socialtipreset-force",
+    "bug": "SocialComponent.AddSocials shares one greyed-out tooltip callback across candidates: after one greyed-out social, hidden socials are listed and count against the 24-social cap (docs/4400)",
+    "fix": "ts3fixes SocialTipReset.cs: socialtipreset (default on, EA bug fix), docs/4400",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
+    "note": "Case trace: AddSocials lists a candidate when IsPass(result) || callback != null and the callback is declared once before the loop; SocialInteractionA.Definition.Test clears it only on a CanSocializeWith failure with a silent ActionData retest, so the step picks a hidden social whose Test keeps a carried tooltip (probed with a dummy callback). The force step calls EA's own AddSocials on [greyed, hidden] for the active Sim and counts the hook's counters around that one synchronous call. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (hidden social listed). on: 'verdict: FIXED' (not listed). errors 0. Counters: off would 40003 up; on fixed 40000/40001 up; errors 40002 = 0.",
+    "switches": [
+      "socialtipreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialtipreset": false
+        },
+        "mustMatch": "\"socialtipreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "socialtipreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim, one target with a greyed-out social and a hidden one that keeps a carried tooltip"
+      },
+      {
+        "cmd": "socialtipreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SocialComponent.AddSocials on [greyed, hidden], user-directed, cap 24"
+      },
+      {
+        "cmd": "socialtipreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialTipResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialtipreset": true
+        },
+        "mustMatch": "\"socialtipreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "socialtipreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim, one target with a greyed-out social and a hidden one that keeps a carried tooltip"
+      },
+      {
+        "cmd": "socialtipreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SocialComponent.AddSocials on [greyed, hidden], user-directed, cap 24"
+      },
+      {
+        "cmd": "socialtipreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialTipResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialtipreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "socialtipreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialtipreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "clear the remembered state (setup changes nothing)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"socialtipreset force (switch off): Ann Lee -> Bo Kim, greyed AskToMoveIn then hidden TalkAboutSchool: listed 2, hidden listed 1; stale tooltip kept 1, dropped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"socialtipreset force (switch on): Ann Lee -> Bo Kim, greyed AskToMoveIn then hidden TalkAboutSchool: listed 2, hidden listed 1; stale tooltip kept 1, dropped 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"socialtipreset force (switch off): Ann Lee -> Bo Kim, greyed AskToMoveIn then hidden TalkAboutSchool: listed 2, hidden listed 1; stale tooltip kept 1, dropped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"socialtipreset force (switch on): Ann Lee -> Bo Kim, greyed AskToMoveIn then hidden TalkAboutSchool: listed 2, hidden listed 1; stale tooltip kept 1, dropped 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"socialtipreset force (switch off): Ann Lee -> Bo Kim, greyed AskToMoveIn then hidden TalkAboutSchool: listed 2, hidden listed 1; stale tooltip kept 1, dropped 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"socialtipreset force (switch on): Ann Lee -> Bo Kim, greyed AskToMoveIn then hidden TalkAboutSchool: listed 2, hidden listed 1; stale tooltip kept 1, dropped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"socialtipreset\":false": {
+        "match": [
+          "{\"socialtipreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"socialtipreset\":true}"
+        ]
+      },
+      "\"socialtipreset\":true": {
+        "match": [
+          "{\"socialtipreset\":true}"
+        ],
+        "noMatch": [
+          "{\"socialtipreset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "socialtipreset result (switch off): would 40003=1, fixed 40000=0, fixed hh 40001=0, errors 40002=0"
+        ],
+        "noMatch": [
+          "socialtipreset result (switch on): would 40003=1, fixed 40000=1, fixed hh 40001=0, errors 40002=0",
+          "socialtipreset result (switch off): would 40003=0, fixed 40000=0, fixed hh 40001=0, errors 40002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "socialtipreset result (switch on): would 40003=1, fixed 40000=1, fixed hh 40001=0, errors 40002=0",
+          "socialtipreset result (switch on): would 40003=0, fixed 40000=0, fixed hh 40001=2, errors 40002=0"
+        ],
+        "noMatch": [
+          "socialtipreset result (switch off): would 40003=1, fixed 40000=0, fixed hh 40001=0, errors 40002=0",
+          "socialtipreset result (switch on): would 40003=1, fixed 40000=1, fixed hh 40001=0, errors 40002=2",
+          "socialtipreset result (switch on): would 40003=1, fixed 40000=0, fixed hh 40001=0, errors 40002=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,194 +274052,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "socialtipreset-force",
-    "bug": "SocialComponent.AddSocials shares one greyed-out tooltip callback across candidates: after one greyed-out social, hidden socials are listed and count against the 24-social cap (docs/4400)",
-    "fix": "ts3fixes SocialTipReset.cs: socialtipreset (default on, EA bug fix), docs/4400",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
-    "note": "Case trace: AddSocials lists a candidate when IsPass(result) || callback != null and the callback is declared once before the loop; SocialInteractionA.Definition.Test clears it only on a CanSocializeWith failure with a silent ActionData retest, so the step picks a hidden social whose Test keeps a carried tooltip (probed with a dummy callback). The force step calls EA's own AddSocials on [greyed, hidden] for the active Sim and counts the hook's counters around that one synchronous call. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (hidden social listed). on: 'verdict: FIXED' (not listed). errors 0. Counters: off would 40003 up; on fixed 40000/40001 up; errors 40002 = 0.",
-    "switches": [
-      "socialtipreset"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialtipreset": false
-        },
-        "mustMatch": "\"socialtipreset\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "socialtipreset_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim, one target with a greyed-out social and a hidden one that keeps a carried tooltip"
-      },
-      {
-        "cmd": "socialtipreset_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's SocialComponent.AddSocials on [greyed, hidden], user-directed, cap 24"
-      },
-      {
-        "cmd": "socialtipreset_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SocialTipResetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialtipreset": true
-        },
-        "mustMatch": "\"socialtipreset\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "socialtipreset_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim, one target with a greyed-out social and a hidden one that keeps a carried tooltip"
-      },
-      {
-        "cmd": "socialtipreset_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's SocialComponent.AddSocials on [greyed, hidden], user-directed, cap 24"
-      },
-      {
-        "cmd": "socialtipreset_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SocialTipResetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialtipreset": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "socialtipreset": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "socialtipreset_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "clear the remembered state (setup changes nothing)"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"socialtipreset force (switch off): Ann Lee -> Bo Kim, greyed AskToMoveIn then hidden TalkAboutSchool: listed 2, hidden listed 1; stale tooltip kept 1, dropped 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"socialtipreset force (switch on): Ann Lee -> Bo Kim, greyed AskToMoveIn then hidden TalkAboutSchool: listed 2, hidden listed 1; stale tooltip kept 1, dropped 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"socialtipreset force (switch off): Ann Lee -> Bo Kim, greyed AskToMoveIn then hidden TalkAboutSchool: listed 2, hidden listed 1; stale tooltip kept 1, dropped 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"socialtipreset force (switch on): Ann Lee -> Bo Kim, greyed AskToMoveIn then hidden TalkAboutSchool: listed 2, hidden listed 1; stale tooltip kept 1, dropped 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"socialtipreset force (switch off): Ann Lee -> Bo Kim, greyed AskToMoveIn then hidden TalkAboutSchool: listed 2, hidden listed 1; stale tooltip kept 1, dropped 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"socialtipreset force (switch on): Ann Lee -> Bo Kim, greyed AskToMoveIn then hidden TalkAboutSchool: listed 2, hidden listed 1; stale tooltip kept 1, dropped 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"socialtipreset\":false": {
-        "match": [
-          "{\"socialtipreset\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"socialtipreset\":true}"
-        ]
-      },
-      "\"socialtipreset\":true": {
-        "match": [
-          "{\"socialtipreset\":true}"
-        ],
-        "noMatch": [
-          "{\"socialtipreset\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "socialtipreset result (switch off): would 40003=1, fixed 40000=0, fixed hh 40001=0, errors 40002=0"
-        ],
-        "noMatch": [
-          "socialtipreset result (switch on): would 40003=1, fixed 40000=1, fixed hh 40001=0, errors 40002=0",
-          "socialtipreset result (switch off): would 40003=0, fixed 40000=0, fixed hh 40001=0, errors 40002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "socialtipreset result (switch on): would 40003=1, fixed 40000=1, fixed hh 40001=0, errors 40002=0",
-          "socialtipreset result (switch on): would 40003=0, fixed 40000=0, fixed hh 40001=2, errors 40002=0"
-        ],
-        "noMatch": [
-          "socialtipreset result (switch off): would 40003=1, fixed 40000=0, fixed hh 40001=0, errors 40002=0",
-          "socialtipreset result (switch on): would 40003=1, fixed 40000=1, fixed hh 40001=0, errors 40002=2",
-          "socialtipreset result (switch on): would 40003=1, fixed 40000=0, fixed hh 40001=0, errors 40002=0"
-        ]
-      }
-    }
   }
 ]
