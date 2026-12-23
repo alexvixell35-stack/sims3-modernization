@@ -4,7 +4,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/LongSaves.cs
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-**Which switches change a save.** `elderoffworld`, `elderservice`, `nomausoleumdead` and `minisimhome` take Sims or records out of the save, so they are off. `unicornfoalkeep` adds up to two values to a packed mare (bin, moving, record), not to the save itself. `teddylimit` writes nothing.
+**Which switches change a save.** `elderoffworld`, `elderservice`, `nomausoleumdead` and `minisimhome` take Sims or records out of the save, so they are off. `unicornfoalkeep` adds up to two values to the exported data of a mare in foal (bin, moving, and the copy the game keeps with the record of a Sim who left); the mare in the running town is saved as before. `teddylimit` writes nothing.
 
 **Numbers of our own.** The hour of the nightly pass of `nomausoleumdead` and `minisimhome` (3:00) is ours; EA has none for it. It comes after the midnight work and after `savecleanup`. The two keys under which `unicornfoalkeep` writes its values are ours too. Shipped and read from the game at run time: `kMummyTeddyBearThresholds` (seven values, 1500 to 150) and `kMummyTeddyBearCount` (7).
 

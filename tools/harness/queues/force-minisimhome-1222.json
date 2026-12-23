@@ -76,8 +76,8 @@
           ]
         }
       },
-      "fixesPackage": "game-copy/ts3fixes.package.minisimhome",
-      "pinReason": "minisimhome is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kMinisimhome"
+      "fixesPackage": "game-copy/ts3fixes.package.longsaves",
+      "pinReason": "four switches are off by default and their hooks install only when they are on at load: package built with build-fixes.ts --on kElderoffworld,kElderservice,kNomausoleumdead,kMinisimhome"
     }
   ]
 }
