@@ -39,8 +39,8 @@ namespace Ts3Fixes
         static IGameObject sArxBear;
         static int sArxNumber;
 
-        // The case is there: count it; true when the switch is on.
-        static bool ArxTry(string sw, int would) { PatchCounters()[would]++; return ShortcutOn(sw); }
+        // The case is there: count it. Always true, so that the switch is read next to it, by name (check-live-map.ts looks for that).
+        static bool ArxSeen(int would) { PatchCounters()[would]++; return true; }
 
         static void ArxDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
 
@@ -64,8 +64,8 @@ namespace Ts3Fixes
                 Patch(sArxRefill, "Run", Type.EmptyTypes, typeof(ArxRefillHook), "RefillHook", "RefillOrig");
             if (ArxHave("mummybearname", sArxMade, "CollectionDisplayMultiItem.sNumberOfMummyTeddyBearsProduced") && ArxHave("mummybearname", sArxTransfig, "CollectionDisplayMultiItem.Transfigurificate"))
             {
-                Patch(typeof(CollectionDisplayMultiItem), "CreateTransfigurificatedObject", new Type[] { typeof(Sim) }, typeof(ArxMakeHook), "MakeHook", "MakeOrig");
-                Patch(sArxTransfig, "Run", Type.EmptyTypes, typeof(ArxCaseHook), "CaseHook", "CaseOrig");
+                Patch(typeof(CollectionDisplayMultiItem), "CreateTransfigurificatedObject", new Type[] { typeof(Sim) }, typeof(ArxBearHook), "MakeHook", "MakeOrig");
+                Patch(sArxTransfig, "Run", Type.EmptyTypes, typeof(ArxBearHook), "CaseHook", "CaseOrig");
             }
             Patch(typeof(BotMakingStation.CreateNanites), "Run", Type.EmptyTypes, typeof(ArxNaniteHook), "NaniteHook", "NaniteOrig");
             Patch(typeof(BotMakingStation.CreateTraitChip), "Run", Type.EmptyTypes, typeof(ArxChipHook), "ChipHook", "ChipOrig");
@@ -100,7 +100,7 @@ namespace Ts3Fixes
             private void ScreenHook(CocktailTableArcadeMachine.ScreenState state, Slot fxJoint)
             {
                 int effect = ArxEffect(state);
-                if (effect != 0 && ArxTry("arcadefx", kArxArcade))
+                if (effect != 0 && ArxSeen(kArxArcade) && ShortcutOn("arcadefx"))
                 {
                     try
                     {
@@ -134,7 +134,7 @@ namespace Ts3Fixes
                 try
                 {
                     price = (int)sArxPrice.GetValue(null);
-                    exact = ArxExact(Actor.FamilyFunds, price) && ArxTry("gumballexact", kArxGumball);
+                    exact = ArxExact(Actor.FamilyFunds, price) && ArxSeen(kArxGumball) && ShortcutOn("gumballexact");
                     if (exact) balls = (SacsEventHandler)Bind(typeof(SacsEventHandler), this, sArxBalls);
                 }
                 catch (ResetException) { throw; }
@@ -166,8 +166,9 @@ namespace Ts3Fixes
 
         // ---- mummybearname -----------------------------------------------------------------------------------------------
 
-        public class ArxMakeHook
+        public class ArxBearHook
         {
+            // `this` is the display case here ...
             public IGameObject MakeHook(Sim actor)
             {
                 IGameObject made = MakeOrig(actor);
@@ -184,10 +185,8 @@ namespace Ts3Fixes
                 return made;
             }
             public IGameObject MakeOrig(Sim actor) { return null; }
-        }
 
-        public class ArxCaseHook
-        {
+            // ... and the Transfigurificate order here.
             // EA names the bear after the message about it, but by then it has let go of the object. Named at the same point: the message
             // still says what kind of object was made.
             protected bool CaseHook()
@@ -195,12 +194,12 @@ namespace Ts3Fixes
                 CollectionDisplayMultiItem display = ((Interaction<Sim, CollectionDisplayMultiItem>)(object)this).Target;
                 if (object.ReferenceEquals(sArxCase, display)) { sArxCase = null; sArxBear = null; }
                 try { return CaseOrig(); }
-                finally { ArxNameBear(display); }
+                finally { ArxNameBear(display, ShortcutOn("mummybearname")); }
             }
             protected bool CaseOrig() { return false; }
         }
 
-        static void ArxNameBear(CollectionDisplayMultiItem display)
+        static void ArxNameBear(CollectionDisplayMultiItem display, bool on)
         {
             if (display == null || !object.ReferenceEquals(sArxCase, display)) return;
             IGameObject bear = sArxBear;
@@ -210,7 +209,7 @@ namespace Ts3Fixes
             {
                 if (bear == null || bear.HasBeenDestroyed || bear.NameComponent == null) return;
                 string key = ArxNameKey(sArxNumber);
-                if (!Localization.HasLocalizationString(key) || !ArxTry("mummybearname", kArxBear)) return;
+                if (!Localization.HasLocalizationString(key) || !ArxSeen(kArxBear) || !on) return;
                 string name = Localization.LocalizeString(key);
                 bear.NameComponent.SetName(name);
                 ArxDone(bear.NameComponent.Name == name, kArxBear);
@@ -222,11 +221,11 @@ namespace Ts3Fixes
 
         // Three orders switch the station's screen on and have a way out that forgets "off": making nanites and making a trait chip when
         // something else ends them, changing a bot when the bot doesn't get into the station. Still inside the order: nobody else has the station.
-        static void ArxScreenOff(InteractionInstance order, BotMakingStation station, bool finished, bool brokenOff)
+        static void ArxScreenOff(InteractionInstance order, BotMakingStation station, bool on, bool finished, bool brokenOff)
         {
             try
             {
-                if (station == null || !ArxLeftOn(order.mCurrentStateMachine != null, finished, brokenOff) || station.HasBeenDestroyed || !ArxTry("nanitescreen", kArxScreen)) return;
+                if (station == null || !ArxLeftOn(order.mCurrentStateMachine != null, finished, brokenOff) || station.HasBeenDestroyed || !ArxSeen(kArxScreen) || !on) return;
                 station.SetGeometryState("off");
                 ArxDone(true, kArxScreen);
             }
@@ -241,7 +240,7 @@ namespace Ts3Fixes
                 bool returned = false, finished = false;
                 try { finished = NaniteOrig(); returned = true; return finished; }
                 // A nanite that didn't work out also ends with false, after EA's "off": only the cancel from outside counts there.
-                finally { ArxScreenOff(me, me.Target, finished, !returned || me.Actor.HasExitReason(ExitReason.CancelExternal)); }
+                finally { ArxScreenOff(me, me.Target, ShortcutOn("nanitescreen"), finished, !returned || me.Actor.HasExitReason(ExitReason.CancelExternal)); }
             }
             protected bool NaniteOrig() { return false; }
         }
@@ -253,7 +252,7 @@ namespace Ts3Fixes
                 BotMakingStation.CreateTraitChip me = (BotMakingStation.CreateTraitChip)(object)this;
                 bool returned = false, finished = false;
                 try { finished = ChipOrig(); returned = true; return finished; }
-                finally { ArxScreenOff(me, me.Target, finished, !returned || me.Actor.HasExitReason(ExitReason.CancelExternal)); }
+                finally { ArxScreenOff(me, me.Target, ShortcutOn("nanitescreen"), finished, !returned || me.Actor.HasExitReason(ExitReason.CancelExternal)); }
             }
             protected bool ChipOrig() { return false; }
         }
@@ -265,7 +264,7 @@ namespace Ts3Fixes
                 BotMakingStation.CustomizeServobotA me = (BotMakingStation.CustomizeServobotA)(object)this;
                 bool finished = false;
                 try { finished = CustomizeOrig(); return finished; }
-                finally { ArxScreenOff(me, me.Target, finished, true); }  // false with the state machine started: only the bot that didn't come
+                finally { ArxScreenOff(me, me.Target, ShortcutOn("nanitescreen"), finished, true); }  // false with the state machine started: only the bot that didn't come
             }
             protected bool CustomizeOrig() { return false; }
         }
