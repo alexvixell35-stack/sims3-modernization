@@ -270679,6 +270679,699 @@
     ]
   },
   {
+    "id": "graaiinsdummy-force",
+    "bug": "Plant.Graaiins.Run stores the hidden soil from GetStateMachine in mDummyIk and has no Cleanup that destroys it (docs/6700)",
+    "fix": "ts3fixes ZombieGarden.cs: graaiinsdummy (default on, EA bug fix), docs/6700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every attack gets a new soil (Soil.Create, AddToWorld). Nothing else holds it, and Plant.CleanupGardeningObjects skips IsDummyIk soils. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56000 up). on: 'verdict: FIXED' (fixed 56001 up). errors 56002 = 0.",
+    "switches": [
+      "graaiinsdummy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinsdummy": false
+        },
+        "mustMatch": "\"graaiinsdummy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "graaiinsdummy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a plant attack that has made its hidden soil"
+      },
+      {
+        "cmd": "graaiinsdummy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the attack's Cleanup"
+      },
+      {
+        "cmd": "graaiinsdummy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GraaiinsDummyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "graaiinsdummy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinsdummy": true
+        },
+        "mustMatch": "\"graaiinsdummy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "graaiinsdummy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a plant attack that has made its hidden soil"
+      },
+      {
+        "cmd": "graaiinsdummy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the attack's Cleanup"
+      },
+      {
+        "cmd": "graaiinsdummy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GraaiinsDummyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "graaiinsdummy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinsdummy": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinsdummy": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "graaiinsdummy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"graaiinsdummy force (switch off): hidden soil still in the world after the attack ended true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"graaiinsdummy force (switch on): hidden soil still in the world after the attack ended true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"graaiinsdummy force (switch off): hidden soil still in the world after the attack ended true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"graaiinsdummy force (switch on): hidden soil still in the world after the attack ended true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"graaiinsdummy force (switch off): hidden soil still in the world after the attack ended true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"graaiinsdummy force (switch on): hidden soil still in the world after the attack ended true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"graaiinsdummy\":false": {
+        "match": [
+          "{\"graaiinsdummy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"graaiinsdummy\":true}"
+        ]
+      },
+      "\"graaiinsdummy\":true": {
+        "match": [
+          "{\"graaiinsdummy\":true}"
+        ],
+        "noMatch": [
+          "{\"graaiinsdummy\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "graaiinsdummy result (switch off): would 56000=1, fixed 56001=0, errors 56002=0"
+        ],
+        "noMatch": [
+          "graaiinsdummy result (switch on): would 56000=1, fixed 56001=1, errors 56002=0",
+          "graaiinsdummy result (switch off): would 56000=0, fixed 56001=0, errors 56002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "graaiinsdummy result (switch on): would 56000=1, fixed 56001=1, errors 56002=0"
+        ],
+        "noMatch": [
+          "graaiinsdummy result (switch off): would 56000=1, fixed 56001=0, errors 56002=0",
+          "graaiinsdummy result (switch on): would 56000=1, fixed 56001=1, errors 56002=2",
+          "graaiinsdummy result (switch on): would 56000=1, fixed 56001=0, errors 56002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "graaiinssweep-force",
+    "bug": "Plant.CleanupGardeningObjects skips every IsDummyIk soil, so the ones Plant.Graaiins left stay in the save (docs/6700)",
+    "fix": "ts3fixes ZombieGarden.cs: graaiinssweep (default on, EA bug fix), docs/6700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The initializer list runs CleanupGardeningObjects once per world load; no other code removes a dummy soil. The step's held soil is the control: it must stay in both arms. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56003 up). on: 'verdict: FIXED' (fixed 56004 up). errors 56005 = 0.",
+    "switches": [
+      "graaiinssweep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinssweep": false
+        },
+        "mustMatch": "\"graaiinssweep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "graaiinssweep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: one hidden soil nobody uses and one held by an attack"
+      },
+      {
+        "cmd": "graaiinssweep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's soil cleanup with the attack in an NPC's queue"
+      },
+      {
+        "cmd": "graaiinssweep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GraaiinsSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "graaiinssweep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinssweep": true
+        },
+        "mustMatch": "\"graaiinssweep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "graaiinssweep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: one hidden soil nobody uses and one held by an attack"
+      },
+      {
+        "cmd": "graaiinssweep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's soil cleanup with the attack in an NPC's queue"
+      },
+      {
+        "cmd": "graaiinssweep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GraaiinsSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "graaiinssweep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinssweep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinssweep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "graaiinssweep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"graaiinssweep\":false": {
+        "match": [
+          "{\"graaiinssweep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"graaiinssweep\":true}"
+        ]
+      },
+      "\"graaiinssweep\":true": {
+        "match": [
+          "{\"graaiinssweep\":true}"
+        ],
+        "noMatch": [
+          "{\"graaiinssweep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "graaiinssweep result (switch off): would 56003=1, fixed 56004=0, errors 56005=0"
+        ],
+        "noMatch": [
+          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=0",
+          "graaiinssweep result (switch off): would 56003=0, fixed 56004=0, errors 56005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=0"
+        ],
+        "noMatch": [
+          "graaiinssweep result (switch off): would 56003=1, fixed 56004=0, errors 56005=0",
+          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=2",
+          "graaiinssweep result (switch on): would 56003=1, fixed 56004=0, errors 56005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "graaiinssweep-saveload",
+    "bug": "Plant.CleanupGardeningObjects skips every IsDummyIk soil, so the ones Plant.Graaiins left stay in the save (docs/6700)",
+    "fix": "ts3fixes ZombieGarden.cs: graaiinssweep (default on, EA bug fix), docs/6700",
+    "save": "any",
+    "note": "A real save and reload. The two hidden soils are made by hand with the switch off, saved, loaded with the switch off (counter would, soils stay), then loaded again with the switch on (counter fixed, soils gone). Compare object_types before the save and after each load: only the hidden soils may differ. Built 2026-12-22.",
+    "expect": "off load: would 56003 up, soils stay. on load: fixed 56004 up, errors 56005 = 0, Soil count down by the two hidden soils only.",
+    "switches": [
+      "graaiinssweep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinssweep": false
+        },
+        "mustMatch": "\"graaiinssweep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "graaiinssweep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "two hidden soils nobody uses (set by hand, as an old plant attack leaves them)"
+      },
+      {
+        "cmd": "object_types",
+        "args": {
+          "match": "Sims3",
+          "all": true
+        },
+        "max": 400000,
+        "waitS": 1,
+        "note": "objects by type before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "h1222-gsweep"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "h1222-gsweep.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "h1222-gsweep.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session (EA in-game load path)"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared in the loaded world"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "off: switch state after the load"
+      },
+      {
+        "cmd": "object_types",
+        "args": {
+          "match": "Sims3",
+          "all": true
+        },
+        "max": 400000,
+        "waitS": 1,
+        "note": "off: objects by type after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GraaiinsSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off counters of the load cleanup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinssweep": true
+        },
+        "mustMatch": "\"graaiinssweep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "h1222-gsweep.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "h1222-gsweep.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the save in the same session (EA in-game load path)"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared in the loaded world"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "on: switch state after the load"
+      },
+      {
+        "cmd": "object_types",
+        "args": {
+          "match": "Sims3",
+          "all": true
+        },
+        "max": 400000,
+        "waitS": 1,
+        "note": "on: objects by type after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GraaiinsSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on counters of the load cleanup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinssweep": true
+        },
+        "note": "default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinssweep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "graaiinssweep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"graaiinssweep\":false": {
+        "match": [
+          "{\"graaiinssweep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"graaiinssweep\":true}"
+        ]
+      },
+      "\"graaiinssweep\":true": {
+        "match": [
+          "{\"graaiinssweep\":true}"
+        ],
+        "noMatch": [
+          "{\"graaiinssweep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "graaiinssweep result (switch off): would 56003=1, fixed 56004=0, errors 56005=0"
+        ],
+        "noMatch": [
+          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=0",
+          "graaiinssweep result (switch off): would 56003=0, fixed 56004=0, errors 56005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=0"
+        ],
+        "noMatch": [
+          "graaiinssweep result (switch off): would 56003=1, fixed 56004=0, errors 56005=0",
+          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=2",
+          "graaiinssweep result (switch on): would 56003=1, fixed 56004=0, errors 56005=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,698 +274556,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "graaiinsdummy-force",
-    "bug": "Plant.Graaiins.Run stores the hidden soil from GetStateMachine in mDummyIk and has no Cleanup that destroys it (docs/6700)",
-    "fix": "ts3fixes ZombieGarden.cs: graaiinsdummy (default on, EA bug fix), docs/6700",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every attack gets a new soil (Soil.Create, AddToWorld). Nothing else holds it, and Plant.CleanupGardeningObjects skips IsDummyIk soils. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 56000 up). on: 'verdict: FIXED' (fixed 56001 up). errors 56002 = 0.",
-    "switches": [
-      "graaiinsdummy"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "graaiinsdummy": false
-        },
-        "mustMatch": "\"graaiinsdummy\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "graaiinsdummy_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a plant attack that has made its hidden soil"
-      },
-      {
-        "cmd": "graaiinsdummy_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the attack's Cleanup"
-      },
-      {
-        "cmd": "graaiinsdummy_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GraaiinsDummyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "graaiinsdummy_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "graaiinsdummy": true
-        },
-        "mustMatch": "\"graaiinsdummy\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "graaiinsdummy_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a plant attack that has made its hidden soil"
-      },
-      {
-        "cmd": "graaiinsdummy_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the attack's Cleanup"
-      },
-      {
-        "cmd": "graaiinsdummy_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GraaiinsDummyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "graaiinsdummy_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "graaiinsdummy": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "graaiinsdummy": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "graaiinsdummy_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"graaiinsdummy force (switch off): hidden soil still in the world after the attack ended true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"graaiinsdummy force (switch on): hidden soil still in the world after the attack ended true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"graaiinsdummy force (switch off): hidden soil still in the world after the attack ended true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"graaiinsdummy force (switch on): hidden soil still in the world after the attack ended true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"graaiinsdummy force (switch off): hidden soil still in the world after the attack ended true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"graaiinsdummy force (switch on): hidden soil still in the world after the attack ended true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"graaiinsdummy\":false": {
-        "match": [
-          "{\"graaiinsdummy\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"graaiinsdummy\":true}"
-        ]
-      },
-      "\"graaiinsdummy\":true": {
-        "match": [
-          "{\"graaiinsdummy\":true}"
-        ],
-        "noMatch": [
-          "{\"graaiinsdummy\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "graaiinsdummy result (switch off): would 56000=1, fixed 56001=0, errors 56002=0"
-        ],
-        "noMatch": [
-          "graaiinsdummy result (switch on): would 56000=1, fixed 56001=1, errors 56002=0",
-          "graaiinsdummy result (switch off): would 56000=0, fixed 56001=0, errors 56002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "graaiinsdummy result (switch on): would 56000=1, fixed 56001=1, errors 56002=0"
-        ],
-        "noMatch": [
-          "graaiinsdummy result (switch off): would 56000=1, fixed 56001=0, errors 56002=0",
-          "graaiinsdummy result (switch on): would 56000=1, fixed 56001=1, errors 56002=2",
-          "graaiinsdummy result (switch on): would 56000=1, fixed 56001=0, errors 56002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "graaiinssweep-force",
-    "bug": "Plant.CleanupGardeningObjects skips every IsDummyIk soil, so the ones Plant.Graaiins left stay in the save (docs/6700)",
-    "fix": "ts3fixes ZombieGarden.cs: graaiinssweep (default on, EA bug fix), docs/6700",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The initializer list runs CleanupGardeningObjects once per world load; no other code removes a dummy soil. The step's held soil is the control: it must stay in both arms. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 56003 up). on: 'verdict: FIXED' (fixed 56004 up). errors 56005 = 0.",
-    "switches": [
-      "graaiinssweep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "graaiinssweep": false
-        },
-        "mustMatch": "\"graaiinssweep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "graaiinssweep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: one hidden soil nobody uses and one held by an attack"
-      },
-      {
-        "cmd": "graaiinssweep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's soil cleanup with the attack in an NPC's queue"
-      },
-      {
-        "cmd": "graaiinssweep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GraaiinsSweepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "graaiinssweep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "graaiinssweep": true
-        },
-        "mustMatch": "\"graaiinssweep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "graaiinssweep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: one hidden soil nobody uses and one held by an attack"
-      },
-      {
-        "cmd": "graaiinssweep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's soil cleanup with the attack in an NPC's queue"
-      },
-      {
-        "cmd": "graaiinssweep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GraaiinsSweepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "graaiinssweep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "graaiinssweep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "graaiinssweep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "graaiinssweep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"graaiinssweep\":false": {
-        "match": [
-          "{\"graaiinssweep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"graaiinssweep\":true}"
-        ]
-      },
-      "\"graaiinssweep\":true": {
-        "match": [
-          "{\"graaiinssweep\":true}"
-        ],
-        "noMatch": [
-          "{\"graaiinssweep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "graaiinssweep result (switch off): would 56003=1, fixed 56004=0, errors 56005=0"
-        ],
-        "noMatch": [
-          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=0",
-          "graaiinssweep result (switch off): would 56003=0, fixed 56004=0, errors 56005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=0"
-        ],
-        "noMatch": [
-          "graaiinssweep result (switch off): would 56003=1, fixed 56004=0, errors 56005=0",
-          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=2",
-          "graaiinssweep result (switch on): would 56003=1, fixed 56004=0, errors 56005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "graaiinssweep-saveload",
-    "bug": "Plant.CleanupGardeningObjects skips every IsDummyIk soil, so the ones Plant.Graaiins left stay in the save (docs/6700)",
-    "fix": "ts3fixes ZombieGarden.cs: graaiinssweep (default on, EA bug fix), docs/6700",
-    "save": "any",
-    "note": "A real save and reload. The two hidden soils are made by hand with the switch off, saved, loaded with the switch off (counter would, soils stay), then loaded again with the switch on (counter fixed, soils gone). Compare object_types before the save and after each load: only the hidden soils may differ. Built 2026-12-22.",
-    "expect": "off load: would 56003 up, soils stay. on load: fixed 56004 up, errors 56005 = 0, Soil count down by the two hidden soils only.",
-    "switches": [
-      "graaiinssweep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "graaiinssweep": false
-        },
-        "mustMatch": "\"graaiinssweep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "graaiinssweep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "two hidden soils nobody uses (set by hand, as an old plant attack leaves them)"
-      },
-      {
-        "cmd": "object_types",
-        "args": {
-          "match": "Sims3",
-          "all": true
-        },
-        "max": 400000,
-        "waitS": 1,
-        "note": "objects by type before the save"
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "h1222-gsweep"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "save_in_progress",
-              "equals": false
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "until the save is written"
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "h1222-gsweep.sims3",
-          "reload": true
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": true
-            },
-            {
-              "path": "load_file",
-              "equals": "h1222-gsweep.sims3"
-            },
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "off: load the save in the same session (EA in-game load path)"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "waitS": 3,
-        "note": "popups cleared in the loaded world"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "note": "off: switch state after the load"
-      },
-      {
-        "cmd": "object_types",
-        "args": {
-          "match": "Sims3",
-          "all": true
-        },
-        "max": 400000,
-        "waitS": 1,
-        "note": "off: objects by type after the load"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GraaiinsSweepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off counters of the load cleanup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "graaiinssweep": true
-        },
-        "mustMatch": "\"graaiinssweep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "h1222-gsweep.sims3",
-          "reload": true
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": true
-            },
-            {
-              "path": "load_file",
-              "equals": "h1222-gsweep.sims3"
-            },
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "on: load the save in the same session (EA in-game load path)"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "waitS": 3,
-        "note": "popups cleared in the loaded world"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "note": "on: switch state after the load"
-      },
-      {
-        "cmd": "object_types",
-        "args": {
-          "match": "Sims3",
-          "all": true
-        },
-        "max": 400000,
-        "waitS": 1,
-        "note": "on: objects by type after the load"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GraaiinsSweepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on counters of the load cleanup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "graaiinssweep": true
-        },
-        "note": "default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "graaiinssweep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "graaiinssweep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"graaiinssweep\":false": {
-        "match": [
-          "{\"graaiinssweep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"graaiinssweep\":true}"
-        ]
-      },
-      "\"graaiinssweep\":true": {
-        "match": [
-          "{\"graaiinssweep\":true}"
-        ],
-        "noMatch": [
-          "{\"graaiinssweep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "graaiinssweep result (switch off): would 56003=1, fixed 56004=0, errors 56005=0"
-        ],
-        "noMatch": [
-          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=0",
-          "graaiinssweep result (switch off): would 56003=0, fixed 56004=0, errors 56005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=0"
-        ],
-        "noMatch": [
-          "graaiinssweep result (switch off): would 56003=1, fixed 56004=0, errors 56005=0",
-          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=2",
-          "graaiinssweep result (switch on): would 56003=1, fixed 56004=0, errors 56005=0"
-        ]
-      }
-    }
   }
 ]
