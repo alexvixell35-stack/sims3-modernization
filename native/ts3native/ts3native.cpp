@@ -2402,7 +2402,9 @@ struct Ts3nCounters {
     LONG hgStaleAfter;                // +0x4EC8, of those, a recorded routing write landed inside the window (refused by P5cStale)
     LONG hgTrip;                      // +0x4ECC, retakes that found an admitted gate frame still open (switch off for the session)
     LONG hgLongHold;                  // +0x4ED0, retakes that waited RetakeEscalateMs on an admitted gate frame (HoldKeyed off for the session, lending kept; 0.36.63)
-    LONG hgSpare[26];                 // +0x4ED4, reserved with native-v124 (48 int32)
+    LONG hgSpare[2];                  // +0x4ED4, reserved with native-v124 (48 int32)
+    volatile LONG tiMode;             // +0x4EDC, 2026-12-22 runtime switch (native_set / --ab typeindex; start [TypeIndex] Enabled): 1 = "all objects of type T" from an index by class (typeindex.cpp)
+    LONG hgSpare2[23];                // +0x4EE0, reserved with native-v124
     // v125 (0.36.59, docs/189 phase 2, stalelot.cpp): [RouteSnap] StaleLot, per-lot staleness in place of "any recorded write
     // since the cut". Arms: [0] shadow (both verdicts, the global one acts), [1] acting (a job stale only by lot-keyed writes
     // to lots its clone run did not read is taken)
@@ -7055,6 +7057,8 @@ static bool CostStubsWanted(bool routeBudget, int asyncMode) {
 #include "pccheck.cpp"     // docs/299: [PcCheck] read-only CPU / power / PC check (on; log, pccheck-summary.txt, UserDiag op 62)
 #include "taskseam.cpp"  // docs/308: [Diag] TaskSeam (off; after modtime.cpp, taskserve.cpp, unseen.cpp)
 #include "nonsim.cpp"    // docs/329: [Diag] NonSimSplit (off; after taskseam.cpp: its seam, side table and writer thread)
+#include "typeindex.cpp"  // [TypeIndex] all objects of a type from an index by class (after savewrite.cpp, nonsim.cpp)
+#include "simrange.cpp"   // [SimRange] Sims within a radius from a list of the Sims
 #include "hitchsum.cpp"    // docs/666 §5: [HitchAttr] HitchMs / RouteLockMs / JobWaitLogMs (needs stallwatch.cpp, hitchattr.cpp, syncphases.cpp, memexp.cpp)
 #include "adaptdiag.cpp"   // docs/316: [AdaptDiag] adaptive diag kit (off; needs hitchsum.cpp, modtime.cpp, pccheck.cpp, stallwatch.cpp, userdiag.cpp, apex.cpp)
 #include "c2diag.cpp"      // docs/259 §9: [Crash2Diag] route destination list lifetime detector, CRASH-TRIAGE (after autshadow.cpp: g_arGate; values.cpp: PvSwClass)
@@ -7210,6 +7214,8 @@ static void Run(HMODULE self) {
         InstallPlaceTestRO(ini);   // docs/670: S2's writer set, like [PlacementRO]
         InstallFglProf(ini);       // docs/671: measurement only; its sites differ from [PlaceTestRO]'s 0xB462B7
         InstallSwarmGuard(ini);    // docs/678: one call site in the main thread's Swarm update, default off
+        InstallTypeIndex(ini);     // the script host's map of objects, the two lot queries
+        InstallSimRange(ini);      // calls 0x682470, 0x6820C1, 0x6825D0, 0x682675, 0x749726, 0x7497BF
         InstallDirWatchGuard(ini); // docs/890: one 6-byte site in EA's directory-watch thread, default on (in-game off/on proof, docs/890)
         InstallEditPathRO(ini);    // docs/670 §8: S2's writer set, like [PlaceTestRO]
         InstallConnRoomsRO(ini);   // docs/670 §15: gate 11 + the call at 0x792A55

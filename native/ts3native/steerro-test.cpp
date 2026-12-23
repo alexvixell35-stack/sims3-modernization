@@ -47,6 +47,7 @@
 #include <assert.h>
 #include "snap-fake.h"
 #include "replay-fake.h"
+#include "simrange-test.h"
 
 static DWORD g_seed = 12345;
 static DWORD Rnd(DWORD n) { g_seed = g_seed * 1103515245 + 12345; return ((g_seed >> 8) & 0xFFFFFF) % n; }
@@ -3020,6 +3021,8 @@ int main(int argc, char** argv) {
     CloseHandle(f);
     if (!MapImage(img)) return 2;
     free(img);
+    TestSimRange();
+    if (cases == 0) return 0;
     // every address the clone calls, unchanged in the image (the same bytes the game runs)
     assert(Matches((const void*)(uintptr_t)STEER_LOCO, kLocoPro, sizeof(kLocoPro)));
     for (int i = 0; i < QL_N; i++) assert(Matches((const void*)(uintptr_t)kQlSites[i].addr, kQlSites[i].pro, kQlSites[i].len));

@@ -13442,6 +13442,7 @@ static void TestP5() {
 #include "watergrid-test.h"  // TestWaterGrid ([WaterGrid] Prof, docs/100 §13)
 #include "pccheck-test.h"  // TestPcCheck ([PcCheck], docs/299)
 #include "adaptdiag-test.h"  // TestAdaptDiag ([AdaptDiag], docs/316)
+#include "typeindex-test.h"  // TestTypeIndex ([TypeIndex])
 #include "hitchsum-test.h"    // TestStallWatchDeep, TestHitchSum (docs/666 §5)
 #include "unseenrm-test.h"  // TestUnseenRootMotion, TestUnseenRootMotion2 ([UnseenRootMotion] Mode 1 / Mode 2, docs/228)
 #include "unseentable-test.h"  // TestUnseenTable ([UnseenTable], docs/227 §6)
@@ -14960,6 +14961,7 @@ int main(int argc, char** argv) {
     TestSaveCompress();
     TestSaveSlim();
     TestHeightCache();
+    TestTypeIndex();
     TestTerrainGrave();
     TestIcLock();
     TestRouteGate();
