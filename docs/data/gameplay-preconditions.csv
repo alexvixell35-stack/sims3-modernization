@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+caravancancel_force,ForceWoohooEndHandlers,Live,none: EA's caravan orders of two test Sims and a click on the queue (docs/12299 repro),stress,,handler,none
+caravanfxreset_force,ForceWoohooEndHandlers,Live,none: EA's caravan orders of two test Sims and a reset (docs/12299 repro),stress,,handler,none
+cavecancel_force,ForceWoohooEndHandlers,Live,none: EA's cave orders of two diving test Sims and a click on the queue (docs/12299 repro),stress,,handler,none
+cavebusy_force,ForceWoohooEndHandlers,Live,none: EA's cave orders of two diving test Sims after a swim (docs/12299 repro),stress,,handler,none
+trailersting_force,ForceWoohooEndHandlers,Live,none: EA's Try for Baby orders of two test Sims in two places (docs/12299 repro),stress,,handler,none

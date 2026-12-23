@@ -149,7 +149,7 @@ namespace Ts3Agent
             WefClean();
             sWefBase = null;
             if (!all) return;
-            if (sWefWas != null && !sWefWas.HasBeenDestroyed) PlumbBob.SelectActor(sWefWas);
+            if (sWefWas != null && !sWefWas.HasBeenDestroyed) { Util.SelectGuard(sWefWas, new Args(Util.Obj())); PlumbBob.SelectActor(sWefWas); }
             foreach (string first in new string[] { "Asker", "Partner" })
             {
                 SimDescription d = WefFind(first);
@@ -242,6 +242,7 @@ namespace Ts3Agent
             GypsyCaravan g = WefPlace<GypsyCaravan>();
             FieldInfo fx = typeof(GypsyCaravan).GetField("mWooHooEffect", kWefAll);
             if (fx.GetValue(g) != null) throw new McpException("the caravan's effect is on before the test");
+            Util.SelectGuard(sWefB, new Args(Util.Obj()));
             PlumbBob.SelectActor(sWefB);
             GypsyCaravan.WooHooSocialInteraction social = GypsyCaravan.WooHooSocialInteraction.SingletonWooHoo.CreateInstance(sWefB, sWefA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as GypsyCaravan.WooHooSocialInteraction;
             social.mGypsyCaravan = g;
@@ -310,6 +311,7 @@ namespace Ts3Agent
         static void WefCaveAct(bool busy)
         {
             UnderwaterCave g = WefCavePlace();
+            Util.SelectGuard(sWefB, new Args(Util.Obj()));
             PlumbBob.SelectActor(sWefB);
             InteractionInstance swim = null;
             if (busy)
