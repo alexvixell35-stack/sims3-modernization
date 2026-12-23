@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro adoptpetarrive-force (2026-12-23): adoptpetarrive off then on (runtime switch, default on): the walk of the social worker to the lot fails, then the adoption pool is changed while a cat is promised; off = BROKEN (would 114760), on = FIXED (fixed 114761). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-adoptpetarrive",
+      "note": "[est 8 min] adoptpetarrive off then on (runtime switch, default on): the walk of the social worker to the lot fails, then the adoption pool is changed while a cat is promised; off = BROKEN (would 114760), on = FIXED (fixed 114761).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "adoptpetarrive-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAdoptpetarrive(, |$)": 1,
+        "^ts3fixes: adoptpetarrive result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: adoptpetarrive result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: adoptpetarrive result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAdoptpetarrive(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAdoptpetarrive, kZzz",
+            "ts3fixes: settings on: kAdoptpetarrive"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAdoptpetarriveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: adoptpetarrive result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: adoptpetarrive result (switch off): would 114760=1, fixed 114761=0, errors 114762=0"
+          ],
+          "noMatch": [
+            "ts3fixes: adoptpetarrive result (switch off): would 114760=0, fixed 114761=0, errors 114762=0",
+            "ts3fixes: adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=0",
+            "adoptpetarrive result (switch off): would 114760=1, fixed 114761=0, errors 114762=0"
+          ]
+        },
+        "^ts3fixes: adoptpetarrive result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=0"
+          ],
+          "noMatch": [
+            "ts3fixes: adoptpetarrive result (switch on): would 114760=1, fixed 114761=0, errors 114762=0",
+            "ts3fixes: adoptpetarrive result (switch off): would 114760=1, fixed 114761=0, errors 114762=0",
+            "adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=0"
+          ]
+        },
+        "^ts3fixes: adoptpetarrive result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=2"
+          ],
+          "noMatch": [
+            "ts3fixes: adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=0",
+            "ts3fixes: adoptpetarrive result (switch off): would 114760=1, fixed 114761=0, errors 114762=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

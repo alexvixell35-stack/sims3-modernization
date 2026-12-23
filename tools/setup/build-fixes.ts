@@ -205,6 +205,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBirthbabyshow value="True" />
     <kPiefacefresh value="True" />
     <kMushroomrevive value="True" />
+    <kAdoptpetarrive value="True" />
+    <kNewsimvoice value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

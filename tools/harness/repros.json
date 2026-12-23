@@ -317590,5 +317590,413 @@
         ]
       }
     }
+  },
+  {
+    "id": "adoptpetarrive-force",
+    "bug": "when neither the car nor the walk gets the social worker to the lot, EA ends the visit without a word, and the pet never comes. Second: every midnight one to three pets (shipped kRefreshNumber 1, 3) leave each adoption pool, or all when it is small, and the draw does not ask whether one is promised to a family. EA's own code still brings such a pet if the game is not saved and loaded in between; petpoolorphan of this mod (on by default) and simler90's core dispose of pets that leave the pool, so with them it does not come (docs/12235)",
+    "fix": "ts3fixes Complaints3.cs: adoptpetarrive (default on, EA bug fix), docs/12235",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A pet is adopted by phone or computer and the social worker finds no way to the lot; or the adoption is ordered shortly before midnight. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114760 up). on: 'verdict: FIXED' (fixed 114761 up). errors 114762 = 0.",
+    "switches": [
+      "adoptpetarrive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptpetarrive": false
+        },
+        "mustMatch": "\"adoptpetarrive\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "adoptpetarrive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two cats of the adoption pool, a social worker and her car"
+      },
+      {
+        "cmd": "adoptpetarrive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the walk of the social worker to the lot fails, then the adoption pool is changed while a cat is promised"
+      },
+      {
+        "cmd": "adoptpetarrive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptpetarriveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "adoptpetarrive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptpetarrive": true
+        },
+        "mustMatch": "\"adoptpetarrive\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "adoptpetarrive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two cats of the adoption pool, a social worker and her car"
+      },
+      {
+        "cmd": "adoptpetarrive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the walk of the social worker to the lot fails, then the adoption pool is changed while a cat is promised"
+      },
+      {
+        "cmd": "adoptpetarrive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptpetarriveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "adoptpetarrive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptpetarrive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptpetarrive": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "adoptpetarrive_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"adoptpetarrive force (switch off): the social worker cannot get to the lot: cat moved in False; the adoption pool is changed while a cat is promised: cat still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"adoptpetarrive force (switch on): the social worker cannot get to the lot: cat moved in False; the adoption pool is changed while a cat is promised: cat still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"adoptpetarrive force (switch off): the social worker cannot get to the lot: cat moved in False; the adoption pool is changed while a cat is promised: cat still there False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"adoptpetarrive force (switch on): the social worker cannot get to the lot: cat moved in False; the adoption pool is changed while a cat is promised: cat still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"adoptpetarrive force (switch off): the social worker cannot get to the lot: cat moved in False; the adoption pool is changed while a cat is promised: cat still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"adoptpetarrive force (switch on): the social worker cannot get to the lot: cat moved in False; the adoption pool is changed while a cat is promised: cat still there False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"adoptpetarrive\":false": {
+        "match": [
+          "{\"adoptpetarrive\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"adoptpetarrive\":true}"
+        ]
+      },
+      "\"adoptpetarrive\":true": {
+        "match": [
+          "{\"adoptpetarrive\":true}"
+        ],
+        "noMatch": [
+          "{\"adoptpetarrive\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "adoptpetarrive result (switch off): would 114760=1, fixed 114761=0, errors 114762=0"
+        ],
+        "noMatch": [
+          "adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=0",
+          "adoptpetarrive result (switch off): would 114760=0, fixed 114761=0, errors 114762=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=0"
+        ],
+        "noMatch": [
+          "adoptpetarrive result (switch off): would 114760=1, fixed 114761=0, errors 114762=0",
+          "adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=2",
+          "adoptpetarrive result (switch on): would 114760=1, fixed 114761=0, errors 114762=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "newsimvoice-force",
+    "bug": "EA draws a voice for aliens and imaginary friends only. All other Sims the game makes keep the start values: first voice, pitch in the middle (docs/12235)",
+    "fix": "ts3fixes Complaints3.cs: newsimvoice (default off), docs/12235",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every child born in the game and every townie, service Sim and role Sim it makes: all of one age and gender sound the same. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114763 up). on: 'verdict: FIXED' (fixed 114764 up). errors 114765 = 0.",
+    "switches": [
+      "newsimvoice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newsimvoice": false
+        },
+        "mustMatch": "\"newsimvoice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "newsimvoice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "newsimvoice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: six new Sims are made with EA's own method"
+      },
+      {
+        "cmd": "newsimvoice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewsimvoiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "newsimvoice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newsimvoice": true
+        },
+        "mustMatch": "\"newsimvoice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "newsimvoice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "newsimvoice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: six new Sims are made with EA's own method"
+      },
+      {
+        "cmd": "newsimvoice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewsimvoiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "newsimvoice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newsimvoice": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "newsimvoice": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "newsimvoice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"newsimvoice force (switch off): six new Sims: with the default voice and pitch 6; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"newsimvoice force (switch on): six new Sims: with the default voice and pitch 6; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"newsimvoice force (switch off): six new Sims: with the default voice and pitch 6; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"newsimvoice force (switch on): six new Sims: with the default voice and pitch 6; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"newsimvoice force (switch off): six new Sims: with the default voice and pitch 6; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"newsimvoice force (switch on): six new Sims: with the default voice and pitch 6; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"newsimvoice\":false": {
+        "match": [
+          "{\"newsimvoice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"newsimvoice\":true}"
+        ]
+      },
+      "\"newsimvoice\":true": {
+        "match": [
+          "{\"newsimvoice\":true}"
+        ],
+        "noMatch": [
+          "{\"newsimvoice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "newsimvoice result (switch off): would 114763=1, fixed 114764=0, errors 114765=0"
+        ],
+        "noMatch": [
+          "newsimvoice result (switch on): would 114763=1, fixed 114764=1, errors 114765=0",
+          "newsimvoice result (switch off): would 114763=0, fixed 114764=0, errors 114765=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "newsimvoice result (switch on): would 114763=1, fixed 114764=1, errors 114765=0"
+        ],
+        "noMatch": [
+          "newsimvoice result (switch off): would 114763=1, fixed 114764=0, errors 114765=0",
+          "newsimvoice result (switch on): would 114763=1, fixed 114764=1, errors 114765=2",
+          "newsimvoice result (switch on): would 114763=1, fixed 114764=0, errors 114765=0"
+        ]
+      }
+    }
   }
 ]
