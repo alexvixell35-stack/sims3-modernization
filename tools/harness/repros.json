@@ -270679,6 +270679,334 @@
     ]
   },
   {
+    "id": "npcanimalbigpark-force",
+    "bug": "NPCAnimal.ScoreLot weights a preferred commercial lot only when Array.IndexOf(...) > 0, so the first preferred type (kBigPark in the shipped deer tuning) keeps weight 1 (docs/2043)",
+    "fix": "ts3fixes SpawnPop.cs: npcanimalbigpark (default on, NPC only), docs/2043",
+    "save": "Baseline-BP-Spring (any world)",
+    "note": "Case trace: Deer.ScoreLot calls base.ScoreLot (NPCAnimal.ScoreLot); for a commercial lot it takes num2 = Array.IndexOf(PreferredCommercialLots, lot.CommercialLotSubType) and multiplies by the weight only when num2 > 0, then by VisitCommercialLotMultiplier; there is no other path that weights index 0. The step scores a big-park lot (a real one, or a commercial lot whose private subtype field stands in for this one call) with a fresh Deer role, so EA's index-0 branch runs every time. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23120 up; on fixed 23121 up; errors 23122 = 0.",
+    "switches": [
+      "npcanimalbigpark"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcanimalbigpark": false
+        },
+        "mustMatch": "\"npcanimalbigpark\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcanimalbigpark_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a fresh Deer role scores a big-park lot with EA's ScoreLot"
+      },
+      {
+        "cmd": "npcanimalbigpark_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpawnPopCheck",
+          "args": [
+            "result:npcanimalbigpark"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcanimalbigpark": true
+        },
+        "mustMatch": "\"npcanimalbigpark\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcanimalbigpark_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a fresh Deer role scores a big-park lot with EA's ScoreLot"
+      },
+      {
+        "cmd": "npcanimalbigpark_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpawnPopCheck",
+          "args": [
+            "result:npcanimalbigpark"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcanimalbigpark": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcanimalbigpark": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcanimalbigpark force (switch off): Deer.ScoreLot on Central Park (kBigPark), weight[0] 14, score 2; EA's weight skipped and kept 1, weighted 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcanimalbigpark force (switch on): Deer.ScoreLot on Central Park (kBigPark), weight[0] 14, score 28; EA's weight skipped and kept 0, weighted 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"npcanimalbigpark force (switch off): Deer.ScoreLot on Central Park (kBigPark), weight[0] 14, score 2; EA's weight skipped and kept 1, weighted 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcanimalbigpark force (switch on): Deer.ScoreLot on Central Park (kBigPark), weight[0] 14, score 28; EA's weight skipped and kept 0, weighted 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcanimalbigpark force (switch off): Deer.ScoreLot on Central Park (kBigPark), weight[0] 14, score 2; EA's weight skipped and kept 1, weighted 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"npcanimalbigpark force (switch on): Deer.ScoreLot on Central Park (kBigPark), weight[0] 14, score 28; EA's weight skipped and kept 0, weighted 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"npcanimalbigpark\":false": {
+        "match": [
+          "{\"npcanimalbigpark\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"npcanimalbigpark\":true}"
+        ]
+      },
+      "\"npcanimalbigpark\":true": {
+        "match": [
+          "{\"npcanimalbigpark\":true}"
+        ],
+        "noMatch": [
+          "{\"npcanimalbigpark\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npcanimalbigpark result (switch off): would 23120=1, fixed 23121=0, errors 23122=0"
+        ],
+        "noMatch": [
+          "npcanimalbigpark result (switch on): would 23120=1, fixed 23121=1, errors 23122=0",
+          "npcanimalbigpark result (switch off): would 23120=0, fixed 23121=0, errors 23122=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcanimalbigpark result (switch on): would 23120=1, fixed 23121=1, errors 23122=0"
+        ],
+        "noMatch": [
+          "npcanimalbigpark result (switch off): would 23120=1, fixed 23121=0, errors 23122=0",
+          "npcanimalbigpark result (switch on): would 23120=1, fixed 23121=1, errors 23122=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "occultpopdenom-force",
+    "bug": "Demographics' occult population Value getters divide the occults Collect counts (no special household, no non-playable ghost) by Household.EveryHumanSimDescription().Count, which counts service, special and urn-ghost Sims too, so every share reads low (docs/2043)",
+    "fix": "ts3fixes SpawnPop.cs: occultpopdenom (default on, NPC only), docs/2043",
+    "save": "Baseline-BP-Spring (any world)",
+    "note": "Case trace: VampirePopulationDemographic.Value returns mVampiresInWorld / EveryHumanSimDescription().Count (0 only when there is no human); there is no other denominator. Every world has the service pool in a special household, so EA's denominator is larger than Collect's and a share with one vampire differs. The step builds a fresh demographic with mVampiresInWorld = 1 and reads EA's getter (hooked) once; setup fails when the two denominators do not differ. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23123 up; on fixed 23124 up; errors 23125 = 0.",
+    "switches": [
+      "occultpopdenom"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultpopdenom": false
+        },
+        "mustMatch": "\"occultpopdenom\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "occultpopdenom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's VampirePopulationDemographic.Value with one vampire counted"
+      },
+      {
+        "cmd": "occultpopdenom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpawnPopCheck",
+          "args": [
+            "result:occultpopdenom"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultpopdenom": true
+        },
+        "mustMatch": "\"occultpopdenom\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "occultpopdenom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's VampirePopulationDemographic.Value with one vampire counted"
+      },
+      {
+        "cmd": "occultpopdenom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpawnPopCheck",
+          "args": [
+            "result:occultpopdenom"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultpopdenom": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occultpopdenom": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"occultpopdenom force (switch off): VampirePopulationDemographic.Value with 1 vampire: EA's denominator 300 (share 0.003333333), Collect's 250 (share 0.004), got 0.003333333; EA's share kept 1, share fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultpopdenom force (switch on): VampirePopulationDemographic.Value with 1 vampire: EA's denominator 300 (share 0.003333333), Collect's 250 (share 0.004), got 0.004; EA's share kept 0, share fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"occultpopdenom force (switch off): VampirePopulationDemographic.Value with 1 vampire: EA's denominator 300 (share 0.003333333), Collect's 250 (share 0.004), got 0.003333333; EA's share kept 1, share fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"occultpopdenom force (switch on): VampirePopulationDemographic.Value with 1 vampire: EA's denominator 300 (share 0.003333333), Collect's 250 (share 0.004), got 0.004; EA's share kept 0, share fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultpopdenom force (switch off): VampirePopulationDemographic.Value with 1 vampire: EA's denominator 300 (share 0.003333333), Collect's 250 (share 0.004), got 0.003333333; EA's share kept 1, share fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"occultpopdenom force (switch on): VampirePopulationDemographic.Value with 1 vampire: EA's denominator 300 (share 0.003333333), Collect's 250 (share 0.004), got 0.004; EA's share kept 0, share fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"occultpopdenom\":false": {
+        "match": [
+          "{\"occultpopdenom\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"occultpopdenom\":true}"
+        ]
+      },
+      "\"occultpopdenom\":true": {
+        "match": [
+          "{\"occultpopdenom\":true}"
+        ],
+        "noMatch": [
+          "{\"occultpopdenom\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "occultpopdenom result (switch off): would 23123=1, fixed 23124=0, evals 23126=0, errors 23125=0"
+        ],
+        "noMatch": [
+          "occultpopdenom result (switch on): would 23123=1, fixed 23124=1, evals 23126=1, errors 23125=0",
+          "occultpopdenom result (switch off): would 23123=0, fixed 23124=0, evals 23126=0, errors 23125=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "occultpopdenom result (switch on): would 23123=1, fixed 23124=1, evals 23126=1, errors 23125=0"
+        ],
+        "noMatch": [
+          "occultpopdenom result (switch off): would 23123=1, fixed 23124=0, evals 23126=0, errors 23125=0",
+          "occultpopdenom result (switch on): would 23123=1, fixed 23124=1, evals 23126=1, errors 23125=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,333 +274191,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "npcanimalbigpark-force",
-    "bug": "NPCAnimal.ScoreLot weights a preferred commercial lot only when Array.IndexOf(...) > 0, so the first preferred type (kBigPark in the shipped deer tuning) keeps weight 1 (docs/2043)",
-    "fix": "ts3fixes SpawnPop.cs: npcanimalbigpark (default on, NPC only), docs/2043",
-    "save": "Baseline-BP-Spring (any world)",
-    "note": "Case trace: Deer.ScoreLot calls base.ScoreLot (NPCAnimal.ScoreLot); for a commercial lot it takes num2 = Array.IndexOf(PreferredCommercialLots, lot.CommercialLotSubType) and multiplies by the weight only when num2 > 0, then by VisitCommercialLotMultiplier; there is no other path that weights index 0. The step scores a big-park lot (a real one, or a commercial lot whose private subtype field stands in for this one call) with a fresh Deer role, so EA's index-0 branch runs every time. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23120 up; on fixed 23121 up; errors 23122 = 0.",
-    "switches": [
-      "npcanimalbigpark"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcanimalbigpark": false
-        },
-        "mustMatch": "\"npcanimalbigpark\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "npcanimalbigpark_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: a fresh Deer role scores a big-park lot with EA's ScoreLot"
-      },
-      {
-        "cmd": "npcanimalbigpark_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SpawnPopCheck",
-          "args": [
-            "result:npcanimalbigpark"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcanimalbigpark": true
-        },
-        "mustMatch": "\"npcanimalbigpark\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "npcanimalbigpark_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: a fresh Deer role scores a big-park lot with EA's ScoreLot"
-      },
-      {
-        "cmd": "npcanimalbigpark_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SpawnPopCheck",
-          "args": [
-            "result:npcanimalbigpark"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcanimalbigpark": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "npcanimalbigpark": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"npcanimalbigpark force (switch off): Deer.ScoreLot on Central Park (kBigPark), weight[0] 14, score 2; EA's weight skipped and kept 1, weighted 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"npcanimalbigpark force (switch on): Deer.ScoreLot on Central Park (kBigPark), weight[0] 14, score 28; EA's weight skipped and kept 0, weighted 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"npcanimalbigpark force (switch off): Deer.ScoreLot on Central Park (kBigPark), weight[0] 14, score 2; EA's weight skipped and kept 1, weighted 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"npcanimalbigpark force (switch on): Deer.ScoreLot on Central Park (kBigPark), weight[0] 14, score 28; EA's weight skipped and kept 0, weighted 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"npcanimalbigpark force (switch off): Deer.ScoreLot on Central Park (kBigPark), weight[0] 14, score 2; EA's weight skipped and kept 1, weighted 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"npcanimalbigpark force (switch on): Deer.ScoreLot on Central Park (kBigPark), weight[0] 14, score 28; EA's weight skipped and kept 0, weighted 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"npcanimalbigpark\":false": {
-        "match": [
-          "{\"npcanimalbigpark\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"npcanimalbigpark\":true}"
-        ]
-      },
-      "\"npcanimalbigpark\":true": {
-        "match": [
-          "{\"npcanimalbigpark\":true}"
-        ],
-        "noMatch": [
-          "{\"npcanimalbigpark\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "npcanimalbigpark result (switch off): would 23120=1, fixed 23121=0, errors 23122=0"
-        ],
-        "noMatch": [
-          "npcanimalbigpark result (switch on): would 23120=1, fixed 23121=1, errors 23122=0",
-          "npcanimalbigpark result (switch off): would 23120=0, fixed 23121=0, errors 23122=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "npcanimalbigpark result (switch on): would 23120=1, fixed 23121=1, errors 23122=0"
-        ],
-        "noMatch": [
-          "npcanimalbigpark result (switch off): would 23120=1, fixed 23121=0, errors 23122=0",
-          "npcanimalbigpark result (switch on): would 23120=1, fixed 23121=1, errors 23122=2"
-        ]
-      }
-    }
-  },
-  {
-    "id": "occultpopdenom-force",
-    "bug": "Demographics' occult population Value getters divide the occults Collect counts (no special household, no non-playable ghost) by Household.EveryHumanSimDescription().Count, which counts service, special and urn-ghost Sims too, so every share reads low (docs/2043)",
-    "fix": "ts3fixes SpawnPop.cs: occultpopdenom (default on, NPC only), docs/2043",
-    "save": "Baseline-BP-Spring (any world)",
-    "note": "Case trace: VampirePopulationDemographic.Value returns mVampiresInWorld / EveryHumanSimDescription().Count (0 only when there is no human); there is no other denominator. Every world has the service pool in a special household, so EA's denominator is larger than Collect's and a share with one vampire differs. The step builds a fresh demographic with mVampiresInWorld = 1 and reads EA's getter (hooked) once; setup fails when the two denominators do not differ. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23123 up; on fixed 23124 up; errors 23125 = 0.",
-    "switches": [
-      "occultpopdenom"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "occultpopdenom": false
-        },
-        "mustMatch": "\"occultpopdenom\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "occultpopdenom_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's VampirePopulationDemographic.Value with one vampire counted"
-      },
-      {
-        "cmd": "occultpopdenom_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SpawnPopCheck",
-          "args": [
-            "result:occultpopdenom"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "occultpopdenom": true
-        },
-        "mustMatch": "\"occultpopdenom\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "occultpopdenom_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's VampirePopulationDemographic.Value with one vampire counted"
-      },
-      {
-        "cmd": "occultpopdenom_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SpawnPopCheck",
-          "args": [
-            "result:occultpopdenom"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "occultpopdenom": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "occultpopdenom": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"occultpopdenom force (switch off): VampirePopulationDemographic.Value with 1 vampire: EA's denominator 300 (share 0.003333333), Collect's 250 (share 0.004), got 0.003333333; EA's share kept 1, share fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"occultpopdenom force (switch on): VampirePopulationDemographic.Value with 1 vampire: EA's denominator 300 (share 0.003333333), Collect's 250 (share 0.004), got 0.004; EA's share kept 0, share fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"occultpopdenom force (switch off): VampirePopulationDemographic.Value with 1 vampire: EA's denominator 300 (share 0.003333333), Collect's 250 (share 0.004), got 0.003333333; EA's share kept 1, share fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"occultpopdenom force (switch on): VampirePopulationDemographic.Value with 1 vampire: EA's denominator 300 (share 0.003333333), Collect's 250 (share 0.004), got 0.004; EA's share kept 0, share fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"occultpopdenom force (switch off): VampirePopulationDemographic.Value with 1 vampire: EA's denominator 300 (share 0.003333333), Collect's 250 (share 0.004), got 0.003333333; EA's share kept 1, share fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"occultpopdenom force (switch on): VampirePopulationDemographic.Value with 1 vampire: EA's denominator 300 (share 0.003333333), Collect's 250 (share 0.004), got 0.004; EA's share kept 0, share fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"occultpopdenom\":false": {
-        "match": [
-          "{\"occultpopdenom\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"occultpopdenom\":true}"
-        ]
-      },
-      "\"occultpopdenom\":true": {
-        "match": [
-          "{\"occultpopdenom\":true}"
-        ],
-        "noMatch": [
-          "{\"occultpopdenom\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "occultpopdenom result (switch off): would 23123=1, fixed 23124=0, evals 23126=0, errors 23125=0"
-        ],
-        "noMatch": [
-          "occultpopdenom result (switch on): would 23123=1, fixed 23124=1, evals 23126=1, errors 23125=0",
-          "occultpopdenom result (switch off): would 23123=0, fixed 23124=0, evals 23126=0, errors 23125=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "occultpopdenom result (switch on): would 23123=1, fixed 23124=1, evals 23126=1, errors 23125=0"
-        ],
-        "noMatch": [
-          "occultpopdenom result (switch off): would 23123=1, fixed 23124=0, evals 23126=0, errors 23125=0",
-          "occultpopdenom result (switch on): would 23123=1, fixed 23124=1, evals 23126=1, errors 23125=3"
-        ]
-      }
-    }
   }
 ]
