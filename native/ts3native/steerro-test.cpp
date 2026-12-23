@@ -41,6 +41,7 @@
 //      hit loop, both ways out) vs the same code with the call site on GvThunk / GvStub (SectionGVH; `set SRT_ONLY=GVH`).
 //  CN. [ConnRoomsRO] (docs/670 §15): the game's IC 0x7929F0 from its entry with a fake script host, the game's 0x63DCB0 vs the
 //      parked clone answer handed out by CnStub (SectionCN; `set SRT_ONLY=CN`).
+//  GC. [GcUnlink] (gcunlink.cpp, docs/2059): the game's sweep of small blocks 0xE50380 with its own walk against ours (cases 0 runs it alone).
 // Built by build.cmd, not run there (needs the exe):  out\steerro-test.exe ["<path>\TS3W.exe"] [cases, default 400] [seed]
 #define TS3NATIVE_NO_DLLMAIN
 #include "ts3native.cpp"
@@ -50,6 +51,7 @@
 
 static DWORD g_seed = 12345;
 static DWORD Rnd(DWORD n) { g_seed = g_seed * 1103515245 + 12345; return ((g_seed >> 8) & 0xFFFFFF) % n; }
+#include "gcunlink-ea-test.h"
 static float Rf(float lo, float hi) { return lo + (hi - lo) * (float)Rnd(1 << 20) / (float)(1 << 20); }
 
 static const DWORD IMG_BASE = 0x00400000, IMG_HI = 0x0125A000;  // SizeOfImage 0xE5A000 (Steam 1.67)
@@ -3020,6 +3022,8 @@ int main(int argc, char** argv) {
     CloseHandle(f);
     if (!MapImage(img)) return 2;
     free(img);
+    TestGcUnlinkEa();  // docs/2059
+    if (cases == 0) return 0;  // only the sections above
     // every address the clone calls, unchanged in the image (the same bytes the game runs)
     assert(Matches((const void*)(uintptr_t)STEER_LOCO, kLocoPro, sizeof(kLocoPro)));
     for (int i = 0; i < QL_N; i++) assert(Matches((const void*)(uintptr_t)kQlSites[i].addr, kQlSites[i].pro, kQlSites[i].len));
