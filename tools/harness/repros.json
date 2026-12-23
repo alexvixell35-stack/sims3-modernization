@@ -270679,6 +270679,991 @@
     ]
   },
   {
+    "id": "rehireround-force",
+    "bug": "With University a Sim who quit at level 5, 7 or 9 gets the job back one level too low (docs/12368)",
+    "fix": "ts3fixes DegreeJobs.cs: rehireround (default on, EA bug fix), docs/12368",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Sims made for the test go through EA's own code; the controls are in the output line, \"control failed\" ends the run. An error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118551 up). on: 'verdict: FIXED' (118552 up).",
+    "switches": [
+      "rehireround"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "degreejobs check: hooks 3 of 3; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rehireround": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"rehireround\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rehireround_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "rehireround force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rehireround result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rehireround_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rehireround": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"rehireround\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rehireround_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "rehireround force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rehireround result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rehireround_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rehireround": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rehireround_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"rehireround\":false": {
+        "match": [
+          "{\"rehireround\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rehireround\":true}"
+        ]
+      },
+      "\"rehireround\":true": {
+        "match": [
+          "{\"rehireround\":true}"
+        ],
+        "noMatch": [
+          "{\"rehireround\":false}"
+        ]
+      },
+      "rehireround force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rehireround force (switch off): quit at 5, back at 2; quit at 7, back at 3; quit at 9, back at 4; with a degree (level 4) quit at 5, back at 4, quit at 9, back at 4; first job 1, quit at 6 back at 3, pay bonus of the degree once; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rehireround force (switch off): quit at 5, back at 2; quit at 7, back at 3; quit at 9, back at 4; with a degree (level 4) quit at 5, back at 4, quit at 9, back at 4; first job 1, quit at 6 back at 3, pay bonus of the degree once; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"rehireround force (switch on): quit at 5, back at 3; quit at 7, back at 4; quit at 9, back at 5; with a degree (level 4) quit at 5, back at 4, quit at 9, back at 5; first job 1, quit at 6 back at 3, pay bonus of the degree once; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "rehireround force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rehireround force (switch on): quit at 5, back at 3; quit at 7, back at 4; quit at 9, back at 5; with a degree (level 4) quit at 5, back at 4, quit at 9, back at 5; first job 1, quit at 6 back at 3, pay bonus of the degree once; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rehireround force (switch on): quit at 5, back at 2; quit at 7, back at 3; quit at 9, back at 4; with a degree (level 4) quit at 5, back at 4, quit at 9, back at 4; first job 1, quit at 6 back at 3, pay bonus of the degree once; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"rehireround force (switch off): quit at 5, back at 2; quit at 7, back at 3; quit at 9, back at 4; with a degree (level 4) quit at 5, back at 4, quit at 9, back at 4; first job 1, quit at 6 back at 3, pay bonus of the degree once; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "rehireround result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"rehireround result (switch off): would 118551=1, fixed 118552=0, errors 118553=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"rehireround result (switch off): would 118551=0, fixed 118552=0, errors 118553=0\"}",
+          "{\"result\": \"rehireround result (switch on): would 118551=1, fixed 118552=0, errors 118553=0\"}"
+        ]
+      },
+      "rehireround result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"rehireround result (switch on): would 118551=0, fixed 118552=1, errors 118553=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"rehireround result (switch on): would 118551=0, fixed 118552=0, errors 118553=0\"}",
+          "{\"result\": \"rehireround result (switch off): would 118551=0, fixed 118552=1, errors 118553=0\"}"
+        ]
+      },
+      "degreejobs check: hooks 3 of 3; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"degreejobs check: hooks 3 of 3; members True; rules True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"degreejobs check: hooks 2 of 3; members True; rules True; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobpickerlevel-force",
+    "bug": "The job picker offers level 1 to a Sim who is hired higher, or the level of another Sim (docs/12368)",
+    "fix": "ts3fixes DegreeJobs.cs: jobpickerlevel (default on, EA bug fix), docs/12368",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Sims made for the test go through EA's own code; the controls are in the output line, \"control failed\" ends the run. An error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118554 up). on: 'verdict: FIXED' (118555 up).",
+    "switches": [
+      "jobpickerlevel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "degreejobs check: hooks 3 of 3; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobpickerlevel": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"jobpickerlevel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobpickerlevel_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "jobpickerlevel force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "jobpickerlevel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobpickerlevel_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobpickerlevel": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"jobpickerlevel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobpickerlevel_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "jobpickerlevel force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "jobpickerlevel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobpickerlevel_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobpickerlevel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobpickerlevel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"jobpickerlevel\":false": {
+        "match": [
+          "{\"jobpickerlevel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobpickerlevel\":true}"
+        ]
+      },
+      "\"jobpickerlevel\":true": {
+        "match": [
+          "{\"jobpickerlevel\":true}"
+        ],
+        "noMatch": [
+          "{\"jobpickerlevel\":false}"
+        ]
+      },
+      "jobpickerlevel force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobpickerlevel force (switch off): with a degree: shown level 4, hired at 4, pay as shown; without one, looks second: shown level 4, hired at 1, pay other than shown; quit at 6: shown level 1, hired at 3, pay other than shown; a first job, first to look, shown level 1; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobpickerlevel force (switch off): with a degree: shown level 4, hired at 4, pay as shown; without one, looks second: shown level 4, hired at 1, pay other than shown; quit at 6: shown level 1, hired at 3, pay other than shown; a first job, first to look, shown level 1; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"jobpickerlevel force (switch on): with a degree: shown level 4, hired at 4, pay as shown; without one, looks second: shown level 1, hired at 1, pay as shown; quit at 6: shown level 3, hired at 3, pay as shown; a first job, first to look, shown level 1; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "jobpickerlevel force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobpickerlevel force (switch on): with a degree: shown level 4, hired at 4, pay as shown; without one, looks second: shown level 1, hired at 1, pay as shown; quit at 6: shown level 3, hired at 3, pay as shown; a first job, first to look, shown level 1; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobpickerlevel force (switch on): with a degree: shown level 4, hired at 4, pay as shown; without one, looks second: shown level 4, hired at 1, pay other than shown; quit at 6: shown level 1, hired at 3, pay other than shown; a first job, first to look, shown level 1; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"jobpickerlevel force (switch off): with a degree: shown level 4, hired at 4, pay as shown; without one, looks second: shown level 4, hired at 1, pay other than shown; quit at 6: shown level 1, hired at 3, pay other than shown; a first job, first to look, shown level 1; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "jobpickerlevel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"jobpickerlevel result (switch off): would 118554=1, fixed 118555=0, errors 118556=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"jobpickerlevel result (switch off): would 118554=0, fixed 118555=0, errors 118556=0\"}",
+          "{\"result\": \"jobpickerlevel result (switch on): would 118554=1, fixed 118555=0, errors 118556=0\"}"
+        ]
+      },
+      "jobpickerlevel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"jobpickerlevel result (switch on): would 118554=0, fixed 118555=1, errors 118556=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"jobpickerlevel result (switch on): would 118554=0, fixed 118555=0, errors 118556=0\"}",
+          "{\"result\": \"jobpickerlevel result (switch off): would 118554=0, fixed 118555=1, errors 118556=0\"}"
+        ]
+      },
+      "degreejobs check: hooks 3 of 3; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"degreejobs check: hooks 3 of 3; members True; rules True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"degreejobs check: hooks 2 of 3; members True; rules True; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "suateducation-force",
+    "bug": "A job in Education counts nothing in the Business part of the aptitude test (docs/12368)",
+    "fix": "ts3fixes DegreeJobs.cs: suateducation (default on, EA bug fix), docs/12368",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Sims made for the test go through EA's own code; the controls are in the output line, \"control failed\" ends the run. An error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118557 up). on: 'verdict: FIXED' (118558 up).",
+    "switches": [
+      "suateducation"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "degreejobs check: hooks 3 of 3; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "suateducation": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"suateducation\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "suateducation_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "suateducation force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "suateducation result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "suateducation_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "suateducation": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"suateducation\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "suateducation_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "suateducation force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "suateducation result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "suateducation_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "suateducation": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "suateducation_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"suateducation\":false": {
+        "match": [
+          "{\"suateducation\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"suateducation\":true}"
+        ]
+      },
+      "\"suateducation\":true": {
+        "match": [
+          "{\"suateducation\":true}"
+        ],
+        "noMatch": [
+          "{\"suateducation\":false}"
+        ]
+      },
+      "suateducation force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"suateducation force (switch off): Business part without a job 100, at level 5 of Education 100, at level 5 of Business 295; Technology part 100 both times; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"suateducation force (switch off): Business part without a job 100, at level 5 of Education 100, at level 5 of Business 295; Technology part 100 both times; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"suateducation force (switch on): Business part without a job 100, at level 5 of Education 295, at level 5 of Business 295; Technology part 100 both times; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "suateducation force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"suateducation force (switch on): Business part without a job 100, at level 5 of Education 295, at level 5 of Business 295; Technology part 100 both times; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"suateducation force (switch on): Business part without a job 100, at level 5 of Education 100, at level 5 of Business 295; Technology part 100 both times; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"suateducation force (switch off): Business part without a job 100, at level 5 of Education 100, at level 5 of Business 295; Technology part 100 both times; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "suateducation result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"suateducation result (switch off): would 118557=1, fixed 118558=0, errors 118559=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"suateducation result (switch off): would 118557=0, fixed 118558=0, errors 118559=0\"}",
+          "{\"result\": \"suateducation result (switch on): would 118557=1, fixed 118558=0, errors 118559=0\"}"
+        ]
+      },
+      "suateducation result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"suateducation result (switch on): would 118557=0, fixed 118558=1, errors 118559=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"suateducation result (switch on): would 118557=0, fixed 118558=0, errors 118559=0\"}",
+          "{\"result\": \"suateducation result (switch off): would 118557=0, fixed 118558=1, errors 118559=0\"}"
+        ]
+      },
+      "degreejobs check: hooks 3 of 3; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"degreejobs check: hooks 3 of 3; members True; rules True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"degreejobs check: hooks 2 of 3; members True; rules True; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "whiztech-force",
+    "bug": "Computer Whiz does not help in the Technology major, although the text says so (docs/12368)",
+    "fix": "ts3fixes DegreeJobs.cs: whiztech (default on, EA bug fix), docs/12368",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Sims made for the test go through EA's own code; the controls are in the output line, \"control failed\" ends the run. An error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118560 up). on: 'verdict: FIXED' (118561 up).",
+    "switches": [
+      "whiztech"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "degreejobs check: hooks 3 of 3; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whiztech": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"whiztech\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "whiztech_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "whiztech force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "whiztech result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "whiztech_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whiztech": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"whiztech\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "whiztech_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "whiztech force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "whiztech result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "whiztech_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "whiztech": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "whiztech_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"whiztech\":false": {
+        "match": [
+          "{\"whiztech\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"whiztech\":true}"
+        ]
+      },
+      "\"whiztech\":true": {
+        "match": [
+          "{\"whiztech\":true}"
+        ],
+        "noMatch": [
+          "{\"whiztech\":false}"
+        ]
+      },
+      "whiztech force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"whiztech force (switch off): Computer Whiz gives 0 in Technology, Handy 0.025; in Science 0; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"whiztech force (switch off): Computer Whiz gives 0 in Technology, Handy 0.025; in Science 0; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"whiztech force (switch on): Computer Whiz gives 0.025 in Technology, Handy 0.025; in Science 0; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "whiztech force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"whiztech force (switch on): Computer Whiz gives 0.025 in Technology, Handy 0.025; in Science 0; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"whiztech force (switch on): Computer Whiz gives 0 in Technology, Handy 0.025; in Science 0; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"whiztech force (switch off): Computer Whiz gives 0 in Technology, Handy 0.025; in Science 0; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "whiztech result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"whiztech result (switch off): would 118560=1, fixed 118561=0, errors 118562=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"whiztech result (switch off): would 118560=0, fixed 118561=0, errors 118562=0\"}",
+          "{\"result\": \"whiztech result (switch on): would 118560=1, fixed 118561=0, errors 118562=0\"}"
+        ]
+      },
+      "whiztech result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"whiztech result (switch on): would 118560=0, fixed 118561=1, errors 118562=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"whiztech result (switch on): would 118560=0, fixed 118561=0, errors 118562=0\"}",
+          "{\"result\": \"whiztech result (switch off): would 118560=0, fixed 118561=1, errors 118562=0\"}"
+        ]
+      },
+      "degreejobs check: hooks 3 of 3; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"degreejobs check: hooks 3 of 3; members True; rules True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"degreejobs check: hooks 2 of 3; members True; rules True; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "roommateparent-force",
+    "bug": "A single parent becomes a roommate and the child stays behind alone (docs/12368)",
+    "fix": "ts3fixes DegreeJobs.cs: roommateparent (default on, EA bug fix), docs/12368",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Sims made for the test go through EA's own code; the controls are in the output line, \"control failed\" ends the run. An error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118563 up). on: 'verdict: FIXED' (118564 up).",
+    "switches": [
+      "roommateparent"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "degreejobs check: hooks 3 of 3; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommateparent": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"roommateparent\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "roommateparent_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "roommateparent force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "roommateparent result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roommateparent_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommateparent": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"roommateparent\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "roommateparent_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "roommateparent force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "roommateparent result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roommateparent_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roommateparent": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "roommateparent_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"roommateparent\":false": {
+        "match": [
+          "{\"roommateparent\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"roommateparent\":true}"
+        ]
+      },
+      "\"roommateparent\":true": {
+        "match": [
+          "{\"roommateparent\":true}"
+        ],
+        "noMatch": [
+          "{\"roommateparent\":false}"
+        ]
+      },
+      "roommateparent force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"roommateparent force (switch off): a single parent with a child can be a roommate True; a parent with a partner True, an adult without a family True; candidates 9; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roommateparent force (switch off): a single parent with a child can be a roommate True; a parent with a partner True, an adult without a family True; candidates 9; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"roommateparent force (switch on): a single parent with a child can be a roommate False; a parent with a partner True, an adult without a family True; candidates 9; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "roommateparent force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"roommateparent force (switch on): a single parent with a child can be a roommate False; a parent with a partner True, an adult without a family True; candidates 9; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roommateparent force (switch on): a single parent with a child can be a roommate True; a parent with a partner True, an adult without a family True; candidates 9; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"roommateparent force (switch off): a single parent with a child can be a roommate True; a parent with a partner True, an adult without a family True; candidates 9; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "roommateparent result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"roommateparent result (switch off): would 118563=1, fixed 118564=0, errors 118565=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"roommateparent result (switch off): would 118563=0, fixed 118564=0, errors 118565=0\"}",
+          "{\"result\": \"roommateparent result (switch on): would 118563=1, fixed 118564=0, errors 118565=0\"}"
+        ]
+      },
+      "roommateparent result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"roommateparent result (switch on): would 118563=0, fixed 118564=1, errors 118565=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"roommateparent result (switch on): would 118563=0, fixed 118564=0, errors 118565=0\"}",
+          "{\"result\": \"roommateparent result (switch off): would 118563=0, fixed 118564=1, errors 118565=0\"}"
+        ]
+      },
+      "degreejobs check: hooks 3 of 3; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"degreejobs check: hooks 3 of 3; members True; rules True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"degreejobs check: hooks 2 of 3; members True; rules True; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

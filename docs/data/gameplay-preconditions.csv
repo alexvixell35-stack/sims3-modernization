@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+rehireround_force,ForceDegreeJobsHandlers,Live,"none (forced repro, test set-up): Sims made for the test; removed at the end of the step",stress,,handler,live
+jobpickerlevel_force,ForceDegreeJobsHandlers,Live,"none (forced repro, test set-up): Sims made for the test; removed at the end of the step",stress,,handler,live
+suateducation_force,ForceDegreeJobsHandlers,Live,"none (forced repro, test set-up): Sims made for the test; removed at the end of the step",stress,,handler,live
+whiztech_force,ForceDegreeJobsHandlers,Live,"none (forced repro, test set-up): Sims made for the test; removed at the end of the step",stress,,handler,live
+roommateparent_force,ForceDegreeJobsHandlers,Live,"none (forced repro, test set-up): Sims made for the test; removed at the end of the step",stress,,handler,live

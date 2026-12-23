@@ -1,0 +1,347 @@
+{
+  "note": "docs/12368: five forced repros in one session, each off then on. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-rehireround",
+      "note": "[est 3 min] rehireround off then on (runtime switch, default on): With University a Sim who quit at level 5, 7 or 9 gets the job back one level too low. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "rehireround-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRehireRound(, |$)": 1,
+        "^ts3fixes: rehireround result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: rehireround result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRehireRound(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRehireRound, kZzz",
+            "ts3fixes: settings on: kRehireRound"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRehireRoundX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: rehireround result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: rehireround result (switch off): would 118551=1, fixed 118552=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rehireround result (switch off): would 118551=0, fixed 118552=0",
+            "ts3fixes: rehireround result (switch on): would 118551=1, fixed 118552=1",
+            "rehireround result (switch off): would 118551=1, fixed 118552=0"
+          ]
+        },
+        "^ts3fixes: rehireround result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: rehireround result (switch on): would 118551=1, fixed 118552=1"
+          ],
+          "noMatch": [
+            "ts3fixes: rehireround result (switch on): would 118551=1, fixed 118552=0",
+            "ts3fixes: rehireround result (switch off): would 118551=1, fixed 118552=1",
+            "rehireround result (switch on): would 118551=1, fixed 118552=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-jobpickerlevel",
+      "note": "[est 3 min] jobpickerlevel off then on (runtime switch, default on): The job picker offers level 1 to a Sim who is hired higher, or the level of another Sim. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "jobpickerlevel-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kJobPickerLevel(, |$)": 1,
+        "^ts3fixes: jobpickerlevel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: jobpickerlevel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kJobPickerLevel(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kJobPickerLevel, kZzz",
+            "ts3fixes: settings on: kJobPickerLevel"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kJobPickerLevelX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: jobpickerlevel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: jobpickerlevel result (switch off): would 118554=1, fixed 118555=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jobpickerlevel result (switch off): would 118554=0, fixed 118555=0",
+            "ts3fixes: jobpickerlevel result (switch on): would 118554=1, fixed 118555=1",
+            "jobpickerlevel result (switch off): would 118554=1, fixed 118555=0"
+          ]
+        },
+        "^ts3fixes: jobpickerlevel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: jobpickerlevel result (switch on): would 118554=1, fixed 118555=1"
+          ],
+          "noMatch": [
+            "ts3fixes: jobpickerlevel result (switch on): would 118554=1, fixed 118555=0",
+            "ts3fixes: jobpickerlevel result (switch off): would 118554=1, fixed 118555=1",
+            "jobpickerlevel result (switch on): would 118554=1, fixed 118555=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-suateducation",
+      "note": "[est 3 min] suateducation off then on (runtime switch, default on): A job in Education counts nothing in the Business part of the aptitude test. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "suateducation-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSuatEducation(, |$)": 1,
+        "^ts3fixes: suateducation result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: suateducation result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSuatEducation(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSuatEducation, kZzz",
+            "ts3fixes: settings on: kSuatEducation"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSuatEducationX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: suateducation result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: suateducation result (switch off): would 118557=1, fixed 118558=0"
+          ],
+          "noMatch": [
+            "ts3fixes: suateducation result (switch off): would 118557=0, fixed 118558=0",
+            "ts3fixes: suateducation result (switch on): would 118557=1, fixed 118558=1",
+            "suateducation result (switch off): would 118557=1, fixed 118558=0"
+          ]
+        },
+        "^ts3fixes: suateducation result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: suateducation result (switch on): would 118557=1, fixed 118558=1"
+          ],
+          "noMatch": [
+            "ts3fixes: suateducation result (switch on): would 118557=1, fixed 118558=0",
+            "ts3fixes: suateducation result (switch off): would 118557=1, fixed 118558=1",
+            "suateducation result (switch on): would 118557=1, fixed 118558=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-whiztech",
+      "note": "[est 3 min] whiztech off then on (runtime switch, default on): Computer Whiz does not help in the Technology major, although the text says so. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "whiztech-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWhizTech(, |$)": 1,
+        "^ts3fixes: whiztech result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: whiztech result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWhizTech(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWhizTech, kZzz",
+            "ts3fixes: settings on: kWhizTech"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWhizTechX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: whiztech result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: whiztech result (switch off): would 118560=1, fixed 118561=0"
+          ],
+          "noMatch": [
+            "ts3fixes: whiztech result (switch off): would 118560=0, fixed 118561=0",
+            "ts3fixes: whiztech result (switch on): would 118560=1, fixed 118561=1",
+            "whiztech result (switch off): would 118560=1, fixed 118561=0"
+          ]
+        },
+        "^ts3fixes: whiztech result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: whiztech result (switch on): would 118560=1, fixed 118561=1"
+          ],
+          "noMatch": [
+            "ts3fixes: whiztech result (switch on): would 118560=1, fixed 118561=0",
+            "ts3fixes: whiztech result (switch off): would 118560=1, fixed 118561=1",
+            "whiztech result (switch on): would 118560=1, fixed 118561=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-roommateparent",
+      "note": "[est 3 min] roommateparent off then on (runtime switch, default on): A single parent becomes a roommate and the child stays behind alone. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "roommateparent-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRoommateParent(, |$)": 1,
+        "^ts3fixes: roommateparent result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: roommateparent result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRoommateParent(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRoommateParent, kZzz",
+            "ts3fixes: settings on: kRoommateParent"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRoommateParentX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: roommateparent result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: roommateparent result (switch off): would 118563=1, fixed 118564=0"
+          ],
+          "noMatch": [
+            "ts3fixes: roommateparent result (switch off): would 118563=0, fixed 118564=0",
+            "ts3fixes: roommateparent result (switch on): would 118563=1, fixed 118564=1",
+            "roommateparent result (switch off): would 118563=1, fixed 118564=0"
+          ]
+        },
+        "^ts3fixes: roommateparent result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: roommateparent result (switch on): would 118563=1, fixed 118564=1"
+          ],
+          "noMatch": [
+            "ts3fixes: roommateparent result (switch on): would 118563=1, fixed 118564=0",
+            "ts3fixes: roommateparent result (switch off): would 118563=1, fixed 118564=1",
+            "roommateparent result (switch on): would 118563=1, fixed 118564=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

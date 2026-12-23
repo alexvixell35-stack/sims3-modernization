@@ -22,11 +22,11 @@ namespace Ts3Agent
     {
         static void RegisterForceDegreeJobs()
         {
-            Dispatcher.Register("rehireround_force", delegate(Args a) { return DgjfRun(a, "rehireround", 118551, DgjfRehire); });
-            Dispatcher.Register("jobpickerlevel_force", delegate(Args a) { return DgjfRun(a, "jobpickerlevel", 118554, DgjfPicker); });
-            Dispatcher.Register("suateducation_force", delegate(Args a) { return DgjfRun(a, "suateducation", 118557, DgjfSuat); });
-            Dispatcher.Register("whiztech_force", delegate(Args a) { return DgjfRun(a, "whiztech", 118560, DgjfWhiz); });
-            Dispatcher.Register("roommateparent_force", delegate(Args a) { return DgjfRun(a, "roommateparent", 118563, DgjfRoommate); });
+            Dispatcher.Register("rehireround_force", DgjfRehireCmd);
+            Dispatcher.Register("jobpickerlevel_force", DgjfPickerCmd);
+            Dispatcher.Register("suateducation_force", DgjfSuatCmd);
+            Dispatcher.Register("whiztech_force", DgjfWhizCmd);
+            Dispatcher.Register("roommateparent_force", DgjfRoommateCmd);
         }
 
         const BindingFlags kDgjfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -34,9 +34,14 @@ namespace Ts3Agent
         delegate uint DgjfScoreFn(int degree);
         static readonly List<Household> sDgjfMade = new List<Household>();
 
+        static object DgjfRehireCmd(Args a) { RequireLive(); return DgjfRun(a, "rehireround", 118551, DgjfRehire); }
+        static object DgjfPickerCmd(Args a) { RequireLive(); return DgjfRun(a, "jobpickerlevel", 118554, DgjfPicker); }
+        static object DgjfSuatCmd(Args a) { RequireLive(); return DgjfRun(a, "suateducation", 118557, DgjfSuat); }
+        static object DgjfWhizCmd(Args a) { RequireLive(); return DgjfRun(a, "whiztech", 118560, DgjfWhiz); }
+        static object DgjfRoommateCmd(Args a) { RequireLive(); return DgjfRun(a, "roommateparent", 118563, DgjfRoommate); }
+
         static object DgjfRun(Args a, string sw, int slot, DgjfTest test)
         {
-            RequireLive();
             Dictionary<string, object> r = Util.Obj();
             r["undone"] = DgjfUndo();
             if (a.Str("op", "run") == "undo") return r;
