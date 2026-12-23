@@ -8,25 +8,31 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.Miscellaneous;
+using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
 using Sims3.UI;
+using Camera = Sims3.Gameplay.Core.Camera;
 
 namespace Ts3Agent
 {
     // Forced repros for docs/12315: proclaimaway_force, proclaimwait_force and lecturelisten_force, ops setup|trigger|read|undo each.
     // Shared by the three: test Sims made for the run (they join families nobody plays, free will off) on a lot where nobody lives.
-    // This file: proclaimaway_force, case = away (one suitable Sim here, one elsewhere) | nobody (only the one elsewhere) | here (both on
+    // proclaimaway_force, case = away (one suitable Sim here, one elsewhere) | nobody (only the one elsewhere) | here (both on
     // the lot, one of them inside the house). trigger asks EA's own menu test and lets EA fill its own list; nothing is clicked.
-    // read prints "proclaimaway force <case> (switch off|on): ...; verdict: BROKEN|FIXED|CONTROL|NOBUG".
+    // lecturelisten_force, case = left (one of two watchers is reset and walks away) | stay (both keep watching): EA's lecture at a podium, the
+    // chances of the microphone's feedback are 0 until the measured moment and then 1. setup needs time: wait until read says ready.
+    // read prints "<switch> force <case> (switch off|on): ...; verdict: BROKEN|FIXED|CONTROL|NOBUG".
     public static partial class Handlers
     {
         static void RegisterForceProclaim()
         {
             Dispatcher.Register("proclaimaway_force", FplvAwayRun);
+            Dispatcher.Register("lecturelisten_force", FplvLectureRun);
         }
 
         delegate bool FplvTest(Sim a, Megaphone target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
@@ -116,6 +122,31 @@ namespace Ts3Agent
             return best;
         }
 
+        // The point whose distance to from is nearest to want
+        static Vector3 FplvPickAt(List<Vector3> l, Vector3 from, float want)
+        {
+            Vector3 best = l[0];
+            foreach (Vector3 p in l) if (Math.Abs((p - from).Length() - want) < Math.Abs((best - from).Length() - want)) best = p;
+            return best;
+        }
+
+        static float FplvMinutes(DateAndTime from) { return SimClock.ElapsedTime(TimeUnit.Minutes, from); }
+
+        // One look of a watching task per tick; false = undone or set up again meanwhile, the task must end without touching anything
+        static bool FplvTick(int round) { Simulator.Sleep(0u); return round == sFplvRound; }
+
+        static void FplvWatch(Action<int> body)
+        {
+            int round = sFplvRound;
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            {
+                try { body(round); }
+                catch (Exception e) { if (round == sFplvRound) { sFplvError = e.GetType().Name + " " + e.Message.Replace('\r', ' ').Replace('\n', ' '); sFplvDone = true; } }
+            }));
+        }
+
+        static string FplvYes(bool b) { return b ? "yes" : "no"; }
+
         static void FplvLike(Sim a, Sim b, float liking) { Relationship.Get(a, b, true).LTR.SetLiking(liking); }
 
         static Megaphone FplvGiveHorn(Sim s)
@@ -139,6 +170,7 @@ namespace Ts3Agent
         static void FplvUndo()
         {
             sFplvRound++;
+            FplvChancesBack();
             bool any = sFplvOwner != null;
             foreach (Sim s in new Sim[] { sFplvActor, sFplvOther, sFplvFar }) if (s != null && !s.HasBeenDestroyed && s.InteractionQueue.Count > 0) s.SetObjectToReset();
             if (any) RemoveSims(new Args(Util.Obj()));
@@ -148,6 +180,7 @@ namespace Ts3Agent
             sFplvOwner = sFplvCase = sFplvError = null; sFplvBase = null; sFplvDone = false;
             sFplvLot = null; sFplvActor = sFplvOther = sFplvFar = null; sFplvHorn = null;
             sFplvOffered = false; sFplvListed = null;
+            sFplvPodium = null; sFplvLectureOrder = null; sFplvReady = sFplvCutA = sFplvCutB = sFplvArrived = sFplvOnList = false; sFplvWalk = 0f;
         }
 
         // ---- proclaimaway ------------------------------------------------------------------------------------------------
@@ -232,6 +265,189 @@ namespace Ts3Agent
                     if (s != null && !listed.Contains(s)) listed.Add(s);
                 }
             sFplvOffered = offered; sFplvListed = listed; sFplvBase = was; sFplvDone = true;
+        }
+
+        // ---- lecturelisten -----------------------------------------------------------------------------------------------
+        // sFplvActor = the lecturer, sFplvOther = the watcher who leaves (case left), sFplvFar = the watcher who stays
+
+        static Podium sFplvPodium;
+        static InteractionInstance sFplvLectureOrder;
+        static bool sFplvReady;                      // the lecture runs and both are on EA's watcher list
+        static bool sFplvCutA, sFplvCutB;            // EA's feedback gave this watcher a cancel reason
+        static bool sFplvArrived, sFplvOnList;       // the one who left: reached his goal; still on the watcher list at the end
+        static float sFplvWalk;                      // metres to his goal
+        static float[] sFplvMicWas;                  // EA's two chances as shipped, null = not changed
+        static float sFplvFailWas;
+
+        static FieldInfo FplvPodiumField(string name)
+        {
+            FieldInfo f = typeof(Podium).GetField(name, kFplvAll);
+            if (f == null) throw new McpException("setup: EA's " + name + " not found");
+            return f;
+        }
+
+        static void FplvChances(float all)
+        {
+            FieldInfo mic = FplvPodiumField("kMicrophoneFeedbackChance"), fail = FplvPodiumField("kFeedbackEpicFailChance");
+            if (sFplvMicWas == null) { sFplvFailWas = (float)fail.GetValue(null); sFplvMicWas = (float[])mic.GetValue(null); }
+            float[] m = new float[sFplvMicWas.Length];
+            for (int i = 0; i < m.Length; i++) m[i] = all;
+            mic.SetValue(null, m); fail.SetValue(null, all);
+        }
+
+        static void FplvChancesBack()
+        {
+            if (sFplvMicWas == null) return;
+            FplvPodiumField("kMicrophoneFeedbackChance").SetValue(null, sFplvMicWas);
+            FplvPodiumField("kFeedbackEpicFailChance").SetValue(null, sFplvFailWas);
+            sFplvMicWas = null;
+        }
+
+        static object FplvLectureRun(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "undo") { r["undone"] = sFplvOwner != null; FplvUndo(); return r; }
+            FplvCounters();
+            if (op == "setup")
+            {
+                FplvUndo();
+                string kind = a.Str("case", "left");
+                if (kind != "left" && kind != "stay") throw new McpException("lecturelisten_force: case left|stay");
+                sFplvOwner = "lecturelisten_force"; sFplvCase = kind;
+                FplvLectureSetup();
+                r["case"] = kind;
+                return r;
+            }
+            if (op == "trigger")
+            {
+                FplvNeed("lecturelisten_force", false);
+                if (sFplvError != null) throw new McpException(sFplvError);
+                if (!sFplvReady) throw new McpException("setup: the lecture is not ready yet, wait until read says ready");
+                sFplvBase = (int[])FplvCounters().Clone();
+                FplvWatch(FplvLectureWatch);
+                r["started"] = true;
+                return r;
+            }
+            if (op != "read") throw new McpException("lecturelisten_force: op setup|trigger|read|undo");
+            FplvNeed("lecturelisten_force", sFplvBase != null);
+            r["ready"] = sFplvReady; r["done"] = sFplvDone; r["error"] = sFplvError ?? "none";
+            if (sFplvBase == null) return r;
+
+            bool on = ModOn("lecturelisten") == true, left = sFplvCase == "left";
+            int would = FplvDiff(116762), fixd = FplvDiff(116763), err = FplvDiff(116764);
+            string verdict = err > 0 || !sFplvDone || sFplvError != null || !sFplvCutB ? "NOBUG"
+                : !left ? (sFplvCutA && would == 0 && fixd == 0 ? "CONTROL" : "NOBUG")
+                : !on && would > 0 && fixd == 0 && sFplvCutA && !sFplvArrived ? "BROKEN"
+                : on && would == 0 && fixd > 0 && !sFplvCutA && sFplvArrived && !sFplvOnList ? "FIXED" : "NOBUG";
+            r["line"] = "lecturelisten force " + sFplvCase + " (switch " + (on ? "on" : "off") + "): " + (left
+                    ? "watcher who left: new order cancelled by the lecture " + FplvYes(sFplvCutA) + ", reached his goal " + FplvYes(sFplvArrived) + " (" + Math.Round(sFplvWalk) + " m), still on the watcher list " + FplvYes(sFplvOnList)
+                    : "first watcher cancelled by the lecture " + FplvYes(sFplvCutA))
+                + "; watcher who stayed cancelled by the lecture " + FplvYes(sFplvCutB) + "; error " + (sFplvError ?? "none") + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            return r;
+        }
+
+        static void FplvLectureSetup()
+        {
+            sFplvLot = FplvFindLot(false);
+            sFplvActor = FplvMake(CASAgeGenderFlags.Male, "Speaker");
+            sFplvOther = FplvMake(CASAgeGenderFlags.Female, "Leaver");
+            sFplvFar = FplvMake(CASAgeGenderFlags.Female, "Stayer");
+            List<Vector3> free = FplvPoints(sFplvActor, 100);
+            Vector3 spot = FplvPick(free, sFplvLot.GetCenterPosition(), false), forward = new Vector3(0f, 0f, 1f);
+            GameObject g = GlobalFunctions.CreateObjectOutOfWorld("PodiumClassic", ProductVersion.EP9) as GameObject;
+            sFplvPodium = g as Podium;
+            if (sFplvPodium == null) { if (g != null) g.Destroy(); throw new McpException("setup: the game made no podium (University not installed?)"); }
+            sFplvObjects.Add(sFplvPodium);
+            if (!GlobalFunctions.FindGoodLocationNearby(sFplvPodium, ref spot, ref forward)) throw new McpException("setup: no room for the podium");
+            sFplvPodium.SetPosition(spot); sFplvPodium.SetForward(forward); sFplvPodium.AddToWorld();
+            foreach (Sim s in new Sim[] { sFplvActor, sFplvOther, sFplvFar }) s.SetPosition(FplvPickAt(free, spot, s == sFplvActor ? 4f : 6f));
+            Camera.FocusOnLot(sFplvLot.LotId, 0f);
+            // EA's lecture ends at once when the lecturer knows no skill
+            Skill cook = sFplvActor.SkillManager.AddElement(SkillNames.Cooking);
+            if (cook == null) throw new McpException("setup: the lecturer got no skill");
+            cook.ForceSkillLevelUp(3);
+            FplvChances(0f);
+            sFplvLectureOrder = FplvSingleton(typeof(Podium), "GiveLecture").CreateInstance(sFplvPodium, sFplvActor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (!sFplvActor.InteractionQueue.Add(sFplvLectureOrder)) throw new McpException("setup: the lecture was not accepted");
+            FplvWatch(FplvLectureReady);
+        }
+
+        static bool FplvLectures() { return sFplvPodium.mCurrentLectureTopic != SkillNames.None && sFplvActor.InteractionQueue.HasInteraction(sFplvLectureOrder); }
+
+        static InteractionInstance FplvWatchOrder(Sim s)
+        {
+            Type watching = FplvSingleton(typeof(Podium), "WatchLecture").GetType().DeclaringType;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (watching.IsInstanceOfType(i)) return i;
+            return null;
+        }
+
+        // Setup's second half: wait for the lecture, send the two watchers there, wait until EA lists both
+        static void FplvLectureReady(int round)
+        {
+            DateAndTime from = SimClock.CurrentTime();
+            while (!FplvLectures())
+            {
+                if (!FplvTick(round)) return;
+                if (FplvMinutes(from) > 60f) throw new McpException("setup: the lecture did not begin");
+            }
+            foreach (Sim s in new Sim[] { sFplvOther, sFplvFar })
+                if (FplvWatchOrder(s) == null)  // EA's own lecture may have sent him already
+                    s.InteractionQueue.Add(FplvSingleton(typeof(Podium), "WatchLecture").CreateInstance(sFplvPodium, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+            while (!sFplvPodium.mWatchers.Contains(sFplvOther) || !sFplvPodium.mWatchers.Contains(sFplvFar))
+            {
+                if (!FplvTick(round)) return;
+                if (!FplvLectures()) throw new McpException("setup: the lecture ended before both watched");
+            }
+            sFplvReady = true;
+        }
+
+        static bool FplvCancelled(Sim s) { return (s.ExitReason & ExitReason.Canceled) == ExitReason.Canceled; }
+
+        static void FplvLectureWatch(int round)
+        {
+            InteractionInstance walk = null;
+            Vector3 goal = Vector3.Zero;
+            DateAndTime from = SimClock.CurrentTime();
+            if (sFplvCase == "left")
+            {
+                goal = FplvPickAt(FplvPoints(sFplvOther, 60), sFplvOther.Position, 30f);  // our number: long enough that the feedback comes on the way
+                sFplvOther.SetObjectToReset();
+                while (FplvWatchOrder(sFplvOther) != null || sFplvOther.InteractionQueue.Count > 0) { if (!FplvTick(round)) return; if (FplvMinutes(from) > 20f) throw new McpException("the reset watcher keeps an order"); }
+                for (int i = 0; i < 5; i++) if (!FplvTick(round)) return;
+                Vector3 start = sFplvOther.Position;
+                sFplvWalk = (goal - start).Length();
+                walk = Terrain.GoHere.GetSingleton(sFplvOther, goal).CreateInstance(Terrain.Singleton, sFplvOther, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                Terrain.GoHere go = walk as Terrain.GoHere;
+                if (go != null) go.SetDestination(goal, false);
+                SetClickHit(walk, goal);
+                if (!sFplvOther.InteractionQueue.Add(walk)) throw new McpException("the walk was not accepted");
+                while ((sFplvOther.Position - start).Length() < 1f) { if (!FplvTick(round)) return; if (FplvMinutes(from) > 30f) throw new McpException("the watcher who left does not walk"); }
+                if (FplvCancelled(sFplvOther)) throw new McpException("the walk had a cancel reason before the feedback");
+            }
+            if (!FplvLectures()) throw new McpException("the lecture ended before the feedback");
+            FplvChances(1f);
+            from = SimClock.CurrentTime();
+            // the one who stayed shows that the feedback came: his cancel is EA's normal effect
+            while (!sFplvCutB || (walk == null && !sFplvCutA))
+            {
+                if (!FplvTick(round)) return;
+                if (FplvCancelled(sFplvFar)) sFplvCutB = true;
+                if (FplvCancelled(sFplvOther)) sFplvCutA = true;
+                if (!FplvLectures() || FplvMinutes(from) > 30f) throw new McpException("no feedback reached the watchers");
+            }
+            FplvChances(0f);
+            while (walk != null && sFplvOther.InteractionQueue.HasInteraction(walk))
+            {
+                if (!FplvTick(round)) return;
+                if (FplvCancelled(sFplvOther)) sFplvCutA = true;
+                if (FplvMinutes(from) > 120f) throw new McpException("the walk does not end");
+            }
+            sFplvOnList = sFplvPodium.mWatchers.Contains(sFplvOther);
+            sFplvArrived = walk != null && (sFplvOther.Position - goal).Length() < 2f;
+            FplvChancesBack();
+            sFplvDone = true;
         }
     }
 }

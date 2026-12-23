@@ -344,3 +344,4 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 proclaimaway_force,ForceProclaimHandlers,Live,"none: test Sims on a lot where nobody lives, EA's own menu test and list are read (docs/12315 repro)",stress,,handler,live
+lecturelisten_force,ForceProclaimHandlers,Live,"none: test Sims give and watch EA's lecture at a podium on an empty lot, one watcher is reset and walks away (docs/12315 repro)",stress,,handler,live
