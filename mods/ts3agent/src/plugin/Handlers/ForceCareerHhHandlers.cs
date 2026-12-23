@@ -25,7 +25,7 @@ namespace Ts3Agent
 
         const BindingFlags kChfAll = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-        static int[] ChfCounters()
+        static int[] ChfCounters1490()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 34004) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -75,12 +75,12 @@ namespace Ts3Agent
             MethodInfo pe = listener.GetType().GetMethod("ProcessEvent", kChfAll, null, new Type[] { typeof(Event) }, null);
             ProcessEventDelegate call = (ProcessEventDelegate)Delegate.CreateDelegate(typeof(ProcessEventDelegate), listener, pe); // bind-ok: exact method, the swap runs
             ChfTake(pending, lotId);
-            int[] before = ChfCounters(), after;
+            int[] before = ChfCounters1490(), after;
             int queued;
             try
             {
                 call(new HouseholdUpdateEvent(EventTypeId.kFamilyMovedToTown, pick));
-                after = ChfCounters();
+                after = ChfCounters1490();
             }
             finally { queued = ChfTake(pending, lotId); }
             int would = after[34000] - before[34000], fixedN = after[34001] - before[34001], err = after[34002] - before[34002];
