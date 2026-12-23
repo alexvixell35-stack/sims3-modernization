@@ -140,7 +140,7 @@ namespace Ts3Agent
         {
             Sim me = Util.ActiveSim(), other = sFngOther;
             if (other == null || other.HasBeenDestroyed || !other.InWorld || other.IsSleeping || other.Household == null || other.Household == me.Household) throw FngNo("the Sim of the other family is gone or asleep; run op setup again");
-            if (GF.GameSpeedLocked) throw FngNo("a window holds the game speed");
+            if (GF.GameSpeedLocked) throw FngNo("a window still holds the game speed");  // "still": repro.ts asks again while the autopilot answers it
             GameSpeed speed = GF.CurrentGameSpeed, resume = (GameSpeed)sFngResume.GetValue(null);
             bool flag = (bool)sFngFlag.GetValue(null);
             Dictionary<Sim, bool> old = new Dictionary<Sim, bool>();
