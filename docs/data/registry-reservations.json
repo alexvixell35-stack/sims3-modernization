@@ -14441,6 +14441,24 @@
       "what": "lostfriendorigin 31680-31683 (would / fixed / errors / spare), hauntedbothsides 31684-31687 (would / fixed / errors / spare); part of the ltr-1222 block 31680-31719, written by hand (contributor ranges full)",
       "at": "2026-12-22T07:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-10650",
+      "kind": "fixes",
+      "from": 10650,
+      "to": 10699,
+      "by": "fix/svcleavealarm",
+      "what": "services and situations hunt 12-19: svcleavealarm (SvcLeaveAlarm.cs, docs/12100) 10650-10653, rest spare; reserved by hand",
+      "at": "2026-12-19T12:00:00.000Z"
+    },
+    {
+      "id": "doc-12100",
+      "kind": "doc",
+      "from": 12100,
+      "to": 12100,
+      "by": "fix/svcleavealarm",
+      "what": "services and situations hunt 12-19: docs/12100 svcleavealarm",
+      "at": "2026-12-19T12:00:00.000Z"
     }
   ]
 }

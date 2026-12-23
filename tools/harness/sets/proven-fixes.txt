@@ -28,6 +28,7 @@ reachmemofirehh
 # worktripmeasure (docs/2817), built 2026-12-22: default ON (EA-plausible quality of life, bounded by EA's show-up-early window), so not listed.
 # antitvorder (docs/3112), built 2026-12-22: default ON (same answer, less work per disposed object), so not listed.
 # lostfriendorigin, hauntedbothsides (docs/3010), built 2026-12-22: default ON (restore EA's intended behavior), so not listed.
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): svcleavealarm.
 
 # ---- excluded (default off, not in the set), by reason
 # mailgonesender, mailleftover, thankyoulist (docs/12201), built 2026-12-22: default ON, so not listed.
@@ -386,3 +387,4 @@ reachmemofirehh
 #   consignskillcurve consignskillcurvehh studybuffbonus studybuffbonushh geniusiqboost geniusiqboosthh basementgreethh
 # v0.3.6 final candidate, snap-out household twins cut OFF (STATUS 12-21 release rule, docs/1024): not proven for the household, back to default off
 #   blockedusehh reachusehh reachuse2hh
+# svcleavealarm (docs/12100): built from code 2026-12-19, not yet run in game

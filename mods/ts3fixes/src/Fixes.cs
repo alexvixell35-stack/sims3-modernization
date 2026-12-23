@@ -767,6 +767,7 @@ namespace Ts3Fixes
             ApplyMoveApplyGuard();  // docs/2022 (MoveApplyGuard.cs): moveapplyguard (swaps GameplayMovingModel.Apply), OFF in v0.3.6
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
             ApplySimbotWater();   // docs/2025 (SimbotWater.cs): forcedtraitroom, simbotwatergate, hydrophobicwaterplay, mermaidhydrophobic (+ hh)
+            ApplySvcLeaveAlarm();  // docs/12100 (SvcLeaveAlarm.cs): svcleavealarm, off by default
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -2081,6 +2082,9 @@ namespace Ts3Fixes
         // [32296-32298] antitvorder (AntiTvOrder.cs, docs/3112; block fixes-32296, 32299-32303 spare): would (a non-TV disposal, runtime switch off:
         //   EA's body runs) / non-TV disposals answered without EA's two LotCurrent reads / errors.
         // [31680-31687] lostfriendorigin (LtrUpdates.cs, docs/3010): would / fixed / errors / spare; hauntedbothsides: 31684 would / 31685 fixed / 31686 errors / 31687 spare.
+        // [10650-10653] svcleavealarm (SvcLeaveAlarm.cs, docs/12100): maid finish alarms skipped while leaving / fired, babysitter checks
+        //   skipped while leaving / fired, babysitter alarms removed after the situation ended, errors.
+        // [16151-16152] svcleavealarm (SvcLeaveAlarm.cs): would-fix (off) maid finish alarms / babysitter checks the fix would skip or remove (repro-1221, fixes-16000).
         const int kCounterSlots = 111010;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2315,6 +2319,7 @@ namespace Ts3Fixes
         {
             switch (name)
             {
+                case "svcleavealarm": return Instantiator.kSvcLeaveAlarm;  // EA bug fix, off (SvcLeaveAlarm.cs, docs/12100)
                 case "savestackmap": return false;  // SaveStackHooks.cs (docs/1016 §9): off until its game tests have passed
                 case "gohome": return Instantiator.kGoHomeShortcut;
                 case "visitarrive": return Instantiator.kVisitArrive;

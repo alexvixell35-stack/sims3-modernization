@@ -281477,5 +281477,186 @@
         ]
       }
     }
+  },
+  {
+    "id": "svcleavealarm-check",
+    "bug": "docs/12100: MaidSituation.TimeToFinish and BabysitterSituationBase+Babysitting.CheckForChild keep running after the worker is dismissed, fired or done (alarms removed only in CleanUp / EndService): the fired maid's FireSim is dropped and the lot is cleaned for free, the leaving babysitter restarts her leave or is pulled back to a child",
+    "fix": "ts3fixes SvcLeaveAlarm.cs: svcleavealarm (default off) skips both callbacks while the situation is in LeaveLot or NPCIsFired and removes the babysitter alarm once the situation has exited",
+    "save": "any world (arm and status check)",
+    "note": "Arms the switch and reads the hooks and counters back. Live maid case: hire an inappropriate maid (2-6 h finish alarm) and dismiss her once she has cleaned for ~2 h; on, maidskipped +1 and the lot keeps its mess. Live babysitter case: hire a babysitter for a child, age the child up to teen while she is there (no child left): off, a new LeaveLot every 10 sim-minutes; on, sitterskipped grows.",
+    "expect": "status lines: hooks=2/2 errors=0; switch=0 then switch=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "svcleavealarm": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvcLeaveAlarmCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcleavealarm": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvcLeaveAlarmCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: switch=1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "svcleavealarm": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "svcleavealarm-forced",
+    "bug": "docs/12100: MaidSituation's finish alarm (OnStartCleaning, removed only in CleanUp) still fires after the maid was dismissed or fired; TimeToFinish cleans the lot and replaces the running LeaveLot / NPCIsFired state (the leave restarts; a fired maid's OnFinished is dropped, so Service.FireSim never runs)",
+    "fix": "ts3fixes SvcLeaveAlarm.cs: svcleavealarm skips TimeToFinish (and the babysitter's CheckForChild) while the situation is in LeaveLot or NPCIsFired; off, the same decision counts svcleavealarm_would (maid) / svcleavealarm_sitterwould",
+    "save": "Baseline-BP (base game; any world with an active household home lot)",
+    "note": "Case check (decompiled Sims3GameplaySystems, MaidSituation): OnStartCleaning arms mTimeToFinishHandle (AlarmManager.AddAlarm(.., TimeToFinish, ..)), and only CleanUp removes it; SetToLeave does SetState(new LeaveLot<MaidSituation>(this)) and leaves the alarm; TimeToFinish does Lot.MagicallyCleanUp(), NPCLeavingMessage and SetState(new LeaveLot<MaidSituation>(this)). Step repro_svcleavealarm hires a new NPC maid with EA's MaidSituation(Maid.Instance, lot, worker, 0) constructor, dismisses her with EA's SetToLeave (child state LeaveLot`1) and runs EA's TimeToFinish, the callback the alarm fires. SvcLeaveAlarmCore.Decide(on, \"LeaveLot`1\", exited=false) is kSkip: off, EA replaces the LeaveLot state (restarted=true) and svcleavealarm_would rises; on, the hook skips it (restarted=false, maidskipped +1). The babysitter half (CheckForChild during LeaveLot) is not forced here; its would counter svcleavealarm_sitterwould shows it in play. The step ends the situation (EA's EndService) and destroys its Sim after each arm.",
+    "expect": "OFF: restarted=true, svcleavealarm_would >= 1; ON: restarted=false, svcleavealarm_maidskipped >= 1, svcleavealarm_errors 0; 0 script errors",
+    "fixesRequire": "svcleavealarm_would>=1,svcleavealarm_maidskipped>=1,svcleavealarm_errors<1",
+    "regexCases": {
+      "\"svcleavealarm\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"svcleavealarm\":false,\"svcleavealarm_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"svcleavealarm\":true,\"svcleavealarm_would\":0}"
+        ]
+      },
+      "\"svcleavealarm\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"svcleavealarm\":true,\"svcleavealarm_maidskipped\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"svcleavealarm\":false,\"svcleavealarm_maidskipped\":0}"
+        ]
+      },
+      "\"svcleavealarm_would\":[1-9]": {
+        "match": [
+          "{\"svcleavealarm\":false,\"svcleavealarm_maidskipped\":0,\"svcleavealarm_would\":2,\"svcleavealarm_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"svcleavealarm\":false,\"svcleavealarm_maidskipped\":0,\"svcleavealarm_would\":0,\"svcleavealarm_errors\":0}"
+        ]
+      },
+      "\"svcleavealarm_maidskipped\":[1-9]": {
+        "match": [
+          "{\"svcleavealarm\":true,\"svcleavealarm_maidskipped\":1,\"svcleavealarm_would\":2,\"svcleavealarm_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"svcleavealarm\":true,\"svcleavealarm_maidskipped\":0,\"svcleavealarm_would\":2,\"svcleavealarm_errors\":0}"
+        ]
+      },
+      "\"svcleavealarm_errors\":0[,}]": {
+        "match": [
+          "{\"svcleavealarm\":true,\"svcleavealarm_maidskipped\":1,\"svcleavealarm_errors\":0}",
+          "{\"svcleavealarm\":true,\"svcleavealarm_errors\":0,\"svcleavealarm_maidskipped\":1}"
+        ],
+        "noMatch": [
+          "{\"svcleavealarm\":true,\"svcleavealarm_maidskipped\":1,\"svcleavealarm_errors\":1}",
+          "{\"svcleavealarm\":true,\"svcleavealarm_errors\":10}"
+        ]
+      },
+      "state=LeaveLot`1 restarted=true": {
+        "match": [
+          "repro_svcleavealarm state=LeaveLot`1 restarted=true"
+        ],
+        "noMatch": [
+          "repro_svcleavealarm state=LeaveLot`1 restarted=false",
+          "repro_svcleavealarm state=Cleaning restarted=true"
+        ]
+      },
+      "state=LeaveLot`1 restarted=false": {
+        "match": [
+          "repro_svcleavealarm state=LeaveLot`1 restarted=false"
+        ],
+        "noMatch": [
+          "repro_svcleavealarm state=LeaveLot`1 restarted=true"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "svcleavealarm": false
+        },
+        "mustMatch": "\"svcleavealarm\":false",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_svcleavealarm",
+        "args": {},
+        "mustMatch": "state=LeaveLot`1 restarted=true",
+        "note": "OFF: EA's TimeToFinish restarts the dismissed maid's leave"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"svcleavealarm_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcleavealarm": true
+        },
+        "mustMatch": "\"svcleavealarm\":true",
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "repro_svcleavealarm",
+        "args": {},
+        "mustMatch": "state=LeaveLot`1 restarted=false",
+        "note": "ON: the fix skips the stale finish alarm"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"svcleavealarm_maidskipped\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"svcleavealarm_errors\":0[,}]",
+        "note": "ON: errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "svcleavealarm": true
+        }
+      }
+    ]
   }
 ]
