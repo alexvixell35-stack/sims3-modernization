@@ -18,6 +18,7 @@ namespace Ts3Agent
     // Answer: {"scheduled":true,"light":"<class>","transitioning":<flag before the call>}
     public static partial class Handlers
     {
+        delegate bool MvwRunFn();
         static void RegisterReproStageLight()
         {
             Dispatcher.Register("repro_stagelightstuck", ReproStageLightStuck);
@@ -86,7 +87,7 @@ namespace Ts3Agent
             sMvwDone = false; sMvwReturned = false; sMvwThrew = "";
             Simulator.AddObject(new OneShotFunctionTask(delegate
             {
-                try { sMvwReturned = (bool)run.Invoke(ii, null); }
+                try { sMvwReturned = ((MvwRunFn)Delegate.CreateDelegate(typeof(MvwRunFn), ii, run))(); }  // bind-ok: concrete; hooked, so Invoke would throw
                 catch (Exception e) { Exception x = e is TargetInvocationException && e.InnerException != null ? e.InnerException : e; sMvwThrew = x.GetType().Name; }
                 sMvwDone = true;
             }));
