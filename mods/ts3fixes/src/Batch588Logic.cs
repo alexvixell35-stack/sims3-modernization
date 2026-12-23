@@ -172,7 +172,7 @@ namespace Ts3Fixes
             try
             {
                 int n = (int)own.Invoke(dm, new object[] { sd });
-                sSpAddItem.Invoke(dm, new object[] { (float)n });
+                ((Action<float>)Fixes.Bind(typeof(Action<float>), dm, sSpAddItem))((float)n);
                 return true;
             }
             catch (Exception) { PatchCounters()[2931]++; return false; }

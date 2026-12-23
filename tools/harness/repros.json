@@ -270679,6 +270679,2108 @@
     ]
   },
   {
+    "id": "sellallkeep-force",
+    "bug": "the button first takes every stack out of the family inventory and only then asks what can be sold. What cannot be sold is in no inventory any more and is lost. An urn has no such rule at all: it is sold, and its end deletes the dead Sim (docs/10501)",
+    "fix": "ts3fixes BuildBuyShop.cs: sellallkeep (default on, EA bug fix), docs/10501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A family has moved with \"pack furniture\", so urns, lamps, diplomas or trophies lie in the family inventory, and the player presses \"Sell All\". The question on screen does not mention graves. Built 2026-12-22 from code, not yet run in game. It counts urns, their dead Sims and unsellable things before the sale and after save and load. At the end the game runs in the save SellAllKeep-Repro: run it alone, last in a load.",
+    "expect": "off: 'verdict: BROKEN' (would 92030 up). on: 'verdict: FIXED' (fixed 92031 up). errors 92032 = 0.",
+    "switches": [
+      "sellallkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellallkeep": false
+        },
+        "mustMatch": "\"sellallkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an urn with a dead Sim, a phone and some food in the family inventory"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts the count"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "do",
+          "what": "sellall"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "do",
+            "what": "sellall"
+          },
+          "all": [
+            {
+              "path": "asked",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 120
+        },
+        "note": "opens buy mode and starts the button's task at once; the question is on screen"
+      },
+      {
+        "cmd": "respond_dialog",
+        "args": {
+          "button": "#2"
+        },
+        "waitS": 3,
+        "note": "Yes, sell all"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "do",
+          "what": "sold"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "do",
+            "what": "sold"
+          },
+          "all": [
+            {
+              "path": "finished",
+              "equals": true
+            },
+            {
+              "path": "sold",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "failOn": "failed"
+        },
+        "note": "the button's own task has ended, the food is sold and paid"
+      },
+      {
+        "cmd": "buy_close",
+        "waitS": 10,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "SellAllKeep-Repro"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "a name of its own"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "SellAllKeep-Repro.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "SellAllKeep-Repro.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "the real test: is the dead Sim in the save?"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "do",
+          "what": "loaded"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "do",
+            "what": "loaded"
+          },
+          "all": [
+            {
+              "path": "loaded",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "really another world, not the one before the load"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellallkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellallkeep": true
+        },
+        "mustMatch": "\"sellallkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an urn with a dead Sim, a phone and some food in the family inventory"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts the count"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "do",
+          "what": "sellall"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "do",
+            "what": "sellall"
+          },
+          "all": [
+            {
+              "path": "asked",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 120
+        },
+        "note": "opens buy mode and starts the button's task at once; the question is on screen"
+      },
+      {
+        "cmd": "respond_dialog",
+        "args": {
+          "button": "#2"
+        },
+        "waitS": 3,
+        "note": "Yes, sell all"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "do",
+          "what": "sold"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "do",
+            "what": "sold"
+          },
+          "all": [
+            {
+              "path": "finished",
+              "equals": true
+            },
+            {
+              "path": "sold",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "failOn": "failed"
+        },
+        "note": "the button's own task has ended, the food is sold and paid"
+      },
+      {
+        "cmd": "buy_close",
+        "waitS": 10,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "SellAllKeep-Repro"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "a name of its own"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "SellAllKeep-Repro.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "SellAllKeep-Repro.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "the real test: is the dead Sim in the save?"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "do",
+          "what": "loaded"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "do",
+            "what": "loaded"
+          },
+          "all": [
+            {
+              "path": "loaded",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "really another world, not the one before the load"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellallkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellallkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cas_state",
+        "mustMatch": "\"state\":\"LiveModeState\"",
+        "note": "the game is back in live mode"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 20,
+        "note": "back to live mode"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 10,
+        "note": "again, if a window was open the first time"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellallkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "cas_state",
+        "note": "shows the mode the game is left in"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sellallkeep force (switch off): after Sell All, save and load something is lost True, urns 1 to 0, dead Sims 1 to 0, unsellable things 1 to 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sellallkeep force (switch on): after Sell All, save and load something is lost False, urns 1 to 1, dead Sims 1 to 1, unsellable things 1 to 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sellallkeep force (switch off): after Sell All, save and load something is lost True, urns 1 to 0, dead Sims 1 to 0, unsellable things 1 to 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sellallkeep force (switch on): after Sell All, save and load something is lost False, urns 1 to 1, dead Sims 1 to 1, unsellable things 1 to 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sellallkeep force (switch off): after Sell All, save and load something is lost True, urns 1 to 0, dead Sims 1 to 0, unsellable things 1 to 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sellallkeep force (switch on): after Sell All, save and load something is lost False, urns 1 to 1, dead Sims 1 to 1, unsellable things 1 to 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sellallkeep\":false": {
+        "match": [
+          "{\"sellallkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sellallkeep\":true}"
+        ]
+      },
+      "\"sellallkeep\":true": {
+        "match": [
+          "{\"sellallkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"sellallkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sellallkeep result (switch off): would 92030=1, fixed 92031=0, errors 92032=0"
+        ],
+        "noMatch": [
+          "sellallkeep result (switch on): would 92030=1, fixed 92031=1, errors 92032=0",
+          "sellallkeep result (switch off): would 92030=0, fixed 92031=0, errors 92032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sellallkeep result (switch on): would 92030=1, fixed 92031=1, errors 92032=0"
+        ],
+        "noMatch": [
+          "sellallkeep result (switch off): would 92030=1, fixed 92031=0, errors 92032=0",
+          "sellallkeep result (switch on): would 92030=1, fixed 92031=1, errors 92032=2",
+          "sellallkeep result (switch on): would 92030=1, fixed 92031=0, errors 92032=0"
+        ]
+      },
+      "\"state\":\"LiveModeState\"": {
+        "match": [
+          "{\"state\":\"LiveModeState\",\"measuring\":false}"
+        ],
+        "noMatch": [
+          "{\"state\":\"BuyModeState\",\"measuring\":false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sellcountonce-force",
+    "bug": "a sale is reported when the hand tool sells the object. The sold object is destroyed when the undo list is emptied, at the latest when buy mode ends, and in that mode the end of every object is reported as a sale again (docs/10501)",
+    "fix": "ts3fixes BuildBuyShop.cs: sellcountonce (default off), docs/10501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Painters, sculptors, photographers, anglers, gardeners and nectar makers get the earned money of a sale and the experience for it twice. An object that was picked in the catalogue and put back is reported as sold too, which is what the wishes \"Sell ...\" listen to. Not proven yet: that the game calls its hand tool report for an ordinary sale. That decides whether it is twice. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92033 up). on: 'verdict: FIXED' (fixed 92034 up). errors 92035 = 0.",
+    "switches": [
+      "sellcountonce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellcountonce": false
+        },
+        "mustMatch": "\"sellcountonce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a laptop at home"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: listens for sales"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
+          "all": [
+            {
+              "path": "there",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 120
+        },
+        "note": "buy mode with its window and the family inventory; the catalogue is not needed"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
+          "what": "pick"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "do",
+            "what": "pick"
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30
+        },
+        "note": "the hand tool holds the laptop"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
+          "what": "handsell"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
+          "what": "handsold"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "do",
+            "what": "handsold"
+          },
+          "all": [
+            {
+              "path": "sold",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "it has left the hand and was paid"
+      },
+      {
+        "cmd": "buy_close",
+        "waitS": 10,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellcountonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellcountonce": true
+        },
+        "mustMatch": "\"sellcountonce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a laptop at home"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: listens for sales"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
+          "all": [
+            {
+              "path": "there",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 120
+        },
+        "note": "buy mode with its window and the family inventory; the catalogue is not needed"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
+          "what": "pick"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "do",
+            "what": "pick"
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30
+        },
+        "note": "the hand tool holds the laptop"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
+          "what": "handsell"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
+          "what": "handsold"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "do",
+            "what": "handsold"
+          },
+          "all": [
+            {
+              "path": "sold",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "it has left the hand and was paid"
+      },
+      {
+        "cmd": "buy_close",
+        "waitS": 10,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellcountonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellcountonce": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cas_state",
+        "mustMatch": "\"state\":\"LiveModeState\"",
+        "note": "the game is back in live mode"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 20,
+        "note": "back to live mode"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 10,
+        "note": "again, if a window was open the first time"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellcountonce": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "cas_state",
+        "note": "shows the mode the game is left in"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sellcountonce force (switch off): one sale was reported to the seller more than once True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sellcountonce force (switch on): one sale was reported to the seller more than once True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sellcountonce force (switch off): one sale was reported to the seller more than once True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sellcountonce force (switch on): one sale was reported to the seller more than once True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sellcountonce force (switch off): one sale was reported to the seller more than once True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sellcountonce force (switch on): one sale was reported to the seller more than once True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sellcountonce\":false": {
+        "match": [
+          "{\"sellcountonce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sellcountonce\":true}"
+        ]
+      },
+      "\"sellcountonce\":true": {
+        "match": [
+          "{\"sellcountonce\":true}"
+        ],
+        "noMatch": [
+          "{\"sellcountonce\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sellcountonce result (switch off): would 92033=1, fixed 92034=0, errors 92035=0"
+        ],
+        "noMatch": [
+          "sellcountonce result (switch on): would 92033=1, fixed 92034=1, errors 92035=0",
+          "sellcountonce result (switch off): would 92033=0, fixed 92034=0, errors 92035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sellcountonce result (switch on): would 92033=1, fixed 92034=1, errors 92035=0"
+        ],
+        "noMatch": [
+          "sellcountonce result (switch off): would 92033=1, fixed 92034=0, errors 92035=0",
+          "sellcountonce result (switch on): would 92033=1, fixed 92034=1, errors 92035=2",
+          "sellcountonce result (switch on): would 92033=1, fixed 92034=0, errors 92035=0"
+        ]
+      },
+      "\"state\":\"LiveModeState\"": {
+        "match": [
+          "{\"state\":\"LiveModeState\",\"measuring\":false}"
+        ],
+        "noMatch": [
+          "{\"state\":\"BuyModeState\",\"measuring\":false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sandjigfoot-force",
+    "bug": "the spot stores whether its footprint was on when buy or build mode starts, and puts that back at the end. Going from buy to build starts a mode again without an end in between, so the second time it stores the state of the mode itself (docs/10501)",
+    "fix": "ts3fixes BuildBuyShop.cs: sandjigfoot (default on, EA bug fix), docs/10501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A sandcastle lies on the lot and the player goes from buy to build mode and back to live. Sims then walk around the spot. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92036 up). on: 'verdict: FIXED' (fixed 92037 up). errors 92038 = 0.",
+    "switches": [
+      "sandjigfoot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sandjigfoot": false
+        },
+        "mustMatch": "\"sandjigfoot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sandjigfoot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the lot at home"
+      },
+      {
+        "cmd": "sandjigfoot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: enters buy, then build, then leaves"
+      },
+      {
+        "cmd": "sandjigfoot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SandjigfootCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sandjigfoot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sandjigfoot": true
+        },
+        "mustMatch": "\"sandjigfoot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sandjigfoot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the lot at home"
+      },
+      {
+        "cmd": "sandjigfoot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: enters buy, then build, then leaves"
+      },
+      {
+        "cmd": "sandjigfoot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SandjigfootCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sandjigfoot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sandjigfoot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sandjigfoot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sandjigfoot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sandjigfoot force (switch off): the spot blocks the way after buy, build and back True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sandjigfoot force (switch on): the spot blocks the way after buy, build and back True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sandjigfoot force (switch off): the spot blocks the way after buy, build and back True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sandjigfoot force (switch on): the spot blocks the way after buy, build and back True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sandjigfoot force (switch off): the spot blocks the way after buy, build and back True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sandjigfoot force (switch on): the spot blocks the way after buy, build and back True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sandjigfoot\":false": {
+        "match": [
+          "{\"sandjigfoot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sandjigfoot\":true}"
+        ]
+      },
+      "\"sandjigfoot\":true": {
+        "match": [
+          "{\"sandjigfoot\":true}"
+        ],
+        "noMatch": [
+          "{\"sandjigfoot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sandjigfoot result (switch off): would 92036=1, fixed 92037=0, errors 92038=0"
+        ],
+        "noMatch": [
+          "sandjigfoot result (switch on): would 92036=1, fixed 92037=1, errors 92038=0",
+          "sandjigfoot result (switch off): would 92036=0, fixed 92037=0, errors 92038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sandjigfoot result (switch on): would 92036=1, fixed 92037=1, errors 92038=0"
+        ],
+        "noMatch": [
+          "sandjigfoot result (switch off): would 92036=1, fixed 92037=0, errors 92038=0",
+          "sandjigfoot result (switch on): would 92036=1, fixed 92037=1, errors 92038=2",
+          "sandjigfoot result (switch on): would 92036=1, fixed 92037=0, errors 92038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fundslistenonce-force",
+    "bug": "buy and build mode each add a listener for the family funds when they start; the exit removes one. Blueprint mode removes the old one first (docs/10501)",
+    "fix": "ts3fixes BuildBuyShop.cs: fundslistenonce (default on, same result with less work), docs/10501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player switches between buy and build mode a few times. After 20 switches every purchase colours the whole catalogue 20 times, and the listeners stay until the game is closed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92039 up). on: 'verdict: FIXED' (fixed 92040 up). errors 92041 = 0.",
+    "switches": [
+      "fundslistenonce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fundslistenonce": false
+        },
+        "mustMatch": "\"fundslistenonce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts the count"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
+          "all": [
+            {
+              "path": "there",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 120
+        },
+        "note": "buy mode with its window and the family inventory; the catalogue is not needed"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "do",
+          "what": "build"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "do",
+            "what": "build"
+          },
+          "all": [
+            {
+              "path": "there",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "do",
+          "what": "buy"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "do",
+            "what": "buy"
+          },
+          "all": [
+            {
+              "path": "there",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "do",
+          "what": "funds"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "buy_close",
+        "waitS": 10,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FundslistenonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fundslistenonce": true
+        },
+        "mustMatch": "\"fundslistenonce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts the count"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
+          "all": [
+            {
+              "path": "there",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 120
+        },
+        "note": "buy mode with its window and the family inventory; the catalogue is not needed"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "do",
+          "what": "build"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "do",
+            "what": "build"
+          },
+          "all": [
+            {
+              "path": "there",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "do",
+          "what": "buy"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "do",
+            "what": "buy"
+          },
+          "all": [
+            {
+              "path": "there",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "do",
+          "what": "funds"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "buy_close",
+        "waitS": 10,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FundslistenonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fundslistenonce": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cas_state",
+        "mustMatch": "\"state\":\"LiveModeState\"",
+        "note": "the game is back in live mode"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 20,
+        "note": "back to live mode"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 10,
+        "note": "again, if a window was open the first time"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fundslistenonce": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "cas_state",
+        "note": "shows the mode the game is left in"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fundslistenonce force (switch off): the catalogue listens to the funds more than once after buy, build, buy True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fundslistenonce force (switch on): the catalogue listens to the funds more than once after buy, build, buy True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fundslistenonce force (switch off): the catalogue listens to the funds more than once after buy, build, buy True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fundslistenonce force (switch on): the catalogue listens to the funds more than once after buy, build, buy True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fundslistenonce force (switch off): the catalogue listens to the funds more than once after buy, build, buy True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fundslistenonce force (switch on): the catalogue listens to the funds more than once after buy, build, buy True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fundslistenonce\":false": {
+        "match": [
+          "{\"fundslistenonce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fundslistenonce\":true}"
+        ]
+      },
+      "\"fundslistenonce\":true": {
+        "match": [
+          "{\"fundslistenonce\":true}"
+        ],
+        "noMatch": [
+          "{\"fundslistenonce\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fundslistenonce result (switch off): would 92039=1, fixed 92040=0, errors 92041=0"
+        ],
+        "noMatch": [
+          "fundslistenonce result (switch on): would 92039=1, fixed 92040=1, errors 92041=0",
+          "fundslistenonce result (switch off): would 92039=0, fixed 92040=0, errors 92041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fundslistenonce result (switch on): would 92039=1, fixed 92040=1, errors 92041=0"
+        ],
+        "noMatch": [
+          "fundslistenonce result (switch off): would 92039=1, fixed 92040=0, errors 92041=0",
+          "fundslistenonce result (switch on): would 92039=1, fixed 92040=1, errors 92041=2",
+          "fundslistenonce result (switch on): would 92039=1, fixed 92040=0, errors 92041=0"
+        ]
+      },
+      "\"state\":\"LiveModeState\"": {
+        "match": [
+          "{\"state\":\"LiveModeState\",\"measuring\":false}"
+        ],
+        "noMatch": [
+          "{\"state\":\"BuyModeState\",\"measuring\":false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "shiftstack-force",
+    "bug": "every click on \"Add to list\", and every double click, adds one item (docs/10501)",
+    "fix": "ts3fixes BuildBuyShop.cs: shiftstack (default on, wanted improvement), docs/10501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A gardener sells 60 tomatoes: 60 clicks, or typing the number in the list. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92042 up). on: 'verdict: FIXED' (fixed 92043 up). errors 92044 = 0.",
+    "switches": [
+      "shiftstack"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shiftstack": false
+        },
+        "mustMatch": "\"shiftstack\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a shop with three of the same thing to sell"
+      },
+      {
+        "cmd": "cas_state",
+        "waitS": 1,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "ShoppingModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "the shop is open"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: opens the sell tab"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "do",
+          "what": "shop"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "shiftstack_force",
+          "args": {
+            "op": "do",
+            "what": "shop"
+          },
+          "all": [
+            {
+              "path": "selling",
+              "equals": true
+            },
+            {
+              "path": "rows",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "the sell tab is filled"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "do",
+          "what": "shift"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShiftstackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "shiftstack_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 15,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shiftstack": true
+        },
+        "mustMatch": "\"shiftstack\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a shop with three of the same thing to sell"
+      },
+      {
+        "cmd": "cas_state",
+        "waitS": 1,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "ShoppingModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "the shop is open"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: opens the sell tab"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "do",
+          "what": "shop"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "shiftstack_force",
+          "args": {
+            "op": "do",
+            "what": "shop"
+          },
+          "all": [
+            {
+              "path": "selling",
+              "equals": true
+            },
+            {
+              "path": "rows",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "the sell tab is filled"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "do",
+          "what": "shift"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShiftstackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "shiftstack_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 15,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shiftstack": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cas_state",
+        "mustMatch": "\"state\":\"LiveModeState\"",
+        "note": "the game is back in live mode"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 20,
+        "note": "back to live mode"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 10,
+        "note": "again, if a window was open the first time"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shiftstack": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "cas_state",
+        "note": "shows the mode the game is left in"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"shiftstack force (switch off): Shift and a double click on a stack of three put one on the list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shiftstack force (switch on): Shift and a double click on a stack of three put one on the list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"shiftstack force (switch off): Shift and a double click on a stack of three put one on the list True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"shiftstack force (switch on): Shift and a double click on a stack of three put one on the list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shiftstack force (switch off): Shift and a double click on a stack of three put one on the list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"shiftstack force (switch on): Shift and a double click on a stack of three put one on the list True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"shiftstack\":false": {
+        "match": [
+          "{\"shiftstack\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"shiftstack\":true}"
+        ]
+      },
+      "\"shiftstack\":true": {
+        "match": [
+          "{\"shiftstack\":true}"
+        ],
+        "noMatch": [
+          "{\"shiftstack\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shiftstack result (switch off): would 92042=1, fixed 92043=0, errors 92044=0"
+        ],
+        "noMatch": [
+          "shiftstack result (switch on): would 92042=1, fixed 92043=1, errors 92044=0",
+          "shiftstack result (switch off): would 92042=0, fixed 92043=0, errors 92044=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "shiftstack result (switch on): would 92042=1, fixed 92043=1, errors 92044=0"
+        ],
+        "noMatch": [
+          "shiftstack result (switch off): would 92042=1, fixed 92043=0, errors 92044=0",
+          "shiftstack result (switch on): would 92042=1, fixed 92043=1, errors 92044=2",
+          "shiftstack result (switch on): would 92042=1, fixed 92043=0, errors 92044=0"
+        ]
+      },
+      "\"state\":\"LiveModeState\"": {
+        "match": [
+          "{\"state\":\"LiveModeState\",\"measuring\":false}"
+        ],
+        "noMatch": [
+          "{\"state\":\"BuyModeState\",\"measuring\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,2107 +275965,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "sellallkeep-force",
-    "bug": "the button first takes every stack out of the family inventory and only then asks what can be sold. What cannot be sold is in no inventory any more and is lost. An urn has no such rule at all: it is sold, and its end deletes the dead Sim (docs/10501)",
-    "fix": "ts3fixes BuildBuyShop.cs: sellallkeep (default on, EA bug fix), docs/10501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A family has moved with \"pack furniture\", so urns, lamps, diplomas or trophies lie in the family inventory, and the player presses \"Sell All\". The question on screen does not mention graves. Built 2026-12-22 from code, not yet run in game. It counts urns, their dead Sims and unsellable things before the sale and after save and load. At the end the game runs in the save SellAllKeep-Repro: run it alone, last in a load.",
-    "expect": "off: 'verdict: BROKEN' (would 92030 up). on: 'verdict: FIXED' (fixed 92031 up). errors 92032 = 0.",
-    "switches": [
-      "sellallkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sellallkeep": false
-        },
-        "mustMatch": "\"sellallkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an urn with a dead Sim, a phone and some food in the family inventory"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: starts the count"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "do",
-          "what": "sellall"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "sellallkeep_force",
-          "args": {
-            "op": "do",
-            "what": "sellall"
-          },
-          "all": [
-            {
-              "path": "asked",
-              "equals": true
-            }
-          ],
-          "failOn": "failed",
-          "everyS": 1,
-          "maxS": 120
-        },
-        "note": "opens buy mode and starts the button's task at once; the question is on screen"
-      },
-      {
-        "cmd": "respond_dialog",
-        "args": {
-          "button": "#2"
-        },
-        "waitS": 3,
-        "note": "Yes, sell all"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "do",
-          "what": "sold"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "sellallkeep_force",
-          "args": {
-            "op": "do",
-            "what": "sold"
-          },
-          "all": [
-            {
-              "path": "finished",
-              "equals": true
-            },
-            {
-              "path": "sold",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 120,
-          "failOn": "failed"
-        },
-        "note": "the button's own task has ended, the food is sold and paid"
-      },
-      {
-        "cmd": "buy_close",
-        "waitS": 10,
-        "until": {
-          "cmd": "cas_state",
-          "all": [
-            {
-              "path": "state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "maxS": 180
-        }
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "SellAllKeep-Repro"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "save_in_progress",
-              "equals": false
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
-        "note": "a name of its own"
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "SellAllKeep-Repro.sims3",
-          "reload": true
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": true
-            },
-            {
-              "path": "load_file",
-              "equals": "SellAllKeep-Repro.sims3"
-            },
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 900
-        },
-        "note": "the real test: is the dead Sim in the save?"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "do",
-          "what": "loaded"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "sellallkeep_force",
-          "args": {
-            "op": "do",
-            "what": "loaded"
-          },
-          "all": [
-            {
-              "path": "loaded",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 900
-        },
-        "note": "really another world, not the one before the load"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SellallkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "sellallkeep_force",
-          "args": {
-            "op": "live"
-          },
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "back in live mode, whatever is open"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sellallkeep": true
-        },
-        "mustMatch": "\"sellallkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an urn with a dead Sim, a phone and some food in the family inventory"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: starts the count"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "do",
-          "what": "sellall"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "sellallkeep_force",
-          "args": {
-            "op": "do",
-            "what": "sellall"
-          },
-          "all": [
-            {
-              "path": "asked",
-              "equals": true
-            }
-          ],
-          "failOn": "failed",
-          "everyS": 1,
-          "maxS": 120
-        },
-        "note": "opens buy mode and starts the button's task at once; the question is on screen"
-      },
-      {
-        "cmd": "respond_dialog",
-        "args": {
-          "button": "#2"
-        },
-        "waitS": 3,
-        "note": "Yes, sell all"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "do",
-          "what": "sold"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "sellallkeep_force",
-          "args": {
-            "op": "do",
-            "what": "sold"
-          },
-          "all": [
-            {
-              "path": "finished",
-              "equals": true
-            },
-            {
-              "path": "sold",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 120,
-          "failOn": "failed"
-        },
-        "note": "the button's own task has ended, the food is sold and paid"
-      },
-      {
-        "cmd": "buy_close",
-        "waitS": 10,
-        "until": {
-          "cmd": "cas_state",
-          "all": [
-            {
-              "path": "state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "maxS": 180
-        }
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "SellAllKeep-Repro"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "save_in_progress",
-              "equals": false
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
-        "note": "a name of its own"
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "SellAllKeep-Repro.sims3",
-          "reload": true
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": true
-            },
-            {
-              "path": "load_file",
-              "equals": "SellAllKeep-Repro.sims3"
-            },
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 900
-        },
-        "note": "the real test: is the dead Sim in the save?"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "do",
-          "what": "loaded"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "sellallkeep_force",
-          "args": {
-            "op": "do",
-            "what": "loaded"
-          },
-          "all": [
-            {
-              "path": "loaded",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 900
-        },
-        "note": "really another world, not the one before the load"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SellallkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "sellallkeep_force",
-          "args": {
-            "op": "live"
-          },
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "back in live mode, whatever is open"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sellallkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "cas_state",
-        "mustMatch": "\"state\":\"LiveModeState\"",
-        "note": "the game is back in live mode"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 20,
-        "note": "back to live mode"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 10,
-        "note": "again, if a window was open the first time"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sellallkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      },
-      {
-        "cmd": "cas_state",
-        "note": "shows the mode the game is left in"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"sellallkeep force (switch off): after Sell All, save and load something is lost True, urns 1 to 0, dead Sims 1 to 0, unsellable things 1 to 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sellallkeep force (switch on): after Sell All, save and load something is lost False, urns 1 to 1, dead Sims 1 to 1, unsellable things 1 to 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"sellallkeep force (switch off): after Sell All, save and load something is lost True, urns 1 to 0, dead Sims 1 to 0, unsellable things 1 to 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"sellallkeep force (switch on): after Sell All, save and load something is lost False, urns 1 to 1, dead Sims 1 to 1, unsellable things 1 to 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sellallkeep force (switch off): after Sell All, save and load something is lost True, urns 1 to 0, dead Sims 1 to 0, unsellable things 1 to 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"sellallkeep force (switch on): after Sell All, save and load something is lost False, urns 1 to 1, dead Sims 1 to 1, unsellable things 1 to 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"sellallkeep\":false": {
-        "match": [
-          "{\"sellallkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"sellallkeep\":true}"
-        ]
-      },
-      "\"sellallkeep\":true": {
-        "match": [
-          "{\"sellallkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"sellallkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "sellallkeep result (switch off): would 92030=1, fixed 92031=0, errors 92032=0"
-        ],
-        "noMatch": [
-          "sellallkeep result (switch on): would 92030=1, fixed 92031=1, errors 92032=0",
-          "sellallkeep result (switch off): would 92030=0, fixed 92031=0, errors 92032=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "sellallkeep result (switch on): would 92030=1, fixed 92031=1, errors 92032=0"
-        ],
-        "noMatch": [
-          "sellallkeep result (switch off): would 92030=1, fixed 92031=0, errors 92032=0",
-          "sellallkeep result (switch on): would 92030=1, fixed 92031=1, errors 92032=2",
-          "sellallkeep result (switch on): would 92030=1, fixed 92031=0, errors 92032=0"
-        ]
-      },
-      "\"state\":\"LiveModeState\"": {
-        "match": [
-          "{\"state\":\"LiveModeState\",\"measuring\":false}"
-        ],
-        "noMatch": [
-          "{\"state\":\"BuyModeState\",\"measuring\":false}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "sellcountonce-force",
-    "bug": "a sale is reported when the hand tool sells the object. The sold object is destroyed when the undo list is emptied, at the latest when buy mode ends, and in that mode the end of every object is reported as a sale again (docs/10501)",
-    "fix": "ts3fixes BuildBuyShop.cs: sellcountonce (default off), docs/10501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Painters, sculptors, photographers, anglers, gardeners and nectar makers get the earned money of a sale and the experience for it twice. An object that was picked in the catalogue and put back is reported as sold too, which is what the wishes \"Sell ...\" listen to. Not proven yet: that the game calls its hand tool report for an ordinary sale. That decides whether it is twice. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 92033 up). on: 'verdict: FIXED' (fixed 92034 up). errors 92035 = 0.",
-    "switches": [
-      "sellcountonce"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sellcountonce": false
-        },
-        "mustMatch": "\"sellcountonce\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a laptop at home"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: listens for sales"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "do",
-          "what": "open"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "sellcountonce_force",
-          "args": {
-            "op": "do",
-            "what": "open"
-          },
-          "all": [
-            {
-              "path": "there",
-              "equals": true
-            }
-          ],
-          "failOn": "failed",
-          "everyS": 1,
-          "maxS": 120
-        },
-        "note": "buy mode with its window and the family inventory; the catalogue is not needed"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "do",
-          "what": "pick"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "sellcountonce_force",
-          "args": {
-            "op": "do",
-            "what": "pick"
-          },
-          "all": [
-            {
-              "path": "held",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 30
-        },
-        "note": "the hand tool holds the laptop"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "do",
-          "what": "handsell"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "do",
-          "what": "handsold"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "sellcountonce_force",
-          "args": {
-            "op": "do",
-            "what": "handsold"
-          },
-          "all": [
-            {
-              "path": "sold",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 60
-        },
-        "note": "it has left the hand and was paid"
-      },
-      {
-        "cmd": "buy_close",
-        "waitS": 10,
-        "until": {
-          "cmd": "cas_state",
-          "all": [
-            {
-              "path": "state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "maxS": 180
-        }
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SellcountonceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "sellcountonce_force",
-          "args": {
-            "op": "live"
-          },
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "back in live mode, whatever is open"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sellcountonce": true
-        },
-        "mustMatch": "\"sellcountonce\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a laptop at home"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: listens for sales"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "do",
-          "what": "open"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "sellcountonce_force",
-          "args": {
-            "op": "do",
-            "what": "open"
-          },
-          "all": [
-            {
-              "path": "there",
-              "equals": true
-            }
-          ],
-          "failOn": "failed",
-          "everyS": 1,
-          "maxS": 120
-        },
-        "note": "buy mode with its window and the family inventory; the catalogue is not needed"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "do",
-          "what": "pick"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "sellcountonce_force",
-          "args": {
-            "op": "do",
-            "what": "pick"
-          },
-          "all": [
-            {
-              "path": "held",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 30
-        },
-        "note": "the hand tool holds the laptop"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "do",
-          "what": "handsell"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "do",
-          "what": "handsold"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "sellcountonce_force",
-          "args": {
-            "op": "do",
-            "what": "handsold"
-          },
-          "all": [
-            {
-              "path": "sold",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 60
-        },
-        "note": "it has left the hand and was paid"
-      },
-      {
-        "cmd": "buy_close",
-        "waitS": 10,
-        "until": {
-          "cmd": "cas_state",
-          "all": [
-            {
-              "path": "state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "maxS": 180
-        }
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SellcountonceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "sellcountonce_force",
-          "args": {
-            "op": "live"
-          },
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "back in live mode, whatever is open"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sellcountonce": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "cas_state",
-        "mustMatch": "\"state\":\"LiveModeState\"",
-        "note": "the game is back in live mode"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 20,
-        "note": "back to live mode"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 10,
-        "note": "again, if a window was open the first time"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sellcountonce": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "sellcountonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      },
-      {
-        "cmd": "cas_state",
-        "note": "shows the mode the game is left in"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"sellcountonce force (switch off): one sale was reported to the seller more than once True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sellcountonce force (switch on): one sale was reported to the seller more than once True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"sellcountonce force (switch off): one sale was reported to the seller more than once True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"sellcountonce force (switch on): one sale was reported to the seller more than once True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sellcountonce force (switch off): one sale was reported to the seller more than once True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"sellcountonce force (switch on): one sale was reported to the seller more than once True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"sellcountonce\":false": {
-        "match": [
-          "{\"sellcountonce\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"sellcountonce\":true}"
-        ]
-      },
-      "\"sellcountonce\":true": {
-        "match": [
-          "{\"sellcountonce\":true}"
-        ],
-        "noMatch": [
-          "{\"sellcountonce\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "sellcountonce result (switch off): would 92033=1, fixed 92034=0, errors 92035=0"
-        ],
-        "noMatch": [
-          "sellcountonce result (switch on): would 92033=1, fixed 92034=1, errors 92035=0",
-          "sellcountonce result (switch off): would 92033=0, fixed 92034=0, errors 92035=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "sellcountonce result (switch on): would 92033=1, fixed 92034=1, errors 92035=0"
-        ],
-        "noMatch": [
-          "sellcountonce result (switch off): would 92033=1, fixed 92034=0, errors 92035=0",
-          "sellcountonce result (switch on): would 92033=1, fixed 92034=1, errors 92035=2",
-          "sellcountonce result (switch on): would 92033=1, fixed 92034=0, errors 92035=0"
-        ]
-      },
-      "\"state\":\"LiveModeState\"": {
-        "match": [
-          "{\"state\":\"LiveModeState\",\"measuring\":false}"
-        ],
-        "noMatch": [
-          "{\"state\":\"BuyModeState\",\"measuring\":false}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "sandjigfoot-force",
-    "bug": "the spot stores whether its footprint was on when buy or build mode starts, and puts that back at the end. Going from buy to build starts a mode again without an end in between, so the second time it stores the state of the mode itself (docs/10501)",
-    "fix": "ts3fixes BuildBuyShop.cs: sandjigfoot (default on, EA bug fix), docs/10501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A sandcastle lies on the lot and the player goes from buy to build mode and back to live. Sims then walk around the spot. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 92036 up). on: 'verdict: FIXED' (fixed 92037 up). errors 92038 = 0.",
-    "switches": [
-      "sandjigfoot"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sandjigfoot": false
-        },
-        "mustMatch": "\"sandjigfoot\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "sandjigfoot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the lot at home"
-      },
-      {
-        "cmd": "sandjigfoot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: enters buy, then build, then leaves"
-      },
-      {
-        "cmd": "sandjigfoot_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SandjigfootCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sandjigfoot_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sandjigfoot": true
-        },
-        "mustMatch": "\"sandjigfoot\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "sandjigfoot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the lot at home"
-      },
-      {
-        "cmd": "sandjigfoot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: enters buy, then build, then leaves"
-      },
-      {
-        "cmd": "sandjigfoot_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SandjigfootCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sandjigfoot_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sandjigfoot": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "sandjigfoot": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "sandjigfoot_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"sandjigfoot force (switch off): the spot blocks the way after buy, build and back True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sandjigfoot force (switch on): the spot blocks the way after buy, build and back True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"sandjigfoot force (switch off): the spot blocks the way after buy, build and back True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"sandjigfoot force (switch on): the spot blocks the way after buy, build and back True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sandjigfoot force (switch off): the spot blocks the way after buy, build and back True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"sandjigfoot force (switch on): the spot blocks the way after buy, build and back True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"sandjigfoot\":false": {
-        "match": [
-          "{\"sandjigfoot\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"sandjigfoot\":true}"
-        ]
-      },
-      "\"sandjigfoot\":true": {
-        "match": [
-          "{\"sandjigfoot\":true}"
-        ],
-        "noMatch": [
-          "{\"sandjigfoot\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "sandjigfoot result (switch off): would 92036=1, fixed 92037=0, errors 92038=0"
-        ],
-        "noMatch": [
-          "sandjigfoot result (switch on): would 92036=1, fixed 92037=1, errors 92038=0",
-          "sandjigfoot result (switch off): would 92036=0, fixed 92037=0, errors 92038=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "sandjigfoot result (switch on): would 92036=1, fixed 92037=1, errors 92038=0"
-        ],
-        "noMatch": [
-          "sandjigfoot result (switch off): would 92036=1, fixed 92037=0, errors 92038=0",
-          "sandjigfoot result (switch on): would 92036=1, fixed 92037=1, errors 92038=2",
-          "sandjigfoot result (switch on): would 92036=1, fixed 92037=0, errors 92038=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "fundslistenonce-force",
-    "bug": "buy and build mode each add a listener for the family funds when they start; the exit removes one. Blueprint mode removes the old one first (docs/10501)",
-    "fix": "ts3fixes BuildBuyShop.cs: fundslistenonce (default on, same result with less work), docs/10501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player switches between buy and build mode a few times. After 20 switches every purchase colours the whole catalogue 20 times, and the listeners stay until the game is closed. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 92039 up). on: 'verdict: FIXED' (fixed 92040 up). errors 92041 = 0.",
-    "switches": [
-      "fundslistenonce"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fundslistenonce": false
-        },
-        "mustMatch": "\"fundslistenonce\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: nothing"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: starts the count"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "do",
-          "what": "open"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "fundslistenonce_force",
-          "args": {
-            "op": "do",
-            "what": "open"
-          },
-          "all": [
-            {
-              "path": "there",
-              "equals": true
-            }
-          ],
-          "failOn": "failed",
-          "everyS": 1,
-          "maxS": 120
-        },
-        "note": "buy mode with its window and the family inventory; the catalogue is not needed"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "do",
-          "what": "build"
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "fundslistenonce_force",
-          "args": {
-            "op": "do",
-            "what": "build"
-          },
-          "all": [
-            {
-              "path": "there",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        }
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "do",
-          "what": "buy"
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "fundslistenonce_force",
-          "args": {
-            "op": "do",
-            "what": "buy"
-          },
-          "all": [
-            {
-              "path": "there",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        }
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "do",
-          "what": "funds"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "buy_close",
-        "waitS": 10,
-        "until": {
-          "cmd": "cas_state",
-          "all": [
-            {
-              "path": "state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "maxS": 180
-        }
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FundslistenonceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "fundslistenonce_force",
-          "args": {
-            "op": "live"
-          },
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "back in live mode, whatever is open"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fundslistenonce": true
-        },
-        "mustMatch": "\"fundslistenonce\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: nothing"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: starts the count"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "do",
-          "what": "open"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "fundslistenonce_force",
-          "args": {
-            "op": "do",
-            "what": "open"
-          },
-          "all": [
-            {
-              "path": "there",
-              "equals": true
-            }
-          ],
-          "failOn": "failed",
-          "everyS": 1,
-          "maxS": 120
-        },
-        "note": "buy mode with its window and the family inventory; the catalogue is not needed"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "do",
-          "what": "build"
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "fundslistenonce_force",
-          "args": {
-            "op": "do",
-            "what": "build"
-          },
-          "all": [
-            {
-              "path": "there",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        }
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "do",
-          "what": "buy"
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "fundslistenonce_force",
-          "args": {
-            "op": "do",
-            "what": "buy"
-          },
-          "all": [
-            {
-              "path": "there",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        }
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "do",
-          "what": "funds"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "buy_close",
-        "waitS": 10,
-        "until": {
-          "cmd": "cas_state",
-          "all": [
-            {
-              "path": "state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "maxS": 180
-        }
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FundslistenonceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "fundslistenonce_force",
-          "args": {
-            "op": "live"
-          },
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "back in live mode, whatever is open"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fundslistenonce": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "cas_state",
-        "mustMatch": "\"state\":\"LiveModeState\"",
-        "note": "the game is back in live mode"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 20,
-        "note": "back to live mode"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 10,
-        "note": "again, if a window was open the first time"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fundslistenonce": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "fundslistenonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      },
-      {
-        "cmd": "cas_state",
-        "note": "shows the mode the game is left in"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"fundslistenonce force (switch off): the catalogue listens to the funds more than once after buy, build, buy True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fundslistenonce force (switch on): the catalogue listens to the funds more than once after buy, build, buy True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"fundslistenonce force (switch off): the catalogue listens to the funds more than once after buy, build, buy True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"fundslistenonce force (switch on): the catalogue listens to the funds more than once after buy, build, buy True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fundslistenonce force (switch off): the catalogue listens to the funds more than once after buy, build, buy True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"fundslistenonce force (switch on): the catalogue listens to the funds more than once after buy, build, buy True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"fundslistenonce\":false": {
-        "match": [
-          "{\"fundslistenonce\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"fundslistenonce\":true}"
-        ]
-      },
-      "\"fundslistenonce\":true": {
-        "match": [
-          "{\"fundslistenonce\":true}"
-        ],
-        "noMatch": [
-          "{\"fundslistenonce\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "fundslistenonce result (switch off): would 92039=1, fixed 92040=0, errors 92041=0"
-        ],
-        "noMatch": [
-          "fundslistenonce result (switch on): would 92039=1, fixed 92040=1, errors 92041=0",
-          "fundslistenonce result (switch off): would 92039=0, fixed 92040=0, errors 92041=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "fundslistenonce result (switch on): would 92039=1, fixed 92040=1, errors 92041=0"
-        ],
-        "noMatch": [
-          "fundslistenonce result (switch off): would 92039=1, fixed 92040=0, errors 92041=0",
-          "fundslistenonce result (switch on): would 92039=1, fixed 92040=1, errors 92041=2",
-          "fundslistenonce result (switch on): would 92039=1, fixed 92040=0, errors 92041=0"
-        ]
-      },
-      "\"state\":\"LiveModeState\"": {
-        "match": [
-          "{\"state\":\"LiveModeState\",\"measuring\":false}"
-        ],
-        "noMatch": [
-          "{\"state\":\"BuyModeState\",\"measuring\":false}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "shiftstack-force",
-    "bug": "every click on \"Add to list\", and every double click, adds one item (docs/10501)",
-    "fix": "ts3fixes BuildBuyShop.cs: shiftstack (default on, wanted improvement), docs/10501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A gardener sells 60 tomatoes: 60 clicks, or typing the number in the list. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 92042 up). on: 'verdict: FIXED' (fixed 92043 up). errors 92044 = 0.",
-    "switches": [
-      "shiftstack"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "shiftstack": false
-        },
-        "mustMatch": "\"shiftstack\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: a shop with three of the same thing to sell"
-      },
-      {
-        "cmd": "cas_state",
-        "waitS": 1,
-        "until": {
-          "cmd": "cas_state",
-          "all": [
-            {
-              "path": "state",
-              "equals": "ShoppingModeState"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 120
-        },
-        "note": "the shop is open"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "note": "off arm: opens the sell tab"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "do",
-          "what": "shop"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "shiftstack_force",
-          "args": {
-            "op": "do",
-            "what": "shop"
-          },
-          "all": [
-            {
-              "path": "selling",
-              "equals": true
-            },
-            {
-              "path": "rows",
-              "atLeast": 1
-            }
-          ],
-          "everyS": 2,
-          "maxS": 60
-        },
-        "note": "the sell tab is filled"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "do",
-          "what": "shift"
-        },
-        "waitS": 3
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ShiftstackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "shiftstack_force",
-          "args": {
-            "op": "live"
-          },
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "back in live mode, whatever is open"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 15,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "shiftstack": true
-        },
-        "mustMatch": "\"shiftstack\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: a shop with three of the same thing to sell"
-      },
-      {
-        "cmd": "cas_state",
-        "waitS": 1,
-        "until": {
-          "cmd": "cas_state",
-          "all": [
-            {
-              "path": "state",
-              "equals": "ShoppingModeState"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 120
-        },
-        "note": "the shop is open"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "note": "on arm: opens the sell tab"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "do",
-          "what": "shop"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "shiftstack_force",
-          "args": {
-            "op": "do",
-            "what": "shop"
-          },
-          "all": [
-            {
-              "path": "selling",
-              "equals": true
-            },
-            {
-              "path": "rows",
-              "atLeast": 1
-            }
-          ],
-          "everyS": 2,
-          "maxS": 60
-        },
-        "note": "the sell tab is filled"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "do",
-          "what": "shift"
-        },
-        "waitS": 3
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ShiftstackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "shiftstack_force",
-          "args": {
-            "op": "live"
-          },
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "back in live mode, whatever is open"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 15,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "shiftstack": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "cas_state",
-        "mustMatch": "\"state\":\"LiveModeState\"",
-        "note": "the game is back in live mode"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 20,
-        "note": "back to live mode"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "live"
-        },
-        "waitS": 10,
-        "note": "again, if a window was open the first time"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "shiftstack": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "shiftstack_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      },
-      {
-        "cmd": "cas_state",
-        "note": "shows the mode the game is left in"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"shiftstack force (switch off): Shift and a double click on a stack of three put one on the list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"shiftstack force (switch on): Shift and a double click on a stack of three put one on the list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"shiftstack force (switch off): Shift and a double click on a stack of three put one on the list True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"shiftstack force (switch on): Shift and a double click on a stack of three put one on the list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"shiftstack force (switch off): Shift and a double click on a stack of three put one on the list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"shiftstack force (switch on): Shift and a double click on a stack of three put one on the list True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"shiftstack\":false": {
-        "match": [
-          "{\"shiftstack\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"shiftstack\":true}"
-        ]
-      },
-      "\"shiftstack\":true": {
-        "match": [
-          "{\"shiftstack\":true}"
-        ],
-        "noMatch": [
-          "{\"shiftstack\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "shiftstack result (switch off): would 92042=1, fixed 92043=0, errors 92044=0"
-        ],
-        "noMatch": [
-          "shiftstack result (switch on): would 92042=1, fixed 92043=1, errors 92044=0",
-          "shiftstack result (switch off): would 92042=0, fixed 92043=0, errors 92044=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "shiftstack result (switch on): would 92042=1, fixed 92043=1, errors 92044=0"
-        ],
-        "noMatch": [
-          "shiftstack result (switch off): would 92042=1, fixed 92043=0, errors 92044=0",
-          "shiftstack result (switch on): would 92042=1, fixed 92043=1, errors 92044=2",
-          "shiftstack result (switch on): would 92042=1, fixed 92043=0, errors 92044=0"
-        ]
-      },
-      "\"state\":\"LiveModeState\"": {
-        "match": [
-          "{\"state\":\"LiveModeState\",\"measuring\":false}"
-        ],
-        "noMatch": [
-          "{\"state\":\"BuyModeState\",\"measuring\":false}"
-        ]
-      }
-    }
   }
 ]

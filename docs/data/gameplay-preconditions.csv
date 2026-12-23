@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+sellallkeep_force,ForceBuildBuyShopHandlers,Live;Buy,none: the repro opens buy mode itself and checks EA's order: Sell All keeps urns and unsellable things (docs/10501 repro),stress,,handler,none
+sellcountonce_force,ForceBuildBuyShopHandlers,Live;Buy,none: the repro opens buy mode itself and checks EA's order: the sale count is one per sale (docs/10501 repro),stress,,handler,none
+sandjigfoot_force,ForceBuildBuyShopHandlers,Live,none: the repro opens buy mode itself and checks EA's order: a sand spot frees the way (docs/10501 repro),stress,,handler,none
+fundslistenonce_force,ForceBuildBuyShopHandlers,Live;Buy,none: the repro opens buy mode itself and checks EA's order: one funds listener (docs/10501 repro),stress,,handler,none
+shiftstack_force,ForceBuildBuyShopHandlers,Live,none: the repro opens buy mode itself and checks EA's order: Shift adds the whole stack (docs/10501 repro),stress,,handler,none

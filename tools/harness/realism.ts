@@ -66,6 +66,9 @@ const NEXT: Record<string, (a: any) => string> = {
   load_world: a => (a?.state === 'PlayFlow' ? 'Map' : a?.state === 'EditTown' ? 'EditTown' : 'Live'), enter_play_flow: () => 'Map',
   picker_play: () => 'Live', picker_nav: a => ((a?.nav ?? 'Play') === 'Play' ? 'Live' : 'Map'), picker_cas: () => 'CAS',
   et_move_lot: () => 'EditTown',
+  // docs/10501 forced repros: their own "open" / "sellall" step puts the game in buy mode (the other steps leave the mode as it is)
+  sellallkeep_force: a => (a?.what === 'sellall' ? 'Buy' : ''), sellcountonce_force: a => (a?.what === 'open' ? 'Buy' : ''),
+  fundslistenonce_force: a => (a?.what === 'open' ? 'Buy' : ''),
 };
 export function modeViolations(steps: { cmd: string; args?: any }[], t = table(), start = 'Live'): string[] {
   const out: string[] = [];
@@ -76,7 +79,7 @@ export function modeViolations(steps: { cmd: string; args?: any }[], t = table()
     if (!ok) out.push(`step ${i} ${s.cmd} in ${mode} (valid: ${r!.states.join('/')})`);
     if (s.cmd === 'picker_cas' || s.cmd === 'cas_open') casBack = s.cmd === 'picker_cas' ? 'Map' : 'Live';
     if (s.cmd === 'cas_close' || s.cmd === 'cas_accept') mode = casBack;
-    else if (NEXT[s.cmd]) mode = NEXT[s.cmd](s.args);
+    else if (NEXT[s.cmd]) mode = NEXT[s.cmd](s.args) || mode;
   }
   return out;
 }
