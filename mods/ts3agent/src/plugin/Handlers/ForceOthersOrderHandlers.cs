@@ -27,10 +27,11 @@ namespace Ts3Agent
             Dispatcher.Register("photoboothstay_force", delegate (Args a) { return FboRun(a, 1); });
             Dispatcher.Register("dominoqueued_force", delegate (Args a) { return FboRun(a, 2); });
             Dispatcher.Register("portaluselist_force", delegate (Args a) { return FboRun(a, 3); });
+            Dispatcher.Register("pethouseline_force", delegate (Args a) { return FboRun(a, 4); });
         }
 
-        static readonly string[] kFboSwitch = { "telescopequeued", "photoboothstay", "dominoqueued", "portaluselist" };
-        static readonly int[] kFboWould = { 111010, 111013, 111016, 111019 };
+        static readonly string[] kFboSwitch = { "telescopequeued", "photoboothstay", "dominoqueued", "portaluselist", "pethouseline" };
+        static readonly int[] kFboWould = { 111010, 111013, 111016, 111019, 111022 };
         const BindingFlags kFboAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFboBase;
         static bool sFboSet;
@@ -110,7 +111,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFboSet; FboUndo(); return r; }
             if (!sFboSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 111021) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 111024) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFboBase = (int[])c.Clone(); FboTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFboBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -174,6 +175,24 @@ namespace Ts3Agent
                     if (to.ActorsUsingMe.Contains(sFboSims[0])) throw new McpException("the traveller himself is still on the list");
                     if (!to.ActorsUsingMe.Contains(sFboSims[1])) sFboLeft.Add("the Sim in the arrival portal");
                     to.RemoveFromUseList(sFboSims[1]);
+                    break;
+                }
+                case "pethouseline":
+                {
+                    GameObject o = FboNew("Sims3.Gameplay.Objects.Pets.PetHouse");
+                    Type k = FboKind(o, "WoohooPetHouse"), rec = typeof(SimQueue).GetNestedType("QueueRecord", kFboAll);
+                    System.Collections.IList line = (System.Collections.IList)FboGet(o.SimLine, typeof(SimQueue), "mQueue");
+                    ConstructorInfo make = rec.GetConstructor(kFboAll, null, new Type[] { typeof(Sim), typeof(float), typeof(SimQueue.WaitBehavior) }, null);
+                    foreach (Sim s in sFboSims) line.Add(make.Invoke(new object[] { s, 1000f, SimQueue.WaitBehavior.BasicWaiting }));
+                    InteractionInstance i = FboMake(k, sFboSims[0], sFboSims[0]);
+                    i.InteractionStartedAt = SimClock.CurrentTime();
+                    FboSet(i, k, "WoohooHouse", o);
+                    i.Cleanup();
+                    bool own = false, other = false;
+                    foreach (object q in line) { object s = FboGet(q, rec, "Sim"); own |= s == sFboSims[0]; other |= s == sFboSims[1]; }
+                    line.Clear();
+                    if (own) throw new McpException("the one who is done still stands in the line");
+                    if (!other) sFboLeft.Add("the one who waits in the line");
                     break;
                 }
             }

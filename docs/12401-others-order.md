@@ -10,8 +10,9 @@ otherwise.
 | `photoboothstay` | on | 111013 / 111014 / 111015 | a cancelled WooHoo order no longer sends the Sims in the photo booth away |
 | `dominoqueued` | on | 111016 / 111017 / 111018 | the order of a Sim who is not in the domino game no longer ends the game |
 | `portaluselist` | on | 111019 / 111020 / 111021 | a traveller takes only himself off the use list of the portal he arrives at |
+| `pethouseline` | on | 111022 / 111023 / 111024 | pet WooHoo takes only its own two pets out of the line at the pet house |
 
-111022-111029 are spare.
+111025-111029 are spare.
 
 ## telescopequeued
 
@@ -36,6 +37,12 @@ otherwise.
 - Cause: `CatchABeam.Cleanup` calls `ClearUseList` on the arrival portal. After a trip that is broken off the footprint of that portal stays on as well.
 - When: Two Sims use the same portal. When the first has walked away, the second counts as gone and a third can start in the middle of him.
 - Fix: the traveller is taken off the list and the others stay. After a broken-off trip the footprint of the arrival portal is switched off, unless somebody else is on his way there.
+
+## pethouseline
+
+- Cause: `WoohooPetHouse.Cleanup` calls `SimLine.DoReset`, which empties the whole line, also for an order that never ran.
+- When: A pet waits at the pet house while two others are in it. When they are done, or a queued order for it is cancelled, the waiting one loses its place and gives up.
+- Fix: the others get their places back, in their order. An order that never ran holds no place, so then the whole line stays.
 
 ## Overlap
 

@@ -8,6 +8,7 @@ using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Entertainment;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.Miscellaneous;
+using Sims3.Gameplay.Objects.Pets;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
@@ -19,12 +20,13 @@ namespace Ts3Fixes
     //   photoboothstay   [111013-111015] a cancelled WooHoo order no longer sends the Sims in the photo booth away
     //   dominoqueued     [111016-111018] the order of a Sim who is not in the domino game no longer ends the game
     //   portaluselist    [111019-111021] a traveller takes only himself off the use list of the portal he arrives at
+    //   pethouseline     [111022-111024] pet WooHoo takes only its own two pets out of the line at the pet house
     //
     // EA runs Cleanup for every order that leaves the queue, also for one that never ran, and these Cleanups reset what belongs to
     // the whole object. Same rule as docs/8303, for other classes.
     public static partial class Fixes
     {
-        const int kBkoScope = 111010, kBkoBooth = 111013, kBkoDomino = 111016, kBkoPortal = 111019;
+        const int kBkoScope = 111010, kBkoBooth = 111013, kBkoDomino = 111016, kBkoPortal = 111019, kBkoLine = 111022;
         const BindingFlags kBkoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). BkoDone counts fixed, or an error when the changed state
@@ -50,6 +52,9 @@ namespace Ts3Fixes
         static readonly Type[] sBkoDomino = { typeof(DominoTable.PlayDominoes) };
         static readonly Type sBkoBeam = typeof(AncientPortal).GetNestedType("CatchABeam", kBkoAll);
         static readonly FieldInfo sBkoGoal = sBkoBeam != null ? sBkoBeam.GetField("mTargetPortal", kBkoAll) : null;
+        static readonly Type sBkoPets = typeof(PetHouse).GetNestedType("WoohooPetHouse", kBkoAll), sBkoRecord = typeof(SimQueue).GetNestedType("QueueRecord", kBkoAll);
+        static readonly FieldInfo sBkoHouse = sBkoPets != null ? sBkoPets.GetField("WoohooHouse", kBkoAll) : null, sBkoLine = typeof(SimQueue).GetField("mQueue", kBkoAll),
+            sBkoWaits = sBkoRecord != null ? sBkoRecord.GetField("Sim", kBkoAll) : null;
 
         static void ApplyOthersOrder()
         {
@@ -70,6 +75,11 @@ namespace Ts3Fixes
             {
                 if (BkoHave("portaluselist", sBkoGoal, "AncientPortal+CatchABeam.mTargetPortal")) Patch(sBkoBeam, "Cleanup", Type.EmptyTypes, typeof(BkoBeamHook), "CleanupHook", "CleanupOrig");
             }
+            if (ShortcutOn("pethouseline"))
+            {
+                if (BkoHave("pethouseline", sBkoHouse, "PetHouse+WoohooPetHouse.WoohooHouse") && BkoHave("pethouseline", sBkoLine, "SimQueue.mQueue") && BkoHave("pethouseline", sBkoWaits, "SimQueue+QueueRecord.Sim"))
+                    Patch(sBkoPets, "Cleanup", Type.EmptyTypes, typeof(BkoPetsHook), "CleanupHook", "CleanupOrig");
+            }
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
@@ -82,6 +92,9 @@ namespace Ts3Fixes
 
         // Portal: is there anything EA's ending gets wrong? Others on the list, or a trip that was broken off.
         internal static bool BkoOwnEnd(int others, bool broken) { return others > 0 || broken; }
+
+        // Pet house: does this place in the line stay?
+        internal static bool BkoKeepsPlace(bool ran, bool ownPet) { return !ran || !ownPet; }
 
         // ---- shared ----------------------------------------------------------------------------------------------------------
 
@@ -229,6 +242,59 @@ namespace Ts3Fixes
             {
                 BkoArrive(this);
                 CleanupOrig();
+            }
+            public void CleanupOrig() { }
+        }
+
+        // ---- pethouseline: EA empties the whole line at every end ----------------------------------------------------------------
+        // The places of the others are put back in their order. An order that never ran holds no place, so then all of them stay.
+
+        static System.Collections.IList BkoLineOf(object me)
+        {
+            PetHouse h = sBkoHouse.GetValue(me) as PetHouse;
+            return h != null && h.SimLine != null ? sBkoLine.GetValue(h.SimLine) as System.Collections.IList : null;
+        }
+
+        static List<object> BkoOthersInLine(object me)
+        {
+            try
+            {
+                InteractionInstance i = (InteractionInstance)me;
+                System.Collections.IList line = BkoLineOf(me);
+                if (line == null || line.Count == 0) return null;
+                List<object> keep = new List<object>();
+                foreach (object r in line)
+                {
+                    object s = sBkoWaits.GetValue(r);
+                    if (s != null && BkoKeepsPlace(i.InteractionStartedAt.Ticks != 0, s == i.InstanceActor || s == i.Target)) keep.Add(r);
+                }
+                return keep.Count > 0 && BkoTry("pethouseline", kBkoLine) ? keep : null;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kBkoLine + 2]++; }
+            return null;
+        }
+
+        static void BkoLineBack(object me, List<object> keep)
+        {
+            if (keep == null) return;
+            try
+            {
+                System.Collections.IList line = BkoLineOf(me);
+                for (int n = 0; n < keep.Count; n++) if (!line.Contains(keep[n])) line.Insert(Math.Min(n, line.Count), keep[n]);
+                BkoDone(line.Count >= keep.Count, kBkoLine);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kBkoLine + 2]++; }
+        }
+
+        public class BkoPetsHook
+        {
+            public void CleanupHook()
+            {
+                List<object> keep = BkoOthersInLine(this);
+                CleanupOrig();
+                BkoLineBack(this, keep);
             }
             public void CleanupOrig() { }
         }

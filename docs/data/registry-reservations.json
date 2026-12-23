@@ -14168,7 +14168,7 @@
       "from": 12401,
       "to": 12401,
       "by": "broken-off-build-1222",
-      "what": "telescopequeued, photoboothstay, dominoqueued, portaluselist",
+      "what": "telescopequeued, photoboothstay, dominoqueued, portaluselist, pethouseline",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 111010,
       "to": 111029,
       "by": "player-reports-build-1222",
-      "what": "telescopequeued 111010-111012, photoboothstay 111013-111015, dominoqueued 111016-111018, portaluselist 111019-111021, the rest spare",
+      "what": "telescopequeued 111010-111012, photoboothstay 111013-111015, dominoqueued 111016-111018, portaluselist 111019-111021, pethouseline 111022-111024, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }
