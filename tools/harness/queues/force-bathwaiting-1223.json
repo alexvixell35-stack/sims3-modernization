@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bathwaiting-force (2026-12-23): bathwaiting off then on (runtime switch, default on): he takes a bath by himself, clean after a few minutes, Fun low; off = BROKEN (would 115796), on = FIXED (fixed 115797). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bathwaiting",
+      "note": "[est 8 min] bathwaiting off then on (runtime switch, default on): he takes a bath by himself, clean after a few minutes, Fun low; off = BROKEN (would 115796), on = FIXED (fixed 115797).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bathwaiting-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBathwaiting(, |$)": 1,
+        "^ts3fixes: bathwaiting result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bathwaiting result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bathwaiting result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBathwaiting(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBathwaiting, kZzz",
+            "ts3fixes: settings on: kBathwaiting"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBathwaitingX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bathwaiting result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bathwaiting result (switch off): would 115796=1, fixed 115797=0, errors 115798=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bathwaiting result (switch off): would 115796=0, fixed 115797=0, errors 115798=0",
+            "ts3fixes: bathwaiting result (switch on): would 115796=1, fixed 115797=1, errors 115798=0",
+            "bathwaiting result (switch off): would 115796=1, fixed 115797=0, errors 115798=0"
+          ]
+        },
+        "^ts3fixes: bathwaiting result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bathwaiting result (switch on): would 115796=1, fixed 115797=1, errors 115798=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bathwaiting result (switch on): would 115796=1, fixed 115797=0, errors 115798=0",
+            "ts3fixes: bathwaiting result (switch off): would 115796=1, fixed 115797=0, errors 115798=0",
+            "bathwaiting result (switch on): would 115796=1, fixed 115797=1, errors 115798=0"
+          ]
+        },
+        "^ts3fixes: bathwaiting result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bathwaiting result (switch on): would 115796=1, fixed 115797=1, errors 115798=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bathwaiting result (switch on): would 115796=1, fixed 115797=1, errors 115798=0",
+            "ts3fixes: bathwaiting result (switch off): would 115796=1, fixed 115797=0, errors 115798=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

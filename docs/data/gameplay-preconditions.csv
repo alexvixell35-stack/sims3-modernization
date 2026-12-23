@@ -637,3 +637,5 @@ baristapays_force,ForceCoffeeStandHandlers,Live,none: a coffee bar and a test ba
 standemptytype_force,ForceCoffeeStandHandlers,Live,none: ice cream is taken off the menu of a festival stand and EA's own choice is called 100 times (docs/12267 repro),stress,,handler,none
 baristacancel_force,ForceCoffeeStandHandlers,Live,none: a coffee bar and a test barista may be placed at home and a snack order is cancelled (docs/12267 repro),stress,,handler,none
 coffeenorecipe_force,ForceCoffeeStandHandlers,Live,none: a test Sim makes coffee after the recipe of EA's order was emptied (docs/12267 repro),stress,,handler,none
+selfemployedwash_force,ForceEveningsHandlers,Live,none: an NPC has a copy of a self-employed job for one question (docs/12272 repro),stress,,handler,none
+bathwaiting_force,ForceEveningsHandlers,Live,none: an NPC is put beside a bathtub placed near the player Sim (docs/12272 repro),stress,,handler,none

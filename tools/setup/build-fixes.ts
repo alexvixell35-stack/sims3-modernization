@@ -307,6 +307,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStandemptytype value="True" />
     <kBaristacancel value="True" />
     <kCoffeenorecipe value="True" />
+    <kSelfemployedwash value="True" />
+    <kBathwaiting value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

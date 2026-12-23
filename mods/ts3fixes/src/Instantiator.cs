@@ -50,6 +50,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPromlimoaddress = true;  // ON (EA bug fix); promlimoaddress (docs/12269): the prom limousine comes to where the played family lives on the day
         [Tunable] public static bool kRecitalalone = true;  // ON (EA bug fix); recitalalone (docs/12269): a child or teen with nobody else of the household in the world can attend his recital
         [Tunable] public static bool kRecitalfamily = false;  // OFF (who watches the toddlers is open); recitalfamily (docs/12269): babies and toddlers are not called to the recital
+        [Tunable] public static bool kSelfemployedwash = true;  // ON by default (EA bug fix); selfemployedwash (docs/12272): a self-employed Sim is not put into career clothes after an evening wash
+        [Tunable] public static bool kBathwaiting = true;  // ON by default (better choice); bathwaiting (docs/12272): a bath the Sim chose himself ends once he is clean and work or an order waits
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

@@ -346063,5 +346063,429 @@
         ]
       }
     }
+  },
+  {
+    "id": "selfemployedwash-force",
+    "bug": "Sim.GetOutfitForClothingChange asks 'less than 3 hours until work?'; a self-employed job has start time -1, so the answer counts down to 23:00 and every wash that ends between 20:00 and 23:00 gives career clothes (docs/12272)",
+    "fix": "ts3fixes Evenings.cs: selfemployedwash (default on, EA bug fix), docs/12272",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a self-employed Sim ends his shower at nine in the evening. EA's own question is asked for an NPC who has a copy of a self-employed job for that moment; no clothes are changed or made. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115793 up). on: 'verdict: FIXED' (fixed 115794 up). errors 115795 = 0.",
+    "switches": [
+      "selfemployedwash"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 21
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "evening"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfemployedwash": false
+        },
+        "mustMatch": "\"selfemployedwash\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "selfemployedwash_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an NPC without a job"
+      },
+      {
+        "cmd": "selfemployedwash_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA works out what he puts on after a bath at nine in the evening"
+      },
+      {
+        "cmd": "selfemployedwash_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfemployedwashCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfemployedwash_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfemployedwash": true
+        },
+        "mustMatch": "\"selfemployedwash\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "selfemployedwash_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an NPC without a job"
+      },
+      {
+        "cmd": "selfemployedwash_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA works out what he puts on after a bath at nine in the evening"
+      },
+      {
+        "cmd": "selfemployedwash_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfemployedwashCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfemployedwash_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfemployedwash": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "selfemployedwash": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "selfemployedwash_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"selfemployedwash force (switch off): a self-employed Sim gets out of the bath in the evening and puts on: Career; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfemployedwash force (switch on): a self-employed Sim gets out of the bath in the evening and puts on: Everyday; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"selfemployedwash force (switch off): a self-employed Sim gets out of the bath in the evening and puts on: Career; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"selfemployedwash force (switch on): a self-employed Sim gets out of the bath in the evening and puts on: Everyday; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfemployedwash force (switch off): a self-employed Sim gets out of the bath in the evening and puts on: Career; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"selfemployedwash force (switch on): a self-employed Sim gets out of the bath in the evening and puts on: Everyday; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"selfemployedwash\":false": {
+        "match": [
+          "{\"selfemployedwash\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"selfemployedwash\":true}"
+        ]
+      },
+      "\"selfemployedwash\":true": {
+        "match": [
+          "{\"selfemployedwash\":true}"
+        ],
+        "noMatch": [
+          "{\"selfemployedwash\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "selfemployedwash result (switch off): would 115793=1, fixed 115794=0, errors 115795=0"
+        ],
+        "noMatch": [
+          "selfemployedwash result (switch on): would 115793=1, fixed 115794=1, errors 115795=0",
+          "selfemployedwash result (switch off): would 115793=0, fixed 115794=0, errors 115795=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "selfemployedwash result (switch on): would 115793=1, fixed 115794=1, errors 115795=0"
+        ],
+        "noMatch": [
+          "selfemployedwash result (switch off): would 115793=1, fixed 115794=0, errors 115795=0",
+          "selfemployedwash result (switch on): would 115793=1, fixed 115794=1, errors 115795=2",
+          "selfemployedwash result (switch on): would 115793=1, fixed 115794=0, errors 115795=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bathwaiting-force",
+    "bug": "Bathtub.TakeBath.Run gives an own-choice bath the rank of a player order and lets it last until Fun is back at 0; a clean Sim stays in the tub while work or an order waits (docs/12272)",
+    "fix": "ts3fixes Evenings.cs: bathwaiting (default on, better choice), docs/12272",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a bored Sim takes a bath by himself, then the player clicks something. An NPC with Fun -95 and Hygiene 90 at a tub placed near the player's Sim; the order is a second bath. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115796 up). on: 'verdict: FIXED' (fixed 115797 up). errors 115798 = 0.",
+    "switches": [
+      "bathwaiting"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bathwaiting": false
+        },
+        "mustMatch": "\"bathwaiting\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bathwaiting_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: an NPC beside a new bathtub near the player's Sim"
+      },
+      {
+        "cmd": "bathwaiting_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "off arm: he takes a bath by himself, clean after a few minutes, Fun low"
+      },
+      {
+        "cmd": "bathwaiting_force",
+        "args": {
+          "op": "order"
+        },
+        "waitS": 30,
+        "note": "off arm: he is clean and gets an order"
+      },
+      {
+        "cmd": "bathwaiting_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathwaitingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bathwaiting_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bathwaiting": true
+        },
+        "mustMatch": "\"bathwaiting\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bathwaiting_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: an NPC beside a new bathtub near the player's Sim"
+      },
+      {
+        "cmd": "bathwaiting_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "on arm: he takes a bath by himself, clean after a few minutes, Fun low"
+      },
+      {
+        "cmd": "bathwaiting_force",
+        "args": {
+          "op": "order"
+        },
+        "waitS": 30,
+        "note": "on arm: he is clean and gets an order"
+      },
+      {
+        "cmd": "bathwaiting_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathwaitingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bathwaiting_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bathwaiting": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bathwaiting": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bathwaiting_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bathwaiting force (switch off): a clean Sim in a bath of his own choice gets an order; still in that bath True, the order runs False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bathwaiting force (switch on): a clean Sim in a bath of his own choice gets an order; still in that bath False, the order runs True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bathwaiting force (switch off): a clean Sim in a bath of his own choice gets an order; still in that bath True, the order runs False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bathwaiting force (switch on): a clean Sim in a bath of his own choice gets an order; still in that bath False, the order runs True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bathwaiting force (switch off): a clean Sim in a bath of his own choice gets an order; still in that bath True, the order runs False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bathwaiting force (switch on): a clean Sim in a bath of his own choice gets an order; still in that bath False, the order runs True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bathwaiting\":false": {
+        "match": [
+          "{\"bathwaiting\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bathwaiting\":true}"
+        ]
+      },
+      "\"bathwaiting\":true": {
+        "match": [
+          "{\"bathwaiting\":true}"
+        ],
+        "noMatch": [
+          "{\"bathwaiting\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bathwaiting result (switch off): would 115796=1, fixed 115797=0, errors 115798=0"
+        ],
+        "noMatch": [
+          "bathwaiting result (switch on): would 115796=1, fixed 115797=1, errors 115798=0",
+          "bathwaiting result (switch off): would 115796=0, fixed 115797=0, errors 115798=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bathwaiting result (switch on): would 115796=1, fixed 115797=1, errors 115798=0"
+        ],
+        "noMatch": [
+          "bathwaiting result (switch off): would 115796=1, fixed 115797=0, errors 115798=0",
+          "bathwaiting result (switch on): would 115796=1, fixed 115797=1, errors 115798=2",
+          "bathwaiting result (switch on): would 115796=1, fixed 115797=0, errors 115798=0"
+        ]
+      }
+    }
   }
 ]
