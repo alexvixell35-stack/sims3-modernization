@@ -147,7 +147,15 @@ namespace Ts3Agent
             {
                 case "ringsretry":
                 {
-                    sFwdSims[0] = FwdPick(); sFwdSims[1] = FwdPick(sFwdSims);
+                    // no couple: for two who are married to each other already EA is right to celebrate, and nothing is left to ask for
+                    sFwdSims[0] = FwdPick();
+                    List<Sim> not = new List<Sim>();
+                    not.Add(sFwdSims[0]);
+                    while (not.Count == 1 || sFwdSims[1].Household == sFwdSims[0].Household || sFwdSims[1].Partner == sFwdSims[0].SimDescription)
+                    {
+                        sFwdSims[1] = FwdPick(not.ToArray());  // ends with FwdPick's own error when nobody is left
+                        not.Add(sFwdSims[1]);
+                    }
                     FwdBeside(sFwdSims[1], 1f);
                     break;
                 }
@@ -215,10 +223,18 @@ namespace Ts3Agent
                     object watch = FwdMod().GetMethod("WdfWatchOf", kFwdAll).Invoke(null, new object[] { state });  // none with the switch off
                     if (watch != null) watch.GetType().GetMethod("Again").Invoke(watch, null);
                     bool again = FwdRings(sFwdSims[0]), tested = auto && gone;
+                    // then a reset of the ring giver: it takes EA's alarm for the end of the hour (DeleteOnReset), and our next look sets it again
+                    FieldInfo hourF = typeof(WeddingCeremony.ExchangeRings).GetField("mAlarmHandle", kFwdAll);
+                    bool hadHour = AlarmManager.Global.GetTimeLeft((AlarmHandle)hourF.GetValue(state), TimeUnit.Minutes) > 0f;
+                    AlarmManager.Global.RemoveAlarm((AlarmHandle)hourF.GetValue(state));
+                    if (watch != null) watch.GetType().GetMethod("Again").Invoke(watch, null);
+                    bool hour = AlarmManager.Global.GetTimeLeft((AlarmHandle)hourF.GetValue(state), TimeUnit.Minutes) > 0f;
+                    bool married = sFwdSims[0].IsMarried && sFwdSims[0].Partner == sFwdSims[1].SimDescription;
                     ((Callback)FwdFn(typeof(Callback), state, typeof(WeddingCeremony.ExchangeRings), "RingsExchanged"))(sFwdSims[0], 0f);  // what EA calls when the exchange from the menu fails
-                    sFwdBug = c.Child != state || tested && !again;
-                    sFwdWhat = "the ring exchange failed, the couple is married False, guests celebrate " + (c.Child is WeddingCeremony.AfterCeremony)
-                        + (tested ? ", asked again after EA cancelled the automatic exchange " + again : ", EA's cancel NOT tested (automatic exchange queued " + auto + ", gone after the cancel " + gone + ")");
+                    sFwdBug = c.Child != state || tested && !again || hadHour && !hour;
+                    sFwdWhat = "the ring exchange failed, the couple is married " + married + ", guests celebrate " + (c.Child is WeddingCeremony.AfterCeremony)
+                        + (tested ? ", asked again after EA cancelled the automatic exchange " + again : ", EA's cancel NOT tested (automatic exchange queued " + auto + ", gone after the cancel " + gone + ")")
+                        + (hadHour ? ", the end of the hour is set again after a reset " + hour : ", the hour NOT tested (EA's alarm not found)");
                     break;
                 }
                 case "weddinggather":
