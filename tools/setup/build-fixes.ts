@@ -1672,6 +1672,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kEnumCmpNoBox value="True" />
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
+    <kPlasmaDishTrip value="True" />
+    <kStoreGrillInUse value="True" />
+    <kStorePlatterLeak value="True" />
+    <kDryerReset value="True" />
   </Current_Tuning>
 </base>
 `;

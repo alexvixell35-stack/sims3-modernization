@@ -1692,6 +1692,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kPlasmaDishTrip = true;  // ON by default; plasmadishtrip (docs/12342): a plasma dish keeps its vampire mark over a trip or a move
+        [Tunable] public static bool kStoreGrillInUse = true;  // ON by default; storegrillinuse (docs/12342): the Store grill and wood fire oven count as in use while somebody cooks there
+        [Tunable] public static bool kStorePlatterLeak = true;  // ON by default; storeplatterleak (docs/12342): the unseen platter of every meal at the Store grill or wood fire oven is removed
+        [Tunable] public static bool kDryerReset = true;  // ON by default; dryerreset (docs/12342): a running dryer that is reset is done, as the washer is
 
         public const string Version = "0.1.1";
 
