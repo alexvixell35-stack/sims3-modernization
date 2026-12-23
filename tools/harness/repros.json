@@ -270679,6 +270679,1230 @@
     ]
   },
   {
+    "id": "ghostjoblot-force",
+    "bug": "the actions of the ghost hunter test only that he has a job at the lot, but the result goes to the current job, and only Go To Job makes a job the current one (docs/8800)",
+    "fix": "ts3fixes GhostJobs.cs: ghostjoblot (default on, EA bug fix: jobs that cannot be finished), docs/8800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A ghost hunter gets two or three jobs a day. He walks back to one with Go Here or Visit, or the day ends and starts again: a banished ghost turns invisible but stays on the lot and is not counted, captured spirits and exorcised objects are not counted, Scan for Ghosts reads the list of another job and can end in a script error, and an investigation in a rabbit hole ends at once. The job can never be finished. Players report exactly this. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75000 up). on: 'verdict: FIXED' (fixed 75001 up). errors 75002 = 0.",
+    "switches": [
+      "ghostjoblot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostjoblot": false
+        },
+        "mustMatch": "\"ghostjoblot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostjoblot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a ghost hunter with two jobs, the other lot as the current one, and a spirit where he stands"
+      },
+      {
+        "cmd": "ghostjoblot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "off arm: captures the spirit at the second job lot"
+      },
+      {
+        "cmd": "ghostjoblot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostjoblotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostjoblot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostjoblot": true
+        },
+        "mustMatch": "\"ghostjoblot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostjoblot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a ghost hunter with two jobs, the other lot as the current one, and a spirit where he stands"
+      },
+      {
+        "cmd": "ghostjoblot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "on arm: captures the spirit at the second job lot"
+      },
+      {
+        "cmd": "ghostjoblot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostjoblotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostjoblot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostjoblot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostjoblot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostjoblot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostjoblot force (switch off): work at a second job lot counts for the job of another lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostjoblot force (switch on): work at a second job lot counts for the job of another lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostjoblot force (switch off): work at a second job lot counts for the job of another lot True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostjoblot force (switch on): work at a second job lot counts for the job of another lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostjoblot force (switch off): work at a second job lot counts for the job of another lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostjoblot force (switch on): work at a second job lot counts for the job of another lot True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostjoblot\":false": {
+        "match": [
+          "{\"ghostjoblot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostjoblot\":true}"
+        ]
+      },
+      "\"ghostjoblot\":true": {
+        "match": [
+          "{\"ghostjoblot\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostjoblot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostjoblot result (switch off): would 75000=1, fixed 75001=0, errors 75002=0"
+        ],
+        "noMatch": [
+          "ghostjoblot result (switch on): would 75000=1, fixed 75001=1, errors 75002=0",
+          "ghostjoblot result (switch off): would 75000=0, fixed 75001=0, errors 75002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostjoblot result (switch on): would 75000=1, fixed 75001=1, errors 75002=0"
+        ],
+        "noMatch": [
+          "ghostjoblot result (switch off): would 75000=1, fixed 75001=0, errors 75002=0",
+          "ghostjoblot result (switch on): would 75000=1, fixed 75001=1, errors 75002=2",
+          "ghostjoblot result (switch on): would 75000=1, fixed 75001=0, errors 75002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "spiritspeed-force",
+    "bug": "the length of a capture is worked out with *= on the tuning value itself, so the shorter time of a good hunter is kept as the new tuning value (docs/8800)",
+    "fix": "ts3fixes GhostJobs.cs: spiritspeed (default on, EA bug fix), docs/8800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With a hunter of level 10 the first capture takes a quarter of the tuned time, the next one a sixteenth, and so on, for every hunter, until the game is closed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75003 up). on: 'verdict: FIXED' (fixed 75004 up). errors 75005 = 0.",
+    "switches": [
+      "spiritspeed"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritspeed": false
+        },
+        "mustMatch": "\"spiritspeed\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spiritspeed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a ghost hunter of level 10, and a spirit where he stands"
+      },
+      {
+        "cmd": "spiritspeed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: captures one spirit"
+      },
+      {
+        "cmd": "spiritspeed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritspeedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spiritspeed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritspeed": true
+        },
+        "mustMatch": "\"spiritspeed\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spiritspeed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a ghost hunter of level 10, and a spirit where he stands"
+      },
+      {
+        "cmd": "spiritspeed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: captures one spirit"
+      },
+      {
+        "cmd": "spiritspeed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritspeedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spiritspeed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritspeed": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritspeed": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spiritspeed_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spiritspeed force (switch off): tuned length of a capture 15, after one capture 3.75; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spiritspeed force (switch on): tuned length of a capture 15, after one capture 3.75; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"spiritspeed force (switch off): tuned length of a capture 15, after one capture 3.75; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spiritspeed force (switch on): tuned length of a capture 15, after one capture 3.75; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spiritspeed force (switch off): tuned length of a capture 15, after one capture 3.75; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"spiritspeed force (switch on): tuned length of a capture 15, after one capture 3.75; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"spiritspeed\":false": {
+        "match": [
+          "{\"spiritspeed\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spiritspeed\":true}"
+        ]
+      },
+      "\"spiritspeed\":true": {
+        "match": [
+          "{\"spiritspeed\":true}"
+        ],
+        "noMatch": [
+          "{\"spiritspeed\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spiritspeed result (switch off): would 75003=1, fixed 75004=0, errors 75005=0"
+        ],
+        "noMatch": [
+          "spiritspeed result (switch on): would 75003=1, fixed 75004=1, errors 75005=0",
+          "spiritspeed result (switch off): would 75003=0, fixed 75004=0, errors 75005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spiritspeed result (switch on): would 75003=1, fixed 75004=1, errors 75005=0"
+        ],
+        "noMatch": [
+          "spiritspeed result (switch off): would 75003=1, fixed 75004=0, errors 75005=0",
+          "spiritspeed result (switch on): would 75003=1, fixed 75004=1, errors 75005=2",
+          "spiritspeed result (switch on): would 75003=1, fixed 75004=0, errors 75005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghoststory-force",
+    "bug": "the test asks for the text without its path, so it never finds one, although the text is there (docs/8800)",
+    "fix": "ts3fixes GhostJobs.cs: ghoststory (default on, EA bug fix), docs/8800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Investigate a rabbit hole as a ghost hunter: the messages for the hospital, the science lab, the city hall and others never come. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75006 up). on: 'verdict: FIXED' (fixed 75007 up). errors 75008 = 0.",
+    "switches": [
+      "ghoststory"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghoststory": false
+        },
+        "mustMatch": "\"ghoststory\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghoststory_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a ghost hunter with an investigation in a rabbit hole that has a story"
+      },
+      {
+        "cmd": "ghoststory_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: moves the investigation past the point where a message is due"
+      },
+      {
+        "cmd": "ghoststory_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhoststoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghoststory_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghoststory": true
+        },
+        "mustMatch": "\"ghoststory\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghoststory_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a ghost hunter with an investigation in a rabbit hole that has a story"
+      },
+      {
+        "cmd": "ghoststory_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: moves the investigation past the point where a message is due"
+      },
+      {
+        "cmd": "ghoststory_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhoststoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghoststory_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghoststory": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghoststory": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghoststory_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghoststory force (switch off): the text of part 0 exists, message sent False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghoststory force (switch on): the text of part 0 exists, message sent False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghoststory force (switch off): the text of part 0 exists, message sent False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghoststory force (switch on): the text of part 0 exists, message sent False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghoststory force (switch off): the text of part 0 exists, message sent False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghoststory force (switch on): the text of part 0 exists, message sent False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghoststory\":false": {
+        "match": [
+          "{\"ghoststory\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghoststory\":true}"
+        ]
+      },
+      "\"ghoststory\":true": {
+        "match": [
+          "{\"ghoststory\":true}"
+        ],
+        "noMatch": [
+          "{\"ghoststory\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghoststory result (switch off): would 75006=1, fixed 75007=0, errors 75008=0"
+        ],
+        "noMatch": [
+          "ghoststory result (switch on): would 75006=1, fixed 75007=1, errors 75008=0",
+          "ghoststory result (switch off): would 75006=0, fixed 75007=0, errors 75008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghoststory result (switch on): would 75006=1, fixed 75007=1, errors 75008=0"
+        ],
+        "noMatch": [
+          "ghoststory result (switch off): would 75006=1, fixed 75007=0, errors 75008=0",
+          "ghoststory result (switch on): would 75006=1, fixed 75007=1, errors 75008=2",
+          "ghoststory result (switch on): would 75006=1, fixed 75007=0, errors 75008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostlamps-force",
+    "bug": "the end of a job sets every lamp of the lot to white and normal, although the job had not touched the stored colour and brightness (docs/8800)",
+    "fix": "ts3fixes GhostJobs.cs: ghostlamps (default on, EA bug fix), docs/8800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Any ghost hunter job on a lot ends, also one that was never begun and ran out: coloured, dimmed and bright lamps are white and normal from then on, and lamps that were switched off by hand stay on. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75009 up). on: 'verdict: FIXED' (fixed 75010 up). errors 75011 = 0.",
+    "switches": [
+      "ghostlamps"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostlamps": false
+        },
+        "mustMatch": "\"ghostlamps\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostlamps_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a ghost hunter, and a lamp of another lot that is made red and dim"
+      },
+      {
+        "cmd": "ghostlamps_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lights the lot for a ghost job and ends the lighting"
+      },
+      {
+        "cmd": "ghostlamps_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostlampsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostlamps_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostlamps": true
+        },
+        "mustMatch": "\"ghostlamps\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostlamps_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a ghost hunter, and a lamp of another lot that is made red and dim"
+      },
+      {
+        "cmd": "ghostlamps_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lights the lot for a ghost job and ends the lighting"
+      },
+      {
+        "cmd": "ghostlamps_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostlampsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostlamps_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostlamps": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostlamps": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostlamps_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostlamps force (switch off): a dimmed red lamp is White after the job, still dimmed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostlamps force (switch on): a dimmed red lamp is White after the job, still dimmed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostlamps force (switch off): a dimmed red lamp is White after the job, still dimmed False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostlamps force (switch on): a dimmed red lamp is White after the job, still dimmed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostlamps force (switch off): a dimmed red lamp is White after the job, still dimmed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostlamps force (switch on): a dimmed red lamp is White after the job, still dimmed False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostlamps\":false": {
+        "match": [
+          "{\"ghostlamps\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostlamps\":true}"
+        ]
+      },
+      "\"ghostlamps\":true": {
+        "match": [
+          "{\"ghostlamps\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostlamps\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostlamps result (switch off): would 75009=1, fixed 75010=0, errors 75011=0"
+        ],
+        "noMatch": [
+          "ghostlamps result (switch on): would 75009=1, fixed 75010=1, errors 75011=0",
+          "ghostlamps result (switch off): would 75009=0, fixed 75010=0, errors 75011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostlamps result (switch on): would 75009=1, fixed 75010=1, errors 75011=0"
+        ],
+        "noMatch": [
+          "ghostlamps result (switch off): would 75009=1, fixed 75010=0, errors 75011=0",
+          "ghostlamps result (switch on): would 75009=1, fixed 75010=1, errors 75011=2",
+          "ghostlamps result (switch on): would 75009=1, fixed 75010=0, errors 75011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostgone-force",
+    "bug": "when a job ends early only the bodies of its ghosts are removed; the Sims behind them stay, with their relationships to the hunter and to everybody who lives on the lot (docs/8800)",
+    "fix": "ts3fixes GhostJobs.cs: ghostgone (default on, EA bug fix), docs/8800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Ghost Invasion runs out or is given up: each ghost stays in the list of relationships for good, and in the save. A banished ghost is disposed of properly. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75012 up). on: 'verdict: FIXED' (fixed 75013 up). errors 75014 = 0.",
+    "switches": [
+      "ghostgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostgone": false
+        },
+        "mustMatch": "\"ghostgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a ghost hunter, and an angry ghost of his job"
+      },
+      {
+        "cmd": "ghostgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends the job as when the time is up"
+      },
+      {
+        "cmd": "ghostgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostgone": true
+        },
+        "mustMatch": "\"ghostgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a ghost hunter, and an angry ghost of his job"
+      },
+      {
+        "cmd": "ghostgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends the job as when the time is up"
+      },
+      {
+        "cmd": "ghostgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostgone force (switch off): the hunter keeps a relationship with the ghost that is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostgone force (switch on): the hunter keeps a relationship with the ghost that is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostgone force (switch off): the hunter keeps a relationship with the ghost that is gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostgone force (switch on): the hunter keeps a relationship with the ghost that is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostgone force (switch off): the hunter keeps a relationship with the ghost that is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostgone force (switch on): the hunter keeps a relationship with the ghost that is gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostgone\":false": {
+        "match": [
+          "{\"ghostgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostgone\":true}"
+        ]
+      },
+      "\"ghostgone\":true": {
+        "match": [
+          "{\"ghostgone\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostgone result (switch off): would 75012=1, fixed 75013=0, errors 75014=0"
+        ],
+        "noMatch": [
+          "ghostgone result (switch on): would 75012=1, fixed 75013=1, errors 75014=0",
+          "ghostgone result (switch off): would 75012=0, fixed 75013=0, errors 75014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostgone result (switch on): would 75012=1, fixed 75013=1, errors 75014=0"
+        ],
+        "noMatch": [
+          "ghostgone result (switch off): would 75012=1, fixed 75013=0, errors 75014=0",
+          "ghostgone result (switch on): would 75012=1, fixed 75013=1, errors 75014=2",
+          "ghostgone result (switch on): would 75012=1, fixed 75013=0, errors 75014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostreactlist-force",
+    "bug": "every Sim who ever saw an angry ghost keeps an entry in a saved list that serves a pause of ten sim-minutes (docs/8800)",
+    "fix": "ts3fixes GhostJobs.cs: ghostreactlist (default on, small saving, same results), docs/8800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The list grows with every job and is written into every save. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75015 up). on: 'verdict: FIXED' (fixed 75016 up). errors 75017 = 0.",
+    "switches": [
+      "ghostreactlist"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostreactlist": false
+        },
+        "mustMatch": "\"ghostreactlist\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostreactlist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "ghostreactlist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a Sim see an angry ghost while an old entry is in the list"
+      },
+      {
+        "cmd": "ghostreactlist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostreactlistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostreactlist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostreactlist": true
+        },
+        "mustMatch": "\"ghostreactlist\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostreactlist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "ghostreactlist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a Sim see an angry ghost while an old entry is in the list"
+      },
+      {
+        "cmd": "ghostreactlist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostreactlistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostreactlist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostreactlist": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostreactlist": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostreactlist_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostreactlist force (switch off): an old entry is still in the list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostreactlist force (switch on): an old entry is still in the list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostreactlist force (switch off): an old entry is still in the list True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostreactlist force (switch on): an old entry is still in the list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostreactlist force (switch off): an old entry is still in the list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostreactlist force (switch on): an old entry is still in the list True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostreactlist\":false": {
+        "match": [
+          "{\"ghostreactlist\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostreactlist\":true}"
+        ]
+      },
+      "\"ghostreactlist\":true": {
+        "match": [
+          "{\"ghostreactlist\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostreactlist\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostreactlist result (switch off): would 75015=1, fixed 75016=0, errors 75017=0"
+        ],
+        "noMatch": [
+          "ghostreactlist result (switch on): would 75015=1, fixed 75016=1, errors 75017=0",
+          "ghostreactlist result (switch off): would 75015=0, fixed 75016=0, errors 75017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostreactlist result (switch on): would 75015=1, fixed 75016=1, errors 75017=0"
+        ],
+        "noMatch": [
+          "ghostreactlist result (switch off): would 75015=1, fixed 75016=0, errors 75017=0",
+          "ghostreactlist result (switch on): would 75015=1, fixed 75016=1, errors 75017=2",
+          "ghostreactlist result (switch on): would 75015=1, fixed 75016=0, errors 75017=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1229 +275087,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "ghostjoblot-force",
-    "bug": "the actions of the ghost hunter test only that he has a job at the lot, but the result goes to the current job, and only Go To Job makes a job the current one (docs/8800)",
-    "fix": "ts3fixes GhostJobs.cs: ghostjoblot (default on, EA bug fix: jobs that cannot be finished), docs/8800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A ghost hunter gets two or three jobs a day. He walks back to one with Go Here or Visit, or the day ends and starts again: a banished ghost turns invisible but stays on the lot and is not counted, captured spirits and exorcised objects are not counted, Scan for Ghosts reads the list of another job and can end in a script error, and an investigation in a rabbit hole ends at once. The job can never be finished. Players report exactly this. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75000 up). on: 'verdict: FIXED' (fixed 75001 up). errors 75002 = 0.",
-    "switches": [
-      "ghostjoblot"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostjoblot": false
-        },
-        "mustMatch": "\"ghostjoblot\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ghostjoblot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a ghost hunter with two jobs, the other lot as the current one, and a spirit where he stands"
-      },
-      {
-        "cmd": "ghostjoblot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 6,
-        "note": "off arm: captures the spirit at the second job lot"
-      },
-      {
-        "cmd": "ghostjoblot_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhostjoblotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ghostjoblot_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostjoblot": true
-        },
-        "mustMatch": "\"ghostjoblot\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "ghostjoblot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a ghost hunter with two jobs, the other lot as the current one, and a spirit where he stands"
-      },
-      {
-        "cmd": "ghostjoblot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 6,
-        "note": "on arm: captures the spirit at the second job lot"
-      },
-      {
-        "cmd": "ghostjoblot_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhostjoblotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ghostjoblot_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostjoblot": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostjoblot": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "ghostjoblot_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"ghostjoblot force (switch off): work at a second job lot counts for the job of another lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ghostjoblot force (switch on): work at a second job lot counts for the job of another lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"ghostjoblot force (switch off): work at a second job lot counts for the job of another lot True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"ghostjoblot force (switch on): work at a second job lot counts for the job of another lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ghostjoblot force (switch off): work at a second job lot counts for the job of another lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"ghostjoblot force (switch on): work at a second job lot counts for the job of another lot True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"ghostjoblot\":false": {
-        "match": [
-          "{\"ghostjoblot\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ghostjoblot\":true}"
-        ]
-      },
-      "\"ghostjoblot\":true": {
-        "match": [
-          "{\"ghostjoblot\":true}"
-        ],
-        "noMatch": [
-          "{\"ghostjoblot\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ghostjoblot result (switch off): would 75000=1, fixed 75001=0, errors 75002=0"
-        ],
-        "noMatch": [
-          "ghostjoblot result (switch on): would 75000=1, fixed 75001=1, errors 75002=0",
-          "ghostjoblot result (switch off): would 75000=0, fixed 75001=0, errors 75002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ghostjoblot result (switch on): would 75000=1, fixed 75001=1, errors 75002=0"
-        ],
-        "noMatch": [
-          "ghostjoblot result (switch off): would 75000=1, fixed 75001=0, errors 75002=0",
-          "ghostjoblot result (switch on): would 75000=1, fixed 75001=1, errors 75002=2",
-          "ghostjoblot result (switch on): would 75000=1, fixed 75001=0, errors 75002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "spiritspeed-force",
-    "bug": "the length of a capture is worked out with *= on the tuning value itself, so the shorter time of a good hunter is kept as the new tuning value (docs/8800)",
-    "fix": "ts3fixes GhostJobs.cs: spiritspeed (default on, EA bug fix), docs/8800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: With a hunter of level 10 the first capture takes a quarter of the tuned time, the next one a sixteenth, and so on, for every hunter, until the game is closed. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75003 up). on: 'verdict: FIXED' (fixed 75004 up). errors 75005 = 0.",
-    "switches": [
-      "spiritspeed"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "spiritspeed": false
-        },
-        "mustMatch": "\"spiritspeed\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "spiritspeed_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a ghost hunter of level 10, and a spirit where he stands"
-      },
-      {
-        "cmd": "spiritspeed_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 60,
-        "note": "off arm: captures one spirit"
-      },
-      {
-        "cmd": "spiritspeed_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SpiritspeedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "spiritspeed_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "spiritspeed": true
-        },
-        "mustMatch": "\"spiritspeed\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "spiritspeed_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a ghost hunter of level 10, and a spirit where he stands"
-      },
-      {
-        "cmd": "spiritspeed_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 60,
-        "note": "on arm: captures one spirit"
-      },
-      {
-        "cmd": "spiritspeed_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SpiritspeedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "spiritspeed_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "spiritspeed": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "spiritspeed": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "spiritspeed_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"spiritspeed force (switch off): tuned length of a capture 15, after one capture 3.75; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"spiritspeed force (switch on): tuned length of a capture 15, after one capture 3.75; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"spiritspeed force (switch off): tuned length of a capture 15, after one capture 3.75; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"spiritspeed force (switch on): tuned length of a capture 15, after one capture 3.75; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"spiritspeed force (switch off): tuned length of a capture 15, after one capture 3.75; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"spiritspeed force (switch on): tuned length of a capture 15, after one capture 3.75; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"spiritspeed\":false": {
-        "match": [
-          "{\"spiritspeed\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"spiritspeed\":true}"
-        ]
-      },
-      "\"spiritspeed\":true": {
-        "match": [
-          "{\"spiritspeed\":true}"
-        ],
-        "noMatch": [
-          "{\"spiritspeed\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "spiritspeed result (switch off): would 75003=1, fixed 75004=0, errors 75005=0"
-        ],
-        "noMatch": [
-          "spiritspeed result (switch on): would 75003=1, fixed 75004=1, errors 75005=0",
-          "spiritspeed result (switch off): would 75003=0, fixed 75004=0, errors 75005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "spiritspeed result (switch on): would 75003=1, fixed 75004=1, errors 75005=0"
-        ],
-        "noMatch": [
-          "spiritspeed result (switch off): would 75003=1, fixed 75004=0, errors 75005=0",
-          "spiritspeed result (switch on): would 75003=1, fixed 75004=1, errors 75005=2",
-          "spiritspeed result (switch on): would 75003=1, fixed 75004=0, errors 75005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "ghoststory-force",
-    "bug": "the test asks for the text without its path, so it never finds one, although the text is there (docs/8800)",
-    "fix": "ts3fixes GhostJobs.cs: ghoststory (default on, EA bug fix), docs/8800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Investigate a rabbit hole as a ghost hunter: the messages for the hospital, the science lab, the city hall and others never come. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75006 up). on: 'verdict: FIXED' (fixed 75007 up). errors 75008 = 0.",
-    "switches": [
-      "ghoststory"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghoststory": false
-        },
-        "mustMatch": "\"ghoststory\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ghoststory_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a ghost hunter with an investigation in a rabbit hole that has a story"
-      },
-      {
-        "cmd": "ghoststory_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: moves the investigation past the point where a message is due"
-      },
-      {
-        "cmd": "ghoststory_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhoststoryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ghoststory_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghoststory": true
-        },
-        "mustMatch": "\"ghoststory\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "ghoststory_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a ghost hunter with an investigation in a rabbit hole that has a story"
-      },
-      {
-        "cmd": "ghoststory_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: moves the investigation past the point where a message is due"
-      },
-      {
-        "cmd": "ghoststory_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhoststoryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ghoststory_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghoststory": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ghoststory": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "ghoststory_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"ghoststory force (switch off): the text of part 0 exists, message sent False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ghoststory force (switch on): the text of part 0 exists, message sent False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"ghoststory force (switch off): the text of part 0 exists, message sent False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"ghoststory force (switch on): the text of part 0 exists, message sent False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ghoststory force (switch off): the text of part 0 exists, message sent False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"ghoststory force (switch on): the text of part 0 exists, message sent False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"ghoststory\":false": {
-        "match": [
-          "{\"ghoststory\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ghoststory\":true}"
-        ]
-      },
-      "\"ghoststory\":true": {
-        "match": [
-          "{\"ghoststory\":true}"
-        ],
-        "noMatch": [
-          "{\"ghoststory\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ghoststory result (switch off): would 75006=1, fixed 75007=0, errors 75008=0"
-        ],
-        "noMatch": [
-          "ghoststory result (switch on): would 75006=1, fixed 75007=1, errors 75008=0",
-          "ghoststory result (switch off): would 75006=0, fixed 75007=0, errors 75008=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ghoststory result (switch on): would 75006=1, fixed 75007=1, errors 75008=0"
-        ],
-        "noMatch": [
-          "ghoststory result (switch off): would 75006=1, fixed 75007=0, errors 75008=0",
-          "ghoststory result (switch on): would 75006=1, fixed 75007=1, errors 75008=2",
-          "ghoststory result (switch on): would 75006=1, fixed 75007=0, errors 75008=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "ghostlamps-force",
-    "bug": "the end of a job sets every lamp of the lot to white and normal, although the job had not touched the stored colour and brightness (docs/8800)",
-    "fix": "ts3fixes GhostJobs.cs: ghostlamps (default on, EA bug fix), docs/8800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Any ghost hunter job on a lot ends, also one that was never begun and ran out: coloured, dimmed and bright lamps are white and normal from then on, and lamps that were switched off by hand stay on. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75009 up). on: 'verdict: FIXED' (fixed 75010 up). errors 75011 = 0.",
-    "switches": [
-      "ghostlamps"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostlamps": false
-        },
-        "mustMatch": "\"ghostlamps\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ghostlamps_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a ghost hunter, and a lamp of another lot that is made red and dim"
-      },
-      {
-        "cmd": "ghostlamps_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lights the lot for a ghost job and ends the lighting"
-      },
-      {
-        "cmd": "ghostlamps_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhostlampsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ghostlamps_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostlamps": true
-        },
-        "mustMatch": "\"ghostlamps\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "ghostlamps_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a ghost hunter, and a lamp of another lot that is made red and dim"
-      },
-      {
-        "cmd": "ghostlamps_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lights the lot for a ghost job and ends the lighting"
-      },
-      {
-        "cmd": "ghostlamps_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhostlampsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ghostlamps_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostlamps": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostlamps": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "ghostlamps_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"ghostlamps force (switch off): a dimmed red lamp is White after the job, still dimmed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ghostlamps force (switch on): a dimmed red lamp is White after the job, still dimmed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"ghostlamps force (switch off): a dimmed red lamp is White after the job, still dimmed False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"ghostlamps force (switch on): a dimmed red lamp is White after the job, still dimmed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ghostlamps force (switch off): a dimmed red lamp is White after the job, still dimmed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"ghostlamps force (switch on): a dimmed red lamp is White after the job, still dimmed False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"ghostlamps\":false": {
-        "match": [
-          "{\"ghostlamps\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ghostlamps\":true}"
-        ]
-      },
-      "\"ghostlamps\":true": {
-        "match": [
-          "{\"ghostlamps\":true}"
-        ],
-        "noMatch": [
-          "{\"ghostlamps\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ghostlamps result (switch off): would 75009=1, fixed 75010=0, errors 75011=0"
-        ],
-        "noMatch": [
-          "ghostlamps result (switch on): would 75009=1, fixed 75010=1, errors 75011=0",
-          "ghostlamps result (switch off): would 75009=0, fixed 75010=0, errors 75011=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ghostlamps result (switch on): would 75009=1, fixed 75010=1, errors 75011=0"
-        ],
-        "noMatch": [
-          "ghostlamps result (switch off): would 75009=1, fixed 75010=0, errors 75011=0",
-          "ghostlamps result (switch on): would 75009=1, fixed 75010=1, errors 75011=2",
-          "ghostlamps result (switch on): would 75009=1, fixed 75010=0, errors 75011=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "ghostgone-force",
-    "bug": "when a job ends early only the bodies of its ghosts are removed; the Sims behind them stay, with their relationships to the hunter and to everybody who lives on the lot (docs/8800)",
-    "fix": "ts3fixes GhostJobs.cs: ghostgone (default on, EA bug fix), docs/8800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Ghost Invasion runs out or is given up: each ghost stays in the list of relationships for good, and in the save. A banished ghost is disposed of properly. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75012 up). on: 'verdict: FIXED' (fixed 75013 up). errors 75014 = 0.",
-    "switches": [
-      "ghostgone"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostgone": false
-        },
-        "mustMatch": "\"ghostgone\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ghostgone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a ghost hunter, and an angry ghost of his job"
-      },
-      {
-        "cmd": "ghostgone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends the job as when the time is up"
-      },
-      {
-        "cmd": "ghostgone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhostgoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ghostgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostgone": true
-        },
-        "mustMatch": "\"ghostgone\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "ghostgone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a ghost hunter, and an angry ghost of his job"
-      },
-      {
-        "cmd": "ghostgone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends the job as when the time is up"
-      },
-      {
-        "cmd": "ghostgone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhostgoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ghostgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostgone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostgone": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "ghostgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"ghostgone force (switch off): the hunter keeps a relationship with the ghost that is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ghostgone force (switch on): the hunter keeps a relationship with the ghost that is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"ghostgone force (switch off): the hunter keeps a relationship with the ghost that is gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"ghostgone force (switch on): the hunter keeps a relationship with the ghost that is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ghostgone force (switch off): the hunter keeps a relationship with the ghost that is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"ghostgone force (switch on): the hunter keeps a relationship with the ghost that is gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"ghostgone\":false": {
-        "match": [
-          "{\"ghostgone\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ghostgone\":true}"
-        ]
-      },
-      "\"ghostgone\":true": {
-        "match": [
-          "{\"ghostgone\":true}"
-        ],
-        "noMatch": [
-          "{\"ghostgone\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ghostgone result (switch off): would 75012=1, fixed 75013=0, errors 75014=0"
-        ],
-        "noMatch": [
-          "ghostgone result (switch on): would 75012=1, fixed 75013=1, errors 75014=0",
-          "ghostgone result (switch off): would 75012=0, fixed 75013=0, errors 75014=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ghostgone result (switch on): would 75012=1, fixed 75013=1, errors 75014=0"
-        ],
-        "noMatch": [
-          "ghostgone result (switch off): would 75012=1, fixed 75013=0, errors 75014=0",
-          "ghostgone result (switch on): would 75012=1, fixed 75013=1, errors 75014=2",
-          "ghostgone result (switch on): would 75012=1, fixed 75013=0, errors 75014=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "ghostreactlist-force",
-    "bug": "every Sim who ever saw an angry ghost keeps an entry in a saved list that serves a pause of ten sim-minutes (docs/8800)",
-    "fix": "ts3fixes GhostJobs.cs: ghostreactlist (default on, small saving, same results), docs/8800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The list grows with every job and is written into every save. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75015 up). on: 'verdict: FIXED' (fixed 75016 up). errors 75017 = 0.",
-    "switches": [
-      "ghostreactlist"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostreactlist": false
-        },
-        "mustMatch": "\"ghostreactlist\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ghostreactlist_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "ghostreactlist_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a Sim see an angry ghost while an old entry is in the list"
-      },
-      {
-        "cmd": "ghostreactlist_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhostreactlistCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ghostreactlist_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostreactlist": true
-        },
-        "mustMatch": "\"ghostreactlist\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "ghostreactlist_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "ghostreactlist_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a Sim see an angry ghost while an old entry is in the list"
-      },
-      {
-        "cmd": "ghostreactlist_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhostreactlistCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ghostreactlist_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostreactlist": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostreactlist": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "ghostreactlist_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"ghostreactlist force (switch off): an old entry is still in the list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ghostreactlist force (switch on): an old entry is still in the list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"ghostreactlist force (switch off): an old entry is still in the list True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"ghostreactlist force (switch on): an old entry is still in the list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ghostreactlist force (switch off): an old entry is still in the list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"ghostreactlist force (switch on): an old entry is still in the list True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"ghostreactlist\":false": {
-        "match": [
-          "{\"ghostreactlist\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ghostreactlist\":true}"
-        ]
-      },
-      "\"ghostreactlist\":true": {
-        "match": [
-          "{\"ghostreactlist\":true}"
-        ],
-        "noMatch": [
-          "{\"ghostreactlist\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ghostreactlist result (switch off): would 75015=1, fixed 75016=0, errors 75017=0"
-        ],
-        "noMatch": [
-          "ghostreactlist result (switch on): would 75015=1, fixed 75016=1, errors 75017=0",
-          "ghostreactlist result (switch off): would 75015=0, fixed 75016=0, errors 75017=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ghostreactlist result (switch on): would 75015=1, fixed 75016=1, errors 75017=0"
-        ],
-        "noMatch": [
-          "ghostreactlist result (switch off): would 75015=1, fixed 75016=0, errors 75017=0",
-          "ghostreactlist result (switch on): would 75015=1, fixed 75016=1, errors 75017=2",
-          "ghostreactlist result (switch on): would 75015=1, fixed 75016=0, errors 75017=0"
-        ]
-      }
-    }
   }
 ]
