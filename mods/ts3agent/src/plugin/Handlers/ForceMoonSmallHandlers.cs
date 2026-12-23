@@ -79,6 +79,11 @@ namespace Ts3Agent
             return r;
         }
 
+        static InteractionInstance SmfFreakOut(Sim s)
+        {
+            return ((InteractionDefinition)Sim.LunacyFreakOut.Singleton).CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, false);
+        }
+
         static void SmfSetup(int part, Dictionary<string, object> r)
         {
             string sw = kSmfSwitch[part];
@@ -91,13 +96,17 @@ namespace Ts3Agent
                 if (Math.Abs(World.LightGetDimmer(sSmfDial.ObjectId) - kSmfWrong) > 0.001f) throw new McpException(sw + "_force: the dial's light cannot be set");
                 return;
             }
+            string no = null;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost || s.Service != null
                     || s.SimDescription.AssignedRole != null || s.IsSleeping || s.LotCurrent == null || s.LotCurrent.IsWorldLot || !s.IsOutside) continue;
-                if (sSmfA == null) sSmfA = s; else { sSmfB = s; break; }
+                if (!ForceHelp.Unfog(s)) continue;
+                if (sSmfA != null) { sSmfB = s; break; }
+                string why = ForceHelp.Refused(SmfFreakOut(s));
+                if (why == null) sSmfA = s; else no = s.FullName + ": " + why;
             }
-            if (sSmfB == null) throw new McpException(sw + "_force: not two free adult NPCs outside on a lot");
+            if (sSmfB == null) throw new McpException(sw + "_force: not two free adult NPCs outside on a lot whom EA allows the freak-out" + (no != null ? " (" + no + ")" : ""));
             r["sim"] = sSmfA.FullName; r["witness"] = sSmfB.FullName;
             foreach (Sim s in new Sim[] { sSmfA, sSmfB }) { s.Autonomy.IncrementAutonomyDisabled(); s.InteractionQueue.CancelAllInteractions(); }
             sSmfHeld = true;
@@ -109,8 +118,7 @@ namespace Ts3Agent
             if (part == 2) return;
             if (part == 1) { sSmfDial.SetObjectToReset(); return; }
             if (sSmfB.InteractionQueue.GetHeadInteraction() != null) throw new McpException("lunacywitness_force: the witness is still busy");
-            if (!sSmfA.InteractionQueue.AddNext(((InteractionDefinition)Sim.LunacyFreakOut.Singleton).CreateInstance(sSmfA, sSmfA, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, false)))
-                throw new McpException("lunacywitness_force: the freak-out was not queued");
+            ForceHelp.Push("lunacywitness", sSmfA, SmfFreakOut(sSmfA));
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(SmfWatch));
         }
 
