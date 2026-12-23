@@ -17,7 +17,7 @@ What `GameObject.Dispose(bool)` does (`GameObject.cs:3496-3609`), and what is le
 | inventory | `Destroy` takes it out first | not in one |
 
 - **Repellent: no fix needed.** An empty can leaves nothing the player could notice and nothing that adds up. Its hook is
-  removed.
+  removed; `SaveNames.cs` keeps its released name.
 - **Stand: still needed.** Every deleted stand stays in the lot's autonomy map until the save is loaded again (the map is
   not saved). `FruitVeggieStand.Dispose` has just cleared its three Sim ids, so EA's test for "tend" passes for a stand that
   is gone. Sims on the lot go on rating it. EA drops an entry only when rating it throws. Whether a Sim really picks such
