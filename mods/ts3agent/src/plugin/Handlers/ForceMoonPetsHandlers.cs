@@ -65,7 +65,7 @@ namespace Ts3Agent
         {
             string sw = kMpfSwitch[part];
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsADogSpecies && !s.SimDescription.Child && !s.IsSelectable && s.InteractionQueue != null) { sMpfDog = s; if (s.IsLittleDog) break; }
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsADogSpecies && !s.SimDescription.Child && !s.IsSelectable && s.InteractionQueue != null && ForceHelp.Unfog(s)) { sMpfDog = s; if (s.IsLittleDog) break; }
             if (sMpfDog == null) throw new McpException(sw + "_force: no grown NPC dog (the repro's spawn_sims steps make two; Pets needed)");
             r["dog"] = sMpfDog.FullName; r["little"] = sMpfDog.IsLittleDog;
             int hour = part == 0 ? 22 : 10;
@@ -80,8 +80,8 @@ namespace Ts3Agent
         static void MpfTrigger(int part, Dictionary<string, object> r)
         {
             sMpfAct = ((InteractionDefinition)Sim.BeSkittishAboutFullMoon.Singleton).CreateInstance(sMpfDog, sMpfDog, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), true, true);
-            if (part == 1) { sMpfPassed = sMpfAct.Test(); return; }
-            if (!sMpfDog.InteractionQueue.AddNext(sMpfAct)) throw new McpException("skittishdoganim_force: the action was not queued");
+            if (part == 1) { r["refused"] = ForceHelp.Refused(sMpfAct); sMpfPassed = r["refused"] == null; return; }
+            ForceHelp.Push("skittishdoganim", sMpfDog, sMpfAct);
         }
 
         static string MpfRead(int part, out bool bug)
