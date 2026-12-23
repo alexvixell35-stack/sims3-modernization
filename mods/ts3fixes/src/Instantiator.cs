@@ -47,6 +47,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kTheoryballoon = true;  // ON by default (EA bug fix); theoryballoon (docs/12266): the listener to Postulate Theory answers with the like or dislike balloon
         [Tunable] public static bool kMealeighth = true;  // ON by default (EA bug fix); mealeighth (docs/12268): a platter's line holds as many Sims as it had servings, so the eighth Sim called to eight servings can wait too
         [Tunable] public static bool kBuyorder = true;  // ON by default (EA bug fix); buyorder (docs/12268): a shop register serves its customers in the order they came
+        [Tunable] public static bool kPromlimoaddress = true;  // ON (EA bug fix); promlimoaddress (docs/12269): the prom limousine comes to where the played family lives on the day
+        [Tunable] public static bool kRecitalalone = true;  // ON (EA bug fix); recitalalone (docs/12269): a child or teen with nobody else of the household in the world can attend his recital
+        [Tunable] public static bool kRecitalfamily = false;  // OFF (who watches the toddlers is open); recitalfamily (docs/12269): babies and toddlers are not called to the recital
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

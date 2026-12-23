@@ -1,0 +1,197 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects.RabbitHoles;
+using Sims3.Gameplay.Objects.Vehicles;
+using Sims3.Gameplay.Opportunities;
+using Sims3.Gameplay.Situations;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12269, one agent step per switch; ops setup|trigger|read|undo. read prints "<switch> force
+    // (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counters since trigger. promlimoaddress_force has count too: where
+    // the limousine of the prom starts, before and after a load (repro promlimoaddress-save).
+    public static partial class Handlers
+    {
+        static readonly string[] kFrlSwitch = { "promlimoaddress", "recitalalone", "recitalfamily" };
+        const BindingFlags kFrlAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFrlBase;
+        static CarpoolManager.CarpoolData sFrlRide;
+        static DateAndTime sFrlLast;
+        static readonly List<SimDescription> sFrlMade = new List<SimDescription>();
+        static Sim sFrlStar;
+        static SchoolRabbitHole sFrlSchool;
+        static InteractionInstance sFrlOrder;
+        static bool sFrlSmall;
+
+        static void RegisterForcePromRecital()
+        {
+            Dispatcher.Register("promlimoaddress_force", delegate (Args a) { return FrlRun(a, 0); });
+            Dispatcher.Register("recitalalone_force", delegate (Args a) { return FrlRun(a, 1); });
+            Dispatcher.Register("recitalfamily_force", delegate (Args a) { return FrlRun(a, 2); });
+        }
+
+        static object FrlRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFrlSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "undo") { FrlUndo(); r["undone"] = true; return r; }
+            if (op == "count" && part == 0) { r["line"] = FrlCount(); return r; }
+            if (op == "setup")
+            {
+                FrlUndo();
+                if (part == 0) FrlProm(); else FrlFamily(part == 2);
+                r["ready"] = true;
+                return r;
+            }
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 115711) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger")
+            {
+                if (part == 0 ? sFrlRide == null : sFrlStar == null) throw new McpException("setup: run op setup first");
+                sFrlBase = (int[])c.Clone();
+                if (part == 0) sFrlRide.DoPickup(); else FrlAttend(part == 1);
+                r["triggered"] = true;
+                return r;
+            }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sFrlBase == null) throw new McpException("setup: run op trigger first");
+            int w = 115703 + 3 * part, would = c[w] - sFrlBase[w], fixd = c[w + 1] - sFrlBase[w + 1], err = c[w + 2] - sFrlBase[w + 2];
+            bool bug;
+            string what;
+            if (part == 0)
+            {
+                if (sFrlRide.Car == null) throw new McpException("setup: EA sent no limousine (no teen of the family is at home)");
+                bug = sFrlRide.StartLotId != Household.ActiveHousehold.LotHome.LotId;
+                what = "the family moved after the announcement: the limousine drives to the old address " + bug;
+            }
+            else if (part == 1)
+            {
+                bug = !sFrlStar.InteractionQueue.HasInteraction(sFrlOrder);
+                what = "a teen who lives alone is told to attend the recital: the order is dropped " + bug;
+            }
+            else { bug = sFrlSmall; what = "a recital in a family with a toddler: the toddler is called to the school " + bug; }
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + what + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            return r;
+        }
+
+        // EA announces the prom; then the start of the ride is another house, as it is when the family lived there on that day.
+        static void FrlProm()
+        {
+            Household h = Household.ActiveHousehold;
+            if (h == null || h.LotHome == null) throw new McpException("setup: no played family with a home");
+            FieldInfo inst = typeof(PromSituation).GetField("sInstance", kFrlAll), last = typeof(PromSituation).GetField("sLastScheduledTime", kFrlAll);
+            if (inst.GetValue(null) != null) throw new McpException("setup: a prom is announced already in this save");
+            bool teen = false;
+            foreach (Sim s in h.LotHome.GetSims()) teen |= s.SimDescription.Teen;
+            if (!teen) throw new McpException("setup: no teen on the home lot");
+            Lot old = null;
+            foreach (Lot l in LotManager.AllLots) if (l != h.LotHome && l.IsResidentialLot && !l.IsWorldLot && l.HasValidStreetParking()) { old = l; break; }
+            if (old == null) throw new McpException("setup: no other house with street parking");
+            sFrlLast = (DateAndTime)last.GetValue(null);
+            PromSituation.Create();
+            object prom = inst.GetValue(null);
+            if (prom == null) throw new McpException("setup: the town has no place for a prom");
+            sFrlRide = (CarpoolManager.CarpoolData)typeof(PromSituation).GetField("mCarpool", kFrlAll).GetValue(prom);
+            typeof(CarpoolManager.CarpoolData).GetField("mStartLotId", kFrlAll).SetValue(sFrlRide, old.LotId);
+        }
+
+        // Reads EA's own list of scheduled rides, so that it works after a load.
+        static string FrlCount()
+        {
+            int rides = 0, home = 0;
+            foreach (CarpoolManager.CarpoolData d in CarpoolManager.sScheduledCarpools)
+                if (d.RiderDelegate != null && d.RiderDelegate.Method.DeclaringType == typeof(PromSituation))
+                {
+                    rides++;
+                    if (Household.ActiveHousehold != null && Household.ActiveHousehold.LotHome != null && d.StartLotId == Household.ActiveHousehold.LotHome.LotId) home++;
+                }
+            return "prom rides ordered " + rides + ", of these from the home of the family " + home;
+        }
+
+        // A teen in a household of his own at the school, with EA's recital opportunity for it; for recitalfamily an adult and a toddler too.
+        static void FrlFamily(bool family)
+        {
+            foreach (SchoolRabbitHole s in Sims3.Gameplay.Queries.GetObjects<SchoolRabbitHole>()) if (s != null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot) sFrlSchool = s;
+            if (sFrlSchool == null) throw new McpException("setup: the town has no school building");
+            IDictionary all = (IDictionary)FrlField(typeof(OpportunityManager), "sDictionary").GetValue(null);
+            object recital = all[(ulong)OpportunityNames.EP4_Activity_TeenRecital];
+            if (recital == null) throw new McpException("setup: no recital (Generations is not installed)");
+            Household h = Household.Create();
+            h.SetName("Recital");
+            foreach (CASAgeGenderFlags age in family ? new CASAgeGenderFlags[] { CASAgeGenderFlags.Teen, CASAgeGenderFlags.Adult, CASAgeGenderFlags.Toddler } : new CASAgeGenderFlags[] { CASAgeGenderFlags.Teen })
+            {
+                SimUtils.SimCreationSpec spec = new SimUtils.SimCreationSpec();
+                spec.Age = age;
+                spec.Gender = CASAgeGenderFlags.Female;
+                spec.Normalize();
+                SimDescription d = spec.Instantiate();
+                sFrlMade.Add(d);
+                h.Add(d);
+                Sim s = d.Instantiate(sFrlSchool.LotCurrent);
+                if (s == null) throw new McpException("setup: the game made no " + age);
+                if (age == CASAgeGenderFlags.Teen) sFrlStar = s;
+            }
+            if (sFrlStar.OpportunityManager == null) typeof(Sim).GetField("mOpportunityManager", kFrlAll).SetValue(sFrlStar, new OpportunityManager(sFrlStar));
+            Opportunity o = ((Opportunity)recital).Clone();
+            o.Actor = sFrlStar;
+            o.TargetObject = sFrlSchool;
+            ((IDictionary)FrlField(typeof(OpportunityManager), "mValues").GetValue(sFrlStar.OpportunityManager))[(ulong)OpportunityCategory.Special] = o;
+        }
+
+        static FieldInfo FrlField(Type t, string name)
+        {
+            for (; t != null; t = t.BaseType) { FieldInfo f = t.GetField(name, kFrlAll | BindingFlags.DeclaredOnly); if (f != null) return f; }
+            throw new McpException("setup: no field " + name);
+        }
+
+        // EA's own order; for recitalfamily only the list of who is called along is read.
+        static void FrlAttend(bool go)
+        {
+            Type t = typeof(SchoolRabbitHole).GetNestedType("AttendRecital", kFrlAll);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFrlAll).GetValue(null);
+            sFrlOrder = d.CreateInstance(sFrlSchool, sFrlStar, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (go)
+            {
+                sFrlStar.InteractionQueue.CancelAllInteractions();
+                if (!sFrlStar.InteractionQueue.Add(sFrlOrder)) throw new McpException("setup: the teen takes no order");
+                return;
+            }
+            List<ulong> called = (List<ulong>)FrlField(t, "mFollowerSimDescriptions").GetValue(sFrlOrder);
+            if (!called.Contains(sFrlMade[1].SimDescriptionId)) throw new McpException("control: the adult is not called to the recital");
+            sFrlSmall = called.Contains(sFrlMade[2].SimDescriptionId);
+        }
+
+        static void FrlUndo()
+        {
+            if (sFrlRide != null)
+            {
+                RootSituation prom = typeof(PromSituation).GetField("sInstance", kFrlAll).GetValue(null) as RootSituation;
+                CarpoolManager.sScheduledCarpools.Remove(sFrlRide);
+                sFrlRide.Dispose();
+                if (prom != null) prom.Exit();
+                typeof(PromSituation).GetField("sLastScheduledTime", kFrlAll).SetValue(null, sFrlLast);
+            }
+            foreach (SimDescription d in sFrlMade)
+            {
+                Sim s = d.CreatedSim;
+                if (s != null) { s.InteractionQueue.CancelAllInteractions(); s.Destroy(); }
+                d.Dispose();
+            }
+            sFrlMade.Clear();
+            sFrlRide = null; sFrlStar = null; sFrlSchool = null; sFrlOrder = null; sFrlSmall = false; sFrlBase = null;
+        }
+    }
+}

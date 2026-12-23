@@ -300,6 +300,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDjsilent value="True" />
     <kMealeighth value="True" />
     <kBuyorder value="True" />
+    <kPromlimoaddress value="True" />
+    <kRecitalalone value="True" />
+    <kRecitalfamily value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

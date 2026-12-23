@@ -857,6 +857,7 @@ namespace Ts3Fixes
                 case "progreeter": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ChtBeetleHook), 0), EpLive(typeof(ChtCavalettiHook), 0)), EpLive(typeof(ChtFireRingJumpHook), 0)), EpLive(typeof(ChtFireWallJumpHook), 0)), EpLive(typeof(ChtFishHook), 0, "sChtBeetle", sChtBeetle, null, "sChtBeetle", sChtBeetle, "static")), EpLive(typeof(ChtGateJumpHook), 0)), EpLive(typeof(ChtGreetHook), 0)), EpLive(typeof(ChtMultiStateJumpHook), 0)), EpLive(typeof(ChtScaryJumpHook), 0)), EpLive(typeof(ChtWallJumpHook), 0)), EpLive(typeof(ChtWaterJumpHook), 0));
                 case "promcarpool": return EpLive(typeof(PromCarpoolHook), 0, "sPcCarpool", sPcCarpool, null);
                 case "promdateage": return EpJoin(EpJoin(EpJoin(EpLive(typeof(EvrAskHook), 0), EpLive(typeof(EvrNpcHook), 0)), EpLive(typeof(EvrPromHook), 0)), EpLive(typeof(EvrReadyHook), 0));
+                case "promlimoaddress": return EpLive(typeof(PsyLimoHook), 0, "sPsyStart", sPsyStart, null);
                 case "promoteshift": return EpLive(typeof(PromoteShiftHook), 2);
                 case "protectedcoward": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GntAngryHook), 0), EpLive(typeof(GntGhostHook), 0)), EpLive(typeof(GntGnomeLoadHook), 0)), EpLive(typeof(GntGnomeResetHook), 0)), EpLive(typeof(GntMummyHook), 0));
                 case "protestexit": return EpLive(typeof(B12PeHook), 1);
@@ -890,6 +891,8 @@ namespace Ts3Fixes
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
                 case "readyowndone": return EpLive(typeof(RouteBackoffHook), 4);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
+                case "recitalalone": return EpLive(typeof(PsyRecitalHook), 0);
+                case "recitalfamily": return EpLive(typeof(PsyRecitalHook), 0);
                 case "registeradultonly": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "registeradultonlyhh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "relremovesafe": return EpLive(typeof(RrsHook), 1);
