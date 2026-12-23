@@ -240,14 +240,14 @@ namespace Ts3Fixes
         }
 
         // The Store's own table gives a dish the lowest points of its quality step in EA's food table, so EA's UpdateQuality leads back to the same
-        // quality without a bonus. Food below Neutral has 0 points there whatever its quality: such a dish is left as it is.
+        // quality without a bonus. Food below Neutral has 0 points there as Neutral has, and EA's table reads 0 as Neutral: the comparison below leaves such a dish as it is.
         static void TplqBetter(Sim cook, object place, FieldInfo food)
         {
             try
             {
                 ServingContainer dish = food.GetValue(place) as ServingContainer;
                 CookingProcess cp = dish == null ? null : dish.CookingProcess;
-                if (cp == null || cp.Recipe == null || cp.FoodPoints <= 0 || cp.FoodState == FoodCookState.Burnt || cook == null || cook.TraitManager == null
+                if (cp == null || cp.Recipe == null || cp.FoodState == FoodCookState.Burnt || cook == null || cook.TraitManager == null
                     || Cooking.GetQualityFromFoodPoints(cp.Recipe, cp.FoodPoints) != cp.Quality) return;
                 TraitManager t = cook.TraitManager;
                 bool natural = !cp.NaturalCookEnhanced && t.HasElement(TraitNames.NaturalCook) && cook.SkillManager.GetSkillLevel(SkillNames.Cooking) >= TraitTuning.NaturalCookTraitLevelToEnhanceFood

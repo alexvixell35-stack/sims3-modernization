@@ -26,7 +26,7 @@
 
 - `CheckBurn` rolls and tells the animation; for a Natural Cook a "burn" is taken back before anything plays. `Food.CheckForRandomFailure` spares him on the stove.
 - `GetRecipeFood`: +15 points per trait (EA's tuning). Natural Cook only from Cooking 4 and in 20 % of the meals, EA's rule. Then EA's `CookingProcess.UpdateQuality`, the way of "Kick Up a Notch".
-- Openly: a group meal in the kitchen is multiplied by 0.75, so a trait is worth 11 points there and 15 here. One trait is one step; from Outstanding to Perfect one is enough only where 1 point is missing.
-- Food with 0 points (below Neutral) or burnt gets nothing.
+- Openly: a group meal in the kitchen is multiplied by 0.75, so a trait is worth 11 points there and 15 here. One trait is one step; from Outstanding (75 points) to Perfect (100) it takes two.
+- Food below Neutral or burnt gets nothing; Neutral does.
 - `fix/storewishes1223` (#2035) hooks `WoodFireOven.GetRecipeFood` too. The hooks stack; not tested in one build.
 - Left out: the Perfectionist's happy reaction, the deep fryer.
