@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro horsefriendcount-force (2026-12-22): horsefriendcount off then on (runtime switch, default on): the Sim learns to ride; off = BROKEN (would 112509), on = FIXED (fixed 112510). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-horsefriendcount",
+      "note": "[est 8 min] horsefriendcount off then on (runtime switch, default on): the Sim learns to ride; off = BROKEN (would 112509), on = FIXED (fixed 112510).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "horsefriendcount-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHorsefriendcount(, |$)": 1,
+        "^ts3fixes: horsefriendcount result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: horsefriendcount result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: horsefriendcount result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHorsefriendcount(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHorsefriendcount, kZzz",
+            "ts3fixes: settings on: kHorsefriendcount"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHorsefriendcountX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: horsefriendcount result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsefriendcount result (switch off): would 112509=1, fixed 112510=0, errors 112511=0"
+          ],
+          "noMatch": [
+            "ts3fixes: horsefriendcount result (switch off): would 112509=0, fixed 112510=0, errors 112511=0",
+            "ts3fixes: horsefriendcount result (switch on): would 112509=1, fixed 112510=1, errors 112511=0",
+            "horsefriendcount result (switch off): would 112509=1, fixed 112510=0, errors 112511=0"
+          ]
+        },
+        "^ts3fixes: horsefriendcount result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsefriendcount result (switch on): would 112509=1, fixed 112510=1, errors 112511=0"
+          ],
+          "noMatch": [
+            "ts3fixes: horsefriendcount result (switch on): would 112509=1, fixed 112510=0, errors 112511=0",
+            "ts3fixes: horsefriendcount result (switch off): would 112509=1, fixed 112510=0, errors 112511=0",
+            "horsefriendcount result (switch on): would 112509=1, fixed 112510=1, errors 112511=0"
+          ]
+        },
+        "^ts3fixes: horsefriendcount result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsefriendcount result (switch on): would 112509=1, fixed 112510=1, errors 112511=2"
+          ],
+          "noMatch": [
+            "ts3fixes: horsefriendcount result (switch on): would 112509=1, fixed 112510=1, errors 112511=0",
+            "ts3fixes: horsefriendcount result (switch off): would 112509=1, fixed 112510=0, errors 112511=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

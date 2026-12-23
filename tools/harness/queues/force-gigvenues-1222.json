@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro gigvenues-force (2026-12-22): gigvenues off then on (runtime switch, default on): the gig is completed with EA's own method; off = BROKEN (would 112503), on = FIXED (fixed 112504). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-gigvenues",
+      "note": "[est 8 min] gigvenues off then on (runtime switch, default on): the gig is completed with EA's own method; off = BROKEN (would 112503), on = FIXED (fixed 112504).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gigvenues-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGigvenues(, |$)": 1,
+        "^ts3fixes: gigvenues result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: gigvenues result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: gigvenues result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGigvenues(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGigvenues, kZzz",
+            "ts3fixes: settings on: kGigvenues"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGigvenuesX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: gigvenues result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gigvenues result (switch off): would 112503=1, fixed 112504=0, errors 112505=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gigvenues result (switch off): would 112503=0, fixed 112504=0, errors 112505=0",
+            "ts3fixes: gigvenues result (switch on): would 112503=1, fixed 112504=1, errors 112505=0",
+            "gigvenues result (switch off): would 112503=1, fixed 112504=0, errors 112505=0"
+          ]
+        },
+        "^ts3fixes: gigvenues result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gigvenues result (switch on): would 112503=1, fixed 112504=1, errors 112505=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gigvenues result (switch on): would 112503=1, fixed 112504=0, errors 112505=0",
+            "ts3fixes: gigvenues result (switch off): would 112503=1, fixed 112504=0, errors 112505=0",
+            "gigvenues result (switch on): would 112503=1, fixed 112504=1, errors 112505=0"
+          ]
+        },
+        "^ts3fixes: gigvenues result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gigvenues result (switch on): would 112503=1, fixed 112504=1, errors 112505=2"
+          ],
+          "noMatch": [
+            "ts3fixes: gigvenues result (switch on): would 112503=1, fixed 112504=1, errors 112505=0",
+            "ts3fixes: gigvenues result (switch off): would 112503=1, fixed 112504=0, errors 112505=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
