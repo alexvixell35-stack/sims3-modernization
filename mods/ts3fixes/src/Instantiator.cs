@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kFuturetub = true;  // ON by default (EA bug fix); futuretub (docs/12180): Sims bathe in the Into the Future bathtub by themselves, and a bath there fills Hygiene while it runs
+        [Tunable] public static bool kHoloforum = true;  // ON by default (EA bug fix); holoforum (docs/12180): the inappropriate forum post at the holo computer has the adverts it has at the normal computer
+        [Tunable] public static bool kTeddyauto = false;  // off by default; teddyauto (docs/12180): children and toddlers may pick Play With at the teddy bear by themselves
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
