@@ -49,6 +49,38 @@ static void TestStallWatch() {
                g_ssMain && g_ssNames && g_ssManaged == 16);
         g_ssHang = 0, g_ssStallMs = st, g_ssEveryMs = ev, g_ssLines = ln, g_ssFrames = fr, g_ssKeepNoSim = ke, g_ssMain = ma, g_ssNames = na, g_ssManaged = mg;
     }
+    // docs/712 §2 Caller=N: engine frames after the leaf are skipped, then N gameplay frames; Managed alone prints its N
+    {
+        struct FakeK { char pad[0x34]; const char* name; const char* ns; };
+        struct FakeM { char pad[8]; const FakeK* klass; char pad2[0x18 - 12]; const char* name; };
+        static const FakeK kObj = {{}, "Object", "System"}, kQ = {{}, "Queries", "Sims3.SimIFace"}, kLot = {{}, "Lot", "Sims3.Gameplay.Core"},
+                           kSim = {{}, "Sim", "Sims3.Gameplay.Actors"};
+        static const FakeM mGt = {{}, &kObj, {}, "GetType"}, mQ = {{}, &kQ, {}, "GetObjects"}, mLot = {{}, &kLot, {}, "GetObjects"},
+                           mSim = {{}, &kSim, {}, "Simulate"};
+        assert(SsEngineFrame("System.Object.GetType") && SsEngineFrame("Sims3.SimIFace.Queries.GetObjects") && SsEngineFrame("?") &&
+               !SsEngineFrame("Sims3.Gameplay.Core.Lot.GetObjects") && !SsEngineFrame("Ts3Fixes.Fixes.X"));
+        static SsCap c;
+        c = {};
+        c.nMeth = 4;
+        c.meth[0] = (DWORD)(uintptr_t)&mGt, c.meth[1] = (DWORD)(uintptr_t)&mQ, c.meth[2] = (DWORD)(uintptr_t)&mLot, c.meth[3] = (DWORD)(uintptr_t)&mSim;
+        const LONG mg = g_ssManaged, ca = g_ssCaller;
+        g_ssMoreN = 0, g_ssManaged = 1, g_ssCaller = 0;
+        SsManagedLine("sim", 7, c);
+        SsCallerLine("sim", 7, c);
+        assert(g_ssMoreN == 1 && !strcmp(g_ssMore[0], "stall watch: sim thread 7 script stack (innermost first): System.Object.GetType"));
+        g_ssMoreN = 0, g_ssManaged = 0, g_ssCaller = 1;
+        SsManagedLine("sim", 7, c);
+        SsCallerLine("sim", 7, c);
+        assert(g_ssMoreN == 1 && !strcmp(g_ssMore[0], "stall watch: sim thread 7 caller of System.Object.GetType: Sims3.Gameplay.Core.Lot.GetObjects (1 engine frames skipped)"));
+        g_ssMoreN = 0, g_ssCaller = 2;
+        SsCallerLine("sim", 7, c);
+        assert(g_ssMoreN == 1 && strstr(g_ssMore[0], ": Sims3.Gameplay.Core.Lot.GetObjects < Sims3.Gameplay.Actors.Sim.Simulate (1 engine"));
+        c.nMeth = 2;  // nothing past the engine frames: no line
+        g_ssMoreN = 0;
+        SsCallerLine("sim", 7, c);
+        assert(g_ssMoreN == 0);
+        g_ssManaged = mg, g_ssCaller = ca;
+    }
     // [HangStack]: the last first-chance exception per thread (ts3native.cpp XcptNote), read back by thread id
     {
         XcptLast keep[8];

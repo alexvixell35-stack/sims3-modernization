@@ -15,10 +15,10 @@ namespace Ts3Fixes
     // worker holding the routing lock for each). failreplan already skips the fail path for an unseen townie, but only one
     // that stands (TownieUnseen); a Sim seated in a boat never passes it.
     // This switch: after a failed plan whose follower is a Boat with a driver, when the driver is unseen by native's
-    // KindDeadlines rule (UfWhy kHeld = every camera test passed, UfVehicleNpcOnly = held only by the boat, no household or
-    // selectable occupant), the route's DoRouteFail flag is cleared. That is EA's own flag for "no route-fail show";
+    // KindDeadlines rule (UfWhy kHeld = every camera test passed, UfVehicleNpcOnly = held only by the boat; since docs/1024 §1 a
+    // household or selectable occupant no longer counts), the route's DoRouteFail flag is cleared. That is EA's own flag for "no route-fail show";
     // DoRouteFailureBehavior tests it first. The plan's result is untouched: the caller still gets the failure and the
-    // RouteFailed exit reason. Household, selected, unknown-scope and seen riders, driverless boats and routes whose flag is
+    // RouteFailed exit reason. Household, selected, unknown-scope and seen drivers (UfWhy), driverless boats and routes whose flag is
     // off already (EA's fail-path plan clears it itself) are left alone and counted.
     // The flag lives on the route object: when the route cleared last is planned again and succeeds, the flag is set back
     // (one weak reference; a route that failed is normally dropped by its caller).

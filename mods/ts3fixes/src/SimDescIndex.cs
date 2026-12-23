@@ -414,7 +414,10 @@ namespace Ts3Fixes
             public static void MermaidOrig() { } // Household.DestroyMermaidHousehold
             public static void ServobotHook() { try { ServobotOrig(); } finally { sSdi.Note(); } }
             public static void ServobotOrig() { } // Household.DestroyServobotHousehold
-            public static void TravelerHook() { try { if (HcOn()) HcCreate(6); else TravelerOrig(); } finally { sSdi.Note(); } }  // hhcreatecap (HhCreateCap.cs)
+            public static void TravelerHook() { try { if (HcOn()) HcCreate(6); else TravelerOrig(); } finally { sSdi.Note(); } }
+
+            // TravelerHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void TravelerHook_v036() { try { TravelerOrig(); } finally { sSdi.Note(); } }  // hhcreatecap (HhCreateCap.cs)
             public static void TravelerOrig() { } // Household.CreatePreviousTravelerHousehold
         }
 

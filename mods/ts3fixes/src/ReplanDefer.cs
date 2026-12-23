@@ -81,7 +81,6 @@ namespace Ts3Fixes
             RoutingComponent rc = self as RoutingComponent;
             if (sSpreadReplaying || rc == null || !ShortcutOn("replanspread") || !GameStates.IsInWorld() || GameStates.IsWorldShuttingDown) return false;
             // docs/205 §2.3c: household, selected, unknown-scope and non-Sim routing objects replan at EA's time (the call runs now)
-            if (IsPlayerSim(rc.Owner as Sim)) { PatchCounters()[1737]++; return false; }
             bool first = PfSpreadFirst(rc);  // docs/631 playerfirst: a player Sim's replan is replayed first
             if (sSpread.Add(rc, first)) { PatchCounters()[134]++; if (first) PatchCounters()[3662]++; }
             if (!(sSpreadTask.IsValid && Simulator.GetTask(sSpreadTask) != null))
