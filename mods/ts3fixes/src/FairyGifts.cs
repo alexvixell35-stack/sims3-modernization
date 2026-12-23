@@ -37,6 +37,7 @@ namespace Ts3Fixes
         const int kIbaWould = 54050, kIbaFixed = 54051, kIbaErrors = 54052;
         const int kSkvWould = 54053, kSkvFixed = 54054, kSkvErrors = 54055;
         const int kPpnWould = 54056, kPpnFixed = 54057, kPpnErrors = 54058;
+        static readonly FieldInfo sIbaBegun = typeof(SocialInteractionA).GetField("mSocialStarted", kInstAll);  // set just before EA's PreInnerBeauty, never cleared
         static readonly FieldInfo sSkvTrick = typeof(OccultFairy.FairySocialPlayTrick.Definition).GetField("mFairyTrickType", kInstAll);
         static readonly MethodInfo sPpnLoop = typeof(FairyHouse.Drink).GetMethod("DrinkLoop", kInstAll);
         static readonly FieldInfo sPpnSound = typeof(FairyHouse.Drink).GetField("mSoundHandle", kInstAll);
@@ -45,7 +46,10 @@ namespace Ts3Fixes
         static void ApplyFairyGifts()
         {
             if (ShortcutOn("innerbeautyabort"))
-                Patch(typeof(SocialInteractionA), "Cleanup", Type.EmptyTypes, typeof(IbaHook), "CleanupHook", "CleanupOrig");
+            {
+                if (sIbaBegun == null) AppliedLog().Add("innerbeautyabort: not found: SocialInteractionA.mSocialStarted");
+                else Patch(typeof(SocialInteractionA), "Cleanup", Type.EmptyTypes, typeof(IbaHook), "CleanupHook", "CleanupOrig");
+            }
             if (ShortcutOn("skivviestest"))
             {
                 if (sSkvTrick == null) AppliedLog().Add("skivviestest: not found: FairySocialPlayTrick.Definition.mFairyTrickType");
@@ -75,6 +79,7 @@ namespace Ts3Fixes
                 {
                     SocialInteractionA s = (SocialInteractionA)(object)this;
                     Sim t = s.Target;
+                    if (!(bool)sIbaBegun.GetValue(s)) return;  // waited or was on its way: a moodlet there is another gift's
                     if (t == null || t.HasBeenDestroyed || t.BuffManager == null) return;
                     InnerBeauty.BuffInstanceInnerBeauty b = t.BuffManager.GetElement(BuffNames.InnerBeauty) as InnerBeauty.BuffInstanceInnerBeauty;
                     if (b == null) return;  // nearly every social

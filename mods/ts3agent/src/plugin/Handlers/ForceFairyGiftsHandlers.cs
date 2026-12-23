@@ -105,6 +105,10 @@ namespace Ts3Agent
                     if (s == null) throw new McpException("innerbeautyabort_force: could not create the social");
                     SocialCallback.PreInnerBeauty(sFgfA, sFgfB, "Fairy Bestow Inner Beauty", null, s);  // not a fairy: no Aura Power change
                     if (!sFgfB.BuffManager.HasElement(BuffNames.InnerBeauty)) throw new McpException("innerbeautyabort_force: Inner Beauty was refused");
+                    d.CreateInstance(sFgfB, sFgfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true).Cleanup();  // a second gift that waited and is cancelled
+                    InnerBeauty.BuffInstanceInnerBeauty wb = sFgfB.BuffManager.GetElement(BuffNames.InnerBeauty) as InnerBeauty.BuffInstanceInnerBeauty;
+                    if (wb == null || !(bool)typeof(InnerBeauty.BuffInstanceInnerBeauty).GetField("mWaitToApplyUniform", kFgfAll).GetValue(wb)) throw new McpException("innerbeautyabort_force: a waiting gift that was cancelled released the running one");
+                    typeof(SocialInteractionA).GetField("mSocialStarted", kFgfAll).SetValue(s, true);  // the one that had begun
                     s.Cleanup();
                 }
                 else if (part == 1)

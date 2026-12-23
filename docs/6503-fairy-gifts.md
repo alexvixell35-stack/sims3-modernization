@@ -18,7 +18,9 @@ own switch, all ON. Swaps are installed, with original stubs, only when on at lo
 ended before any animation, and a reset can cut it off too. The target then keeps a paused moodlet until it is reset or the save is
 loaded.
 
-Fix: the gift's Cleanup releases the wait. EA's own code then applies the moodlet as for a finished gift, and it runs out after EA's
+Fix: the gift's Cleanup releases the wait, but only when its own social had begun (EA's `mSocialStarted`). A second gift that is
+cancelled while it waits or walks leaves the running one alone; the forced repro cleans up such a gift first and fails when the wait is
+released. EA's own code then applies the moodlet as for a finished gift, and it runs out after EA's
 tuned time. If the outfit is still being built, EA's ready callback does it. The gift's other effects (tricked, events, notice) stay
 with a finished social.
 
