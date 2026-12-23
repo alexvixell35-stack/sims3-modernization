@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "futuretub-force",
+    "bug": "the rows of its three bath actions have no outputs. So no Sim bathes in it by himself, a bath that is cut off has given no Hygiene and no Fun, and the length of the bath, which EA works out by dividing by the Hygiene gain, is a division by zero (docs/12180)",
+    "fix": "ts3fixes EmptyRows.cs: futuretub (default on, EA bug fix), docs/12180",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every home with this tub (Into the Future). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112100 up). on: 'verdict: FIXED' (fixed 112101 up). errors 112102 = 0.",
+    "switches": [
+      "futuretub"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futuretub": false
+        },
+        "mustMatch": "\"futuretub\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "futuretub_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the Into the Future tub, new and out of the world, with a need map of its own"
+      },
+      {
+        "cmd": "futuretub_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the pass that follows a load is run, then the bath action of that tub is read"
+      },
+      {
+        "cmd": "futuretub_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FuturetubCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "futuretub_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futuretub": true
+        },
+        "mustMatch": "\"futuretub\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "futuretub_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the Into the Future tub, new and out of the world, with a need map of its own"
+      },
+      {
+        "cmd": "futuretub_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the pass that follows a load is run, then the bath action of that tub is read"
+      },
+      {
+        "cmd": "futuretub_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FuturetubCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "futuretub_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futuretub": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "futuretub": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "futuretub_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"futuretub force (switch off): bath in the Into the Future tub: offered for Hygiene False, Hygiene an hour 0, rows with outputs 0 of 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"futuretub force (switch on): bath in the Into the Future tub: offered for Hygiene False, Hygiene an hour 0, rows with outputs 0 of 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"futuretub force (switch off): bath in the Into the Future tub: offered for Hygiene False, Hygiene an hour 0, rows with outputs 0 of 3; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"futuretub force (switch on): bath in the Into the Future tub: offered for Hygiene False, Hygiene an hour 0, rows with outputs 0 of 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"futuretub force (switch off): bath in the Into the Future tub: offered for Hygiene False, Hygiene an hour 0, rows with outputs 0 of 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"futuretub force (switch on): bath in the Into the Future tub: offered for Hygiene False, Hygiene an hour 0, rows with outputs 0 of 3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"futuretub\":false": {
+        "match": [
+          "{\"futuretub\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"futuretub\":true}"
+        ]
+      },
+      "\"futuretub\":true": {
+        "match": [
+          "{\"futuretub\":true}"
+        ],
+        "noMatch": [
+          "{\"futuretub\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "futuretub result (switch off): would 112100=1, fixed 112101=0, errors 112102=0"
+        ],
+        "noMatch": [
+          "futuretub result (switch on): would 112100=1, fixed 112101=1, errors 112102=0",
+          "futuretub result (switch off): would 112100=0, fixed 112101=0, errors 112102=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "futuretub result (switch on): would 112100=1, fixed 112101=1, errors 112102=0"
+        ],
+        "noMatch": [
+          "futuretub result (switch off): would 112100=1, fixed 112101=0, errors 112102=0",
+          "futuretub result (switch on): would 112100=1, fixed 112101=1, errors 112102=2",
+          "futuretub result (switch on): would 112100=1, fixed 112101=0, errors 112102=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "holoforum-force",
+    "bug": "EA added two adverts to this action for the normal computer in a later pack, and the row of the holo computer was made without them. Its own row advertises nothing above 0, so free will never picks it (docs/12180)",
+    "fix": "ts3fixes EmptyRows.cs: holoforum (default on, EA bug fix), docs/12180",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with the Inappropriate trait and a holo computer (Into the Future). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112103 up). on: 'verdict: FIXED' (fixed 112104 up). errors 112105 = 0.",
+    "switches": [
+      "holoforum"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holoforum": false
+        },
+        "mustMatch": "\"holoforum\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "holoforum_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the holo computer, new and out of the world, with a need map of its own"
+      },
+      {
+        "cmd": "holoforum_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the pass that follows a load is run, then the forum post of that computer is read"
+      },
+      {
+        "cmd": "holoforum_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoloforumCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "holoforum_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holoforum": true
+        },
+        "mustMatch": "\"holoforum\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "holoforum_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the holo computer, new and out of the world, with a need map of its own"
+      },
+      {
+        "cmd": "holoforum_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the pass that follows a load is run, then the forum post of that computer is read"
+      },
+      {
+        "cmd": "holoforum_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoloforumCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "holoforum_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holoforum": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "holoforum": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "holoforum_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"holoforum force (switch off): inappropriate forum post at the holo computer: offered for being uninhibited False, advert 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"holoforum force (switch on): inappropriate forum post at the holo computer: offered for being uninhibited False, advert 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"holoforum force (switch off): inappropriate forum post at the holo computer: offered for being uninhibited False, advert 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"holoforum force (switch on): inappropriate forum post at the holo computer: offered for being uninhibited False, advert 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"holoforum force (switch off): inappropriate forum post at the holo computer: offered for being uninhibited False, advert 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"holoforum force (switch on): inappropriate forum post at the holo computer: offered for being uninhibited False, advert 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"holoforum\":false": {
+        "match": [
+          "{\"holoforum\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"holoforum\":true}"
+        ]
+      },
+      "\"holoforum\":true": {
+        "match": [
+          "{\"holoforum\":true}"
+        ],
+        "noMatch": [
+          "{\"holoforum\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "holoforum result (switch off): would 112103=1, fixed 112104=0, errors 112105=0"
+        ],
+        "noMatch": [
+          "holoforum result (switch on): would 112103=1, fixed 112104=1, errors 112105=0",
+          "holoforum result (switch off): would 112103=0, fixed 112104=0, errors 112105=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "holoforum result (switch on): would 112103=1, fixed 112104=1, errors 112105=0"
+        ],
+        "noMatch": [
+          "holoforum result (switch off): would 112103=1, fixed 112104=0, errors 112105=0",
+          "holoforum result (switch on): would 112103=1, fixed 112104=1, errors 112105=2",
+          "holoforum result (switch on): would 112103=1, fixed 112104=0, errors 112105=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "teddyauto-force",
+    "bug": "the row advertises Fun 40, Social 40 and 200 for Childish Sims, but is marked as not autonomous. The same action on the imaginary friend doll is open (docs/12180)",
+    "fix": "ts3fixes EmptyRows.cs: teddyauto (default off), docs/12180",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every teddy bear. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112106 up). on: 'verdict: FIXED' (fixed 112107 up). errors 112108 = 0.",
+    "switches": [
+      "teddyauto"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teddyauto": false
+        },
+        "mustMatch": "\"teddyauto\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "teddyauto_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a teddy bear, new and out of the world, and a child in town"
+      },
+      {
+        "cmd": "teddyauto_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the pass that follows a load is run, then the child asks EA's own test whether he may play with it by himself"
+      },
+      {
+        "cmd": "teddyauto_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeddyautoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "teddyauto_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teddyauto": true
+        },
+        "mustMatch": "\"teddyauto\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "teddyauto_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a teddy bear, new and out of the world, and a child in town"
+      },
+      {
+        "cmd": "teddyauto_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the pass that follows a load is run, then the child asks EA's own test whether he may play with it by himself"
+      },
+      {
+        "cmd": "teddyauto_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeddyautoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "teddyauto_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teddyauto": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "teddyauto": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "teddyauto_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"teddyauto force (switch off): a child asks by himself whether he may play with the teddy bear: closed to free will True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"teddyauto force (switch on): a child asks by himself whether he may play with the teddy bear: closed to free will True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"teddyauto force (switch off): a child asks by himself whether he may play with the teddy bear: closed to free will True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"teddyauto force (switch on): a child asks by himself whether he may play with the teddy bear: closed to free will True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"teddyauto force (switch off): a child asks by himself whether he may play with the teddy bear: closed to free will True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"teddyauto force (switch on): a child asks by himself whether he may play with the teddy bear: closed to free will True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"teddyauto\":false": {
+        "match": [
+          "{\"teddyauto\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"teddyauto\":true}"
+        ]
+      },
+      "\"teddyauto\":true": {
+        "match": [
+          "{\"teddyauto\":true}"
+        ],
+        "noMatch": [
+          "{\"teddyauto\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "teddyauto result (switch off): would 112106=1, fixed 112107=0, errors 112108=0"
+        ],
+        "noMatch": [
+          "teddyauto result (switch on): would 112106=1, fixed 112107=1, errors 112108=0",
+          "teddyauto result (switch off): would 112106=0, fixed 112107=0, errors 112108=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "teddyauto result (switch on): would 112106=1, fixed 112107=1, errors 112108=0"
+        ],
+        "noMatch": [
+          "teddyauto result (switch off): would 112106=1, fixed 112107=0, errors 112108=0",
+          "teddyauto result (switch on): would 112106=1, fixed 112107=1, errors 112108=2",
+          "teddyauto result (switch on): would 112106=1, fixed 112107=0, errors 112108=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "futuretub-force",
-    "bug": "the rows of its three bath actions have no outputs. So no Sim bathes in it by himself, a bath that is cut off has given no Hygiene and no Fun, and the length of the bath, which EA works out by dividing by the Hygiene gain, is a division by zero (docs/12180)",
-    "fix": "ts3fixes EmptyRows.cs: futuretub (default on, EA bug fix), docs/12180",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every home with this tub (Into the Future). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112100 up). on: 'verdict: FIXED' (fixed 112101 up). errors 112102 = 0.",
-    "switches": [
-      "futuretub"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "futuretub": false
-        },
-        "mustMatch": "\"futuretub\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "futuretub_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the Into the Future tub, new and out of the world, with a need map of its own"
-      },
-      {
-        "cmd": "futuretub_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the pass that follows a load is run, then the bath action of that tub is read"
-      },
-      {
-        "cmd": "futuretub_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FuturetubCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "futuretub_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "futuretub": true
-        },
-        "mustMatch": "\"futuretub\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "futuretub_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the Into the Future tub, new and out of the world, with a need map of its own"
-      },
-      {
-        "cmd": "futuretub_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the pass that follows a load is run, then the bath action of that tub is read"
-      },
-      {
-        "cmd": "futuretub_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FuturetubCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "futuretub_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "futuretub": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "futuretub": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "futuretub_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"futuretub force (switch off): bath in the Into the Future tub: offered for Hygiene False, Hygiene an hour 0, rows with outputs 0 of 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"futuretub force (switch on): bath in the Into the Future tub: offered for Hygiene False, Hygiene an hour 0, rows with outputs 0 of 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"futuretub force (switch off): bath in the Into the Future tub: offered for Hygiene False, Hygiene an hour 0, rows with outputs 0 of 3; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"futuretub force (switch on): bath in the Into the Future tub: offered for Hygiene False, Hygiene an hour 0, rows with outputs 0 of 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"futuretub force (switch off): bath in the Into the Future tub: offered for Hygiene False, Hygiene an hour 0, rows with outputs 0 of 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"futuretub force (switch on): bath in the Into the Future tub: offered for Hygiene False, Hygiene an hour 0, rows with outputs 0 of 3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"futuretub\":false": {
-        "match": [
-          "{\"futuretub\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"futuretub\":true}"
-        ]
-      },
-      "\"futuretub\":true": {
-        "match": [
-          "{\"futuretub\":true}"
-        ],
-        "noMatch": [
-          "{\"futuretub\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "futuretub result (switch off): would 112100=1, fixed 112101=0, errors 112102=0"
-        ],
-        "noMatch": [
-          "futuretub result (switch on): would 112100=1, fixed 112101=1, errors 112102=0",
-          "futuretub result (switch off): would 112100=0, fixed 112101=0, errors 112102=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "futuretub result (switch on): would 112100=1, fixed 112101=1, errors 112102=0"
-        ],
-        "noMatch": [
-          "futuretub result (switch off): would 112100=1, fixed 112101=0, errors 112102=0",
-          "futuretub result (switch on): would 112100=1, fixed 112101=1, errors 112102=2",
-          "futuretub result (switch on): would 112100=1, fixed 112101=0, errors 112102=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "holoforum-force",
-    "bug": "EA added two adverts to this action for the normal computer in a later pack, and the row of the holo computer was made without them. Its own row advertises nothing above 0, so free will never picks it (docs/12180)",
-    "fix": "ts3fixes EmptyRows.cs: holoforum (default on, EA bug fix), docs/12180",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with the Inappropriate trait and a holo computer (Into the Future). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112103 up). on: 'verdict: FIXED' (fixed 112104 up). errors 112105 = 0.",
-    "switches": [
-      "holoforum"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "holoforum": false
-        },
-        "mustMatch": "\"holoforum\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "holoforum_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the holo computer, new and out of the world, with a need map of its own"
-      },
-      {
-        "cmd": "holoforum_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the pass that follows a load is run, then the forum post of that computer is read"
-      },
-      {
-        "cmd": "holoforum_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HoloforumCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "holoforum_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "holoforum": true
-        },
-        "mustMatch": "\"holoforum\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "holoforum_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the holo computer, new and out of the world, with a need map of its own"
-      },
-      {
-        "cmd": "holoforum_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the pass that follows a load is run, then the forum post of that computer is read"
-      },
-      {
-        "cmd": "holoforum_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HoloforumCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "holoforum_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "holoforum": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "holoforum": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "holoforum_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"holoforum force (switch off): inappropriate forum post at the holo computer: offered for being uninhibited False, advert 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"holoforum force (switch on): inappropriate forum post at the holo computer: offered for being uninhibited False, advert 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"holoforum force (switch off): inappropriate forum post at the holo computer: offered for being uninhibited False, advert 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"holoforum force (switch on): inappropriate forum post at the holo computer: offered for being uninhibited False, advert 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"holoforum force (switch off): inappropriate forum post at the holo computer: offered for being uninhibited False, advert 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"holoforum force (switch on): inappropriate forum post at the holo computer: offered for being uninhibited False, advert 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"holoforum\":false": {
-        "match": [
-          "{\"holoforum\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"holoforum\":true}"
-        ]
-      },
-      "\"holoforum\":true": {
-        "match": [
-          "{\"holoforum\":true}"
-        ],
-        "noMatch": [
-          "{\"holoforum\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "holoforum result (switch off): would 112103=1, fixed 112104=0, errors 112105=0"
-        ],
-        "noMatch": [
-          "holoforum result (switch on): would 112103=1, fixed 112104=1, errors 112105=0",
-          "holoforum result (switch off): would 112103=0, fixed 112104=0, errors 112105=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "holoforum result (switch on): would 112103=1, fixed 112104=1, errors 112105=0"
-        ],
-        "noMatch": [
-          "holoforum result (switch off): would 112103=1, fixed 112104=0, errors 112105=0",
-          "holoforum result (switch on): would 112103=1, fixed 112104=1, errors 112105=2",
-          "holoforum result (switch on): would 112103=1, fixed 112104=0, errors 112105=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "teddyauto-force",
-    "bug": "the row advertises Fun 40, Social 40 and 200 for Childish Sims, but is marked as not autonomous. The same action on the imaginary friend doll is open (docs/12180)",
-    "fix": "ts3fixes EmptyRows.cs: teddyauto (default off), docs/12180",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every teddy bear. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112106 up). on: 'verdict: FIXED' (fixed 112107 up). errors 112108 = 0.",
-    "switches": [
-      "teddyauto"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "teddyauto": false
-        },
-        "mustMatch": "\"teddyauto\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "teddyauto_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a teddy bear, new and out of the world, and a child in town"
-      },
-      {
-        "cmd": "teddyauto_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the pass that follows a load is run, then the child asks EA's own test whether he may play with it by himself"
-      },
-      {
-        "cmd": "teddyauto_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TeddyautoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "teddyauto_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "teddyauto": true
-        },
-        "mustMatch": "\"teddyauto\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "teddyauto_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a teddy bear, new and out of the world, and a child in town"
-      },
-      {
-        "cmd": "teddyauto_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the pass that follows a load is run, then the child asks EA's own test whether he may play with it by himself"
-      },
-      {
-        "cmd": "teddyauto_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TeddyautoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "teddyauto_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "teddyauto": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "teddyauto": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "teddyauto_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"teddyauto force (switch off): a child asks by himself whether he may play with the teddy bear: closed to free will True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"teddyauto force (switch on): a child asks by himself whether he may play with the teddy bear: closed to free will True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"teddyauto force (switch off): a child asks by himself whether he may play with the teddy bear: closed to free will True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"teddyauto force (switch on): a child asks by himself whether he may play with the teddy bear: closed to free will True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"teddyauto force (switch off): a child asks by himself whether he may play with the teddy bear: closed to free will True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"teddyauto force (switch on): a child asks by himself whether he may play with the teddy bear: closed to free will True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"teddyauto\":false": {
-        "match": [
-          "{\"teddyauto\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"teddyauto\":true}"
-        ]
-      },
-      "\"teddyauto\":true": {
-        "match": [
-          "{\"teddyauto\":true}"
-        ],
-        "noMatch": [
-          "{\"teddyauto\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "teddyauto result (switch off): would 112106=1, fixed 112107=0, errors 112108=0"
-        ],
-        "noMatch": [
-          "teddyauto result (switch on): would 112106=1, fixed 112107=1, errors 112108=0",
-          "teddyauto result (switch off): would 112106=0, fixed 112107=0, errors 112108=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "teddyauto result (switch on): would 112106=1, fixed 112107=1, errors 112108=0"
-        ],
-        "noMatch": [
-          "teddyauto result (switch off): would 112106=1, fixed 112107=0, errors 112108=0",
-          "teddyauto result (switch on): would 112106=1, fixed 112107=1, errors 112108=2",
-          "teddyauto result (switch on): would 112106=1, fixed 112107=0, errors 112108=0"
-        ]
-      }
-    }
   }
 ]
