@@ -16,6 +16,7 @@ using Sims3.Gameplay.Objects.RabbitHoles;
 using Sims3.Gameplay.Socializing;
 using Sims3.SimIFace.CAS;
 using Sims3.UI.CAS;
+using Sims3.UI.Controller;
 
 namespace Ts3Agent
 {
@@ -94,14 +95,18 @@ namespace Ts3Agent
         }
 
         // A betrayal between two who are only dating runs out. True: EA's break-up is ordered, or done at once.
-        static bool FmxBetrayal(Sim v, Sim n, bool trip)
+        // madeUp: before that their liking rises by more than EA asks for to save the relationship.
+        static bool FmxBetrayal(Sim v, Sim n, bool trip, bool madeUp)
         {
             Relationship r = Relationship.Get(v, n, true);
+            float liking = r.LTR.Liking;
+            if (madeUp) r.LTR.SetLiking(0f);
             r.LTR.AddInteractionBit(LongTermRelationship.InteractionBits.Romantic);
             BuffBetrayed.AddBuff(v, n.SimDescription, LongTermRelationshipTypes.RomanticInterest, Origin.FromRomanticBetrayal);
             BuffBetrayed.BuffInstanceBetrayed b = v.BuffManager.GetElement(BuffNames.Betrayed) as BuffBetrayed.BuffInstanceBetrayed;
             if (b == null || !b.IsBeingBetrayedBy(n.SimDescription)) throw new McpException("setup: the Sim does not feel betrayed");
             if (trip) { b.VictimDescription = FmxRecord(v); FmxAfterTrip(v); }
+            if (madeUp) r.LTR.SetLiking(1f + (float)typeof(RomanceVisibilityState).GetField("kLtrLikingDeltaToFixBetrayedRelationship", kFmxAll).GetValue(null));
             b.mTimeoutCount = -1f;
             b.OnTimeOutUpdated();
             if (b.IsBeingBetrayedBy(n.SimDescription)) throw new McpException("control: the betrayer is still on the list");
@@ -111,6 +116,7 @@ namespace Ts3Agent
             else ended = !r.LTR.HasInteractionBit(LongTermRelationship.InteractionBits.Romantic);
             r.LTR.RemoveInteractionBit(LongTermRelationship.InteractionBits.Romantic);
             v.BuffManager.RemoveElement(BuffNames.Betrayed);
+            if (madeUp) r.LTR.SetLiking(liking);
             return ended;
         }
 
@@ -175,10 +181,11 @@ namespace Ts3Agent
                 case "betrayaltrip":
                 {
                     sFmxB = FmxPick(sFmxA);
-                    if (!FmxBetrayal(sFmxA, sFmxB, false)) throw new McpException("control: at home the betrayal ended without a break-up");
-                    bool trip = FmxBetrayal(sFmxA, sFmxB, true);
+                    if (!FmxBetrayal(sFmxA, sFmxB, false, false)) throw new McpException("control: at home the betrayal ended without a break-up");
+                    bool trip = FmxBetrayal(sFmxA, sFmxB, true, false);
+                    if (FmxBetrayal(sFmxA, sFmxB, true, true)) throw new McpException("control: a couple that made up on the visit was broken up");
                     sFmxBug = !trip;
-                    sFmxWhat = "EA's break-up when the betrayal runs out: at home True, on a first visit " + trip;
+                    sFmxWhat = "EA's break-up when the betrayal runs out: at home True, on a first visit " + trip + ", after making up there False";
                     break;
                 }
                 case "heartbrokentrip":
