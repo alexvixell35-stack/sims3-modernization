@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro potionagain-force (2026-12-23): potionagain off then on (runtime switch, default on): gives him the order to go on, finishes the potion and asks the test of the queue again; off = BROKEN (would 116042), on = FIXED (fixed 116043). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-potionagain",
+      "note": "[est 8 min] potionagain off then on (runtime switch, default on): gives him the order to go on, finishes the potion and asks the test of the queue again; off = BROKEN (would 116042), on = FIXED (fixed 116043).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "potionagain-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPotionagain(, |$)": 1,
+        "^ts3fixes: potionagain result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: potionagain result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: potionagain result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPotionagain(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPotionagain, kZzz",
+            "ts3fixes: settings on: kPotionagain"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPotionagainX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: potionagain result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: potionagain result (switch off): would 116042=1, fixed 116043=0, errors 116044=0"
+          ],
+          "noMatch": [
+            "ts3fixes: potionagain result (switch off): would 116042=0, fixed 116043=0, errors 116044=0",
+            "ts3fixes: potionagain result (switch on): would 116042=1, fixed 116043=1, errors 116044=0",
+            "potionagain result (switch off): would 116042=1, fixed 116043=0, errors 116044=0"
+          ]
+        },
+        "^ts3fixes: potionagain result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: potionagain result (switch on): would 116042=1, fixed 116043=1, errors 116044=0"
+          ],
+          "noMatch": [
+            "ts3fixes: potionagain result (switch on): would 116042=1, fixed 116043=0, errors 116044=0",
+            "ts3fixes: potionagain result (switch off): would 116042=1, fixed 116043=0, errors 116044=0",
+            "potionagain result (switch on): would 116042=1, fixed 116043=1, errors 116044=0"
+          ]
+        },
+        "^ts3fixes: potionagain result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: potionagain result (switch on): would 116042=1, fixed 116043=1, errors 116044=2"
+          ],
+          "noMatch": [
+            "ts3fixes: potionagain result (switch on): would 116042=1, fixed 116043=1, errors 116044=0",
+            "ts3fixes: potionagain result (switch off): would 116042=1, fixed 116043=0, errors 116044=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

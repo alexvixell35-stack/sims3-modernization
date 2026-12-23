@@ -121,6 +121,7 @@ namespace Ts3Agent
             RegisterForceTextSend(); // ForceTextSendHandlers.cs, repros admirertext-force, woohootysent-force, woohootyout-force, drawerfootprint-force, hopscotchfootprint-force (docs/12275)
             RegisterForceHomeLife(); // ForceHomeLifeHandlers.cs, repros putdownherefirst-force, petputdownfirst-force, coldfireplace-force, hackcancel-force, forumreplyfirst-force (docs/12277)
             RegisterForceReportsPlaypen(); // ForceReportsPlaypenHandlers.cs, repros overclockcancel-force, reportonce-force, reportcount-force, talkcastghost-force, penplayown-force, laptopmouse-force (docs/12278)
+            RegisterForceLabStars(); // ForceLabStarsHandlers.cs, repros labcoatkeep-force, starlist-force, ghostlook-force, potionagain-force, yardhost-force (docs/12280)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

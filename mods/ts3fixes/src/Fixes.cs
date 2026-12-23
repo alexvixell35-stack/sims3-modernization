@@ -815,6 +815,7 @@ namespace Ts3Fixes
             ApplyTextSend();           // TextSend.cs (docs/12275): admirertext, woohootysent, woohootyout, drawerfootprint, hopscotchfootprint; hooks only when on at load
             ApplyHomeLife();           // HomeLifeFix.cs (docs/12277): putdownherefirst, petputdownfirst, coldfireplace, hackcancel, forumreplyfirst; hooks only when on at load
             ApplyReportsPlaypen();     // ReportsPlaypen.cs (docs/12278): overclockcancel, reportonce, reportcount, talkcastghost, penplayown, laptopmouse; hooks only when on at load; after ApplyPenWait
+            ApplyLabStars();           // LabStars.cs (docs/12280): labcoatkeep, starlist, ghostlook, potionagain, yardhost; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2193,7 +2194,8 @@ namespace Ts3Fixes
         // [115883-115897] admirertext / woohootysent / woohootyout / drawerfootprint / hopscotchfootprint (TextSend.cs, docs/12275; block 115883-115912): would / fixed / errors each, in that order.
         // [115943-115957] putdownherefirst / petputdownfirst / coldfireplace / hackcancel / forumreplyfirst (HomeLifeFix.cs, docs/12277; block 115943-115972): would / fixed / errors each, in that order.
         // [115973-115990] overclockcancel / reportonce / reportcount / talkcastghost / penplayown / laptopmouse (ReportsPlaypen.cs, docs/12278; block 115973-116002): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116003;
+        // [116033-116047] labcoatkeep / starlist / ghostlook / potionagain / yardhost (LabStars.cs, docs/12280; block 116033-116062): would / fixed / errors each, in that order.
+        const int kCounterSlots = 116063;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3235,6 +3237,11 @@ namespace Ts3Fixes
                 case "talkcastghost": return Instantiator.kTalkcastghost;  // ReportsPlaypen.cs (docs/12278): talk circles of a playpen nobody babbles in are ended, also the ones in a save, ON (EA bug fix, repairs saves)
                 case "penplayown": return Instantiator.kPenplayown;  // ReportsPlaypen.cs (docs/12278): a grown-up who stops playing at the playpen ends only the play of his own toddler, ON (EA bug fix)
                 case "laptopmouse": return Instantiator.kLaptopmouse;  // ReportsPlaypen.cs (docs/12278): the mouse goes back into the laptop after Upgrade Graphics, ON (EA bug fix)
+                case "labcoatkeep": return Instantiator.kLabcoatkeep;  // LabStars.cs (docs/12280): the lab coat one use added leaves the career outfits after that use, ON (EA bug fix)
+                case "starlist": return Instantiator.kStarlist;  // LabStars.cs (docs/12280): stars named before a load are still known, those of another save are not, ON (EA bug fix)
+                case "ghostlook": return Instantiator.kGhostlook;  // LabStars.cs (docs/12280): a ghost in the telescope gets a reaction from every Sim, ON (EA bug fix)
+                case "potionagain": return Instantiator.kPotionagain;  // LabStars.cs (docs/12280): Continue for a potion that is finished already is dropped, ON (EA bug fix)
+                case "yardhost": return Instantiator.kYardhost;  // LabStars.cs (docs/12280): a guest talks only to a host outside who can let him in, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

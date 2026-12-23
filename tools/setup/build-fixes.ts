@@ -341,6 +341,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTalkcastghost value="True" />
     <kPenplayown value="True" />
     <kLaptopmouse value="True" />
+    <kLabcoatkeep value="True" />
+    <kStarlist value="True" />
+    <kGhostlook value="True" />
+    <kPotionagain value="True" />
+    <kYardhost value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro labcoatkeep-force (2026-12-23): labcoatkeep off then on (runtime switch, default on): lets him put on the lab coat with EA's own code and ends the order; off = BROKEN (would 116033), on = FIXED (fixed 116034). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-labcoatkeep",
+      "note": "[est 8 min] labcoatkeep off then on (runtime switch, default on): lets him put on the lab coat with EA's own code and ends the order; off = BROKEN (would 116033), on = FIXED (fixed 116034).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "labcoatkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLabcoatkeep(, |$)": 1,
+        "^ts3fixes: labcoatkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: labcoatkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: labcoatkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLabcoatkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLabcoatkeep, kZzz",
+            "ts3fixes: settings on: kLabcoatkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLabcoatkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: labcoatkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: labcoatkeep result (switch off): would 116033=1, fixed 116034=0, errors 116035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: labcoatkeep result (switch off): would 116033=0, fixed 116034=0, errors 116035=0",
+            "ts3fixes: labcoatkeep result (switch on): would 116033=1, fixed 116034=1, errors 116035=0",
+            "labcoatkeep result (switch off): would 116033=1, fixed 116034=0, errors 116035=0"
+          ]
+        },
+        "^ts3fixes: labcoatkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: labcoatkeep result (switch on): would 116033=1, fixed 116034=1, errors 116035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: labcoatkeep result (switch on): would 116033=1, fixed 116034=0, errors 116035=0",
+            "ts3fixes: labcoatkeep result (switch off): would 116033=1, fixed 116034=0, errors 116035=0",
+            "labcoatkeep result (switch on): would 116033=1, fixed 116034=1, errors 116035=0"
+          ]
+        },
+        "^ts3fixes: labcoatkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: labcoatkeep result (switch on): would 116033=1, fixed 116034=1, errors 116035=2"
+          ],
+          "noMatch": [
+            "ts3fixes: labcoatkeep result (switch on): would 116033=1, fixed 116034=1, errors 116035=0",
+            "ts3fixes: labcoatkeep result (switch off): would 116033=1, fixed 116034=0, errors 116035=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

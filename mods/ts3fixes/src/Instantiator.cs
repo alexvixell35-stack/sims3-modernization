@@ -320,6 +320,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kTalkcastghost = true;  // ON by default (EA bug fix, repairs saves); talkcastghost (docs/12278): talk circles of a playpen nobody babbles in are ended, also the ones in a save
         [Tunable] public static bool kPenplayown = true;  // ON by default (EA bug fix); penplayown (docs/12278): a grown-up who stops playing at the playpen ends only the play of his own toddler
         [Tunable] public static bool kLaptopmouse = true;  // ON by default (EA bug fix); laptopmouse (docs/12278): the mouse goes back into the laptop after Upgrade Graphics
+        [Tunable] public static bool kLabcoatkeep = true;  // ON by default (EA bug fix); labcoatkeep (docs/12280): the lab coat one use added leaves the career outfits after that use
+        [Tunable] public static bool kStarlist = true;  // ON by default (EA bug fix); starlist (docs/12280): stars named before a load are still known, those of another save are not
+        [Tunable] public static bool kGhostlook = true;  // ON by default (EA bug fix); ghostlook (docs/12280): a ghost in the telescope gets a reaction from every Sim
+        [Tunable] public static bool kPotionagain = true;  // ON by default (EA bug fix); potionagain (docs/12280): Continue for a potion that is finished already is dropped
+        [Tunable] public static bool kYardhost = true;  // ON by default (EA bug fix); yardhost (docs/12280): a guest talks only to a host outside who can let him in
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

@@ -671,3 +671,8 @@ reportcount_force,ForceReportsPlaypenHandlers,Live,none (test setup: a test inve
 talkcastghost_force,ForceReportsPlaypenHandlers,Live,none (test setup: a playpen on the home lot),harness,,handler,none
 penplayown_force,ForceReportsPlaypenHandlers,Live,none (test setup: a playpen on the home lot and four test Sims),harness,,handler,none
 laptopmouse_force,ForceReportsPlaypenHandlers,Live,none (test setup: a test Sim with a test laptop),harness,,handler,none
+labcoatkeep_force,ForceLabStarsHandlers,Live,none (test setup: an NPC puts on a lab coat at a new chemistry table and the order ends; undo takes the coat out and destroys the table),harness,,handler,none
+starlist_force,ForceLabStarsHandlers,Live,none (test setup: gives a Sim of the household one named star and empties the telescope's list; undo puts both back),harness,,handler,none
+ghostlook_force,ForceLabStarsHandlers,Live,none (test setup: marks an NPC as a ghost and lets another look through a new telescope; undo puts both back),harness,,handler,none
+potionagain_force,ForceLabStarsHandlers,Live,none (test setup: an NPC gets an order at a new chemistry table; nothing runs; undo destroys the table),harness,,handler,none
+yardhost_force,ForceLabStarsHandlers,Live,none (test setup: marks an NPC outside at home as asleep; undo takes the mark away),harness,,handler,none
