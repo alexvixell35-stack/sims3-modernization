@@ -84,11 +84,12 @@ namespace Ts3Fixes
             return HlfBefore(object.ReferenceEquals(other, head), other.GroupId == head.GroupId, other is PutDownChild, carries, other.GetPriority().CompareTo(mine.GetPriority()));
         }
 
-        // A waiting order that is done with the pet in the arms ("Give bath", "Hug"): EA's order of events stays, or it would find no pet.
+        // A waiting order that is only done with the pet in the arms ("Give bath", "Hug"): EA's order of events stays, or it would find no pet.
         static bool HlfWantsPet(Sim a)
         {
             foreach (InteractionInstance i in a.InteractionQueue.InteractionList)
-                if (!object.ReferenceEquals(i, a.InteractionQueue.GetHeadInteraction()) && i.PosturePreconditions != null && i.PosturePreconditions.ContainsPosture(CommodityKind.CarryingPet)) return true;
+                if (!object.ReferenceEquals(i, a.InteractionQueue.GetHeadInteraction()) && i.PosturePreconditions != null && i.PosturePreconditions.ContainsPosture(CommodityKind.CarryingPet)
+                    && !i.PosturePreconditions.ContainsPosture(CommodityKind.Standing)) return true;
             return false;
         }
 
