@@ -275334,7 +275334,7 @@
         "args": {
           "op": "trigger"
         },
-        "note": "off arm: drives a cab 64 m in view, once without a limit and once with 60% of that time",
+        "note": "off arm: drives a cab in view from as far away as EA starts one for a 10-minute trip",
         "until": {
           "cmd": "svcarrivesmooth_force",
           "args": {
@@ -275399,7 +275399,7 @@
         "args": {
           "op": "trigger"
         },
-        "note": "on arm: drives a cab 64 m in view, once without a limit and once with 60% of that time",
+        "note": "on arm: drives a cab in view from as far away as EA starts one for a 10-minute trip",
         "until": {
           "cmd": "svcarrivesmooth_force",
           "args": {

@@ -148,7 +148,6 @@ namespace Ts3Agent
         static readonly Vector3[] sFcxHome = new Vector3[2];
         static CarOwnable sFcxCar;
         static bool sFcxTrait, sFcxBug, sFcxBusy;
-        static float sFcxWay;
         static TraitNames sFcxTook;  // taken for the test, given back by undo
         static string sFcxWhat;
 
@@ -360,36 +359,49 @@ namespace Ts3Agent
                 }
                 case "svcarrivesmooth":
                 {
-                    Vector3[] at;
-                    Quaternion[] way;
-                    if (!World.FindPlacesOnRoad(null, null, Sim.ActiveActor.LotHome.EntryPoint(), FindPlaceOnRoadOption.Road, 5u, 16f, out at, out way)) throw new McpException("svcarrivesmooth_force: no road at home");
+                    Vector3 dir, curb = FcxRoad(Sim.ActiveActor.LotHome, out dir);
                     CarNpc car = CarNpcManager.Singleton.CreateNpcCar(CarNpcManager.NpcCars.Taxi);
                     sFcxMade.Add(car);
                     FcxTimeFn drive = (FcxTimeFn)FcxFn(typeof(FcxTimeFn), CarNpcManager.Singleton, typeof(CarNpcManager), "DriveFromPointToMatrixWithinTime");
-                    Matrix44 to = way[0].ToMatrix();
-                    to.pos = at[0].P4;
-                    float t = SimClock.ElapsedTime(TimeUnit.Minutes);
-                    sFcxWhat = "the car has not arrived"; sFcxWay = 0f;
+                    Matrix44 to = Quaternion.MakeFromForwardVector(dir).ToMatrix();
+                    to.pos = curb.P4;
+                    const float limit = 10f;  // sim-minutes, what most of EA's callers give
+                    float t = SimClock.ElapsedTime(TimeUnit.Minutes), far = limit * car.CarSpeed, way = 0f;  // EA's distance for the start
+                    sFcxWhat = "no start for the car was found"; sFcxBug = false;
                     sFcxBusy = true;
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
                         try
                         {
-                            // first without a limit: how long the way takes; then with 60% of that, so it is late, and twice that is enough to arrive
-                            float t0 = SimClock.ElapsedTime(TimeUnit.Minutes);
-                            drive(car, at[4], to, 60f);
-                            sFcxWay = SimClock.ElapsedTime(TimeUnit.Minutes) - t0;
+                            // EA's own search for the start. Of eight answers the one whose road is nearest to 1.25 x the straight line:
+                            // a much longer one the car can't finish in twice the time either, which is all the fix gives it.
+                            Vector3 from = Vector3.Empty;
+                            for (int i = 0; i < 8; i++)
+                            {
+                                Vector3[] at;
+                                Quaternion[] turn;
+                                if (!World.FindPlaceOnRoadOffScreen(car.Proxy, curb, FindPlaceOnRoadOption.Road, far, out at, out turn)) continue;
+                                Route plan = car.CarRoutingComponent.CreateRoute();
+                                plan.PlanToMatrixFromPoint(ref at[0], ref to);
+                                if (!plan.PlanResult.Succeeded()) continue;
+                                float m = plan.GetDistanceRemaining();
+                                if (way == 0f || Math.Abs(m - 1.25f * far) < Math.Abs(way - 1.25f * far)) { way = m; from = at[0]; }
+                            }
+                            if (way == 0f) return;
+                            sFcxWhat = "the car has not arrived";
                             t = SimClock.ElapsedTime(TimeUnit.Minutes);
-                            drive(car, at[4], to, sFcxWay * 0.6f);
+                            drive(car, from, to, limit);
                         }
                         finally { sFcxBusy = false; }
                     }));
-                    // watches the way: the camera stays on the car, and a step longer than it can drive is a jump
+                    // watches the way: the camera stays on the car, and a step it can't have driven at the speed it had is a jump
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
-                        while (sFcxBusy && sFcxWay == 0f) Simulator.Sleep(0u);
+                        while (sFcxBusy && !car.HasBeenDestroyed && !(car.InWorld && car.RoutingComponent.IsRouting)) Simulator.Sleep(0u);
+                        if (car.HasBeenDestroyed || way == 0f) return;
                         Vector3 last = car.Position;
-                        float was = SimClock.ElapsedTime(TimeUnit.Minutes), jump = 0f, now = was, longest = 0f;
+                        float was = SimClock.ElapsedTime(TimeUnit.Minutes), now = was, jump = 0f, left = 0f, top = 0f, dtWas = 0f;
+                        float[] v = new float[3];  // speed in the last three ticks: a tick without a new position doesn't count as standing
                         int ticks = 0, seen = 0;
                         try { CameraController.DisableObjectFollow(); CameraController.Untether(); } catch (Exception) { }  // else the view goes back to the selected Sim
                         bool seenLast = false, go = true;
@@ -405,20 +417,26 @@ namespace Ts3Agent
                             }
                             now = SimClock.ElapsedTime(TimeUnit.Minutes);
                             Vector3 p = car.Position;
-                            float step = (p - last).Length();
+                            float step = (p - last).Length(), dt = now - was, d2 = Math.Max(dt, dtWas);
                             // seenLast: the player saw it at the place it jumps from
-                            // a jump: much longer than any step before it (the car gets faster only slowly)
-                            if (ticks > 1 && seenLast && step > longest * 2f + 2f) { if (step > jump) jump = step; }
-                            else if (ticks > 0 && step > longest) longest = step;
+                            if (seenLast && step > 2f * Math.Max(v[0], Math.Max(v[1], v[2])) * d2 + car.CarAcceleration * d2 * d2 + 2f)
+                            {
+                                if (step > jump) { jump = step; left = (last - curb).Length(); }
+                            }
+                            else if (dt > 0f)
+                            {
+                                v[ticks % 3] = step / dt;
+                                if (step / dt > top) top = step / dt;
+                            }
                             last = p; was = now;
+                            if (dt > 0f) dtWas = dt;
                             seenLast = car.InWorld && World.IsObjectOnScreen(car.ObjectId);
                             if (!car.InWorld || !car.RoutingComponent.IsRouting) continue;
                             ticks++;
                             if (seenLast) seen++;
                         }
                         sFcxBug = jump > 0f;
-                        float gap = (car.Position - at[0]).Length();
-                        sFcxWhat = "a late car in view jumps to the curb " + sFcxBug + " (" + jump.ToString("0.0") + " m in one go, before that at most " + longest.ToString("0.0") + " m, in view " + seen + " of " + ticks + " ticks, under way " + (now - t).ToString("0.00") + " sim-minutes, ends " + gap.ToString("0.0") + " m from the curb, the way takes " + sFcxWay.ToString("0.00") + ")";
+                        sFcxWhat = "a late car in view jumps to the curb " + sFcxBug + " (" + jump.ToString("0.0") + " m in one go from " + left.ToString("0.0") + " m away, driven at most " + top.ToString("0.0") + " m per sim-minute, in view " + seen + " of " + ticks + " ticks, ended after " + (now - t).ToString("0.00") + " of " + limit + " sim-minutes, " + (car.Position - curb).Length().ToString("0.0") + " m from the curb; the start is " + far.ToString("0") + " m away, " + way.ToString("0") + " m by road)";
                     }));
                     break;
                 }
