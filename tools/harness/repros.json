@@ -294752,5 +294752,1093 @@
         ]
       }
     }
+  },
+  {
+    "id": "ghosthomeagain-force",
+    "bug": "the alarm that sends a ghost home rings once and only puts \"Return to Grave\" into his queue. When he is reset before that starts, nothing asks again. The next haunting is armed only at the end of the same interaction, so the grave never haunts again either, and the ghost keeps one of the fifteen places. EA repairs exactly this at load, but only for horses (docs/12223)",
+    "fix": "ts3fixes GhostNights.cs: ghosthomeagain (default on, EA bug fix), docs/12223",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A ghost is out, his time is up, and he is reset (Reset Sim, a script error in what he was doing) before he starts for home. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113500 up). on: 'verdict: FIXED' (fixed 113501 up). errors 113502 = 0.",
+    "switches": [
+      "ghosthomeagain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomeagain": false
+        },
+        "mustMatch": "\"ghosthomeagain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a grave with its ghost out, near the active Sim"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the call home comes and the ghost is reset in the same moment, then more than an hour passes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 90,
+        "note": "more than a game hour: with the switch on the next call comes and he goes home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "normal speed again"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhosthomeagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomeagain": true
+        },
+        "mustMatch": "\"ghosthomeagain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a grave with its ghost out, near the active Sim"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the call home comes and the ghost is reset in the same moment, then more than an hour passes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 90,
+        "note": "more than a game hour: with the switch on the next call comes and he goes home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "normal speed again"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhosthomeagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomeagain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomeagain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghosthomeagain force (switch off): a ghost reset right after his call home, some time later: still out True, next call home in 0 minutes (0 = never); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghosthomeagain force (switch on): a ghost reset right after his call home, some time later: still out True, next call home in 0 minutes (0 = never); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghosthomeagain force (switch off): a ghost reset right after his call home, some time later: still out True, next call home in 0 minutes (0 = never); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghosthomeagain force (switch on): a ghost reset right after his call home, some time later: still out True, next call home in 0 minutes (0 = never); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghosthomeagain force (switch off): a ghost reset right after his call home, some time later: still out True, next call home in 0 minutes (0 = never); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghosthomeagain force (switch on): a ghost reset right after his call home, some time later: still out True, next call home in 0 minutes (0 = never); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghosthomeagain\":false": {
+        "match": [
+          "{\"ghosthomeagain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghosthomeagain\":true}"
+        ]
+      },
+      "\"ghosthomeagain\":true": {
+        "match": [
+          "{\"ghosthomeagain\":true}"
+        ],
+        "noMatch": [
+          "{\"ghosthomeagain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghosthomeagain result (switch off): would 113500=1, fixed 113501=0, errors 113502=0"
+        ],
+        "noMatch": [
+          "ghosthomeagain result (switch on): would 113500=1, fixed 113501=1, errors 113502=0",
+          "ghosthomeagain result (switch off): would 113500=0, fixed 113501=0, errors 113502=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghosthomeagain result (switch on): would 113500=1, fixed 113501=1, errors 113502=0"
+        ],
+        "noMatch": [
+          "ghosthomeagain result (switch off): would 113500=1, fixed 113501=0, errors 113502=0",
+          "ghosthomeagain result (switch on): would 113500=1, fixed 113501=1, errors 113502=2",
+          "ghosthomeagain result (switch on): would 113500=1, fixed 113501=0, errors 113502=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "protectedcoward-force",
+    "bug": "the reaction adds Scared and writes into it without a test. With \"Someone to Watch Over Me\" and the protector on the lot the moodlet is refused, so there is nothing to write into and the reaction ends in an error. The same line stands in the reactions to mummies and to angry ghosts; the last one scares everybody, not only Cowards (docs/12223)",
+    "fix": "ts3fixes GhostNights.cs: protectedcoward (default on, EA bug fix), docs/12223",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim who was promised protection sees a ghost, a mummy or an angry ghost while the protector is on the lot. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113503 up). on: 'verdict: FIXED' (fixed 113504 up). errors 113505 = 0.",
+    "switches": [
+      "protectedcoward"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protectedcoward": false
+        },
+        "mustMatch": "\"protectedcoward\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "protectedcoward_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Coward with the protection moodlet, his protector on the same lot, and a ghost"
+      },
+      {
+        "cmd": "protectedcoward_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: the Coward meets the ghost, then the same Sim as a mummy and as an angry ghost"
+      },
+      {
+        "cmd": "protectedcoward_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtectedcowardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "protectedcoward_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protectedcoward": true
+        },
+        "mustMatch": "\"protectedcoward\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "protectedcoward_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Coward with the protection moodlet, his protector on the same lot, and a ghost"
+      },
+      {
+        "cmd": "protectedcoward_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: the Coward meets the ghost, then the same Sim as a mummy and as an angry ghost"
+      },
+      {
+        "cmd": "protectedcoward_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtectedcowardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "protectedcoward_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protectedcoward": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "protectedcoward": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "protectedcoward_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"protectedcoward force (switch off): a Coward under protection meets a ghost, a mummy and an angry ghost: script errors 3, noticed the ghost True, Scared False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"protectedcoward force (switch on): a Coward under protection meets a ghost, a mummy and an angry ghost: script errors 3, noticed the ghost True, Scared False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"protectedcoward force (switch off): a Coward under protection meets a ghost, a mummy and an angry ghost: script errors 3, noticed the ghost True, Scared False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"protectedcoward force (switch on): a Coward under protection meets a ghost, a mummy and an angry ghost: script errors 3, noticed the ghost True, Scared False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"protectedcoward force (switch off): a Coward under protection meets a ghost, a mummy and an angry ghost: script errors 3, noticed the ghost True, Scared False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"protectedcoward force (switch on): a Coward under protection meets a ghost, a mummy and an angry ghost: script errors 3, noticed the ghost True, Scared False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"protectedcoward\":false": {
+        "match": [
+          "{\"protectedcoward\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"protectedcoward\":true}"
+        ]
+      },
+      "\"protectedcoward\":true": {
+        "match": [
+          "{\"protectedcoward\":true}"
+        ],
+        "noMatch": [
+          "{\"protectedcoward\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "protectedcoward result (switch off): would 113503=1, fixed 113504=0, errors 113505=0"
+        ],
+        "noMatch": [
+          "protectedcoward result (switch on): would 113503=1, fixed 113504=1, errors 113505=0",
+          "protectedcoward result (switch off): would 113503=0, fixed 113504=0, errors 113505=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "protectedcoward result (switch on): would 113503=1, fixed 113504=1, errors 113505=0"
+        ],
+        "noMatch": [
+          "protectedcoward result (switch off): would 113503=1, fixed 113504=0, errors 113505=0",
+          "protectedcoward result (switch on): would 113503=1, fixed 113504=1, errors 113505=2",
+          "protectedcoward result (switch on): would 113503=1, fixed 113504=0, errors 113505=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gnomehauntload-force",
+    "bug": "the wait for the next ghost (24 hours in the shipped tuning) is not saved and starts anew at every load. A reset makes a new alarm first and then deletes it, because alarms that are not saved go at a reset, so the gnome is quiet until the next load. The load also starts the wait and the fear around the gnome when it is in a pocket, where EA had stopped both (docs/12223)",
+    "fix": "ts3fixes GhostNights.cs: gnomehauntload (default on, EA bug fix), docs/12223",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A player who saves and loads more often than once a game day never sees the ghost of the gnome. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113506 up). on: 'verdict: FIXED' (fixed 113507 up). errors 113508 = 0.",
+    "switches": [
+      "gnomehauntload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomehauntload": false
+        },
+        "mustMatch": "\"gnomehauntload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gnomehauntload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a haunted gnome with 3 hours of its wait left"
+      },
+      {
+        "cmd": "gnomehauntload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: its load method runs, then it is reset"
+      },
+      {
+        "cmd": "gnomehauntload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomehauntloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gnomehauntload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomehauntload": true
+        },
+        "mustMatch": "\"gnomehauntload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gnomehauntload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a haunted gnome with 3 hours of its wait left"
+      },
+      {
+        "cmd": "gnomehauntload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: its load method runs, then it is reset"
+      },
+      {
+        "cmd": "gnomehauntload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomehauntloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gnomehauntload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomehauntload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomehauntload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gnomehauntload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gnomehauntload force (switch off): a gnome with 3 hours of its wait left: after its load 24.0 hours, after a reset 0.0 hours (0.0 = no wait at all); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gnomehauntload force (switch on): a gnome with 3 hours of its wait left: after its load 24.0 hours, after a reset 0.0 hours (0.0 = no wait at all); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gnomehauntload force (switch off): a gnome with 3 hours of its wait left: after its load 24.0 hours, after a reset 0.0 hours (0.0 = no wait at all); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gnomehauntload force (switch on): a gnome with 3 hours of its wait left: after its load 24.0 hours, after a reset 0.0 hours (0.0 = no wait at all); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gnomehauntload force (switch off): a gnome with 3 hours of its wait left: after its load 24.0 hours, after a reset 0.0 hours (0.0 = no wait at all); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gnomehauntload force (switch on): a gnome with 3 hours of its wait left: after its load 24.0 hours, after a reset 0.0 hours (0.0 = no wait at all); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gnomehauntload\":false": {
+        "match": [
+          "{\"gnomehauntload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gnomehauntload\":true}"
+        ]
+      },
+      "\"gnomehauntload\":true": {
+        "match": [
+          "{\"gnomehauntload\":true}"
+        ],
+        "noMatch": [
+          "{\"gnomehauntload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gnomehauntload result (switch off): would 113506=1, fixed 113507=0, errors 113508=0"
+        ],
+        "noMatch": [
+          "gnomehauntload result (switch on): would 113506=1, fixed 113507=1, errors 113508=0",
+          "gnomehauntload result (switch off): would 113506=0, fixed 113507=0, errors 113508=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gnomehauntload result (switch on): would 113506=1, fixed 113507=1, errors 113508=0"
+        ],
+        "noMatch": [
+          "gnomehauntload result (switch off): would 113506=1, fixed 113507=0, errors 113508=0",
+          "gnomehauntload result (switch on): would 113506=1, fixed 113507=1, errors 113508=2",
+          "gnomehauntload result (switch on): would 113506=1, fixed 113507=0, errors 113508=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostnights-saveload",
+    "bug": "after a load a stranded ghost stays out and the haunted gnome waits its full time again (docs/12223)",
+    "fix": "ts3fixes GhostNights.cs: ghosthomeagain, gnomehauntload (default on, EA bug fix), docs/12223",
+    "save": "Baseline-BP-Spring",
+    "note": "A real save and two loads: a ghost whose call home was lost and a gnome with 3 hours left are saved with the switches on, loaded with both off, then with both on. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off load: verdict BROKEN. on load: verdict FIXED, errors 113502 and 113508 stay 0.",
+    "switches": [
+      "ghosthomeagain",
+      "gnomehauntload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomeagain": true,
+          "gnomehauntload": true
+        },
+        "mustMatch": "\"ghosthomeagain\":true",
+        "waitS": 1,
+        "note": "both switches on"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "do",
+          "what": "cansave"
+        },
+        "waitS": 0,
+        "note": "nothing that makes EA ask before the save",
+        "until": {
+          "cmd": "ghosthomeagain_force",
+          "args": {
+            "op": "do",
+            "what": "cansave"
+          },
+          "all": [
+            {
+              "path": "cansave",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "do",
+          "what": "saveset"
+        },
+        "waitS": 1,
+        "note": "the ghost without a call home, the gnome with 3 hours left"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-ghostnights"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-ghostnights.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomeagain": false,
+          "gnomehauntload": false
+        },
+        "mustMatch": "\"ghosthomeagain\":false",
+        "waitS": 1,
+        "note": "both switches off"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-ghostnights.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-ghostnights.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "more than a game minute: the pass after a load"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "do",
+          "what": "census"
+        },
+        "waitS": 1,
+        "mustMatch": "census \\(switch off\\).*verdict: BROKEN",
+        "note": "off: what is left after the load"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomeagain": true,
+          "gnomehauntload": true
+        },
+        "mustMatch": "\"ghosthomeagain\":true",
+        "waitS": 1,
+        "note": "both switches on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-ghostnights.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-ghostnights.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "more than a game minute: the pass after a load"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "do",
+          "what": "census"
+        },
+        "waitS": 1,
+        "mustMatch": "census \\(switch on\\).*verdict: FIXED",
+        "note": "on: what is left after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhosthomeagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomehauntloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on counters"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the test objects go"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomeagain": true,
+          "gnomehauntload": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-ghostnights"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomeagain": true,
+          "gnomehauntload": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the test objects go"
+      }
+    ],
+    "regexCases": {
+      "census \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostnights census (switch off): the ghost goes home in 0.0 hours (0.0 = never), the gnome's ghost comes in 24.0 hours; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostnights census (switch on): the ghost goes home in 4.9 hours (0.0 = never), the gnome's ghost comes in 2.9 hours; verdict: FIXED\"}"
+        ]
+      },
+      "census \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostnights census (switch on): the ghost goes home in 4.9 hours (0.0 = never), the gnome's ghost comes in 2.9 hours; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostnights census (switch off): the ghost goes home in 0.0 hours (0.0 = never), the gnome's ghost comes in 24.0 hours; verdict: BROKEN\"}"
+        ]
+      },
+      "\"ghosthomeagain\":true": {
+        "match": [
+          "{\"ghosthomeagain\":true}"
+        ],
+        "noMatch": [
+          "{\"ghosthomeagain\":false}"
+        ]
+      },
+      "\"ghosthomeagain\":false": {
+        "match": [
+          "{\"ghosthomeagain\":false}"
+        ],
+        "noMatch": [
+          "{\"ghosthomeagain\":true}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "x result (switch on): would 1=1, fixed 2=1, errors 3=0"
+        ],
+        "noMatch": [
+          "x result (switch on): would 1=1, fixed 2=0, errors 3=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostsleep-watch",
+    "bug": "open question, no fix: do sleeping Sims react to a ghost in their room at all (docs/12223)",
+    "fix": "none: a count only",
+    "save": "Baseline-BP-Spring",
+    "note": "A test ghost is called next to a sleeping Sim. A second broadcaster with EA's own range, pulse and line of sight counts for whom the engine calls, asleep and awake. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "a line 'ghostsleep count: calls for sleeping Sims N, for Sims awake M'. N above 0 = sleepers react. N = 0 counts only when the ghost stayed in the room.",
+    "switches": [],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 2
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "at night"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Energy",
+          "value": -60
+        },
+        "waitS": 1,
+        "note": "the family is tired"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "the family goes to bed"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "do",
+          "what": "sleepset"
+        },
+        "waitS": 1,
+        "note": "the ghost next to a sleeper",
+        "until": {
+          "cmd": "ghosthomeagain_force",
+          "args": {
+            "op": "do",
+            "what": "sleepset"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 20,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 45,
+        "note": "four pulses of ten game minutes"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "do",
+          "what": "sleepread"
+        },
+        "waitS": 0,
+        "mustMatch": "ghostsleep count: calls for sleeping Sims \\d+",
+        "note": "the count"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the test objects go"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the test objects go"
+      }
+    ],
+    "regexCases": {
+      "ghostsleep count: calls for sleeping Sims \\d+": {
+        "match": [
+          "ghostsleep count: calls for sleeping Sims 2, for Sims awake 0"
+        ],
+        "noMatch": [
+          "ghostsleep_force: run sleepset first"
+        ]
+      }
+    }
   }
 ]

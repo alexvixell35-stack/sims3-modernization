@@ -14797,6 +14797,26 @@
       "what": "groupkidsalong 113100-113102, lonerfamily 113103-113105, rockwithone 113106-113108, homeworkall 113109-113111, the rest spare",
       "at": "2026-12-23T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12223",
+      "kind": "doc",
+      "from": 12223,
+      "to": 12223,
+      "by": "ghost-nights-build-1223",
+      "what": "ghosthomeagain, protectedcoward, gnomehauntload",
+      "at": "2026-12-23T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-113500",
+      "kind": "fixes",
+      "from": 113500,
+      "to": 113529,
+      "by": "ghost-nights-build-1223",
+      "what": "ghosthomeagain 113500-113502, protectedcoward 113503-113505, gnomehauntload 113506-113508, the rest spare",
+      "at": "2026-12-23T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

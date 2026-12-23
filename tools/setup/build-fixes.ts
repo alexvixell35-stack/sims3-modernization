@@ -110,6 +110,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLonerfamily value="True" />
     <kRockwithone value="True" />
     <kHomeworkall value="True" />
+    <kGhosthomeagain value="True" />
+    <kProtectedcoward value="True" />
+    <kGnomehauntload value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

@@ -93,6 +93,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kLonerfamily = true;  // ON by default (EA bug fix); lonerfamily (docs/12172): a Loner of the household stays with his own family in a group of five or more
         [Tunable] public static bool kRockwithone = true;  // ON by default (EA bug fix); rockwithone (docs/12172): "Rock with..." on a rocking chair takes the one little one who is free
         [Tunable] public static bool kHomeworkall = true;  // ON by default (unfinished EA feature); homeworkall (docs/12172): "Do Homework With..." lets you tick everybody in its list, and all of them come
+        [Tunable] public static bool kGhosthomeagain = true;  // ON by default (EA bug fix); ghosthomeagain (docs/12223): a ghost whose way home was interrupted is asked again every hour and after a load, so his grave can haunt again
+        [Tunable] public static bool kProtectedcoward = true;  // ON by default (EA bug fix); protectedcoward (docs/12223): a Coward under a promise of protection reacts to a ghost, a mummy or an angry ghost without a script error
+        [Tunable] public static bool kGnomehauntload = true;  // ON by default (EA bug fix); gnomehauntload (docs/12223): the haunted gnome keeps the time it has waited over a load and a reset, and rests while it is in a pocket
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
