@@ -199,6 +199,7 @@ namespace Ts3Agent
             RegisterSimResetAlarms(); // SimResetAlarmsHandlers.cs, repro sim-reset-alarms (docs/357)
             RegisterServiceLeaveLive(); // ServiceLeaveLiveHandlers.cs, repro service-leave-reset live arms (docs/357 §4)
             RegisterHouseboatLegRepro(); // HouseboatLegReproHandlers.cs, docs/853 §2-§3
+            RegisterForceSmallFinds(); // ForceSmallFindsHandlers.cs, repros of docs/12320
             RegisterBoatRoamRepro(); // BoatRoamReproHandlers.cs, docs/853 §4
             RegisterDishCensus(); // DishCensusHandlers.cs, docs/652
             RegisterPetRepro(); // PetReproHandlers.cs, docs/656 §6

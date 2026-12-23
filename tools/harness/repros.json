@@ -439093,5 +439093,2178 @@
         ]
       }
     }
+  },
+  {
+    "id": "callpetpass-force",
+    "bug": "a pet that is called in through a locked door loses its pass for locked doors while it still walks, when a second, waiting call is cancelled: the clean-up of the cancelled order takes the pass of the running one (docs/12320)",
+    "fix": "ts3fixes SmallFinds.cs: callpetpass (default on, EA bug fix), docs/12320",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the player calls a pet in or out twice and takes the second call off the queue: the pet stops at the locked door. Needs Pets. The test: a test cat of the played family is called in through locked outer doors: once (control), twice with a reset on the way (control), twice with the waiting call cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116876 up). on: 'verdict: FIXED' (116877 up). errors 116878 = 0.",
+    "switches": [
+      "callpetpass"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "callpetpass": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"callpetpass\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "callpetpass_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "callpetpass_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: a test cat of the played family is called in through locked outer doors: once (control), twice with a reset on the way (control), twice with the waiting call cancelled"
+      },
+      {
+        "cmd": "callpetpass_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "callpetpass force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "callpetpass result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "callpetpass_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "callpetpass": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"callpetpass\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "callpetpass_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "callpetpass_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: a test cat of the played family is called in through locked outer doors: once (control), twice with a reset on the way (control), twice with the waiting call cancelled"
+      },
+      {
+        "cmd": "callpetpass_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "callpetpass force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "callpetpass result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "callpetpass_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "callpetpass": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "callpetpass_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "smallfinds check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds check: hooks missing: SmfDigHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"callpetpass\":false": {
+        "match": [
+          "{\"callpetpass\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"callpetpass\":true}"
+        ]
+      },
+      "\"callpetpass\":true": {
+        "match": [
+          "{\"callpetpass\":true}"
+        ],
+        "noMatch": [
+          "{\"callpetpass\":false}"
+        ]
+      },
+      "callpetpass force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"callpetpass force (switch off): cat called in twice, the waiting call cancelled: pass kept on the way False, cat inside False, pass afterwards False; reset on the way: pass gone True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"callpetpass force (switch on): cat called in twice, the waiting call cancelled: pass kept on the way True, cat inside True, pass afterwards False; reset on the way: pass gone True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"callpetpass force (switch off): cat called in twice, the waiting call cancelled: pass kept on the way True, cat inside True, pass afterwards False; reset on the way: pass gone True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "callpetpass force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"callpetpass force (switch on): cat called in twice, the waiting call cancelled: pass kept on the way True, cat inside True, pass afterwards False; reset on the way: pass gone True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"callpetpass force (switch off): cat called in twice, the waiting call cancelled: pass kept on the way False, cat inside False, pass afterwards False; reset on the way: pass gone True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"callpetpass force (switch on): cat called in twice, the waiting call cancelled: pass kept on the way False, cat inside False, pass afterwards False; reset on the way: pass gone True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "callpetpass result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch off): would 116876=1, fixed 116877=0, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch off): would 116876=0, fixed 116877=0, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=1, fixed 116877=1, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}",
+          "{\"result\": \"callpetpass result (switch off): would 116876=1, fixed 116877=0, errors 116878=1\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ]
+      },
+      "callpetpass result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=1, fixed 116877=1, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=1, fixed 116877=0, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}",
+          "{\"result\": \"callpetpass result (switch off): would 116876=1, fixed 116877=1, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=1, fixed 116877=1, errors 116878=1\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tipexact-force",
+    "bug": "a Sim whose family has exactly the money of the tip plays the tip animation at a pool table, but nothing is paid (docs/12320)",
+    "fix": "ts3fixes SmallFinds.cs: tipexact (default on, EA bug fix), docs/12320",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim tips somebody who performs at a pool table for tips, with the family's last money. Needs Showtime. The test: three tips of 10 at a pool table show, from a family with 11, with 20 (controls) and with 10. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116879 up). on: 'verdict: FIXED' (116880 up).",
+    "switches": [
+      "tipexact"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipexact": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"tipexact\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "tipexact_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: three tips of 10 at a pool table show, from a family with 11, with 20 (controls) and with 10"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tipexact force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tipexact result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipexact": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"tipexact\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "tipexact_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: three tips of 10 at a pool table show, from a family with 11, with 20 (controls) and with 10"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tipexact force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tipexact result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tipexact": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "smallfinds check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds check: hooks missing: SmfDigHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"tipexact\":false": {
+        "match": [
+          "{\"tipexact\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tipexact\":true}"
+        ]
+      },
+      "\"tipexact\":true": {
+        "match": [
+          "{\"tipexact\":true}"
+        ],
+        "noMatch": [
+          "{\"tipexact\":false}"
+        ]
+      },
+      "tipexact force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tipexact force (switch off): pool table: a tip of 10 from a family with 10: left 10, the other family received 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipexact force (switch on): pool table: a tip of 10 from a family with 10: left 0, the other family received 10; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"tipexact force (switch off): pool table: a tip of 10 from a family with 10: left 0, the other family received 10; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "tipexact force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tipexact force (switch on): pool table: a tip of 10 from a family with 10: left 0, the other family received 10; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipexact force (switch off): pool table: a tip of 10 from a family with 10: left 10, the other family received 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"tipexact force (switch on): pool table: a tip of 10 from a family with 10: left 10, the other family received 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "tipexact result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch off): would 116879=1, fixed 116880=0\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch off): would 116879=0, fixed 116880=0\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=1, fixed 116880=1\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ]
+      },
+      "tipexact result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=1, fixed 116880=1\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=1, fixed 116880=0\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch off): would 116879=1, fixed 116880=1\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tipexact-mural-force",
+    "bug": "a Sim whose family has exactly the money of the tip plays the tip animation at a mural, but nothing is paid (docs/12320)",
+    "fix": "ts3fixes SmallFinds.cs: tipexact (default on, EA bug fix), docs/12320",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim tips a street artist at work with the family's last money. Needs University Life. The test: three tips of 10 to a street artist at work, from a family with 11, with 20 (controls) and with 10. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116879 up). on: 'verdict: FIXED' (116880 up).",
+    "switches": [
+      "tipexact"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipexact": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"tipexact\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "start",
+          "what": "mural"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "tipexact_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: three tips of 10 to a street artist at work, from a family with 11, with 20 (controls) and with 10"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tipexact force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tipexact result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipexact": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"tipexact\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "start",
+          "what": "mural"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "tipexact_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: three tips of 10 to a street artist at work, from a family with 11, with 20 (controls) and with 10"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tipexact force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tipexact result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tipexact": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "smallfinds check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds check: hooks missing: SmfDigHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"tipexact\":false": {
+        "match": [
+          "{\"tipexact\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tipexact\":true}"
+        ]
+      },
+      "\"tipexact\":true": {
+        "match": [
+          "{\"tipexact\":true}"
+        ],
+        "noMatch": [
+          "{\"tipexact\":false}"
+        ]
+      },
+      "tipexact force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tipexact force (switch off): mural: a tip of 10 from a family with 10: left 10, the other family received 0, counted by the skill 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipexact force (switch on): mural: a tip of 10 from a family with 10: left 0, the other family received 10, counted by the skill 10; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"tipexact force (switch off): mural: a tip of 10 from a family with 10: left 0, the other family received 10, counted by the skill 10; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "tipexact force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tipexact force (switch on): mural: a tip of 10 from a family with 10: left 0, the other family received 10, counted by the skill 10; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipexact force (switch off): mural: a tip of 10 from a family with 10: left 10, the other family received 0, counted by the skill 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"tipexact force (switch on): mural: a tip of 10 from a family with 10: left 10, the other family received 0, counted by the skill 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "tipexact result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch off): would 116879=1, fixed 116880=0\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch off): would 116879=0, fixed 116880=0\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=1, fixed 116880=1\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ]
+      },
+      "tipexact result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=1, fixed 116880=1\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=1, fixed 116880=0\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch off): would 116879=1, fixed 116880=1\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moundtrout-force",
+    "bug": "a Sim who digs a rainbow trout out of a rainbow mound does not celebrate, as he does for every other find (docs/12320)",
+    "fix": "ts3fixes SmallFinds.cs: moundtrout (default on, EA bug fix), docs/12320",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim digs at a rainbow mound and finds the trout. Needs Into the Future. The test: the played Sim digs up a gem (control: EA celebrates it) and then a rainbow trout; the animations after both finds are compared. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116883 up). on: 'verdict: FIXED' (116884 up).",
+    "switches": [
+      "moundtrout"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moundtrout": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"moundtrout\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moundtrout_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "moundtrout_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: the played Sim digs up a gem (control: EA celebrates it) and then a rainbow trout; the animations after both finds are compared"
+      },
+      {
+        "cmd": "moundtrout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "moundtrout force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "moundtrout result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moundtrout_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moundtrout": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"moundtrout\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moundtrout_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "moundtrout_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: the played Sim digs up a gem (control: EA celebrates it) and then a rainbow trout; the animations after both finds are compared"
+      },
+      {
+        "cmd": "moundtrout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "moundtrout force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "moundtrout result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moundtrout_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moundtrout": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moundtrout_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "smallfinds check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds check: hooks missing: SmfDigHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"moundtrout\":false": {
+        "match": [
+          "{\"moundtrout\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moundtrout\":true}"
+        ]
+      },
+      "\"moundtrout\":true": {
+        "match": [
+          "{\"moundtrout\":true}"
+        ],
+        "noMatch": [
+          "{\"moundtrout\":false}"
+        ]
+      },
+      "moundtrout force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moundtrout force (switch off): rainbow trout found True, celebrated like the gem False (animations missing: a_dig_celebrate_x); controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moundtrout force (switch on): rainbow trout found True, celebrated like the gem True (animations missing: none); controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"moundtrout force (switch off): rainbow trout found True, celebrated like the gem True (animations missing: none); controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "moundtrout force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moundtrout force (switch on): rainbow trout found True, celebrated like the gem True (animations missing: none); controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moundtrout force (switch off): rainbow trout found True, celebrated like the gem False (animations missing: a_dig_celebrate_x); controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"moundtrout force (switch on): rainbow trout found True, celebrated like the gem False (animations missing: a_dig_celebrate_x); controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "moundtrout result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch off): would 116883=1, fixed 116884=0\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch off): would 116883=0, fixed 116884=0\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=1, fixed 116884=1\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ]
+      },
+      "moundtrout result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=1, fixed 116884=1\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=1, fixed 116884=0\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch off): would 116883=1, fixed 116884=1\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moundtwo-force",
+    "bug": "two Sims can dig at the same rainbow mound at the same time and both dig it out: nothing asks again after the walk (docs/12320)",
+    "fix": "ts3fixes SmallFinds.cs: moundtwo (default on, EA bug fix), docs/12320",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: two Sims are sent to one rainbow mound shortly after each other. Needs Into the Future. The test: one Sim digs a mound out alone (control); at a second mound another Sim is sent there while the first one digs. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116886 up). on: 'verdict: FIXED' (116887 up).",
+    "switches": [
+      "moundtwo"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moundtwo": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"moundtwo\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moundtwo_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "moundtwo_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: one Sim digs a mound out alone (control); at a second mound another Sim is sent there while the first one digs"
+      },
+      {
+        "cmd": "moundtwo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "moundtwo force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "moundtwo result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moundtwo_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moundtwo": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"moundtwo\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moundtwo_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "moundtwo_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: one Sim digs a mound out alone (control); at a second mound another Sim is sent there while the first one digs"
+      },
+      {
+        "cmd": "moundtwo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "moundtwo force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "moundtwo result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moundtwo_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moundtwo": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moundtwo_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "smallfinds check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds check: hooks missing: SmfDigHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"moundtwo\":false": {
+        "match": [
+          "{\"moundtwo\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moundtwo\":true}"
+        ]
+      },
+      "\"moundtwo\":true": {
+        "match": [
+          "{\"moundtwo\":true}"
+        ],
+        "noMatch": [
+          "{\"moundtwo\":false}"
+        ]
+      },
+      "moundtwo force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moundtwo force (switch off): the second Sim dug at the same mound True, his order ended while the first one dug False, the first one dug it out True, the second one too True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moundtwo force (switch on): the second Sim dug at the same mound False, his order ended while the first one dug True, the first one dug it out True, the second one too False; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"moundtwo force (switch off): the second Sim dug at the same mound False, his order ended while the first one dug True, the first one dug it out True, the second one too False; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "moundtwo force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moundtwo force (switch on): the second Sim dug at the same mound False, his order ended while the first one dug True, the first one dug it out True, the second one too False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moundtwo force (switch off): the second Sim dug at the same mound True, his order ended while the first one dug False, the first one dug it out True, the second one too True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"moundtwo force (switch on): the second Sim dug at the same mound True, his order ended while the first one dug False, the first one dug it out True, the second one too True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "moundtwo result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch off): would 116886=1, fixed 116887=0\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch off): would 116886=0, fixed 116887=0\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=1, fixed 116887=1\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ]
+      },
+      "moundtwo result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=1, fixed 116887=1\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=1, fixed 116887=0\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch off): would 116886=1, fixed 116887=1\\npedestalwalk result (switch on): would 116889=3, fixed 116890=3, errors 116891=0, no longer allowed after the walk 116892=3\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pedestalwalk-money-force",
+    "bug": "the money for a PlumBot on a pedestal is checked before the walk only: a family that has spent it on the way is still asked to buy (docs/12320)",
+    "fix": "ts3fixes SmallFinds.cs: pedestalwalk (default on, EA bug fix), docs/12320",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a resident walks to a PlumBot pedestal to buy the bot, and the family money is spent on the way. Needs Into the Future. The test: one buyer with room and money buys a bot (control); then the family money goes below the price during the walk. The buyer answers No if he is asked. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116889 up). on: 'verdict: FIXED' (116892 up). errors 116891 = 0.",
+    "switches": [
+      "pedestalwalk"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalwalk": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"pedestalwalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "start",
+          "what": "money"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "pedestalwalk_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: one buyer with room and money buys a bot (control); then the family money goes below the price during the walk. The buyer answers No if he is asked"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "pedestalwalk force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "pedestalwalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalwalk": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"pedestalwalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "start",
+          "what": "money"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "pedestalwalk_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: one buyer with room and money buys a bot (control); then the family money goes below the price during the walk. The buyer answers No if he is asked"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "pedestalwalk force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "pedestalwalk result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0, no longer allowed after the walk \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalwalk": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "smallfinds check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds check: hooks missing: SmfDigHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"pedestalwalk\":false": {
+        "match": [
+          "{\"pedestalwalk\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pedestalwalk\":true}"
+        ]
+      },
+      "\"pedestalwalk\":true": {
+        "match": [
+          "{\"pedestalwalk\":true}"
+        ],
+        "noMatch": [
+          "{\"pedestalwalk\":false}"
+        ]
+      },
+      "pedestalwalk force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pedestalwalk force (switch off): money gone during the walk: the buyer was asked True, members and money unchanged True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pedestalwalk force (switch on): money gone during the walk: the buyer was asked False, members and money unchanged True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"pedestalwalk force (switch off): money gone during the walk: the buyer was asked False, members and money unchanged True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "pedestalwalk force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pedestalwalk force (switch on): money gone during the walk: the buyer was asked False, members and money unchanged True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pedestalwalk force (switch off): money gone during the walk: the buyer was asked True, members and money unchanged True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"pedestalwalk force (switch on): money gone during the walk: the buyer was asked True, members and money unchanged True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "pedestalwalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch off): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch off): would 116889=0, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=1\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch off): would 116889=1, fixed 116890=0, errors 116891=1, no longer allowed after the walk 116892=0\"}"
+        ]
+      },
+      "pedestalwalk result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0, no longer allowed after the walk \\d+=[1-9]": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=1\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch off): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=1\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=1, fixed 116890=0, errors 116891=1, no longer allowed after the walk 116892=1\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pedestalwalk-full-force",
+    "bug": "the room in the family for a PlumBot is checked before the walk only: a family that got full on the way is still asked to buy (docs/12320)",
+    "fix": "ts3fixes SmallFinds.cs: pedestalwalk (default on, EA bug fix), docs/12320",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a resident walks to a PlumBot pedestal to buy the bot, and the family gets full on the way. Needs Into the Future. The test: one buyer with room and money buys a bot (control); then the family is filled up during the walk. The buyer answers No if he is asked. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116889 up). on: 'verdict: FIXED' (116892 up). errors 116891 = 0.",
+    "switches": [
+      "pedestalwalk"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalwalk": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"pedestalwalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "start",
+          "what": "full"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "pedestalwalk_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: one buyer with room and money buys a bot (control); then the family is filled up during the walk. The buyer answers No if he is asked"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "pedestalwalk force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "pedestalwalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalwalk": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"pedestalwalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "start",
+          "what": "full"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "pedestalwalk_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: one buyer with room and money buys a bot (control); then the family is filled up during the walk. The buyer answers No if he is asked"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "pedestalwalk force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "pedestalwalk result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0, no longer allowed after the walk \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalwalk": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "smallfinds check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds check: hooks missing: SmfDigHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"pedestalwalk\":false": {
+        "match": [
+          "{\"pedestalwalk\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pedestalwalk\":true}"
+        ]
+      },
+      "\"pedestalwalk\":true": {
+        "match": [
+          "{\"pedestalwalk\":true}"
+        ],
+        "noMatch": [
+          "{\"pedestalwalk\":false}"
+        ]
+      },
+      "pedestalwalk force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pedestalwalk force (switch off): family full during the walk: the buyer was asked True, members and money unchanged True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pedestalwalk force (switch on): family full during the walk: the buyer was asked False, members and money unchanged True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"pedestalwalk force (switch off): family full during the walk: the buyer was asked False, members and money unchanged True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "pedestalwalk force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pedestalwalk force (switch on): family full during the walk: the buyer was asked False, members and money unchanged True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pedestalwalk force (switch off): family full during the walk: the buyer was asked True, members and money unchanged True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"pedestalwalk force (switch on): family full during the walk: the buyer was asked True, members and money unchanged True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "pedestalwalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch off): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch off): would 116889=0, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=1\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch off): would 116889=1, fixed 116890=0, errors 116891=1, no longer allowed after the walk 116892=0\"}"
+        ]
+      },
+      "pedestalwalk result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0, no longer allowed after the walk \\d+=[1-9]": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=1\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch off): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=1\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=1, fixed 116890=0, errors 116891=1, no longer allowed after the walk 116892=1\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pedestalwalk-used-force",
+    "bug": "a PlumBot pedestal that another Sim is looking at is not refused after the walk: the buyer is asked all the same (docs/12320)",
+    "fix": "ts3fixes SmallFinds.cs: pedestalwalk (default on, EA bug fix), docs/12320",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a resident walks to a PlumBot pedestal to buy the bot, and another Sim is there already. Needs Into the Future. The test: one buyer with room and money buys a bot (control); then another Sim is at the pedestal when the buyer comes. The buyer answers No if he is asked. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116889 up). on: 'verdict: FIXED' (116890 up). errors 116891 = 0.",
+    "switches": [
+      "pedestalwalk"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalwalk": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"pedestalwalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "start",
+          "what": "used"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "pedestalwalk_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: one buyer with room and money buys a bot (control); then another Sim is at the pedestal when the buyer comes. The buyer answers No if he is asked"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "pedestalwalk force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "pedestalwalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalwalk": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"pedestalwalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "start",
+          "what": "used"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "pedestalwalk_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: one buyer with room and money buys a bot (control); then another Sim is at the pedestal when the buyer comes. The buyer answers No if he is asked"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "pedestalwalk force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFindsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "pedestalwalk result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalwalk": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pedestalwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "smallfinds check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds check: hooks missing: SmfDigHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"pedestalwalk\":false": {
+        "match": [
+          "{\"pedestalwalk\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pedestalwalk\":true}"
+        ]
+      },
+      "\"pedestalwalk\":true": {
+        "match": [
+          "{\"pedestalwalk\":true}"
+        ],
+        "noMatch": [
+          "{\"pedestalwalk\":false}"
+        ]
+      },
+      "pedestalwalk force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pedestalwalk force (switch off): pedestal in use: the buyer was asked True, members and money unchanged True, the first Sim still there True (seen during the walk True), pedestal keeps its look of being in use False: EA's clean-up of the refused order sets the look of a free one; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pedestalwalk force (switch on): pedestal in use: the buyer was asked False, members and money unchanged True, the first Sim still there True (seen during the walk True), pedestal keeps its look of being in use False: EA's clean-up of the refused order sets the look of a free one; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"pedestalwalk force (switch off): pedestal in use: the buyer was asked False, members and money unchanged True, the first Sim still there True (seen during the walk True), pedestal keeps its look of being in use False: EA's clean-up of the refused order sets the look of a free one; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "pedestalwalk force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pedestalwalk force (switch on): pedestal in use: the buyer was asked False, members and money unchanged True, the first Sim still there True (seen during the walk True), pedestal keeps its look of being in use False: EA's clean-up of the refused order sets the look of a free one; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pedestalwalk force (switch off): pedestal in use: the buyer was asked True, members and money unchanged True, the first Sim still there True (seen during the walk True), pedestal keeps its look of being in use False: EA's clean-up of the refused order sets the look of a free one; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"pedestalwalk force (switch on): pedestal in use: the buyer was asked True, members and money unchanged True, the first Sim still there True (seen during the walk True), pedestal keeps its look of being in use False: EA's clean-up of the refused order sets the look of a free one; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "pedestalwalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch off): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch off): would 116889=0, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=1, fixed 116890=1, errors 116891=0, no longer allowed after the walk 116892=0\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch off): would 116889=1, fixed 116890=0, errors 116891=1, no longer allowed after the walk 116892=0\"}"
+        ]
+      },
+      "pedestalwalk result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=1, fixed 116890=1, errors 116891=0, no longer allowed after the walk 116892=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch off): would 116889=1, fixed 116890=1, errors 116891=0, no longer allowed after the walk 116892=0\"}",
+          "{\"result\": \"callpetpass result (switch on): would 116876=3, fixed 116877=3, errors 116878=0\\ntipexact result (switch on): would 116879=3, fixed 116880=3\\nmoundtrout result (switch on): would 116883=3, fixed 116884=3\\nmoundtwo result (switch on): would 116886=3, fixed 116887=3\\npedestalwalk result (switch on): would 116889=1, fixed 116890=1, errors 116891=1, no longer allowed after the walk 116892=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tipexact-saveload",
+    "bug": "a save made in the middle of a tip holds our hook's place in EA's tip order: after the load the order has to end, and the money must be paid once or not at all (docs/12320)",
+    "fix": "ts3fixes SmallFinds.cs: tipexact (default on, EA bug fix), docs/12320",
+    "save": "Baseline-BP-Spring",
+    "note": "A real save and reload, switch on only: it checks our own fix, not a bug of EA. Needs Showtime. A family with 10 tips 10 at a pool table show; the game is paused in the tick in which the tip animation plays, saved under a scratch name and loaded in the same session. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "after the load 'verdict: OK': the tip order is over, left 0 and received 10 or more, or left 10 (the order was dropped). UNEXPECTED = money lost.",
+    "switches": [
+      "tipexact"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipexact": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"tipexact\":true",
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "start",
+          "what": "save"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "tipexact_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "a show at a pool table and a tip; the game stops in the tip animation"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tipexact force \\(switch on\\): stopped in mid tip; verdict: READY",
+        "note": "paused in mid tip, nothing paid yet"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-tipexact"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-tipexact.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-tipexact.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-tipexact.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipexact": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"tipexact\":true",
+        "waitS": 1,
+        "note": "switch still on after the load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the clock runs again"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "start",
+          "what": "loaded"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "tipexact_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "the saved tip order ends or is gone"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tipexact force \\(switch on\\): saved in mid tip and loaded: .*verdict: OK",
+        "note": "verdict"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-tipexact"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tipexact": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tipexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"tipexact\":true": {
+        "match": [
+          "{\"tipexact\":true}"
+        ],
+        "noMatch": [
+          "{\"tipexact\":false}"
+        ]
+      },
+      "tipexact force \\(switch on\\): stopped in mid tip; verdict: READY": {
+        "match": [
+          "{\"line\": \"tipexact force (switch on): stopped in mid tip; verdict: READY\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipexact force (switch on): saved in mid tip and loaded: order still there True, now ended True, a tip of 10 from a family with 10: left 0, the other family received 10; verdict: OK\"}",
+          "{\"line\": \"tipexact force (switch on): stopped in mid tip; verdict: NOBUG\"}"
+        ]
+      },
+      "tipexact force \\(switch on\\): saved in mid tip and loaded: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"tipexact force (switch on): saved in mid tip and loaded: order still there True, now ended True, a tip of 10 from a family with 10: left 0, the other family received 10; verdict: OK\"}",
+          "{\"line\": \"tipexact force (switch on): saved in mid tip and loaded: order still there False, now ended True, a tip of 10 from a family with 10: left 10, the other family received 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipexact force (switch on): saved in mid tip and loaded: order still there True, now ended True, a tip of 10 from a family with 10: left 0, the other family received 0; verdict: UNEXPECTED\"}",
+          "{\"line\": \"tipexact force (switch off): saved in mid tip and loaded: order still there True, now ended True, a tip of 10 from a family with 10: left 0, the other family received 10; verdict: OK\"}",
+          "{\"line\": \"tipexact force (switch on): stopped in mid tip; verdict: READY\"}"
+        ]
+      }
+    }
   }
 ]

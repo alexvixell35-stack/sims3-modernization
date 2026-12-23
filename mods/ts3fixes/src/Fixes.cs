@@ -942,6 +942,7 @@ namespace Ts3Fixes
             ApplyConsignReturn();   // docs/2099 (ConsignReturn.cs): consignreturnhh, off by default; swaps the four consignment OnPreReturnHome handlers only when on at load
             ApplyEarlyConsign();   // docs/12308 (EarlyConsign.cs): earlyconsign; guards the trip-home event, the four register hooks above call EcnBefore
             ApplyPetOrders();  // PetOrders.cs (docs/12316): borrowhorse, guardasleep, guardhouseroute, lureempty, all ON, read per call
+            ApplySmallFinds();  // SmallFinds.cs (docs/12320): callpetpass, tipexact, moundtrout, moundtwo, pedestalwalk, all ON, read per call
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -2361,6 +2362,7 @@ namespace Ts3Fixes
         // [116906-116920] arcadefx / gumballexact / mummybearname / nanitescreen / arcadeseat (ArcadeEffectsFix.cs, docs/12321; block 116906-116935): would / fixed / errors each, in that order.
         // [116783-116812] docs/12316: used: 116783-116789 borrowhorse, 116790-116792 guardasleep, 116795-116798 guardhouseroute, 116800-116802 lureempty (PetOrders.cs)
         // [116813-116821] contestplaces / bakesalecancel / bakesalepoor (VenueOrders.cs, docs/12317; block 116813-116842): would / fixed / errors each, in that order.
+        // [116876-116905] docs/12320: used: 116876-116878 callpetpass, 116879-116880 tipexact, 116883-116885 moundtrout, 116886-116888 moundtwo, 116889-116892 pedestalwalk (SmallFinds.cs)
         const int kCounterSlots = 116936;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -4844,6 +4846,11 @@ namespace Ts3Fixes
                 case "dancefloorlistguard": return Instantiator.kDanceFloorListGuard;  // EA bug fix, ON in release (Rodney 2026-11-09; DanceFloorDiag.cs, docs/253 §12)
                 case "basementgreet": return Instantiator.kBasementGreet;  // BasementSweep.cs (docs/748): EA's walk-in greeting (Sim.RoomChanged) also on a basement level, NPC visitors, off
                 case "basementgreethh": return Instantiator.kBasementGreetHh;  // BasementSweep.cs (docs/748): the same for household Sims, off
+                case "callpetpass": return Instantiator.kCallPetPass;  // SmallFinds.cs (docs/12320): a pet called through a locked door keeps its pass when a second, waiting order is cancelled, ON
+                case "tipexact": return Instantiator.kTipExact;  // SmallFinds.cs (docs/12320): a pool table or mural tip is paid with exactly enough money too, ON
+                case "moundtrout": return Instantiator.kMoundTrout;  // SmallFinds.cs (docs/12320): the rainbow trout from the rainbow mound is celebrated like every other find, ON
+                case "moundtwo": return Instantiator.kMoundTwo;  // SmallFinds.cs (docs/12320): a second Sim at a rainbow mound in use or dug out ends its order after the walk, ON
+                case "pedestalwalk": return Instantiator.kPedestalWalk;  // SmallFinds.cs (docs/12320): PlumBot pedestal: in use is refused, and the buy order asks for room and money again after the walk, ON
                 case "compactionfail": return false;  // test only (Compaction.cs, docs/204 §6): the reload throws after the screen is up
                 case "spotspread": return true;
                 case "routefaillog": return true;  // ON in release (Rodney 2026-11-08): helps triage player reports in early releases

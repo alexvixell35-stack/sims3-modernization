@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro pedestalwalk-used-force (2026-12-23): pedestalwalk off then on (runtime switch, default on): one buyer with room and money buys a bot (control); then another Sim is at the pedestal when the buyer comes. The buyer answers No if he is asked; off = BROKEN (would 116889), on = FIXED (116890). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-pedestalwalk-used",
+      "note": "[est 15 min] pedestalwalk off then on (runtime switch, default on): one buyer with room and money buys a bot (control); then another Sim is at the pedestal when the buyer comes. The buyer answers No if he is asked; off = BROKEN (would 116889), on = FIXED (116890).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "pedestalwalk-used-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPedestalWalk(, |$)": 1,
+        "^ts3fixes: pedestalwalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": 1,
+        "^ts3fixes: pedestalwalk result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^ts3fixes: pedestalwalk result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPedestalWalk(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPedestalWalk, kZzz",
+            "ts3fixes: settings on: kPedestalWalk"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPedestalWalkX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: pedestalwalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+          "match": [
+            "ts3fixes: pedestalwalk result (switch off): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pedestalwalk result (switch off): would 116889=0, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0",
+            "ts3fixes: pedestalwalk result (switch on): would 116889=1, fixed 116890=1, errors 116891=0, no longer allowed after the walk 116892=0",
+            "pedestalwalk result (switch off): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0"
+          ]
+        },
+        "^ts3fixes: pedestalwalk result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: pedestalwalk result (switch on): would 116889=1, fixed 116890=1, errors 116891=0, no longer allowed after the walk 116892=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pedestalwalk result (switch on): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0",
+            "ts3fixes: pedestalwalk result (switch off): would 116889=1, fixed 116890=1, errors 116891=0, no longer allowed after the walk 116892=0",
+            "pedestalwalk result (switch on): would 116889=1, fixed 116890=1, errors 116891=0, no longer allowed after the walk 116892=0"
+          ]
+        },
+        "^ts3fixes: pedestalwalk result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pedestalwalk result (switch on): would 116889=1, fixed 116890=1, errors 116891=2, no longer allowed after the walk 116892=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pedestalwalk result (switch on): would 116889=1, fixed 116890=1, errors 116891=0, no longer allowed after the walk 116892=0",
+            "ts3fixes: pedestalwalk result (switch off): would 116889=1, fixed 116890=0, errors 116891=0, no longer allowed after the walk 116892=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

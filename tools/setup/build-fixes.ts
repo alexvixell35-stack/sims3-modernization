@@ -2359,6 +2359,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kResetCleanupLog value="False" />
     <kLoungenapsleep value="True" />
     <kRocknapdone value="False" />
+    <kCallPetPass value="True" />
+    <kTipExact value="True" />
+    <kMoundTrout value="True" />
+    <kMoundTwo value="True" />
+    <kPedestalWalk value="True" />
   </Current_Tuning>
 </base>
 `;
