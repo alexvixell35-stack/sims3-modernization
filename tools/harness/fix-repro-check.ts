@@ -31,6 +31,7 @@ export const EXEMPT: Record<string, string> = {
   errandtowork: "docs/9703: needs a running job opportunity with a building as its goal during the shift; the would and fixed counters show it when one is handed in",
   bistrolastorder: "docs/12259: needs the store's industrial oven, a hired chef and guests at closing time; the oven is not on the test machine",
   detentionhome: "docs/9702: needs a pupil of the played household who sits through a detention; the would and fixed counters show it when that happens",
+  standwaitmutual: 'not forced (docs/12239): with the lift lane held by the test every replan fails, which is another wait; offline check tools/selftest/standwaitmutual',
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',

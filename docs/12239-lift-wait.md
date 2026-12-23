@@ -1,7 +1,7 @@
 # 12239: two Sims at a lift hold each other up while every plan succeeds (`standwaitmutual`)
 
-2026-12-23, branch `fix/liftwait1223`. From one log and the decompiled C#. Built, default ON. **No forced verdict yet** (section 4). Counters 114890-114893,
-`StandWaitMutual.cs`, `StandWaitMutualCore.cs`, repro `standwaitmutual-force`, queue `force-standwaitmutual-1223`.
+2026-12-23, branch `fix/liftwait1223`. From one log and the decompiled C#. Built, default ON. **Not forced** (section 4). Counters 114890-114893,
+`StandWaitMutual.cs`, `StandWaitMutualCore.cs`, offline check `tools/selftest/standwaitmutual`.
 
 ## 1. What the log shows
 
@@ -49,22 +49,19 @@ are the existing settings of docs/686, also our own.
 **Works with.** `simpass` and `clipwait` come first in the same cycle. `nearportalclip` acts at the obstacle event and before `clipwait`, so with
 it on this rule sees only what it left.
 
-## 4. Repro
+## 4. Not forced
 
-`standwaitmutual-force` (Bridgeport save): two adults of the household at a free lift door, one 0.9 m in front of it, the other 2.5-4 m
-behind. The state is made by the test: the walker (the one behind) gets the door's lane through EA's `LockRoutingLane` before anybody is ordered. The other
-is sent to the other floor and has to wait for that lane, in front of the door. When he stands in the game's lane wait, the walker gets the same order.
-From there the game's own code runs. In a normal walk EA takes the lane later. The rule's counters count for the whole town, so the test takes only what they gain while the walker is in the obstacle wait.
+Three runs of a forced repro on 2026-12-23 gave no verdict, and the repro is removed. In the third run the state looked right: the walker held the lift door's lane, the other stood in front of the door in EA's wait
+for that lane, and the walker stood for 18.8 sim-minutes in the obstacle wait 0.8 m from him. But it was another wait than the one of section 1:
 
-- off: BROKEN when the walker stood 8 sim-minutes at one spot (our own limit; EA's wait is 20) and would went up.
-- on: FIXED when he reached the door or the lift and fixed went up.
-- `NO CASE`: the lane was not taken or the two never met. No result for the fix.
-- `KEPT`: the rule saw the wait and left it to the game (for example, a Sim at the route's end). A gap in the rule at lifts, if it comes up.
+- In the family's log every replan of the leader **succeeded**. In the test every replan of the walker **failed** (19 of 20 plans, `FailedBecauseDestinationPortalLocked`, blocker none). Only the first plan, made from farther off, succeeded.
+- A failed plan is `standwaitfix`'s case, and this rule leaves it alone on purpose: without a plan there is no path to follow. So the rule was right to stay out, and `would` stayed 0.
+- docs/183 has the same answer from a ladder with a Sim on its end. Why the plan failed here is [inferred]: the other stood straight in front of a door with one lane.
+- `standwaitfix` was on and did not end that wait either. Whether that also happens in play is open: here the test took the lane for the walker before he set out, and EA takes it only at the door.
 
-First run, 2026-12-23: NO CASE in the off arm, the on arm did not run. The game ran fast and the test looked once a second: the walker was at the door
-before the test took the lane. Second run, 2026-12-23, both ordered in the same tick and watched every tick: no verdict again. The other stood 0.9 m from the door and took the lane first.
-Both times the test was at fault; the rule is unchanged. The set-up above has not run yet.
+The rule's condition fits the log of section 1 (plan succeeded, the other on a walk of her own and standing). What the test could not make is that state.
 
-The same load's log has the rule at work in ordinary play, switch on, outside the test: two townies near a portal, one on a visit to a bar and one on the way to a
+The log of the second run has the rule at work in ordinary play, switch on, outside the test: two townies near a portal, one on a visit to a bar and one on the way to a
 meal in a restaurant, walked on after 2.1 and 2.4 sim-minutes; in both cases the one Sim in the way stood in a walk of its own. So the case comes up in a normal game. The
 log does not show what the game would have done without the rule.
+In the third run, switch off, it counted one more: a townie on his way home, near a portal, with one Sim in the way who stood in a walk of her own.
