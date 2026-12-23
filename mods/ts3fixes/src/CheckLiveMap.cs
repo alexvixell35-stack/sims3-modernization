@@ -651,6 +651,7 @@ namespace Ts3Fixes
                 case "midlifetripmerge": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrvCarHook), 2), EpLive(typeof(TrvCountHook), 2)), EpLive(typeof(TrvDayHook), 1)), EpLive(typeof(TrvDeedsHook), 1)), EpLive(typeof(TrvMergeHook), 1)), EpLive(typeof(TrvPortalHook), 1)), EpLive(typeof(TrvVanHook), 2));
                 case "midlifeuiending": return EpLive(typeof(BMuHook), 1, "sMuOwner", sMuOwner, null, "sMuLength", sMuLength, typeof(float), "sMuLength", sMuLength, "static", "sMcDate", sMcDate, null);
                 case "midlifewishsave": return EpLive(typeof(BMcHook), 2, "sMcWishes", sMcWishes, typeof(uint), "sMcDate", sMcDate, null, "sMcWishes", sMcWishes, null);
+                case "mindcontrolfx": return EpJoin(EpLive(typeof(LsocFxHook), 0), EpLive(typeof(LsocTheoryHook), 2));
                 case "minihomelot": return EpLive(typeof(MiniHomeLotHook), 1);
                 case "minisimhome": return EpJoin(EpLive(typeof(LngElderHook), 0), EpLive(typeof(LngPregnancyHook), 0));
                 case "modsubclass": return EpLive(typeof(SvcRunHook), 1);
@@ -1142,6 +1143,7 @@ namespace Ts3Fixes
                 case "tendskiphh": return EpLive(typeof(TsRouteHook), 0);
                 case "termlenguard": return EpLive(typeof(TlCourseHook), 2);
                 case "thankyoulist": return EpJoin(EpJoin(EpLive(typeof(MstCardHook), 0), EpLive(typeof(MstCoupleHook), 0)), EpLive(typeof(MstGiftHook), 0));
+                case "theoryballoon": return EpJoin(EpLive(typeof(LsocFxHook), 0), EpLive(typeof(LsocTheoryHook), 2));
                 case "tileguard": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "tileguardhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "timeoutneeds": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(YrdArgueHook), 0), EpLive(typeof(YrdCatchHook), 0)), EpLive(typeof(YrdPegPlayHook), 0)), EpLive(typeof(YrdPegWithHook), 0)), EpLive(typeof(YrdTimeHook), 0)), EpLive(typeof(YrdXylPlayHook), 0)), EpLive(typeof(YrdXylWithHook), 0));

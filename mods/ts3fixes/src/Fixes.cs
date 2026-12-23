@@ -800,6 +800,7 @@ namespace Ts3Fixes
             ApplyFirePitFish();        // FirePitFish.cs (docs/12262): firepitfish; hook only when on at load
             ApplyPetBathHere();        // FirePitFish.cs (docs/12262): petbathhere; hooks only when on at load
             ApplyTubSplash();          // TubSplash.cs (docs/12263): splashreact, splashreactauto, tubteenlot, tubaskfull; hooks only when on at load
+            ApplyLostSocials();       // LostSocials.cs (docs/12266): mindcontrolfx, theoryballoon; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2164,7 +2165,8 @@ namespace Ts3Fixes
         // [115493-115507] catchguests, timeoutneeds, bakesalestay, toyfootprint, bakesalereturn (YardPlay.cs, docs/12261; block 115493-115522): would / fixed / errors each, in that order.
         // [115523-115529] firepitfish / petbathhere (FirePitFish.cs, docs/12262; block 115523-115537): would / fixed / errors each, in that order; 115529 fish left alone by firepitfish.
         // [115538-115549] splashreact / splashreactauto / tubteenlot / tubaskfull (TubSplash.cs, docs/12263; block 115538-115552): would / fixed / errors each, in that order.
-        const int kCounterSlots = 115553;
+        // [115613-115618] mindcontrolfx / theoryballoon (LostSocials.cs, docs/12266; block 115613-115642): would / fixed / errors each, in that order.
+        const int kCounterSlots = 115643;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2401,6 +2403,8 @@ namespace Ts3Fixes
             {
                 case "svcleavealarm": return Instantiator.kSvcLeaveAlarm;  // EA bug fix, off (SvcLeaveAlarm.cs, docs/12100)
                 case "savestackmap": return false;  // SaveStackHooks.cs (docs/1016 §9): off until its game tests have passed
+                case "mindcontrolfx": return Instantiator.kMindcontrolfx;  // LostSocials.cs (docs/12266): Mind Control hands its two light effects to the animation, ON (EA bug fix)
+                case "theoryballoon": return Instantiator.kTheoryballoon;  // LostSocials.cs (docs/12266): the listener to Postulate Theory answers with the like or dislike balloon, ON (EA bug fix)
                 case "gohome": return Instantiator.kGoHomeShortcut;
                 case "visitarrive": return Instantiator.kVisitArrive;
                 case "visitonlot": return Instantiator.kVisitOnLot;

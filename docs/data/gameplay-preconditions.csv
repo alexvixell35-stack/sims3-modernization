@@ -607,3 +607,5 @@ splashreact_force,ForceTubSplashHandlers,Live,none: two NPCs are sent into a hot
 splashreactauto_force,ForceTubSplashHandlers,Live,none: two NPCs are sent into a hot tub placed for the test and one splashes on his own (docs/12263 repro),stress,,handler,none
 tubteenlot_force,ForceTubSplashHandlers,Live,none: an NPC in a hot tub placed for the test is undressed and EA's lot listener is called (docs/12263 repro),stress,,handler,none
 tubaskfull_force,ForceTubSplashHandlers,Live,none: the seats of a hot tub placed for the test are booked and EA's test is asked (docs/12263 repro),stress,,handler,none
+mindcontrolfx_force,ForceLostSocialsHandlers,Live,none: an NPC is made an alien and mind controls a second NPC at home (docs/12266 repro),stress,,handler,none
+theoryballoon_force,ForceLostSocialsHandlers,Live,none: an NPC tells a second NPC a theory at home (docs/12266 repro),stress,,handler,none

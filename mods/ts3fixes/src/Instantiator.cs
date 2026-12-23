@@ -43,6 +43,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kSplashreactauto = false;  // OFF by default (changes liking without an order); splashreactauto (docs/12263): the same for a splash a Sim does on his own
         [Tunable] public static bool kTubteenlot = false;  // OFF by default (would end skinny dipping the player ordered); tubteenlot (docs/12263): skinny dippers in a hot tub leave when a teen comes to the lot, as in the pool
         [Tunable] public static bool kTubaskfull = true;  // ON by default (EA bug fix); tubaskfull (docs/12263): Ask to Join is greyed out while every seat of the hot tub is taken
+        [Tunable] public static bool kMindcontrolfx = true;  // ON by default (EA bug fix); mindcontrolfx (docs/12266): Mind Control hands its two light effects to the animation
+        [Tunable] public static bool kTheoryballoon = true;  // ON by default (EA bug fix); theoryballoon (docs/12266): the listener to Postulate Theory answers with the like or dislike balloon
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

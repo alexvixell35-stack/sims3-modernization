@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro theoryballoon-force (2026-12-23): theoryballoon off then on (runtime switch, default on): the scientist tells his theory; off = BROKEN (would 115616), on = FIXED (fixed 115617). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-theoryballoon",
+      "note": "[est 8 min] theoryballoon off then on (runtime switch, default on): the scientist tells his theory; off = BROKEN (would 115616), on = FIXED (fixed 115617).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "theoryballoon-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTheoryballoon(, |$)": 1,
+        "^ts3fixes: theoryballoon result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: theoryballoon result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: theoryballoon result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTheoryballoon(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTheoryballoon, kZzz",
+            "ts3fixes: settings on: kTheoryballoon"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTheoryballoonX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: theoryballoon result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: theoryballoon result (switch off): would 115616=1, fixed 115617=0, errors 115618=0"
+          ],
+          "noMatch": [
+            "ts3fixes: theoryballoon result (switch off): would 115616=0, fixed 115617=0, errors 115618=0",
+            "ts3fixes: theoryballoon result (switch on): would 115616=1, fixed 115617=1, errors 115618=0",
+            "theoryballoon result (switch off): would 115616=1, fixed 115617=0, errors 115618=0"
+          ]
+        },
+        "^ts3fixes: theoryballoon result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: theoryballoon result (switch on): would 115616=1, fixed 115617=1, errors 115618=0"
+          ],
+          "noMatch": [
+            "ts3fixes: theoryballoon result (switch on): would 115616=1, fixed 115617=0, errors 115618=0",
+            "ts3fixes: theoryballoon result (switch off): would 115616=1, fixed 115617=0, errors 115618=0",
+            "theoryballoon result (switch on): would 115616=1, fixed 115617=1, errors 115618=0"
+          ]
+        },
+        "^ts3fixes: theoryballoon result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: theoryballoon result (switch on): would 115616=1, fixed 115617=1, errors 115618=2"
+          ],
+          "noMatch": [
+            "ts3fixes: theoryballoon result (switch on): would 115616=1, fixed 115617=1, errors 115618=0",
+            "ts3fixes: theoryballoon result (switch off): would 115616=1, fixed 115617=0, errors 115618=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

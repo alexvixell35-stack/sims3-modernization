@@ -341617,5 +341617,413 @@
         ]
       }
     }
+  },
+  {
+    "id": "mindcontrolfx-force",
+    "bug": "Mind Control runs as a plain social: the class that creates its light effects is never made, the animation finds no effect (docs/12266)",
+    "fix": "ts3fixes LostSocials.cs: mindcontrolfx (default on, EA bug fix), docs/12266",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A grown alien mind controls a visitor at home: the gestures play, the light does not. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115613 up). on: 'verdict: FIXED' (fixed 115614 up). errors 115615 = 0.",
+    "switches": [
+      "mindcontrolfx"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mindcontrolfx": false
+        },
+        "mustMatch": "\"mindcontrolfx\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mindcontrolfx_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: an NPC at home becomes an alien, a second one is with him, success is certain"
+      },
+      {
+        "cmd": "mindcontrolfx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: the alien mind controls the second Sim"
+      },
+      {
+        "cmd": "mindcontrolfx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MindcontrolfxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mindcontrolfx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mindcontrolfx": true
+        },
+        "mustMatch": "\"mindcontrolfx\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mindcontrolfx_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: an NPC at home becomes an alien, a second one is with him, success is certain"
+      },
+      {
+        "cmd": "mindcontrolfx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: the alien mind controls the second Sim"
+      },
+      {
+        "cmd": "mindcontrolfx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MindcontrolfxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mindcontrolfx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mindcontrolfx": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mindcontrolfx": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mindcontrolfx_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mindcontrolfx force (switch off): Mind Control, outcome Neutral, class SocialInteractionA, light effects in the animation: 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mindcontrolfx force (switch on): Mind Control, outcome Neutral, class SocialInteractionA, light effects in the animation: 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mindcontrolfx force (switch off): Mind Control, outcome Neutral, class SocialInteractionA, light effects in the animation: 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mindcontrolfx force (switch on): Mind Control, outcome Neutral, class SocialInteractionA, light effects in the animation: 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mindcontrolfx force (switch off): Mind Control, outcome Neutral, class SocialInteractionA, light effects in the animation: 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mindcontrolfx force (switch on): Mind Control, outcome Neutral, class SocialInteractionA, light effects in the animation: 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mindcontrolfx\":false": {
+        "match": [
+          "{\"mindcontrolfx\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mindcontrolfx\":true}"
+        ]
+      },
+      "\"mindcontrolfx\":true": {
+        "match": [
+          "{\"mindcontrolfx\":true}"
+        ],
+        "noMatch": [
+          "{\"mindcontrolfx\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mindcontrolfx result (switch off): would 115613=1, fixed 115614=0, errors 115615=0"
+        ],
+        "noMatch": [
+          "mindcontrolfx result (switch on): would 115613=1, fixed 115614=1, errors 115615=0",
+          "mindcontrolfx result (switch off): would 115613=0, fixed 115614=0, errors 115615=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mindcontrolfx result (switch on): would 115613=1, fixed 115614=1, errors 115615=0"
+        ],
+        "noMatch": [
+          "mindcontrolfx result (switch off): would 115613=1, fixed 115614=0, errors 115615=0",
+          "mindcontrolfx result (switch on): would 115613=1, fixed 115614=1, errors 115615=2",
+          "mindcontrolfx result (switch on): would 115613=1, fixed 115614=0, errors 115615=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "theoryballoon-force",
+    "bug": "Postulate Theory runs as a plain social: the answer of the listener is shown only for a class that is never made (docs/12266)",
+    "fix": "ts3fixes LostSocials.cs: theoryballoon (default on, EA bug fix), docs/12266",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with the Science skill tells somebody a theory: the listener likes or dislikes it, and no balloon says so. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115616 up). on: 'verdict: FIXED' (fixed 115617 up). errors 115618 = 0.",
+    "switches": [
+      "theoryballoon"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "theoryballoon": false
+        },
+        "mustMatch": "\"theoryballoon\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "theoryballoon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: a scientist and a listener with the Genius trait, both friends, at home"
+      },
+      {
+        "cmd": "theoryballoon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: the scientist tells his theory"
+      },
+      {
+        "cmd": "theoryballoon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TheoryballoonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "theoryballoon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "theoryballoon": true
+        },
+        "mustMatch": "\"theoryballoon\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "theoryballoon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: a scientist and a listener with the Genius trait, both friends, at home"
+      },
+      {
+        "cmd": "theoryballoon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: the scientist tells his theory"
+      },
+      {
+        "cmd": "theoryballoon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TheoryballoonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "theoryballoon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "theoryballoon": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "theoryballoon": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "theoryballoon_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"theoryballoon force (switch off): Postulate Theory, outcome Friendly, class SocialInteractionA, listener answers with the speaker's topic: False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"theoryballoon force (switch on): Postulate Theory, outcome Friendly, class SocialInteractionA, listener answers with the speaker's topic: True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"theoryballoon force (switch off): Postulate Theory, outcome Friendly, class SocialInteractionA, listener answers with the speaker's topic: False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"theoryballoon force (switch on): Postulate Theory, outcome Friendly, class SocialInteractionA, listener answers with the speaker's topic: True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"theoryballoon force (switch off): Postulate Theory, outcome Friendly, class SocialInteractionA, listener answers with the speaker's topic: False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"theoryballoon force (switch on): Postulate Theory, outcome Friendly, class SocialInteractionA, listener answers with the speaker's topic: True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"theoryballoon\":false": {
+        "match": [
+          "{\"theoryballoon\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"theoryballoon\":true}"
+        ]
+      },
+      "\"theoryballoon\":true": {
+        "match": [
+          "{\"theoryballoon\":true}"
+        ],
+        "noMatch": [
+          "{\"theoryballoon\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "theoryballoon result (switch off): would 115616=1, fixed 115617=0, errors 115618=0"
+        ],
+        "noMatch": [
+          "theoryballoon result (switch on): would 115616=1, fixed 115617=1, errors 115618=0",
+          "theoryballoon result (switch off): would 115616=0, fixed 115617=0, errors 115618=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "theoryballoon result (switch on): would 115616=1, fixed 115617=1, errors 115618=0"
+        ],
+        "noMatch": [
+          "theoryballoon result (switch off): would 115616=1, fixed 115617=0, errors 115618=0",
+          "theoryballoon result (switch on): would 115616=1, fixed 115617=1, errors 115618=2",
+          "theoryballoon result (switch on): would 115616=1, fixed 115617=0, errors 115618=0"
+        ]
+      }
+    }
   }
 ]

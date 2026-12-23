@@ -10,6 +10,7 @@ namespace Ts3Agent
             Dispatcher.Register("ping", Ping);
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
+            RegisterForceLostSocials(); // ForceLostSocialsHandlers.cs, repros mindcontrolfx-force, theoryballoon-force (docs/12266)
             RegisterReflect();
             RegisterSims();
             RegisterControl();
