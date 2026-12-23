@@ -271807,14 +271807,30 @@
       {
         "cmd": "save_game",
         "args": {
-          "name": "MoveChestSave"
+          "name": "Repro-mch1223"
         },
-        "waitS": 60
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mch1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "MoveChestSave.sims3",
+          "file": "Repro-mch1223.sims3",
           "reload": true
         },
         "waitS": 10,
@@ -271824,11 +271840,38 @@
             {
               "path": "in_world",
               "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mch1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
             }
           ],
-          "everyS": 10,
+          "everyS": 5,
           "maxS": 300
-        }
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "the clock runs a little after the load"
       },
       {
         "cmd": "movechest_save",
@@ -271865,6 +271908,15 @@
           "packchestshare": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-mch1223"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
       }
     ],
     "regexCases": {
@@ -271953,14 +272005,30 @@
       {
         "cmd": "save_game",
         "args": {
-          "name": "MoveChestWorldSave"
+          "name": "Repro-mcw1223"
         },
-        "waitS": 60
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mcw1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "MoveChestWorldSave.sims3",
+          "file": "Repro-mcw1223.sims3",
           "reload": true
         },
         "waitS": 10,
@@ -271970,11 +272038,38 @@
             {
               "path": "in_world",
               "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mcw1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
             }
           ],
-          "everyS": 10,
+          "everyS": 5,
           "maxS": 300
-        }
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "the clock runs a little after the load"
       },
       {
         "cmd": "movechest_save",
@@ -272014,6 +272109,15 @@
           "packchestshare": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-mcw1223"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
       }
     ],
     "regexCases": {
