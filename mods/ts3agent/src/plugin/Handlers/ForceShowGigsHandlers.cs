@@ -26,22 +26,22 @@ namespace Ts3Agent
     {
         static void RegisterForceShowGigs()
         {
-            Dispatcher.Register("steadygigowner_force", delegate (Args a) { return FsgRun(a, 0); });
-            Dispatcher.Register("steadygigvenue_force", delegate (Args a) { return FsgRun(a, 1); });
-            Dispatcher.Register("steadygigday_force", delegate (Args a) { return FsgRun(a, 2); });
-            Dispatcher.Register("steadygigskip_force", delegate (Args a) { return FsgRun(a, 3); });
-            Dispatcher.Register("steadygigtime_force", delegate (Args a) { return FsgRun(a, 4); });
-            Dispatcher.Register("gigoldalarm_force", delegate (Args a) { return FsgRun(a, 5); });
-            Dispatcher.Register("stagelayoutown_force", delegate (Args a) { return FsgRun(a, 6); });
+            Dispatcher.Register("steadygigowner_force", delegate (Args a) { return FsgxRun(a, 0); });
+            Dispatcher.Register("steadygigvenue_force", delegate (Args a) { return FsgxRun(a, 1); });
+            Dispatcher.Register("steadygigday_force", delegate (Args a) { return FsgxRun(a, 2); });
+            Dispatcher.Register("steadygigskip_force", delegate (Args a) { return FsgxRun(a, 3); });
+            Dispatcher.Register("steadygigtime_force", delegate (Args a) { return FsgxRun(a, 4); });
+            Dispatcher.Register("gigoldalarm_force", delegate (Args a) { return FsgxRun(a, 5); });
+            Dispatcher.Register("stagelayoutown_force", delegate (Args a) { return FsgxRun(a, 6); });
         }
 
-        static readonly string[] kFsgSwitch = { "steadygigowner", "steadygigvenue", "steadygigday", "steadygigskip", "steadygigtime", "gigoldalarm", "stagelayoutown" };
-        static readonly int[] kFsgWould = { 73030, 73033, 73036, 73039, 73042, 73045, 73048 };
-        const BindingFlags kFsgAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFsgBase;
-        static bool sFsgSet;
+        static readonly string[] kFsgxSwitch = { "steadygigowner", "steadygigvenue", "steadygigday", "steadygigskip", "steadygigtime", "gigoldalarm", "stagelayoutown" };
+        static readonly int[] kFsgxWould = { 73030, 73033, 73036, 73039, 73042, 73045, 73048 };
+        const BindingFlags kFsgxAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFsgxBase;
+        static bool sFsgxSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FsgPick(params Sim[] not)
+        static Sim FsgxPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -55,32 +55,32 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T FsgObj<T>(params string[] names) where T : GameObject
+        static T FsgxObj<T>(params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
                 T t = g as T;
-                if (t != null) { sFsgMade.Add(t); return t; }
+                if (t != null) { sFsgxMade.Add(t); return t; }
                 if (g != null) g.Destroy();
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
         }
 
-        static readonly List<GameObject> sFsgMade = new List<GameObject>();
-        delegate void FsgVoidFn();
-        static object FsgGet(object o, Type t, string f) { return t.GetField(f, kFsgAll).GetValue(o); }
-        static void FsgSet(object o, Type t, string f, object v) { t.GetField(f, kFsgAll).SetValue(o, v); }
-        static Delegate FsgFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFsgAll)); }  // bind-ok: EA's concrete methods
-        static InteractionInstance FsgMake(Type t, IGameObject target, Sim actor)
+        static readonly List<GameObject> sFsgxMade = new List<GameObject>();
+        delegate void FsgxVoidFn();
+        static object FsgxGet(object o, Type t, string f) { return t.GetField(f, kFsgxAll).GetValue(o); }
+        static void FsgxSet(object o, Type t, string f, object v) { t.GetField(f, kFsgxAll).SetValue(o, v); }
+        static Delegate FsgxFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFsgxAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FsgxMake(Type t, IGameObject target, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFsgAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFsgxAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
         // An idle NPC without a job who takes this show career for the test; undo ends it.
-        static Sim sFsgHired;
-        static Sim FsgPerf(Sims3.Gameplay.Careers.OccupationNames career, int level)
+        static Sim sFsgxHired;
+        static Sim FsgxPerf(Sims3.Gameplay.Careers.OccupationNames career, int level)
         {
             Sim s = null;
             foreach (Sim c in Sims3.Gameplay.Queries.GetObjects<Sim>())
@@ -90,22 +90,22 @@ namespace Ts3Agent
             if (s == null) throw new McpException("no idle NPC without a job on a lot");
             s.InteractionQueue.CancelAllInteractions();
             if (!s.AcquireOccupation(new Sims3.Gameplay.Careers.AcquireOccupationParameters(career, false, true)) || s.OccupationAsPerformanceCareer == null) throw new McpException("the game refused the show career");
-            sFsgHired = s;
+            sFsgxHired = s;
             for (int i = 1; i < level && s.Occupation.Level < level; i++) s.Occupation.PromoteSim();
             return s;
         }
 
-        static void FsgFire()
+        static void FsgxFire()
         {
-            Sim s = sFsgHired;
-            sFsgHired = null;
+            Sim s = sFsgxHired;
+            sFsgxHired = null;
             if (s == null || s.HasBeenDestroyed || s.Occupation == null) return;
             s.InteractionQueue.CancelAllInteractions();
             s.Occupation.LeaveJob(Sims3.Gameplay.Careers.Career.LeaveJobReason.kDebug);
         }
 
         // The prop of this class that the career gives its performers.
-        static T FsgProp<T>(Sims3.Gameplay.Careers.Occupation job) where T : GameObject
+        static T FsgxProp<T>(Sims3.Gameplay.Careers.Occupation job) where T : GameObject
         {
             for (int i = 1; i <= job.HighestLevel; i++)
             {
@@ -114,19 +114,19 @@ namespace Ts3Agent
                 foreach (Sims3.Gameplay.Careers.XpBasedCareerReward w in d.Rewards)
                 {
                     Type wt = typeof(Sims3.Gameplay.Careers.XpBasedCareerReward);  // its fields are internal
-                    string v = (string)FsgGet(w, wt, "Value"), kind = FsgGet(w, wt, "Token").ToString();
+                    string v = (string)FsgxGet(w, wt, "Value"), kind = FsgxGet(w, wt, "Token").ToString();
                     if (v == null || kind != "Object" && kind != "SimObject") continue;
                     string[] n = v.Split('/');
                     GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n[0], n.Length > 1 ? (ProductVersion)Enum.Parse(typeof(ProductVersion), n[1], true) : ProductVersion.BaseGame) as GameObject;
                     T t = g as T;
-                    if (t != null) { sFsgMade.Add(t); return t; }
+                    if (t != null) { sFsgxMade.Add(t); return t; }
                     if (g != null) g.Destroy();
                 }
             }
             throw new McpException("the career has no prop of class " + typeof(T).Name);
         }
         // Runs a public static method of ts3fixes (the pass that a world load starts).
-        static void FsgOurs(string method)
+        static void FsgxOurs(string method)
         {
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
             {
@@ -137,72 +137,72 @@ namespace Ts3Agent
             throw new McpException("ts3fixes has no " + method);
         }
         // The bought show stage, moved to a community lot without one for the test; undo puts it back.
-        static Sims3.Gameplay.Objects.PerformanceObjects.ShowStage sFsgStage;
-        static Vector3 sFsgStageWas;
-        static Sim sFsgHostWas;
-        static Lot sFsgVenue;
-        static void FsgStageUp()
+        static Sims3.Gameplay.Objects.PerformanceObjects.ShowStage sFsgxStage;
+        static Vector3 sFsgxStageWas;
+        static Sim sFsgxHostWas;
+        static Lot sFsgxVenue;
+        static void FsgxStageUp()
         {
-            foreach (Sims3.Gameplay.Objects.PerformanceObjects.ShowStage t in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.PerformanceObjects.ShowStage>(Household.ActiveHousehold.LotHome)) if (t.InWorld && !t.InUse && !t.ShowInProgress) { sFsgStage = t; break; }
-            if (sFsgStage == null) throw new McpException("no show stage on the home lot (the repro's buy_object step buys one)");
-            sFsgStageWas = sFsgStage.Position;
-            foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot && l.GetObjects<Sims3.Gameplay.Interfaces.IShowController>().Length == 0) { sFsgVenue = l; break; }
-            if (sFsgVenue == null) throw new McpException("no community lot without a stage");
-            sFsgHostWas = sFsgVenue.mProprietor;
-            sFsgStage.SetPosition(sFsgVenue.GetCenterPosition());
-            if (sFsgStage.LotCurrent != sFsgVenue) throw new McpException("the stage did not move to the community lot");
+            foreach (Sims3.Gameplay.Objects.PerformanceObjects.ShowStage t in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.PerformanceObjects.ShowStage>(Household.ActiveHousehold.LotHome)) if (t.InWorld && !t.InUse && !t.ShowInProgress) { sFsgxStage = t; break; }
+            if (sFsgxStage == null) throw new McpException("no show stage on the home lot (the repro's buy_object step buys one)");
+            sFsgxStageWas = sFsgxStage.Position;
+            foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot && l.GetObjects<Sims3.Gameplay.Interfaces.IShowController>().Length == 0) { sFsgxVenue = l; break; }
+            if (sFsgxVenue == null) throw new McpException("no community lot without a stage");
+            sFsgxHostWas = sFsgxVenue.mProprietor;
+            sFsgxStage.SetPosition(sFsgxVenue.GetCenterPosition());
+            if (sFsgxStage.LotCurrent != sFsgxVenue) throw new McpException("the stage did not move to the community lot");
         }
 
-        static void FsgStageDown()
+        static void FsgxStageDown()
         {
-            if (sFsgVenue != null) sFsgVenue.mProprietor = sFsgHostWas;
-            if (sFsgStage != null && !sFsgStage.HasBeenDestroyed) sFsgStage.SetPosition(sFsgStageWas);
-            sFsgStage = null; sFsgVenue = null; sFsgHostWas = null;
+            if (sFsgxVenue != null) sFsgxVenue.mProprietor = sFsgxHostWas;
+            if (sFsgxStage != null && !sFsgxStage.HasBeenDestroyed) sFsgxStage.SetPosition(sFsgxStageWas);
+            sFsgxStage = null; sFsgxVenue = null; sFsgxHostWas = null;
         }
-        static readonly Sim[] sFsgSims = new Sim[1];
-        static PerformanceCareer sFsgJob;
-        static Job sFsgGig;
-        static int sFsgCount;
-        static bool sFsgBug;
-        static string sFsgWhat;
-        delegate void FsgMakeFn(Occupation o, SteadyGig g);
+        static readonly Sim[] sFsgxSims = new Sim[1];
+        static PerformanceCareer sFsgxJob;
+        static Job sFsgxGig;
+        static int sFsgxCount;
+        static bool sFsgxBug;
+        static string sFsgxWhat;
+        delegate void FsgxMakeFn(Occupation o, SteadyGig g);
 
-        static SteadyGig FsgSteady(Lot venue, DaysOfTheWeek day, float hour)
+        static SteadyGig FsgxSteady(Lot venue, DaysOfTheWeek day, float hour)
         {
             SteadyGig g = new SteadyGig();
             g.Type = JobId.GigPark; g.Day = day; g.StartHour = hour; g.Duration = 3; g.Venue = venue;
-            ((List<SteadyGig>)FsgGet(sFsgJob, typeof(PerformanceCareer), "mSteadyGigs")).Add(g);
+            ((List<SteadyGig>)FsgxGet(sFsgxJob, typeof(PerformanceCareer), "mSteadyGigs")).Add(g);
             return g;
         }
 
         // A booked gig at the test venue that starts this many hours from now, with EA's own booking.
-        static Gig FsgGig(float hours)
+        static Gig FsgxGig(float hours)
         {
-            JobCreationSpec spec = new JobCreationSpec(sFsgJob, JobId.GigPark);
-            spec.mLot = sFsgVenue;
+            JobCreationSpec spec = new JobCreationSpec(sFsgxJob, JobId.GigPark);
+            spec.mLot = sFsgxVenue;
             spec.mHoursAvailable = 3;
             spec.mStartTime = new DateAndTime(SimClock.CurrentTicks + SimClock.ConvertToTicks(hours, TimeUnit.Hours));
-            if (!sFsgJob.CreateGigFromSpec(spec, false, out sFsgGig)) throw new McpException("the gig was not booked");
-            return (Gig)sFsgGig;
+            if (!sFsgxJob.CreateGigFromSpec(spec, false, out sFsgxGig)) throw new McpException("the gig was not booked");
+            return (Gig)sFsgxGig;
         }
 
-        static object FsgRun(Args a, int part)
+        static object FsgxRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFsgSwitch[part], op = a.Str("op", "read");
+            string sw = kFsgxSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FsgUndo(); sFsgSet = true; FsgSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFsgSet; FsgUndo(); return r; }
-            if (!sFsgSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FsgxUndo(); sFsgxSet = true; FsgxSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFsgxSet; FsgxUndo(); return r; }
+            if (!sFsgxSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 73050) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFsgBase = (int[])c.Clone(); FsgTrigger(part, r); return r; }
+            if (op == "trigger") { sFsgxBase = (int[])c.Clone(); FsgxTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFsgBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFsgWould[part];
-            int would = c[ws] - sFsgBase[ws], fixd = c[ws + 1] - sFsgBase[ws + 1], err = c[ws + 2] - sFsgBase[ws + 2];
+            if (sFsgxBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFsgxWould[part];
+            int would = c[ws] - sFsgxBase[ws], fixd = c[ws + 1] - sFsgxBase[ws + 1], err = c[ws + 2] - sFsgxBase[ws + 2];
             bool bug;
-            string detail = FsgRead(part, out bug);
+            string detail = FsgxRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -210,157 +210,157 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FsgSetup(int part, Dictionary<string, object> r)
+        static void FsgxSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFsgSwitch[part];
+            string sw = kFsgxSwitch[part];
             switch (sw)
             {
                 case "steadygigowner":
                 {
-                    Sim s = FsgPerf(OccupationNames.SingerCareer, 1);
-                    sFsgJob = s.OccupationAsPerformanceCareer;
-                    FsgStageUp();
-                    sFsgSims[0] = FsgPick(s);
+                    Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
+                    sFsgxJob = s.OccupationAsPerformanceCareer;
+                    FsgxStageUp();
+                    sFsgxSims[0] = FsgxPick(s);
                     break;
                 }
                 case "steadygigvenue":
                 {
-                    Sim s = FsgPerf(OccupationNames.SingerCareer, 1);
-                    sFsgJob = s.OccupationAsPerformanceCareer;
+                    Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
+                    sFsgxJob = s.OccupationAsPerformanceCareer;
                     break;
                 }
                 case "steadygigday":
                 {
-                    Sim s = FsgPerf(OccupationNames.SingerCareer, 1);
-                    sFsgJob = s.OccupationAsPerformanceCareer;
-                    FsgStageUp();
+                    Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
+                    sFsgxJob = s.OccupationAsPerformanceCareer;
+                    FsgxStageUp();
                     break;
                 }
                 case "steadygigskip":
                 {
-                    Sim s = FsgPerf(OccupationNames.SingerCareer, 1);
-                    sFsgJob = s.OccupationAsPerformanceCareer;
-                    FsgStageUp();
+                    Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
+                    sFsgxJob = s.OccupationAsPerformanceCareer;
+                    FsgxStageUp();
                     break;
                 }
                 case "steadygigtime":
                 {
-                    Sim s = FsgPerf(OccupationNames.SingerCareer, 1);
-                    sFsgJob = s.OccupationAsPerformanceCareer;
-                    FsgStageUp();
+                    Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
+                    sFsgxJob = s.OccupationAsPerformanceCareer;
+                    FsgxStageUp();
                     break;
                 }
                 case "gigoldalarm":
                 {
-                    Sim s = FsgPerf(OccupationNames.SingerCareer, 1);
-                    sFsgJob = s.OccupationAsPerformanceCareer;
-                    FsgStageUp();
+                    Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
+                    sFsgxJob = s.OccupationAsPerformanceCareer;
+                    FsgxStageUp();
                     break;
                 }
                 case "stagelayoutown":
                 {
-                    Sim s = FsgPerf(OccupationNames.SingerCareer, 1);
-                    sFsgJob = s.OccupationAsPerformanceCareer;
+                    Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
+                    sFsgxJob = s.OccupationAsPerformanceCareer;
                     break;
                 }
             }
         }
 
-        static void FsgTrigger(int part, Dictionary<string, object> r)
+        static void FsgxTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFsgSwitch[part];
+            string sw = kFsgxSwitch[part];
             switch (sw)
             {
                 case "steadygigowner":
                 {
-                    FsgSteady(sFsgVenue, SimClock.CurrentDayOfWeek, 18f).ProprietorId = 1uL;  // booked by the one who had the venue before
-                    sFsgVenue.mProprietor = sFsgSims[0];
-                    bool named = sFsgJob.GetSteadyGigProprietors().Contains(sFsgSims[0]);  // the list of the phone
-                    sFsgJob.CancelSteadyGigOwnedBySim(sFsgSims[0]);
-                    int left = ((List<SteadyGig>)FsgGet(sFsgJob, typeof(PerformanceCareer), "mSteadyGigs")).Count;
-                    sFsgBug = left == 1;
-                    sFsgWhat = "the phone names the new proprietor " + named + ", steady gigs left after the call " + left;
+                    FsgxSteady(sFsgxVenue, SimClock.CurrentDayOfWeek, 18f).ProprietorId = 1uL;  // booked by the one who had the venue before
+                    sFsgxVenue.mProprietor = sFsgxSims[0];
+                    bool named = sFsgxJob.GetSteadyGigProprietors().Contains(sFsgxSims[0]);  // the list of the phone
+                    sFsgxJob.CancelSteadyGigOwnedBySim(sFsgxSims[0]);
+                    int left = ((List<SteadyGig>)FsgxGet(sFsgxJob, typeof(PerformanceCareer), "mSteadyGigs")).Count;
+                    sFsgxBug = left == 1;
+                    sFsgxWhat = "the phone names the new proprietor " + named + ", steady gigs left after the call " + left;
                     break;
                 }
                 case "steadygigvenue":
                 {
-                    FsgSteady(null, SimClock.CurrentDayOfWeek, 18f);  // as a save has it after the lot was deleted
-                    FsgOurs("SgsLoadPass");
-                    int left = ((List<SteadyGig>)FsgGet(sFsgJob, typeof(PerformanceCareer), "mSteadyGigs")).Count;
+                    FsgxSteady(null, SimClock.CurrentDayOfWeek, 18f);  // as a save has it after the lot was deleted
+                    FsgxOurs("SgsLoadPass");
+                    int left = ((List<SteadyGig>)FsgxGet(sFsgxJob, typeof(PerformanceCareer), "mSteadyGigs")).Count;
                     string hover = "ok";
-                    try { hover = sFsgJob.DaysToWorkTooltip != null ? "ok" : "none"; } catch (NullReferenceException) { hover = "script error"; }
-                    sFsgBug = left == 1;
-                    sFsgWhat = "steady gigs without a venue " + left + ", work days of the career panel: " + hover;
+                    try { hover = sFsgxJob.DaysToWorkTooltip != null ? "ok" : "none"; } catch (NullReferenceException) { hover = "script error"; }
+                    sFsgxBug = left == 1;
+                    sFsgxWhat = "steady gigs without a venue " + left + ", work days of the career panel: " + hover;
                     break;
                 }
                 case "steadygigday":
                 {
-                    Gig g = FsgGig(-12f);  // began yesterday evening, ends now
-                    float[] chance = (float[])FsgGet(null, typeof(PerformanceCareer), "kSteadyGigChances");
+                    Gig g = FsgxGig(-12f);  // began yesterday evening, ends now
+                    float[] chance = (float[])FsgxGet(null, typeof(PerformanceCareer), "kSteadyGigChances");
                     float was = chance[4];
                     chance[4] = 100f;
-                    try { sFsgJob.CompletedShowCallback(PerformanceMeter.PerformanceResult.Legendary, sFsgVenue); }
+                    try { sFsgxJob.CompletedShowCallback(PerformanceMeter.PerformanceResult.Legendary, sFsgxVenue); }
                     finally { chance[4] = was; }
-                    List<SteadyGig> list = (List<SteadyGig>)FsgGet(sFsgJob, typeof(PerformanceCareer), "mSteadyGigs");
+                    List<SteadyGig> list = (List<SteadyGig>)FsgxGet(sFsgxJob, typeof(PerformanceCareer), "mSteadyGigs");
                     if (list.Count != 1) throw new McpException("steadygigday_force: no steady gig was booked");
-                    sFsgBug = list[0].Day != g.StartTime.DayOfWeek;
-                    sFsgWhat = "a show of " + g.StartTime.DayOfWeek + " became a steady gig on " + list[0].Day;
+                    sFsgxBug = list[0].Day != g.StartTime.DayOfWeek;
+                    sFsgxWhat = "a show of " + g.StartTime.DayOfWeek + " became a steady gig on " + list[0].Day;
                     break;
                 }
                 case "steadygigskip":
                 {
-                    SteadyGig g = FsgSteady(sFsgVenue, SimClock.CurrentDayOfWeek, 18f);
-                    sFsgStage.InSimFest = true;
-                    try { ((FsgMakeFn)FsgFn(typeof(FsgMakeFn), sFsgJob, typeof(PerformanceCareer), "CreateGigFromSteadyGig"))(sFsgJob, g); }
-                    finally { sFsgStage.InSimFest = false; }
-                    sFsgBug = !((List<SteadyGig>)FsgGet(sFsgJob, typeof(PerformanceCareer), "mSteadyGigs")).Contains(g);
-                    sFsgWhat = "a SimFest today ended the steady gig " + sFsgBug;
+                    SteadyGig g = FsgxSteady(sFsgxVenue, SimClock.CurrentDayOfWeek, 18f);
+                    sFsgxStage.InSimFest = true;
+                    try { ((FsgxMakeFn)FsgxFn(typeof(FsgxMakeFn), sFsgxJob, typeof(PerformanceCareer), "CreateGigFromSteadyGig"))(sFsgxJob, g); }
+                    finally { sFsgxStage.InSimFest = false; }
+                    sFsgxBug = !((List<SteadyGig>)FsgxGet(sFsgxJob, typeof(PerformanceCareer), "mSteadyGigs")).Contains(g);
+                    sFsgxWhat = "a SimFest today ended the steady gig " + sFsgxBug;
                     break;
                 }
                 case "steadygigtime":
                 {
-                    FsgSteady(sFsgVenue, SimClock.CurrentDayOfWeek, 19.5f);
+                    FsgxSteady(sFsgxVenue, SimClock.CurrentDayOfWeek, 19.5f);
                     string text = null, want = SimClockUtils.GetText(19, 30);
-                    foreach (Sims3.UI.HUD.UiGigInfo i in sFsgJob.GetAllScheduledGigs()) if (i.IsSteady) text = i.GigStartTime;
-                    sFsgBug = text != want;
-                    sFsgWhat = "a steady gig at half past seven is shown with the half hour " + !sFsgBug;
+                    foreach (Sims3.UI.HUD.UiGigInfo i in sFsgxJob.GetAllScheduledGigs()) if (i.IsSteady) text = i.GigStartTime;
+                    sFsgxBug = text != want;
+                    sFsgxWhat = "a steady gig at half past seven is shown with the half hour " + !sFsgxBug;
                     break;
                 }
                 case "gigoldalarm":
                 {
-                    FsgGig(8f);  // this evening
-                    sFsgCount = sFsgJob.OwnerSim.InteractionQueue.Count;
-                    sFsgJob.PushToGigLocation();  // the alarm of a gig that was cancelled this morning
-                    sFsgBug = sFsgJob.OwnerSim.InteractionQueue.Count > sFsgCount;
-                    sFsgWhat = "eight hours before the show the performer is sent to the venue " + sFsgBug;
+                    FsgxGig(8f);  // this evening
+                    sFsgxCount = sFsgxJob.OwnerSim.InteractionQueue.Count;
+                    sFsgxJob.PushToGigLocation();  // the alarm of a gig that was cancelled this morning
+                    sFsgxBug = sFsgxJob.OwnerSim.InteractionQueue.Count > sFsgxCount;
+                    sFsgxWhat = "eight hours before the show the performer is sent to the venue " + sFsgxBug;
                     break;
                 }
                 case "stagelayoutown":
                 {
-                    PerformanceCareer one = (PerformanceCareer)sFsgJob.Clone(), two = (PerformanceCareer)sFsgJob.Clone();  // two Sims take the job
-                    sFsgBug = object.ReferenceEquals(one.StageLayouts, two.StageLayouts);
-                    sFsgWhat = "two performers share one saved stage set-up " + sFsgBug;
+                    PerformanceCareer one = (PerformanceCareer)sFsgxJob.Clone(), two = (PerformanceCareer)sFsgxJob.Clone();  // two Sims take the job
+                    sFsgxBug = object.ReferenceEquals(one.StageLayouts, two.StageLayouts);
+                    sFsgxWhat = "two performers share one saved stage set-up " + sFsgxBug;
                     break;
                 }
             }
         }
 
-        static string FsgRead(int part, out bool bug)
+        static string FsgxRead(int part, out bool bug)
         {
-            bug = sFsgBug;
-            return sFsgWhat;
+            bug = sFsgxBug;
+            return sFsgxWhat;
         }
 
-        static void FsgUndo()
+        static void FsgxUndo()
         {
-            if (sFsgJob != null && sFsgGig != null) sFsgJob.RemoveJob(sFsgGig, true);
-            if (sFsgJob != null) ((List<SteadyGig>)FsgGet(sFsgJob, typeof(PerformanceCareer), "mSteadyGigs")).Clear();
-            FsgFire();
-            FsgStageDown();
-            foreach (GameObject g in sFsgMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
-            sFsgMade.Clear();
-            sFsgSims[0] = null; sFsgJob = null; sFsgGig = null; sFsgWhat = null; sFsgBug = false;
-            sFsgSet = false; sFsgBase = null;
+            if (sFsgxJob != null && sFsgxGig != null) sFsgxJob.RemoveJob(sFsgxGig, true);
+            if (sFsgxJob != null) ((List<SteadyGig>)FsgxGet(sFsgxJob, typeof(PerformanceCareer), "mSteadyGigs")).Clear();
+            FsgxFire();
+            FsgxStageDown();
+            foreach (GameObject g in sFsgxMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFsgxMade.Clear();
+            sFsgxSims[0] = null; sFsgxJob = null; sFsgxGig = null; sFsgxWhat = null; sFsgxBug = false;
+            sFsgxSet = false; sFsgxBase = null;
         }
     }
 }
