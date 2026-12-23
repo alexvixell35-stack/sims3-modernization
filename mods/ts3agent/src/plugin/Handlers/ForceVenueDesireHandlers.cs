@@ -19,14 +19,14 @@ namespace Ts3Agent
     {
         static void RegisterForceVenueDesire() { Dispatcher.Register("venuedesire_force", ForceVenueDesire); }
 
-        static int sVdfVenues, sVdfFnVenues, sVdfRuns;
-        static int[] sVdfBase, sVdfAfter;
-        const int kVdfCWould = 31800, kVdfCFixed = 31801, kVdfCErr = 31802, kVdfFWould = 31810, kVdfFFixed = 31811, kVdfFErr = 31812;
+        static int sVdfqVenues, sVdfqFnVenues, sVdfqRuns;
+        static int[] sVdfqBase, sVdfqAfter;
+        const int kVdfqCWould = 31800, kVdfqCFixed = 31801, kVdfqCErr = 31802, kVdfqFWould = 31810, kVdfqFFixed = 31811, kVdfqFErr = 31812;
 
-        static int[] VdfCounters()
+        static int[] VdfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kVdfFErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kVdfqFErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
@@ -36,44 +36,44 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                sVdfVenues = sVdfFnVenues = 0;
+                sVdfqVenues = sVdfqFnVenues = 0;
                 foreach (IMetaObject v in Sims3.Gameplay.Autonomy.Autonomy.PublicMetaObjects)
                 {
                     MetaAutonomyTuning t = v != null ? MetaAutonomyManager.GetTuning(v.GetMetaAutonomyVenueType()) : null;
                     if (t == null) continue;
-                    sVdfVenues++;
-                    if (t.DesiredSimFunction != null && v is RabbitHole) sVdfFnVenues++;
+                    sVdfqVenues++;
+                    if (t.DesiredSimFunction != null && v is RabbitHole) sVdfqFnVenues++;
                 }
-                if (sVdfFnVenues == 0) throw new McpException("venuedesire_force: no venue in this world whose tuning names a desire function (theatre, stadium, equestrian center)");
-                sVdfBase = (int[])VdfCounters().Clone();
-                sVdfAfter = null;
+                if (sVdfqFnVenues == 0) throw new McpException("venuedesire_force: no venue in this world whose tuning names a desire function (theatre, stadium, equestrian center)");
+                sVdfqBase = (int[])VdfqCounters().Clone();
+                sVdfqAfter = null;
                 Dictionary<string, object> r = Util.Obj();
-                r["venues"] = sVdfVenues; r["function_venues"] = sVdfFnVenues;
+                r["venues"] = sVdfqVenues; r["function_venues"] = sVdfqFnVenues;
                 return r;
             }
-            if (sVdfBase == null) throw new McpException("venuedesire_force: run op setup first");
+            if (sVdfqBase == null) throw new McpException("venuedesire_force: run op setup first");
             if (op == "trigger")
             {
-                sVdfRuns = (int)a.Long("runs", 3);
-                if (sVdfRuns < 1 || sVdfRuns > 50) throw new McpException("runs must be 1..50");
-                sVdfBase = (int[])VdfCounters().Clone();  // deltas of these synchronous calls only
-                for (int i = 0; i < sVdfRuns; i++) MetaAutonomyManager.CalculateTotalDesiredNumSims();
-                sVdfAfter = (int[])VdfCounters().Clone();
+                sVdfqRuns = (int)a.Long("runs", 3);
+                if (sVdfqRuns < 1 || sVdfqRuns > 50) throw new McpException("runs must be 1..50");
+                sVdfqBase = (int[])VdfqCounters().Clone();  // deltas of these synchronous calls only
+                for (int i = 0; i < sVdfqRuns; i++) MetaAutonomyManager.CalculateTotalDesiredNumSims();
+                sVdfqAfter = (int[])VdfqCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
-                t["runs"] = sVdfRuns; t["total_at_noon"] = MetaAutonomyManager.GetTotalSimsRequired(12f);
+                t["runs"] = sVdfqRuns; t["total_at_noon"] = MetaAutonomyManager.GetTotalSimsRequired(12f);
                 return t;
             }
             if (op != "read") throw new McpException("venuedesire_force: op setup|trigger|read");
-            if (sVdfAfter == null) throw new McpException("venuedesire_force: run op trigger before read");
-            int cw = sVdfAfter[kVdfCWould] - sVdfBase[kVdfCWould], cf = sVdfAfter[kVdfCFixed] - sVdfBase[kVdfCFixed], ce = sVdfAfter[kVdfCErr] - sVdfBase[kVdfCErr];
-            int fw = sVdfAfter[kVdfFWould] - sVdfBase[kVdfFWould], ff = sVdfAfter[kVdfFFixed] - sVdfBase[kVdfFFixed], fe = sVdfAfter[kVdfFErr] - sVdfBase[kVdfFErr];
+            if (sVdfqAfter == null) throw new McpException("venuedesire_force: run op trigger before read");
+            int cw = sVdfqAfter[kVdfqCWould] - sVdfqBase[kVdfqCWould], cf = sVdfqAfter[kVdfqCFixed] - sVdfqBase[kVdfqCFixed], ce = sVdfqAfter[kVdfqCErr] - sVdfqBase[kVdfqCErr];
+            int fw = sVdfqAfter[kVdfqFWould] - sVdfqBase[kVdfqFWould], ff = sVdfqAfter[kVdfqFFixed] - sVdfqBase[kVdfqFFixed], fe = sVdfqAfter[kVdfqFErr] - sVdfqBase[kVdfqFErr];
             bool cOn = ModOn("venuedesireconst") == true, fOn = ModOn("venuedesirefn") == true;
             string verdict = ce + fe > 0 ? "MIXED"
                 : cw > 0 && fw > 0 && cf == 0 && ff == 0 ? "EAPATH"
                 : cf > 0 && ff > 0 && cw == 0 && fw == 0 ? "MEMO" : "MIXED";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "venuedesire force (const " + (cOn ? "on" : "off") + ", fn " + (fOn ? "on" : "off") + "): " + sVdfRuns + " hourly venue totals over "
-                + sVdfVenues + " venues (" + sVdfFnVenues + " with a desire function): const would " + cw + ", fixed " + cf + ", errors " + ce
+            res["line"] = "venuedesire force (const " + (cOn ? "on" : "off") + ", fn " + (fOn ? "on" : "off") + "): " + sVdfqRuns + " hourly venue totals over "
+                + sVdfqVenues + " venues (" + sVdfqFnVenues + " with a desire function): const would " + cw + ", fixed " + cf + ", errors " + ce
                 + "; fn would " + fw + ", fixed " + ff + ", errors " + fe + "; verdict: " + verdict;
             res["const_would_31800"] = cw; res["const_fixed_31801"] = cf; res["fn_would_31810"] = fw; res["fn_fixed_31811"] = ff;
             return res;
