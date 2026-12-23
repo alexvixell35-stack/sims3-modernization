@@ -10,7 +10,7 @@ namespace Ts3Fixes
 {
     public static partial class Fixes
     {
-        // ---- stagedarrival (default off, townies only), the shared trip helpers of icecreamdirect and nearvenue ----
+        // ---- stagedarrival (default on since 2026-12-23, townies only), the shared trip helpers of icecreamdirect and nearvenue ----
         // "Walk on from the edge". A shortcut refused only because the destination is in view or near the household (a lot trip,
         // GoHome, a rabbit hole) places the unseen townie at the street point nearest to the destination that is out of view, then the
         // game's own trip runs and plans only the last stretch, which the player sees as a normal arrival.
@@ -71,6 +71,7 @@ namespace Ts3Fixes
             int[] rej = new int[TripStageCore.kCandReasons];
             Vector3 dir = (sim.Position - dest) / dist;
             Route r = null;
+            if (StageSidewalk(sim, dest, dist, rej, ref r, out h)) return true;
             for (int i = 0; i < n; i++)
             {
                 h = dest + dir * TripStageCore.StageAt(i);
@@ -89,6 +90,38 @@ namespace Ts3Fixes
                 TsLog(3, "stagedarrival no spot sim " + sim.ObjectId.Value + " lot " + (destLot != null ? destLot.LotId : 0UL) + " trip " + (int)dist + " m, " + n + " on the line + "
                     + es.Count + " lot entries tried, refused: in lot " + rej[0] + ", water/indoor " + rej[1] + ", seen " + rej[2] + ", colour " + rej[3] + ", not routable " + rej[4]);
             h = Vector3.Invalid;
+            return false;
+        }
+
+        // The game's own search first: a sidewalk or footpath point off screen about `reach` away (Service.GetPositionInRandomLot asks the
+        // same way). In a town built edge to edge the straight line and the lot entries mostly end inside a lot. Such a point may lie
+        // on a lot (its strip of sidewalk), so outdoors is enough here.
+        static readonly float[] kStageReach = { 60f, 120f, 200f };
+        static bool StageSidewalk(Sim sim, Vector3 dest, float dist, int[] rej, ref Route r, out Vector3 h)
+        {
+            int[] c = PatchCounters();
+            h = Vector3.Invalid;
+            foreach (float reach in kStageReach)
+            {
+                if (reach > dist - TripStageCore.kStageMinGainM) break;
+                Vector3[] at;
+                Quaternion[] turn;
+                if (!World.FindPlaceOnRoadOffScreen(null, dest, FindPlaceOnRoadOption.FootpathOrSidewalk, reach, out at, out turn) || at == null) continue;
+                foreach (Vector3 p in at)
+                {
+                    c[kCStTested]++;
+                    int why = !LotManager.RoomIdIsOutside(World.GetRoomId(p)) ? TripStageCore.kCandGround : !FarFromViewers(p) || !UfGoalUnseen(p) ? TripStageCore.kCandSeen
+                        : UfColourB(p, null) != 1 ? TripStageCore.kCandColour : -1;
+                    if (why < 0)
+                    {
+                        if (r == null) r = sim.CreateRoute();
+                        if (r.IsPointRoutable(p)) { h = p; return true; }
+                        why = TripStageCore.kCandRoute;
+                    }
+                    rej[why]++;
+                    c[kCStRej + why]++;
+                }
+            }
             return false;
         }
 

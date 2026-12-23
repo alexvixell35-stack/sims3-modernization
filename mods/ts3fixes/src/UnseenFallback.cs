@@ -661,9 +661,11 @@ namespace Ts3Fixes
         static readonly long kUfDoorTicks = Sims3.Gameplay.Utilities.SimClock.ConvertToTicks(1f, Sims3.Gameplay.Utilities.TimeUnit.Hours);
 
         // outdoors (room 0) and on the ground (within 0.5 m of the terrain): no stairs, elevators or rooms behind doors
+        // A point on no lot (street, park, field) has room -1, not 0 [verified: native 0x786F40, EA's LotManager.RoomIdIsOutside], so a
+        // test for 0 refused every street point: staged arrivals, hand-offs and snap-backs found no place.
         static bool UfOutdoorGround(Vector3 p)
         {
-            return World.GetRoomId(p) == 0 && Math.Abs(p.y - World.GetTerrainHeight(p.x, p.z)) < 0.5f;
+            return LotManager.RoomIdIsOutside(World.GetRoomId(p)) && Math.Abs(p.y - World.GetTerrainHeight(p.x, p.z)) < 0.5f;
         }
 
         // first managed frame above the route funnels and our hooks ("FullType.Method"), as routesrc reads it; Lot.PlanToLot(Ex)

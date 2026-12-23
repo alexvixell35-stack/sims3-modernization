@@ -838,7 +838,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCleanFlag value="True" />
     <kBirdTvNull value="True" />
     <kGoHomeSpot2 value="True" />
-    <kStagedArrival value="False" />
+    <kStagedArrival value="True" />
     <kIceCreamDirect value="True" />
     <kNearVenue value="True" />
     <kVisitArrive value="True" />
