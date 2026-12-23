@@ -344,4 +344,4 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 repro_earlyconsign,ReproEarlyConsignHandlers,Live,none: a household Sim is taken out of the household for one call and EA's trip-home handlers are called (docs/12308 repro),stress,,handler,none
-repro_consignreturnhh,ReproConsignReturnHandlers,Live,none: an item is consigned and EA's trip-home handler is called (docs/2099 repro),stress,,handler,none
+repro_consignreturnhh,ReproConsignReturnHandlers,Live,none: an item is consigned and EA's trip-home handler is called (docs/2099 repro),stress,,handler,live
