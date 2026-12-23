@@ -203,11 +203,12 @@ namespace Ts3Fixes
 
         // ---- townjobs ----
 
-        // Is spcareerskill (docs/4006) in this build, swapped in and on? It already draws by skill, so skills are left to it.
+        // Is spcareerskill (docs/4006) in this build and swapped in (only when on at load)? It already draws by skill, so
+        // skills are left to it.
         static bool TjbSkillsElsewhere()
         {
             FieldInfo f = typeof(Fixes).GetField("sCzSwapped", kTwmAll);
-            return f != null && (bool)f.GetValue(null) && ShortcutOn("spcareerskill");
+            return f != null && (bool)f.GetValue(null);
         }
 
         // The Sim's best level in a skill the career's levels measure (MetricSkillX), -1 = none.
