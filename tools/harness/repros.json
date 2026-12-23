@@ -307482,5 +307482,440 @@
         ]
       }
     }
+  },
+  {
+    "id": "stayoveralone-force",
+    "bug": "every 10 minutes a visit checks whether a host is at home. When nobody is, the guest is sent home. The check does not ask whether he was allowed to stay the night, while the check for \"too late to visit\" does (docs/12193)",
+    "fix": "ts3fixes EmptyHouse.cs: stayoveralone (default on, EA bug fix), docs/12193",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: You ask a friend to stay over at nine in the evening. Then the only host goes to a night shift or out to a bar: the friend is told to leave and goes home. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113130 up). on: 'verdict: FIXED' (fixed 113131 up). errors 113132 = 0.",
+    "switches": [
+      "stayoveralone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 22
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "evening: the hours in which a guest may stay over"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stayoveralone": false
+        },
+        "mustMatch": "\"stayoveralone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stayoveralone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "off arm: a test guest at the door of a neighbour's house with one to three Sims at home"
+      },
+      {
+        "cmd": "stayoveralone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "off arm: the guest gets the permission to stay the night and all hosts are moved away"
+      },
+      {
+        "cmd": "stayoveralone_force",
+        "args": {
+          "op": "do",
+          "what": "check"
+        },
+        "waitS": 1,
+        "note": "EA's own check of the visit runs, then once more without the permission"
+      },
+      {
+        "cmd": "stayoveralone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StayoveraloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stayoveralone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stayoveralone": true
+        },
+        "mustMatch": "\"stayoveralone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stayoveralone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "on arm: a test guest at the door of a neighbour's house with one to three Sims at home"
+      },
+      {
+        "cmd": "stayoveralone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "on arm: the guest gets the permission to stay the night and all hosts are moved away"
+      },
+      {
+        "cmd": "stayoveralone_force",
+        "args": {
+          "op": "do",
+          "what": "check"
+        },
+        "waitS": 1,
+        "note": "EA's own check of the visit runs, then once more without the permission"
+      },
+      {
+        "cmd": "stayoveralone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StayoveraloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stayoveralone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stayoveralone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stayoveralone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stayoveralone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stayoveralone force (switch off): a guest with permission for the night, all hosts out: sent home True; permission over: sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stayoveralone force (switch on): a guest with permission for the night, all hosts out: sent home True; permission over: sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stayoveralone force (switch off): a guest with permission for the night, all hosts out: sent home True; permission over: sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stayoveralone force (switch on): a guest with permission for the night, all hosts out: sent home True; permission over: sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stayoveralone force (switch off): a guest with permission for the night, all hosts out: sent home True; permission over: sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stayoveralone force (switch on): a guest with permission for the night, all hosts out: sent home True; permission over: sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stayoveralone\":false": {
+        "match": [
+          "{\"stayoveralone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stayoveralone\":true}"
+        ]
+      },
+      "\"stayoveralone\":true": {
+        "match": [
+          "{\"stayoveralone\":true}"
+        ],
+        "noMatch": [
+          "{\"stayoveralone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stayoveralone result (switch off): would 113130=1, fixed 113131=0, errors 113132=0"
+        ],
+        "noMatch": [
+          "stayoveralone result (switch on): would 113130=1, fixed 113131=1, errors 113132=0",
+          "stayoveralone result (switch off): would 113130=0, fixed 113131=0, errors 113132=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stayoveralone result (switch on): would 113130=1, fixed 113131=1, errors 113132=0"
+        ],
+        "noMatch": [
+          "stayoveralone result (switch off): would 113130=1, fixed 113131=0, errors 113132=0",
+          "stayoveralone result (switch on): would 113130=1, fixed 113131=1, errors 113132=2",
+          "stayoveralone result (switch on): would 113130=1, fixed 113131=0, errors 113132=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mailwaitletter-force",
+    "bug": "the reply to a love letter is put into the mailbox's hidden list at once and may be delivered only after one or two days. The mail carrier comes when that list is not empty; whether anything in it may be delivered is asked only when he puts the mail in (docs/12193)",
+    "fix": "ts3fixes EmptyHouse.cs: mailwaitletter (default on, EA bug fix), docs/12193",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Your Sim writes a love letter and there is no other mail: the mail carrier walks to the mailbox, puts nothing in and leaves, until the reply is due. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113133 up). on: 'verdict: FIXED' (fixed 113134 up). errors 113135 = 0.",
+    "switches": [
+      "mailwaitletter"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailwaitletter": false
+        },
+        "mustMatch": "\"mailwaitletter\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mailwaitletter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "mailwaitletter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the mailbox holds one reply to a love letter that is not due; the mail carrier is asked twice whether he comes, then once more when the reply is due"
+      },
+      {
+        "cmd": "mailwaitletter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailwaitletterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mailwaitletter_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailwaitletter": true
+        },
+        "mustMatch": "\"mailwaitletter\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mailwaitletter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "mailwaitletter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the mailbox holds one reply to a love letter that is not due; the mail carrier is asked twice whether he comes, then once more when the reply is due"
+      },
+      {
+        "cmd": "mailwaitletter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailwaitletterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mailwaitletter_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailwaitletter": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mailwaitletter": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mailwaitletter_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mailwaitletter force (switch off): only a reply that may not be delivered yet: the mail carrier comes True; reply due: he comes True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mailwaitletter force (switch on): only a reply that may not be delivered yet: the mail carrier comes True; reply due: he comes True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mailwaitletter force (switch off): only a reply that may not be delivered yet: the mail carrier comes True; reply due: he comes True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mailwaitletter force (switch on): only a reply that may not be delivered yet: the mail carrier comes True; reply due: he comes True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mailwaitletter force (switch off): only a reply that may not be delivered yet: the mail carrier comes True; reply due: he comes True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mailwaitletter force (switch on): only a reply that may not be delivered yet: the mail carrier comes True; reply due: he comes True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mailwaitletter\":false": {
+        "match": [
+          "{\"mailwaitletter\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mailwaitletter\":true}"
+        ]
+      },
+      "\"mailwaitletter\":true": {
+        "match": [
+          "{\"mailwaitletter\":true}"
+        ],
+        "noMatch": [
+          "{\"mailwaitletter\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mailwaitletter result (switch off): would 113133=1, fixed 113134=0, errors 113135=0"
+        ],
+        "noMatch": [
+          "mailwaitletter result (switch on): would 113133=1, fixed 113134=1, errors 113135=0",
+          "mailwaitletter result (switch off): would 113133=0, fixed 113134=0, errors 113135=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mailwaitletter result (switch on): would 113133=1, fixed 113134=1, errors 113135=0"
+        ],
+        "noMatch": [
+          "mailwaitletter result (switch off): would 113133=1, fixed 113134=0, errors 113135=0",
+          "mailwaitletter result (switch on): would 113133=1, fixed 113134=1, errors 113135=2",
+          "mailwaitletter result (switch on): would 113133=1, fixed 113134=0, errors 113135=0"
+        ]
+      }
+    }
   }
 ]

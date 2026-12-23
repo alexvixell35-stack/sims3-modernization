@@ -15097,6 +15097,26 @@
       "what": "treeabroad 114000-114002, the rest spare",
       "at": "2026-12-23T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12193",
+      "kind": "doc",
+      "from": 12193,
+      "to": 12193,
+      "by": "empty-house-1223",
+      "what": "stayoveralone, mailwaitletter",
+      "at": "2026-12-23T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-113130",
+      "kind": "fixes",
+      "from": 113130,
+      "to": 113149,
+      "by": "empty-house-1223",
+      "what": "stayoveralone 113130-113132, mailwaitletter 113133-113135, the rest spare",
+      "at": "2026-12-23T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -145,6 +145,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kChipsbodygone = true;  // ON by default (EA bug fix); chipsbodygone (docs/12215): a Plumbot keeps its trait chips when only its body is removed
         [Tunable] public static bool kAuditioncrowd = true;  // ON by default (EA bug fix); auditioncrowd (docs/12215): an audition or movie promotion calls no replacements while its owner is not there
         [Tunable] public static bool kTreeabroad = true;  // ON by default (EA bug fix); treeabroad (docs/12217): during a trip the daily clean-up of the family tree no longer cuts out relatives who live at home
+        [Tunable] public static bool kStayoveralone = true;  // ON by default (EA bug fix); stayoveralone (docs/12193): a guest who may stay the night is not sent home when all hosts go out
+        [Tunable] public static bool kMailwaitletter = true;  // ON by default (EA bug fix); mailwaitletter (docs/12193): the mail carrier does not come when the only mail is a love letter that may not be delivered yet
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

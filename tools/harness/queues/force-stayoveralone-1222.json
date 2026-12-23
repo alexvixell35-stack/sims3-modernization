@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro stayoveralone-force (2026-12-23): stayoveralone off then on (runtime switch, default on): the guest gets the permission to stay the night and all hosts are moved away; off = BROKEN (would 113130), on = FIXED (fixed 113131). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-stayoveralone",
+      "note": "[est 8 min] stayoveralone off then on (runtime switch, default on): the guest gets the permission to stay the night and all hosts are moved away; off = BROKEN (would 113130), on = FIXED (fixed 113131).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stayoveralone-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStayoveralone(, |$)": 1,
+        "^ts3fixes: stayoveralone result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stayoveralone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stayoveralone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStayoveralone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStayoveralone, kZzz",
+            "ts3fixes: settings on: kStayoveralone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStayoveraloneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stayoveralone result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stayoveralone result (switch off): would 113130=1, fixed 113131=0, errors 113132=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stayoveralone result (switch off): would 113130=0, fixed 113131=0, errors 113132=0",
+            "ts3fixes: stayoveralone result (switch on): would 113130=1, fixed 113131=1, errors 113132=0",
+            "stayoveralone result (switch off): would 113130=1, fixed 113131=0, errors 113132=0"
+          ]
+        },
+        "^ts3fixes: stayoveralone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stayoveralone result (switch on): would 113130=1, fixed 113131=1, errors 113132=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stayoveralone result (switch on): would 113130=1, fixed 113131=0, errors 113132=0",
+            "ts3fixes: stayoveralone result (switch off): would 113130=1, fixed 113131=0, errors 113132=0",
+            "stayoveralone result (switch on): would 113130=1, fixed 113131=1, errors 113132=0"
+          ]
+        },
+        "^ts3fixes: stayoveralone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stayoveralone result (switch on): would 113130=1, fixed 113131=1, errors 113132=2"
+          ],
+          "noMatch": [
+            "ts3fixes: stayoveralone result (switch on): would 113130=1, fixed 113131=1, errors 113132=0",
+            "ts3fixes: stayoveralone result (switch off): would 113130=1, fixed 113131=0, errors 113132=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
