@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro noschoolgraduate-force (2026-12-22): noschoolgraduate off then on (runtime switch, default on): EA's day change runs for this Sim, told that the town has no school; off = BROKEN (would 109703), on = FIXED (fixed 109704). Built from code, not yet run in game.",
+  "note": "Forced repro noschoolgraduate-force (2026-12-22): noschoolgraduate off then on (runtime switch, default on): EA's day change runs for both, told that the town has no school; the played Sim is then sent to the ceremony by EA's own callbacks; off = BROKEN (would 109703), on = FIXED (fixed 109704). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-noschoolgraduate",
-      "note": "[est 8 min] noschoolgraduate off then on (runtime switch, default on): EA's day change runs for this Sim, told that the town has no school; off = BROKEN (would 109703), on = FIXED (fixed 109704).",
+      "note": "[est 8 min] noschoolgraduate off then on (runtime switch, default on): EA's day change runs for both, told that the town has no school; the played Sim is then sent to the ceremony by EA's own callbacks; off = BROKEN (would 109703), on = FIXED (fixed 109704).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

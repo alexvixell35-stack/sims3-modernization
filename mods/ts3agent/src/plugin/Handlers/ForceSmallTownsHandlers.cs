@@ -9,6 +9,7 @@ using Sims3.Gameplay.Core;
 using Sims3.SimIFace;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Rewards;
 using Sims3.SimIFace.CAS;
@@ -40,6 +41,10 @@ namespace Ts3Agent
         static GraduationType sFotType;
         static AlmaMater sFotMater;
         static bool sFotBug, sFotKeep;
+        static Sim sFotPlayed;
+        static int sFotPlayedDays;
+        static GraduationType sFotPlayedType;
+        static readonly FieldInfo sFotGoing = typeof(School).GetField("sGraduatingSims", kFotAll);
         static string sFotWhat, sFotName;
 
         static Delegate FotFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFotAll)); }  // bind-ok: EA's concrete method
@@ -116,6 +121,15 @@ namespace Ts3Agent
                     SimDescription d = sFotSim.SimDescription;
                     sFotDays = d.UserDaysInCurrentAge; sFotType = d.GraduationType; sFotMater = d.AlmaMater; sFotName = d.AlmaMaterName; sFotKeep = true;
                     d.UserDaysInCurrentAge = 0; d.GraduationType = GraduationType.None; d.AlmaMater = AlmaMater.None; d.CareerManager.GraduatedSchool = rec;
+                    if (sFotGoing.GetValue(null) != null) throw new McpException("a real graduation is planned in this save");
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsGhost && s.SimDescription.AgingState != null
+                            && s.SimDescription.CareerManager != null && s.SimDescription.CareerManager.GraduatedSchool == null && s.SimDescription.BoardingSchool == null) { sFotPlayed = s; break; }
+                    if (sFotPlayed == null) throw new McpException("no played Sim who is a young adult or older");
+                    // The played Sim was marked by an earlier day change: type NoSchool, record still there.
+                    SimDescription p = sFotPlayed.SimDescription;
+                    sFotPlayedDays = p.UserDaysInCurrentAge; sFotPlayedType = p.GraduationType;
+                    p.GraduationType = GraduationType.NoSchool; p.CareerManager.GraduatedSchool = rec;
                     break;
                 }
             }
@@ -164,6 +178,23 @@ namespace Ts3Agent
                     sFotBug = d.GraduationType == GraduationType.NoSchool;
                     sFotWhat = "a Sim with a school record on the day after the birthday, no school in town: graduation " + d.GraduationType + ", diplomas " + papers;
                     if (!sFotBug && papers != 1) throw new McpException("graduated without a diploma: " + sFotWhat);
+                    // The played Sim: the same day change, then EA's two callbacks of the graduation day, called now instead of at their hour.
+                    SimDescription p = sFotPlayed.SimDescription;
+                    ((FotDay)FotFn(typeof(FotDay), AgingManager.Singleton, typeof(AgingManager), "CommonDayPassedUpdates"))(p.AgingState, null, ref silent, true);
+                    System.Collections.IDictionary going = sFotGoing.GetValue(null) as System.Collections.IDictionary;
+                    bool planned = going != null && going.Contains(p);
+                    InteractionInstance walk = null;
+                    if (planned)
+                    {
+                        ((FotVoid)FotFn(typeof(FotVoid), null, typeof(School), "ShowGraduationMessageCallback"))();
+                        ((FotVoid)FotFn(typeof(FotVoid), null, typeof(School), "StartGraduationCallback"))();
+                        foreach (InteractionInstance i in sFotPlayed.InteractionQueue.InteractionList) if (i is School.GraduateInCityHall || i is School.GraduateInPlace) walk = i;
+                        // The ceremony itself is not played: the list goes first, so EA's clean-up of the action has nothing left to do.
+                        sFotGoing.SetValue(null, null);
+                        if (walk != null) sFotPlayed.InteractionQueue.CancelInteraction(walk, false);
+                    }
+                    sFotWhat += "; a played Sim marked NoSchool earlier: graduation planned " + planned + ", sent to it " + (walk != null);
+                    if (planned == sFotBug || planned && walk == null) throw new McpException("the played Sim went another way: " + sFotWhat);
                     break;
                 }
             }
@@ -184,6 +215,13 @@ namespace Ts3Agent
                 SimDescription d = sFotSim.SimDescription;
                 d.UserDaysInCurrentAge = sFotDays; d.GraduationType = sFotType; d.AlmaMater = sFotMater; d.AlmaMaterName = sFotName; d.CareerManager.GraduatedSchool = null;
             }
+            if (sFotPlayed != null)
+            {
+                SimDescription p = sFotPlayed.SimDescription;
+                p.UserDaysInCurrentAge = sFotPlayedDays; p.GraduationType = sFotPlayedType; p.CareerManager.GraduatedSchool = null;
+                sFotGoing.SetValue(null, null);
+            }
+            sFotPlayed = null;
             sFotSim = null; sFotKeep = false; sFotBug = false; sFotWhat = null; sFotName = null;
             sFotSet = false; sFotBase = null;
         }

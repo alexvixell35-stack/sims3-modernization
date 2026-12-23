@@ -274103,7 +274103,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a young adult NPC on the day after his birthday, with a borrowed school record"
+        "note": "off arm: a young adult NPC on the day after his birthday and a played Sim marked \"NoSchool\" earlier, both with a borrowed school record"
       },
       {
         "cmd": "noschoolgraduate_force",
@@ -274111,7 +274111,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: EA's day change runs for this Sim, told that the town has no school"
+        "note": "off arm: EA's day change runs for both, told that the town has no school; the played Sim is then sent to the ceremony by EA's own callbacks"
       },
       {
         "cmd": "noschoolgraduate_force",
@@ -274155,7 +274155,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a young adult NPC on the day after his birthday, with a borrowed school record"
+        "note": "on arm: a young adult NPC on the day after his birthday and a played Sim marked \"NoSchool\" earlier, both with a borrowed school record"
       },
       {
         "cmd": "noschoolgraduate_force",
@@ -274163,7 +274163,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: EA's day change runs for this Sim, told that the town has no school"
+        "note": "on arm: EA's day change runs for both, told that the town has no school; the played Sim is then sent to the ceremony by EA's own callbacks"
       },
       {
         "cmd": "noschoolgraduate_force",
@@ -274219,20 +274219,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"noschoolgraduate force (switch off): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"noschoolgraduate force (switch off): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; a played Sim marked NoSchool earlier: graduation planned False, sent to it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"noschoolgraduate force (switch on): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"noschoolgraduate force (switch off): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"noschoolgraduate force (switch on): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; a played Sim marked NoSchool earlier: graduation planned False, sent to it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"noschoolgraduate force (switch off): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; a played Sim marked NoSchool earlier: graduation planned False, sent to it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"noschoolgraduate force (switch on): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"noschoolgraduate force (switch on): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; a played Sim marked NoSchool earlier: graduation planned False, sent to it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"noschoolgraduate force (switch off): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"noschoolgraduate force (switch on): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"noschoolgraduate force (switch off): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; a played Sim marked NoSchool earlier: graduation planned False, sent to it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"noschoolgraduate force (switch on): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; a played Sim marked NoSchool earlier: graduation planned False, sent to it False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"noschoolgraduate\":false": {
