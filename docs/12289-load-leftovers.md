@@ -17,7 +17,7 @@ open PRs have the same line without being listed.
 
 ## The fix
 
-`LoadLeftovers.cs`, one call, first in our world-quit handler. It finds the static fields of our assembly by type (a single
+`LoadLeftovers.cs`, one call, the first world-quit handler we add. It finds the static fields of our assembly by type (a single
 `AlarmHandle`, or an array, list or table of them), removes each alarm from the old world's manager and forgets the number. The fields are
 searched once per game start, the values are read once per quit. The time this takes was not measured.
 

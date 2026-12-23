@@ -24,7 +24,7 @@ namespace Ts3Fixes
 
         static List<FieldInfo> sLloFields;  // found at the first quit
 
-        // First in Instantiator's world-quit handler: a later one that only forgets would leave the alarm itself behind.
+        // The first world-quit handler Instantiator adds: a later one that only forgets would leave the alarm itself behind.
         public static void LoadLeftoversWorldQuit()
         {
             if (!ShortcutOn("loadleftovers")) return;
