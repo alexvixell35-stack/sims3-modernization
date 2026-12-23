@@ -285,6 +285,8 @@ namespace Ts3Agent
                     Collecting k = FctqSkill<Collecting>(SkillNames.Collecting);
                     System.Collections.IDictionary d = FctqFlies(k);
                     bool done = k.IsGlowBugCollector();
+                    // simler90's core asks for 8 kinds itself, so with it there is no fault to show.
+                    if (done && ModOn("fireflyall") != true) throw new McpException("the installed Collecting.IsGlowBugCollector is complete with " + d.Count + " kinds already (simler90's core mod): run this in the load without it");
                     sFctqBug = !done;
                     sFctqWhat = "all " + d.Count + " kinds of fireflies of the game caught: Firefly Collector complete " + done;
                     break;
