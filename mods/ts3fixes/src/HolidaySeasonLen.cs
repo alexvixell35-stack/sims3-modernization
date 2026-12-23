@@ -40,6 +40,8 @@ namespace Ts3Fixes
             if (!ShortcutOn("holidayseasonlen")) return;
             if (sHslHoliday == null || sHslStart == null || sHslSeason == null) { PatchCounters()[kHslErrors]++; return; }
             Patch(typeof(HolidayManager), "OnSeasonLengthChanged", typeof(HslHook), "ChangedHook", "ChangedOrig");
+            // The mark belongs to the game being played: an earlier save of the same season has the same start. A trip keeps it.
+            World.OnWorldQuitEventHandler += delegate { if (!GameStates.IsTravelling) sHslMovedPastSeason = -1; };
         }
 
         static bool HslStartValid(object hm) { return (DateAndTime)sHslStart.GetValue(hm) != DateAndTime.Invalid; }
