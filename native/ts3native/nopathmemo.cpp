@@ -464,7 +464,7 @@ static u8 NpmPlan(void* world, void* edx, int* outList, int* starts, int* goals,
     if (cmd) InterlockedIncrement(&c.cmdExempt);
     if (lift) InterlockedIncrement(&c.hhLifted);
     LARGE_INTEGER t0;
-    if (cmd || (!npc && !lift && HhExempt(true))) {
+    if (cmd || (!npc && !lift)) {
         InterlockedIncrement(&c.exempt);
         QueryPerformanceCounter(&t0);
         const u8 r0 = CallPlanEo(world, edx, outList, starts, goals, agent, doPlan, opts, out1, out2, guidLo, guidHi);
