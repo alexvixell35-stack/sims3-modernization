@@ -1,0 +1,162 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
+using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects;
+using Sims3.Gameplay.Socializing;
+using Sims3.SimIFace.CAS;
+using Sims3.UI.Controller;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12224 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // A married townsperson with a job dies by EA's own steps and comes back by EA's own callback. He keeps the name of the test:
+    // no save is written, except by savedsimkeep-saveload, which checks him again after the load (op loaded).
+    public static partial class Handlers
+    {
+        static void RegisterForceSavedSimKeep()
+        {
+            Dispatcher.Register("savedsimkeep_force", delegate (Args a) { return FskRun(a, 0); });
+        }
+
+        static readonly string[] kFskSwitch = { "savedsimkeep" };
+        static readonly int[] kFskWould = { 114200 };
+        const BindingFlags kFskAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFskBase;
+        static bool sFskSet;
+        delegate void FskBack(StateMachineClient sender, IEvent evt);
+        const string kFskMark = "Ts3keepforce";
+        static readonly List<SimDescription> sFskUsed = new List<SimDescription>();
+        static SimDescription sFskSim;
+        static bool sFskBug;
+        static string sFskWhat;
+
+        static string FskState(SimDescription d, int level, out bool bug)
+        {
+            SimDescription p = d.Partner;
+            Relationship l = p == null ? null : Relationship.Get(d, p, false);
+            bool wed = l != null && p.Partner == d && l.LTR.CurrentLTR == LongTermRelationshipTypes.Spouse;
+            Career c = d.Occupation as Career;
+            int now = c == null ? 0 : c.CareerLevel;
+            bool place = c != null && c.CareerLoc != null && c.CareerLoc.Workers.Contains(d);
+            bug = !wed || now != level || !place;
+            return "married " + wed + ", job level " + now + " of " + level + ", known at the workplace " + place;
+        }
+
+        // After a load: the Sim is found by the name the trigger gave.
+        static object FskLoaded(Dictionary<string, object> r)
+        {
+            foreach (Household h in Household.sHouseholdList)
+                foreach (SimDescription d in h.AllSimDescriptions)
+                {
+                    if (d.LastName != kFskMark) continue;
+                    bool bug;
+                    string t = FskState(d, int.Parse(d.FirstName.Substring(4)), out bug);
+                    r["line"] = "savedsimkeep after the load: " + t + "; verdict: " + (bug ? "BROKEN" : "KEPT");
+                    return r;
+                }
+            throw new McpException("the Sim of the test is not in this save");
+        }
+
+        static object FskRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFskSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "loaded") return FskLoaded(r);
+            if (op == "setup") { FskUndo(); sFskSet = true; FskSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFskSet; FskUndo(); return r; }
+            if (!sFskSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 114202) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sFskBase = (int[])c.Clone(); FskTrigger(part, r); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo|loaded");
+            if (sFskBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFskWould[part];
+            int would = c[ws] - sFskBase[ws], fixd = c[ws + 1] - sFskBase[ws + 1], err = c[ws + 2] - sFskBase[ws + 2];
+            bool bug;
+            string detail = FskRead(part, out bug);
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FskSetup(int part, Dictionary<string, object> r)
+        {
+            string sw = kFskSwitch[part];
+            switch (sw)
+            {
+                case "savedsimkeep":
+                {
+                    if (sFskSim != null) sFskUsed.Add(sFskSim);
+                    sFskSim = null;
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    {
+                        SimDescription d = s == null ? null : s.SimDescription;
+                        if (d == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || d.IsGhost || d.DeathStyle != SimDescription.DeathType.None || sFskUsed.Contains(d)) continue;
+                        SimDescription p = d.Partner;
+                        if (p == null || p.DeathStyle != SimDescription.DeathType.None || d.Household == null || d.Household.IsSpecialHousehold || d.Household != p.Household || s.Service != null || d.AssignedRole != null) continue;
+                        Relationship l = Relationship.Get(d, p, false);
+                        Career c = d.Occupation as Career;
+                        if (l == null || !l.LTR.HasInteractionBit(LongTermRelationship.InteractionBits.Marry) || c == null || c.CareerLoc == null || c.CareerLevel < 2) continue;
+                        if (sFskSim == null || c.CareerLevel > sFskSim.Occupation.CareerLevel) sFskSim = d;
+                    }
+                    if (sFskSim == null) throw new McpException("no married townsperson with a job at level 2 or above");
+                    break;
+                }
+            }
+        }
+
+        static void FskTrigger(int part, Dictionary<string, object> r)
+        {
+            string sw = kFskSwitch[part];
+            switch (sw)
+            {
+                case "savedsimkeep":
+                {
+                    SimDescription d = sFskSim, p = d.Partner;
+                    Sim s = d.CreatedSim;
+                    Occupation job = d.Occupation;
+                    int level = job.CareerLevel;
+                    Household home = d.Household;
+                    s.InteractionQueue.CancelAllInteractions();
+                    d.SetDeathStyle(SimDescription.DeathType.Burn, false);
+                    Urnstone grave = Urnstone.CreateGrave(d, false, true);
+                    if (grave == null || !GlobalFunctions.PlaceAtGoodLocation(grave, new World.FindGoodLocationParams(s.Position), false)) throw new McpException("no place for the grave");
+                    grave.GhostSetup(s, false);
+                    Urnstone.FinalizeSimDeath(d, home, false);
+                    if (d.Partner != null || d.Occupation != null) throw new McpException("the death did not end marriage and job");
+                    // The interaction Death queues for a Sim who is won back, at the moment of its animation event.
+                    Urnstone.ResurrectSim i = (Urnstone.ResurrectSim)Urnstone.ResurrectSim.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.MaxDeath), false, false);
+                    ((FskBack)Delegate.CreateDelegate(typeof(FskBack), i, typeof(Urnstone.ResurrectSim).GetMethod("EventCallbackGhostToSim", kFskAll)))(null, null);  // bind-ok: EA's concrete method
+                    if (d.IsGhost || d.DeathStyle != SimDescription.DeathType.None) throw new McpException("the Sim did not come back to life");
+                    d.FirstName = "Keep" + level; d.LastName = kFskMark;  // for the check after a load
+                    sFskWhat = "won back from Death: " + FskState(d, level, out sFskBug);
+                    break;
+                }
+            }
+        }
+
+        static string FskRead(int part, out bool bug)
+        {
+            bug = sFskBug;
+            return sFskWhat;
+        }
+
+        static void FskUndo()
+        {
+            sFskWhat = null; sFskBug = false;
+            sFskSet = false; sFskBase = null;
+        }
+    }
+}
