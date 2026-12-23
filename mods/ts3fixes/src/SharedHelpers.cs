@@ -25,5 +25,16 @@ namespace Ts3Fixes
             threw = true;
             AppliedLog().Add(name + ": pass threw " + e.Message);
         }
+
+        static readonly List<string> sThrewKinds = new List<string>();
+
+        // One ts3native.log line with the whole text for each fix and exception type, for a catch that only counts.
+        static void ThrewOncePerKind(string name, Exception e)
+        {
+            string kind = name + ": threw " + e.GetType().Name;
+            if (sThrewKinds.Contains(kind)) return;
+            sThrewKinds.Add(kind);
+            DiagLine(kind + ": " + e);
+        }
     }
 }

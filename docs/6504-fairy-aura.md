@@ -27,6 +27,10 @@ The Soothe moodlets read the fairy's level once, when they start, although proje
 more, her moodlet and those of the Sims in her aura are raised with EA's `ChangeMoodValue`. A value is never lowered, so a stronger
 fairy's aura keeps its effect.
 
+The first game run had the new value on her own moodlet and one error: `new ArrayList(Keys)` always throws in the game's mscorlib
+(`KeyCollection`'s `ICollection.CopyTo` casts the `object[]` to `TKey[]`), so the Sims in her aura kept theirs. The keys are copied one by
+one now, and an exception's text is logged once per type. [verified: decompiled; not yet run in game again]
+
 ## wingcolorseed
 
 `CASFairyData()` and `FutureDescendantService.FixupOccults` roll wings with `new Random()`, which is seeded from the clock. The members of

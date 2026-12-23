@@ -144,16 +144,21 @@ namespace Ts3Fixes
                     ReactionBroadcaster rb = sAfwBroadcaster.GetValue(b) as ReactionBroadcaster;
                     IDictionary held = rb != null ? sSthHeld.GetValue(rb) as IDictionary : null;
                     if (held != null)
-                        foreach (ObjectGuid id in new ArrayList(held.Keys))
+                    {
+                        // copied by hand: the game's mscorlib casts the target array in KeyCollection's CopyTo, so new ArrayList(Keys) always throws
+                        List<ObjectGuid> ids = new List<ObjectGuid>(held.Count);
+                        foreach (ObjectGuid id in held.Keys) ids.Add(id);
+                        foreach (ObjectGuid id in ids)
                         {
                             Sim s = GameObject.GetObject<Sim>(id);
                             BuffInstance has = s != null && s.BuffManager != null ? s.BuffManager.GetElement(BuffNames.FairyAuraEffectSoothe) : null;
                             if (has != null && has.mEffectValue < gain) s.BuffManager.ChangeMoodValue(has, gain);  // never lowers one a stronger fairy gave
                         }
+                    }
                     c[kSthFixed]++;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { c[kSthErrors]++; }
+                catch (Exception e) { c[kSthErrors]++; ThrewOncePerKind("soothelevel", e); }
             }
             public void ColorOrig() { }
         }
