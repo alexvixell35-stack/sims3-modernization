@@ -270679,6 +270679,488 @@
     ]
   },
   {
+    "id": "muralstartover-force",
+    "bug": "a click on \"Start Over\" at a half-painted mural swaps its picture even when the order is cancelled (docs/12358)",
+    "fix": "ts3fixes MuralStart.cs: muralstartover (default on, EA bug fix), docs/12358",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One resident, EA's ground mural set to half painted with a duration of ours. EA's Start Over order is made and cancelled; then one waits and begins (EA's call after the stage went to 0). Controls: the first order on an empty mural, Continue. Walk, washing and spraying are not played. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118231 up). on: 'verdict: FIXED' (118232 up).",
+    "switches": [
+      "muralstartover"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps count Sim minutes (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MuralStartCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "muralstartover": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"muralstartover\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "muralstartover_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: Start Over at a half-painted mural, cancelled before it began"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "muralstartover force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MuralStartCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "muralstartover result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "muralstartover": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"muralstartover\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "muralstartover_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: Start Over at a half-painted mural, cancelled before it began"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "muralstartover force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MuralStartCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "muralstartover result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "muralstartover": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "muralstart check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "muralstart check: hooks missing: MsoClickHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"muralstartover\":false": {
+        "match": [
+          "{\"muralstartover\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"muralstartover\":true}"
+        ]
+      },
+      "\"muralstartover\":true": {
+        "match": [
+          "{\"muralstartover\":true}"
+        ],
+        "noMatch": [
+          "{\"muralstartover\":false}"
+        ]
+      },
+      "muralstartover force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"muralstartover force (switch off): after Start Over, cancelled: old picture kept False; while the next order waits: kept False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"muralstartover force (switch off): after Start Over, cancelled: old picture kept False; while the next order waits: kept False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"muralstartover force (switch on): after Start Over, cancelled: old picture kept True; while the next order waits: kept True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "muralstartover force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"muralstartover force (switch on): after Start Over, cancelled: old picture kept True; while the next order waits: kept True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"muralstartover force (switch on): after Start Over, cancelled: old picture kept False; while the next order waits: kept False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"muralstartover force (switch off): after Start Over, cancelled: old picture kept False; while the next order waits: kept False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "muralstartover result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"muralstartover result (switch off): would 118231=1, fixed 118232=0, errors 117953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"muralstartover result (switch off): would 118231=0, fixed 118232=0, errors 117953=0\"}",
+          "{\"result\": \"muralstartover result (switch on): would 118231=1, fixed 118232=0, errors 117953=0\"}"
+        ]
+      },
+      "muralstartover result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"muralstartover result (switch on): would 118231=0, fixed 118232=1, errors 117953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"muralstartover result (switch on): would 118231=0, fixed 118232=0, errors 117953=0\"}",
+          "{\"result\": \"muralstartover result (switch off): would 118231=0, fixed 118232=1, errors 117953=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cowplantlure-force",
+    "bug": "the Store's cow plant goes on luring without its cake after a reset, and a second lure leaves the first running (docs/12358)",
+    "fix": "ts3fixes MuralStart.cs: cowplantlure (default on, EA bug fix), docs/12358",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two residents and EA's cow plant class on a toy's body. EA's lure is started, the plant is reset, another Sim is put beside it; then a second lure starts while the first runs. Control: a plant that does not lure is reset and lures for the first time. No animation of the plant, nobody is eaten. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118234 up). on: 'verdict: FIXED' (118235 up).",
+    "switches": [
+      "cowplantlure"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps count Sim minutes (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MuralStartCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cowplantlure": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cowplantlure\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cowplantlure_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "cowplantlure_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: another Sim comes to a cow plant that was reset while it lured"
+      },
+      {
+        "cmd": "cowplantlure_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cowplantlure force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MuralStartCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cowplantlure result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cowplantlure_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cowplantlure": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cowplantlure\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cowplantlure_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "cowplantlure_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: another Sim comes to a cow plant that was reset while it lured"
+      },
+      {
+        "cmd": "cowplantlure_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cowplantlure force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MuralStartCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cowplantlure result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cowplantlure_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cowplantlure": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cowplantlure_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "muralstart check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "muralstart check: hooks missing: MsoClickHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"cowplantlure\":false": {
+        "match": [
+          "{\"cowplantlure\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cowplantlure\":true}"
+        ]
+      },
+      "\"cowplantlure\":true": {
+        "match": [
+          "{\"cowplantlure\":true}"
+        ],
+        "noMatch": [
+          "{\"cowplantlure\":false}"
+        ]
+      },
+      "cowplantlure force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cowplantlure force (switch off): after a reset the plant without cake lures a newcomer True; a second lure ended the first False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cowplantlure force (switch off): after a reset the plant without cake lures a newcomer True; a second lure ended the first False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cowplantlure force (switch on): after a reset the plant without cake lures a newcomer False; a second lure ended the first True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "cowplantlure force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cowplantlure force (switch on): after a reset the plant without cake lures a newcomer False; a second lure ended the first True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cowplantlure force (switch on): after a reset the plant without cake lures a newcomer True; a second lure ended the first False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cowplantlure force (switch off): after a reset the plant without cake lures a newcomer True; a second lure ended the first False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "cowplantlure result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"cowplantlure result (switch off): would 118234=1, fixed 118235=0, errors 117953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cowplantlure result (switch off): would 118234=0, fixed 118235=0, errors 117953=0\"}",
+          "{\"result\": \"cowplantlure result (switch on): would 118234=1, fixed 118235=0, errors 117953=0\"}"
+        ]
+      },
+      "cowplantlure result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"cowplantlure result (switch on): would 118234=0, fixed 118235=1, errors 117953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cowplantlure result (switch on): would 118234=0, fixed 118235=0, errors 117953=0\"}",
+          "{\"result\": \"cowplantlure result (switch off): would 118234=0, fixed 118235=1, errors 117953=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

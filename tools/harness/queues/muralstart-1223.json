@@ -1,0 +1,143 @@
+{
+  "note": "The two forced repros of docs/12358 in one game session (2026-12-23), each off then on (runtime switches). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-muralstartover",
+      "note": "[est 14 min] muralstartover off then on (runtime switch, default on): Start Over at a half-painted mural, cancelled before it began; off = BROKEN (would 118231), on = FIXED (118232).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "muralstartover-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMuralStartOver(, |$)": 1,
+        "^ts3fixes: muralstartover result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: muralstartover result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMuralStartOver(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMuralStartOver, kZzz",
+            "ts3fixes: settings on: kMuralStartOver"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMuralStartOverX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: muralstartover result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: muralstartover result (switch off): would 118231=1, fixed 118232=0"
+          ],
+          "noMatch": [
+            "ts3fixes: muralstartover result (switch off): would 118231=0, fixed 118232=0",
+            "ts3fixes: muralstartover result (switch on): would 118231=1, fixed 118232=1",
+            "muralstartover result (switch off): would 118231=1, fixed 118232=0"
+          ]
+        },
+        "^ts3fixes: muralstartover result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: muralstartover result (switch on): would 118231=1, fixed 118232=1"
+          ],
+          "noMatch": [
+            "ts3fixes: muralstartover result (switch on): would 118231=1, fixed 118232=0",
+            "ts3fixes: muralstartover result (switch off): would 118231=1, fixed 118232=1",
+            "muralstartover result (switch on): would 118231=1, fixed 118232=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-cowplantlure",
+      "note": "[est 14 min] cowplantlure off then on (runtime switch, default on): another Sim comes to a cow plant that was reset while it lured; off = BROKEN (would 118234), on = FIXED (118235).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cowplantlure-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCowPlantLure(, |$)": 1,
+        "^ts3fixes: cowplantlure result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: cowplantlure result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCowPlantLure(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCowPlantLure, kZzz",
+            "ts3fixes: settings on: kCowPlantLure"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCowPlantLureX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cowplantlure result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: cowplantlure result (switch off): would 118234=1, fixed 118235=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cowplantlure result (switch off): would 118234=0, fixed 118235=0",
+            "ts3fixes: cowplantlure result (switch on): would 118234=1, fixed 118235=1",
+            "cowplantlure result (switch off): would 118234=1, fixed 118235=0"
+          ]
+        },
+        "^ts3fixes: cowplantlure result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: cowplantlure result (switch on): would 118234=1, fixed 118235=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cowplantlure result (switch on): would 118234=1, fixed 118235=0",
+            "ts3fixes: cowplantlure result (switch off): would 118234=1, fixed 118235=1",
+            "cowplantlure result (switch on): would 118234=1, fixed 118235=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    }
+  ]
+}
