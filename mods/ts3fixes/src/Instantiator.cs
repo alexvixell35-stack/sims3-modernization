@@ -9,6 +9,7 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kSpacesimpay = true;  // ON by default (EA bug fix); spacesimpay (docs/12253): the space simulator on a lot without a household takes the fee and gives the ride
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
