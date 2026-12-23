@@ -174,6 +174,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kBachelorleft = true;  // ON by default (EA bug fix); bachelorleft (docs/12232): a bachelor party that is cut short takes costume and party mood off its guests
         [Tunable] public static bool kBachelorretry = true;  // ON by default (EA bug fix); bachelorretry (docs/12232): a bachelor party cancelled before it began can be planned again
         [Tunable] public static bool kCelebinvitelost = true;  // ON by default (EA bug fix); celebinvitelost (docs/12232): the invitation to a celebrity's party waits until such a party exists, also over a load
+        [Tunable] public static bool kCostumeguest = true;  // ON by default (EA bug fix); costumeguest (docs/12218): a guest in a costume is no longer treated as wrongly dressed at a costume party
+        [Tunable] public static bool kSimfestnostars = true;  // ON by default (EA bug fix); simfestnostars (docs/12218): a SimFest without a performer asks for another one, and ends when it is too late
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

@@ -74,6 +74,7 @@ namespace Ts3Agent
             RegisterForceChallengeRewards2(); // ForceChallengeRewards2Handlers.cs, repros progreeter-force, fireflyall-force, felinefisher-force, fireflycatch-force, neverrefuse-force (docs/12226)
             RegisterForceLostOnLoad(); // ForceLostOnLoadHandlers.cs, repros storebuffload-force, resortweddingload-force, spawnerwaitload-force (docs/12229)
             RegisterForceEventRest(); // ForceEventRestHandlers.cs, repros promdateage-force, boothflirty-force, bachelorleft-force, bachelorretry-force, celebinvitelost-force (docs/12232)
+            RegisterForcePartyStage(); // ForcePartyStageHandlers.cs, repros costumeguest-force, simfestnostars-force (docs/12218)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
