@@ -50,7 +50,9 @@ Nothing of ours goes into the save. The added step is the one EA gives when the 
 
 ## Repro
 
-None of these has been run in game.
+First load, 2026-12-23: none of them gave a result. `questchainkeep-force` got no answer from the agent for good while the game went on (switch off, before any verdict); the cause is **not found**. Read in EA's code: adding a quest without the accept dialog and cancelling it contain no sleep and no modal dialog, and the quest tables have no endless chain. `questsimspawn-force` and `questsimspawn-empty-force` found no quest for the Sim; the old message did not say why.
+
+Since then the tests run in a task of their own (`QuestTestJob.cs`): the command answers at once, a log line names each step before EA's call, and after 30 real seconds (our number) the job is a FAIL with the step's name, whether its task waits or is gone, and whether a dialog is open. The Sim's running quests are held out of their slots for the test and put back by the undo; a setup error counts the refused quests per condition. Not run in game yet.
 
 `questsimspawn-force` (queue `questsimspawn-1223`), without a trip. A role Sim is made as a description without a body, in a role type nobody has in the town, and a quest step asks for that role:
 

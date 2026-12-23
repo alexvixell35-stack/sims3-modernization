@@ -22,6 +22,7 @@ namespace Ts3Agent
     // questsimspawn_force op run, case before | shift | empty | gone | dead;  op read (poll until done);  op undo.
     //   before / shift: his Sim before / in the role's hours. empty: every Sim of one role type of the town loses the job for the test.
     //   gone: an import whose target exists no more, the quest asks for the role. dead: control, the quest asked for this one dead Sim.
+    // op run and hold start a task and answer at once; op wait: done, failed (setup, or the step it stopped at).
     // op hold: for the save test, two quests: one step waits, one next step was given and cancelled. op replant: the lines again after the load.
     // op held: who waits. "setup:" says nothing about the fix.
     public static partial class Handlers
@@ -91,25 +92,30 @@ namespace Ts3Agent
         static QsfPicked QsfPick(Sim me, bool once)
         {
             OpportunityManager m = me.OpportunityManager; OpportunityHistory hist = me.SimDescription.OpportunityHistory;
+            Dictionary<string, int> why = new Dictionary<string, int>();
+            QtjStep("pick a quest");
             foreach (OpportunityNames g in Enum.GetValues(typeof(OpportunityNames)))
             {
                 Opportunity p = OpportunityManager.GetStaticOpportunity(g);
                 Opportunity s = p == null ? null : OpportunityManager.GetStaticOpportunity(p.SharedData.mCompletionTriggerOpportunity);
-                if (s == null || s == p || p.OpportunityCategory != s.OpportunityCategory || !QckPlain(s) || s.SetupObjectType != OpportunityObjectTypes.Undefined) continue;
-                if (s.SharedData.mSourceType != OpportunityTargetTypes.Undefined || s.SharedData.mTargetType != OpportunityTargetTypes.Undefined) continue;
-                if (m.GetActiveOpportunity(s.OpportunityCategory) != null || hist.HasCurrentOpportunity(s.OpportunityCategory)) continue;
-                if (hist.HasCompletedOpportunity(me, p.Guid) || hist.HasCompletedOpportunity(me, s.Guid) || hist.HasRejectedOpportunity(s.Guid)) continue;
-                if (sQsfPicks.Count > 0 && sQsfPicks[0].Step.OpportunityCategory == s.OpportunityCategory) continue;
-                if (once && ((p.RepeatLevel != Repeatability.Never && p.RepeatLevel != Repeatability.OncePerHousehold) || p.SharedData.mCompletionWinChance < 100)) continue;
+                if (p == null) continue;
+                if (s == null || s == p) { QtjNo(why, "no next step"); continue; }
+                if (p.OpportunityCategory != s.OpportunityCategory || !QckPlain(s)) { QtjNo(why, "next step in another slot, bound to a world or a finished-before test"); continue; }
+                if (s.SetupObjectType != OpportunityObjectTypes.Undefined || s.SharedData.mSourceType != OpportunityTargetTypes.Undefined || s.SharedData.mTargetType != OpportunityTargetTypes.Undefined) { QtjNo(why, "needs a source, target or object"); continue; }
+                if (m.GetActiveOpportunity(s.OpportunityCategory) != null || hist.HasCurrentOpportunity(s.OpportunityCategory)) { QtjNo(why, "slot taken"); continue; }
+                if (hist.HasCompletedOpportunity(me, p.Guid) || hist.HasCompletedOpportunity(me, s.Guid)) { QtjNo(why, "done before"); continue; }
+                if (hist.HasRejectedOpportunity(s.Guid)) { QtjNo(why, "rejected before"); continue; }
+                if (sQsfPicks.Count > 0 && sQsfPicks[0].Step.OpportunityCategory == s.OpportunityCategory) { QtjNo(why, "same slot as the first quest"); continue; }
+                if (once && ((p.RepeatLevel != Repeatability.Never && p.RepeatLevel != Repeatability.OncePerHousehold) || p.SharedData.mCompletionWinChance < 100)) { QtjNo(why, "repeatable or not sure to be won"); continue; }
                 int planted = sQsfWas.Count;
                 int n = 0;
                 for (Opportunity o = s; o != null && n < 40; o = OpportunityManager.GetStaticOpportunity(o.SharedData.mCompletionTriggerOpportunity), n++) QsfPlant(o, null);
-                if (n >= 40 || !s.IsAvailable(me)) { QsfPutBack(planted); continue; }
+                if (n >= 40 || !s.IsAvailable(me)) { QsfPutBack(planted); QtjNo(why, "not available to this Sim"); continue; }
                 QsfPicked r = new QsfPicked(); r.Prev = p; r.Step = s; r.Last = hist.GetLastOpportunity(s.OpportunityCategory);
                 sQsfPicks.Add(r);
                 return r;
             }
-            throw new McpException("setup: no quest in the tables that this Sim could go on with (his opportunity slots may be taken)");
+            throw QtjNone(why);
         }
 
         // A role type nobody has in this town. shift: 1 its hours are now, 0 they are not.
@@ -199,6 +205,7 @@ namespace Ts3Agent
                     hist.DEBUG_ForceNotCompleteOpportunity(p.Prev.Guid);
                 }
             sQsfPicks.Clear();
+            QtjGiveBack(me);
             QsfPutBack();
             QsfRehire();
             SimDescription d = sQsfMade; sQsfMade = null;
@@ -216,6 +223,7 @@ namespace Ts3Agent
             me.SimDescription.OpportunityHistory.SetLastOpportunityGiven(p.Prev.Guid, p.Step.OpportunityCategory);  // as after the finished step
             List<OpportunityNames> chain = new List<OpportunityNames>(); chain.Add(p.Prev.Guid);
             Opportunity added;
+            QtjStep("AddOpportunityNow " + p.Step.Guid);
             return me.OpportunityManager.AddOpportunityNow(p.Step.Guid, null, null, chain, false, out added);
         }
 
@@ -231,6 +239,7 @@ namespace Ts3Agent
             OpportunityManager.OpportunityPropagateInfo target = new OpportunityManager.OpportunityPropagateInfo(null, null, OpportunityTargetTypes.Sim, MiniSimDescription.Find(targetDesc), info.OriginalTarget);
             IList removed = VifRemoved(me.OpportunityManager);
             int before = removed.Count;
+            QtjStep("AddOpportunityFromTravel " + step.Guid);
             me.OpportunityManager.AddOpportunityFromTravel(info, step.Guid, null, target, info.Chain, false);
             sQsfDropped = removed.Count - before;
             while (removed.Count > before) removed.RemoveAt(removed.Count - 1);  // no notice later
@@ -241,16 +250,24 @@ namespace Ts3Agent
             RequireLive();
             string op = a.Str("op", "read");
             Sim me = Sim.ActiveActor;
-            if (op == "undo") { QsfUndo(me); return QckLine("undone"); }
+            if (op == "undo") { QtjStop(); QsfUndo(me); return QckLine("undone"); }
             if (me == null || me.OpportunityManager == null) throw new McpException("setup: no played Sim");
             if (op == "run" || op == "hold")
             {
+                QtjStop();
                 QsfUndo(me);
                 sQsfCase = op == "hold" ? "save" : a.Str("case", "before"); sQsfDropped = 0;
-                try { QsfRun(me); }
-                catch { QsfUndo(me); throw; }
-                return QckLine("questsimspawn force: " + sQsfCase + ", " + sQsfPicks[0].Prev.Guid + " -> " + sQsfPicks[0].Step.Guid + ", role " + sQsfType);
+                return QtjStart("questsimspawn force " + sQsfCase, delegate
+                {
+                    try { QsfRun(me); }
+                    catch (ResetException) { throw; }  // taken away: op undo puts everything back
+                    catch { QsfUndo(me); throw; }
+                    return "questsimspawn force: " + sQsfCase + ", " + sQsfPicks[0].Prev.Guid + " -> " + sQsfPicks[0].Step.Guid + ", role " + sQsfType;
+                });
             }
+            Dictionary<string, object> job = QtjRead();
+            if (op == "wait") { if (job == null) throw new McpException("setup: run op run or hold first"); return job; }
+            if (job != null && (job.ContainsKey("failed") || !(bool)job["done"])) throw new McpException((string)job["line"]);
             if (sQsfPicks.Count == 0) throw new McpException("setup: run op run or hold first");
             if (op == "replant")
             {
@@ -275,7 +292,7 @@ namespace Ts3Agent
                     + "; verdict: " + ((waits || there) && !back && QckCount(kQsf + 2) == 0 ? "KEPT" : "NOBUG");
                 return res;
             }
-            if (op != "read") throw new McpException("questsimspawn_force: op run|read|undo|hold|replant|held");
+            if (op != "read") throw new McpException("questsimspawn_force: op run|wait|read|undo|hold|replant|held");
             int[] c = VifCounters(), b = sQsfBase; int[] k = new int[9];
             for (int i = 0; i < 9; i++) k[i] = c[kQsf + i] - b[kQsf + i];
             if (!there && (sQsfCase == "before" || sQsfCase == "shift" || sQsfCase == "gone") && sQsfMade.AssignedRole == null) throw new McpException("setup: EA's role task took the made Sim's role away in between, run again");
@@ -295,7 +312,10 @@ namespace Ts3Agent
 
         static void QsfRun(Sim me)
         {
+            QtjStep("free the quest slots");
+            QtjFreeSlots(me);
             QsfPicked p = QsfPick(me, sQsfCase == "save");
+            QtjStep(sQsfCase == "empty" ? "RemoveSimFromRole" : "find a free role");
             if (sQsfCase == "empty") QsfEmpty();
             else QsfRole(sQsfCase == "shift" || sQsfCase == "save" ? 1 : 0);
             if (sQsfCase == "save")
@@ -304,10 +324,12 @@ namespace Ts3Agent
                 OpportunityHistory hist = me.SimDescription.OpportunityHistory;
                 hist.DEBUG_ForceCompleteOpportunity(p.Prev.Guid); hist.DEBUG_ForceCompleteOpportunity(no.Prev.Guid);
                 if (!QsfChain(me, no)) throw new McpException("setup: EA refuses the second quest's step with nothing missing");
+                QtjStep("CancelOpportunity " + no.Step.Guid);
                 me.OpportunityManager.CancelOpportunity(no.Step.Guid, true);
                 no.Step.SharedData.mRequirementList = QckOnly(QsfLine(sQsfType));  // now only "it was given" keeps it away
             }
-            else if (sQsfCase != "empty") QsfMake(sQsfCase != "dead");
+            else if (sQsfCase != "empty") QtjStep("make the role Sim");
+            if (sQsfCase != "empty" && sQsfCase != "save") QsfMake(sQsfCase != "dead");
             sQsfBase = (int[])VifCounters().Clone();
             Opportunity.OpportunitySharedData d = p.Step.SharedData;
             if (sQsfCase == "gone" || sQsfCase == "dead")

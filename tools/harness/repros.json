@@ -270741,9 +270741,32 @@
         "args": {
           "op": "run"
         },
+        "timeoutS": 60,
+        "waitS": 1,
+        "until": {
+          "cmd": "questchainkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "off arm: started, then polled until its own task is done; a stop is a FAIL with the step"
+      },
+      {
+        "cmd": "questchainkeep_force",
+        "args": {
+          "op": "read"
+        },
         "mustMatch": "questchainkeep force \\(switch off\\): .*verdict: BROKEN",
-        "note": "off arm verdict",
-        "timeoutS": 120
+        "note": "off arm verdict"
       },
       {
         "cmd": "reflect_call",
@@ -270780,9 +270803,32 @@
         "args": {
           "op": "run"
         },
+        "timeoutS": 60,
+        "waitS": 1,
+        "until": {
+          "cmd": "questchainkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "on arm: started, then polled until its own task is done; a stop is a FAIL with the step"
+      },
+      {
+        "cmd": "questchainkeep_force",
+        "args": {
+          "op": "read"
+        },
         "mustMatch": "questchainkeep force \\(switch on\\): .*verdict: FIXED",
-        "note": "on arm verdict",
-        "timeoutS": 120
+        "note": "on arm verdict"
       },
       {
         "cmd": "reflect_call",
@@ -270947,9 +270993,24 @@
           "op": "run",
           "case": "before"
         },
-        "timeoutS": 120,
+        "timeoutS": 60,
         "waitS": 1,
-        "note": "before, off arm: EA's own call"
+        "until": {
+          "cmd": "questsimspawn_force",
+          "args": {
+            "op": "wait"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "before, off arm: EA's own call: started, then polled until its own task is done; a stop is a FAIL with the step"
       },
       {
         "cmd": "questsimspawn_force",
@@ -270974,9 +271035,24 @@
           "op": "run",
           "case": "shift"
         },
-        "timeoutS": 120,
+        "timeoutS": 60,
         "waitS": 1,
-        "note": "shift, off arm: EA's own call"
+        "until": {
+          "cmd": "questsimspawn_force",
+          "args": {
+            "op": "wait"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "shift, off arm: EA's own call: started, then polled until its own task is done; a stop is a FAIL with the step"
       },
       {
         "cmd": "questsimspawn_force",
@@ -271001,9 +271077,24 @@
           "op": "run",
           "case": "gone"
         },
-        "timeoutS": 120,
+        "timeoutS": 60,
         "waitS": 1,
-        "note": "gone, off arm: EA's own call"
+        "until": {
+          "cmd": "questsimspawn_force",
+          "args": {
+            "op": "wait"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "gone, off arm: EA's own call: started, then polled until its own task is done; a stop is a FAIL with the step"
       },
       {
         "cmd": "questsimspawn_force",
@@ -271049,9 +271140,24 @@
           "op": "run",
           "case": "before"
         },
-        "timeoutS": 120,
+        "timeoutS": 60,
         "waitS": 1,
-        "note": "before, on arm: EA's own call"
+        "until": {
+          "cmd": "questsimspawn_force",
+          "args": {
+            "op": "wait"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "before, on arm: EA's own call: started, then polled until its own task is done; a stop is a FAIL with the step"
       },
       {
         "cmd": "questsimspawn_force",
@@ -271098,9 +271204,24 @@
           "op": "run",
           "case": "shift"
         },
-        "timeoutS": 120,
+        "timeoutS": 60,
         "waitS": 1,
-        "note": "shift, on arm: EA's own call"
+        "until": {
+          "cmd": "questsimspawn_force",
+          "args": {
+            "op": "wait"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "shift, on arm: EA's own call: started, then polled until its own task is done; a stop is a FAIL with the step"
       },
       {
         "cmd": "questsimspawn_force",
@@ -271147,9 +271268,24 @@
           "op": "run",
           "case": "gone"
         },
-        "timeoutS": 120,
+        "timeoutS": 60,
         "waitS": 1,
-        "note": "gone, on arm: EA's own call"
+        "until": {
+          "cmd": "questsimspawn_force",
+          "args": {
+            "op": "wait"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "gone, on arm: EA's own call: started, then polled until its own task is done; a stop is a FAIL with the step"
       },
       {
         "cmd": "questsimspawn_force",
@@ -271196,9 +271332,24 @@
           "op": "run",
           "case": "dead"
         },
-        "timeoutS": 120,
+        "timeoutS": 60,
         "waitS": 1,
-        "note": "dead, on arm: EA's own call"
+        "until": {
+          "cmd": "questsimspawn_force",
+          "args": {
+            "op": "wait"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "dead, on arm: EA's own call: started, then polled until its own task is done; a stop is a FAIL with the step"
       },
       {
         "cmd": "questsimspawn_force",
@@ -271323,9 +271474,24 @@
           "op": "run",
           "case": "empty"
         },
-        "timeoutS": 120,
+        "timeoutS": 60,
         "waitS": 1,
-        "note": "empty, off arm: EA's own call"
+        "until": {
+          "cmd": "questsimspawn_force",
+          "args": {
+            "op": "wait"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "empty, off arm: EA's own call: started, then polled until its own task is done; a stop is a FAIL with the step"
       },
       {
         "cmd": "questsimspawn_force",
@@ -271371,9 +271537,24 @@
           "op": "run",
           "case": "empty"
         },
-        "timeoutS": 120,
+        "timeoutS": 60,
         "waitS": 1,
-        "note": "empty, on arm: EA's own call"
+        "until": {
+          "cmd": "questsimspawn_force",
+          "args": {
+            "op": "wait"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "empty, on arm: EA's own call: started, then polled until its own task is done; a stop is a FAIL with the step"
       },
       {
         "cmd": "questsimspawn_force",
@@ -271497,9 +271678,24 @@
         "args": {
           "op": "hold"
         },
-        "timeoutS": 120,
-        "waitS": 2,
-        "note": "one step waits, one next step was given and cancelled"
+        "timeoutS": 60,
+        "waitS": 1,
+        "until": {
+          "cmd": "questsimspawn_force",
+          "args": {
+            "op": "wait"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "one step waits, one next step was given and cancelled: started, then polled until its own task is done; a stop is a FAIL with the step"
       },
       {
         "cmd": "questsimspawn_force",
