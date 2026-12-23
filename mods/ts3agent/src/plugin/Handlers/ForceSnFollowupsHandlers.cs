@@ -39,17 +39,18 @@ namespace Ts3Agent
         }
 
         static Sim sFsfxA, sFsfxB;
-        static bool sFsfxMermaid, sFsfxSkillA, sFsfxSkillB, sFsfxDone, sFsfxKept;
+        static InteractionInstance sFsfxUp;
+        static bool sFsfxReady, sFsfxMermaid, sFsfxSkillA, sFsfxSkillB, sFsfxDone, sFsfxKept;
         static GameObject sFsfxObj;
         static Upgrade sFsfxHad;
         static int sFsfxPicks;
         static GraffitiSurface sFsfxWall;
         static int[] sFsfxBase;
 
-        static Sim FsfxPick(Sim not)
+        static Sim FsfxPick(Sim not, bool standing)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.IsSelectable && s.Service == null && s.SimDescription.AssignedRole == null
+                if (s != null && s != not && (!standing || s.Posture == s.Standing) && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.IsSelectable && s.Service == null && s.SimDescription.AssignedRole == null
                     && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && s.SimDescription.DeathStyle == SimDescription.DeathType.None && s.OccultManager != null && s.OccultManager.CurrentOccultTypes == OccultTypes.None
                     && !s.IsOutfitPending() && !s.BuffManager.HasTransformBuff() && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.SimInRabbitHolePosture && !s.IsSleeping) return s;
             return null;
@@ -66,8 +67,8 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 FsfxUndo();
-                sFsfxA = FsfxPick(null);
-                if (part == 2) sFsfxB = FsfxPick(sFsfxA);
+                sFsfxA = part == 2 ? FsfxPick(null, true) ?? FsfxPick(null, false) : FsfxPick(null, false);  // the painter is brought to the mural: rather one who stands already
+                if (part == 2) sFsfxB = FsfxPick(sFsfxA, false);
                 if (sFsfxA == null || (part == 2 && sFsfxB == null)) { sFsfxA = null; throw new McpException(sw + "_force: not enough free adults on a lot"); }
                 sFsfxBase = (int[])c.Clone();
                 try { FsfxSetup(part); }
@@ -76,6 +77,14 @@ namespace Ts3Agent
                 return r;
             }
             if (sFsfxA == null || sFsfxBase == null) throw new McpException(sw + "_force: run op setup first");
+            if (op == "ready")
+            {
+                if (part != 2) throw new McpException(sw + "_force: op ready is for graffitiqueue only");
+                if (!sFsfxReady && FsfxStand(sFsfxA)) { FsfxBring(); sFsfxReady = true; }
+                r["ready"] = sFsfxReady; r["posture"] = sFsfxA.Posture != null ? sFsfxA.Posture.ToString() : "none";
+                return r;
+            }
+            if (op == "trigger" && part == 2 && !sFsfxReady) throw new McpException("graffitiqueue_force: setup: " + sFsfxA.FullName + " does not stand yet (posture " + sFsfxA.Posture + "); poll op ready first");
             if (op == "trigger")
             {
                 sFsfxBase = (int[])c.Clone();
@@ -93,6 +102,7 @@ namespace Ts3Agent
                 }
                 else
                 {
+                    sFsfxA.InteractionQueue.CancelAllInteractions();  // what he began on his own since op ready
                     InteractionInstance paint = GraffitiSurface.Start.Singleton.CreateInstance(sFsfxWall, sFsfxA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     // AddNext answers no without a word: ask EA's test first and tell its reason
                     InteractionInstanceParameters ip = paint.GetInteractionParameters();
@@ -150,10 +160,23 @@ namespace Ts3Agent
             Sims3.Gameplay.RandomObjectPlacementParams where = new Sims3.Gameplay.RandomObjectPlacementParams(false, true);
             where.FglParams.BooleanConstraints = FindGoodLocationBooleans.PreferEmptyTiles | FindGoodLocationBooleans.Routable;
             if (!Sims3.Gameplay.GlobalFunctions.PlaceObjectOnLot(sFsfxWall, home, where)) throw new McpException("graffitiqueue_force: no free ground on the home lot");
-            sFsfxA.InteractionQueue.CancelAllInteractions();
-            if (sFsfxA.LotCurrent == home) return;
-            // from another lot the walk alone outlasts the step
-            if (sFsfxA.Posture != sFsfxA.Standing) throw new McpException("graffitiqueue_force: " + sFsfxA.FullName + " is on another lot and not standing (posture " + sFsfxA.Posture + ")");
+            FsfxStand(sFsfxA);  // op ready brings him to the mural once he stands
+        }
+
+        // Ends what the Sim does. EA's own order takes him out of a seat or a conversation; it runs after this call.
+        static bool FsfxStand(Sim s)
+        {
+            if (sFsfxUp != null && s.InteractionQueue.HasInteraction(sFsfxUp)) return false;  // on his way: a second cancel would stop that too
+            s.InteractionQueue.CancelAllInteractions();
+            if (s.Posture == s.Standing) return true;
+            sFsfxUp = s.Posture != null ? s.Posture.GetStandingTransition() : null;
+            if (sFsfxUp != null) s.InteractionQueue.AddNext(sFsfxUp);
+            return false;
+        }
+
+        // From another lot the walk alone outlasts the step: he is put beside the mural.
+        static void FsfxBring()
+        {
             Vector3 at = sFsfxWall.Position, face = Vector3.UnitZ;
             if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(sFsfxA, ref at, ref face)) throw new McpException("graffitiqueue_force: no free spot beside the mural for " + sFsfxA.FullName);
             sFsfxA.SetPosition(at); sFsfxA.SetForward(face);
@@ -195,7 +218,7 @@ namespace Ts3Agent
             if (sFsfxObj != null && !sFsfxObj.HasBeenDestroyed) sFsfxObj.Upgradable.CurrentUpgrade = sFsfxHad;
             if (sFsfxWall != null && !sFsfxWall.HasBeenDestroyed) sFsfxWall.Destroy();
             sFsfxA = null; sFsfxB = null; sFsfxObj = null; sFsfxWall = null; sFsfxBase = null;
-            sFsfxMermaid = false; sFsfxSkillA = false; sFsfxSkillB = false; sFsfxDone = false; sFsfxKept = false; sFsfxPicks = 0;
+            sFsfxUp = null; sFsfxReady = false; sFsfxMermaid = false; sFsfxSkillA = false; sFsfxSkillB = false; sFsfxDone = false; sFsfxKept = false; sFsfxPicks = 0;
         }
     }
 }

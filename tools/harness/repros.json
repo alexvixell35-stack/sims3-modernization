@@ -271120,6 +271120,21 @@
         "args": {
           "op": "setup"
         },
+        "until": {
+          "cmd": "graffitiqueue_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90,
+          "hollow": "the painter never stood up"
+        },
         "waitS": 1,
         "note": "off arm: a public ground mural and two NPCs"
       },
@@ -271171,6 +271186,21 @@
         "cmd": "graffitiqueue_force",
         "args": {
           "op": "setup"
+        },
+        "until": {
+          "cmd": "graffitiqueue_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90,
+          "hollow": "the painter never stood up"
         },
         "waitS": 1,
         "note": "on arm: a public ground mural and two NPCs"

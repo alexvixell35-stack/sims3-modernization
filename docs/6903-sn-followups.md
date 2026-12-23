@@ -1,6 +1,6 @@
 # 6903. Follow-ups of the witch fixes (three switches, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SnFollowups.cs`, checks in `SnFollowupsChecks.cs`. These are the open
+Status: built from code, runs in game are listed in PR #1673. Source `mods/ts3fixes/src/SnFollowups.cs`, checks in `SnFollowupsChecks.cs`. These are the open
 follow-ups of docs/6200, docs/6202 and docs/6300. Each fix has its own switch, all ON (EA bugs with EA's own right version next to them).
 Swaps are installed, with original stubs, only when on at load. No tuning value changes. All code claims are [verified, decompiled];
 in-game effects are inferred from the code.
@@ -63,4 +63,6 @@ Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent 
 read `verdict: BROKEN` with `would` up, on `verdict: FIXED` with `fixed` up, errors 0. `motivefillswap` is forced for the Power Nap and
 `unbreakablemore` for the gnome; the other callers use the same helper. `undo` takes every test change back.
 
-Repro built, not yet run in game.
+`graffitiqueue` was started in game on 2026-12-23 and stopped at its setup: the painter sat on a park bench on another lot. The step now prefers a
+Sim who stands, has EA's own order take a seated one off his seat, waits until he stands (at most 90 s) and puts him beside the mural. Not run in
+this form yet, no verdict.
