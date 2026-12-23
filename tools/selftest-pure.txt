@@ -91,6 +91,7 @@ tools/selftest/blanktns/run.ts
 tools/selftest/blockeduse/run.ts
 tools/selftest/boatgetoutdiag/run.ts
 tools/selftest/boatroamcap/run.ts
+tools/selftest/boatroutenull/run.ts PURE
 tools/selftest/bookcarry/run.ts
 tools/selftest/bookhand/run.ts
 tools/selftest/buffupdate/run.ts
