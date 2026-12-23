@@ -390,6 +390,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kSheetrelearn = true;  // ON by default (EA bug fix); sheetrelearn (docs/8204): a song whose lesson was cut off at the very end can be learned from its sheet
         [Tunable] public static bool kDancegainstop = true;  // ON by default (EA bug fix); dancegainstop (docs/8206): a dance partner stops learning when the dance is cut off
         [Tunable] public static bool kDrillgnome = true;  // ON by default (EA typing error in an object name, no value changes); drillgnome (docs/8206): a drill hole can really give the Egyptian magic gnome
+        [Tunable] public static bool kInnerBeautyAbort = true;  // ON by default (EA bug fix); innerbeautyabort (docs/6503): the moodlet of an Inner Beauty gift that is cut off gets the end of a finished gift instead of staying for good
+        [Tunable] public static bool kSkivviesTest = true;  // ON by default (EA bug fix); skivviestest (docs/6503): no Skivvies trick on a Sim whose clothes cannot change, as for the fairy gifts
+        [Tunable] public static bool kPollenPunch = true;  // ON by default (logic improvement); pollenpunch (docs/6503): a cancelled Pollen Punch gives no Fairy Nectar Buzz and counts for no wish
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
