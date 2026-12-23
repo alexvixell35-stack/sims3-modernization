@@ -457,7 +457,7 @@ static bool DiscYieldOk(bool unseen, int site) {
     const DWORD age = DiscOldestAge();
     if (age < kDiscMaxAgeMs) return false;  // DiscPoll would not wait either
     // household, selected and unknown scope keep the wait (HhExempt; [Experimental] HouseholdToo=1 lifts it: the same plan, later)
-    const int kept = HhExempt(!unseen) ? 0 : !CanYield() ? 1 : age >= kDyMaxAgeMs ? 2 : -1;
+    const int kept = !unseen ? 0 : !CanYield() ? 1 : age >= kDyMaxAgeMs ? 2 : -1;
     if (kept >= 0) { g_dyKept[kept]++; return false; }
     g_dyYield[site >= 0 && site < DS_N ? site : DS_OTHER]++;
     if (own) g_dyOwnYield++;
