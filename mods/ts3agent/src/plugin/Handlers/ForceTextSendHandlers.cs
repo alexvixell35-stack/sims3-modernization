@@ -117,12 +117,12 @@ namespace Ts3Agent
             Relationship.Get(sFtxsOne, sFtxsTwo, true);
             foreach (Lot l in LotManager.AllLots)
             {
-                if (sFtxsOrders.Count == 2) break;
+                if (sFtxsOrders.Count == 3) break;  // three real trips: one that ends early still leaves two
                 if (!l.IsCommunityLot || l.IsWorldLot || l == sFtxsOne.LotCurrent) continue;
                 InteractionInstance i = FtxsOrder(VisitCommunityLot.Singleton, l, sFtxsOne);
                 if (sFtxsOne.InteractionQueue.Add(i)) sFtxsOrders.Add(i);
             }
-            if (sFtxsOrders.Count < 2) throw new McpException("the texter does not take two orders");
+            if (sFtxsOrders.Count < 2) throw new McpException("the texter does not take two orders (three are asked for)");
         }
 
         static int FtxsWaiting()
@@ -219,7 +219,7 @@ namespace Ts3Agent
             {
                 if (!sFtxsRan || sFtxsThrew != null) throw new McpException("the arrival did not run through (setup failure, no verdict): started " + sFtxsRan + ", threw " + (sFtxsThrew ?? "nothing"));
                 int left = FtxsWaiting();
-                if (left == 1) throw new McpException("one of two orders is left: it ended by itself (setup failure, no verdict)");
+                // EA wipes the whole queue; the fix leaves it. An order that ended by itself in between cannot make the wipe look like "left".
                 sFtxsBug = left == 0; sFtxsLine = "the texter's orders are gone " + sFtxsBug;
             }
             int would = c[ws] - sFtxsBase[ws], fixd = c[ws + 1] - sFtxsBase[ws + 1], err = c[ws + 2] - sFtxsBase[ws + 2];
