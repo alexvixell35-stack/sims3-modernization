@@ -377148,6 +377148,1566 @@
     ]
   },
   {
+    "id": "grouptrip-near-force",
+    "bug": "a group of four goes out in a two-seater: riders without a seat cannot be seen (docs/9300)",
+    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
+    "save": "Baseline-BP-Spring",
+    "note": "The main proof by itself: one trip with the switches off, one with them on, all four at home. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
+    "expect": "off: somebody rides without a seat, verdict BROKEN. on: nobody rides unseen and all four arrive, verdict FIXED, errors 0.",
+    "switches": [
+      "groupcarseats",
+      "groupcarsecond",
+      "groupfollowback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, the same hours for both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": false
+        },
+        "mustMatch": "\"groupcarseats\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": false
+        },
+        "mustMatch": "\"groupcarsecond\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": false
+        },
+        "mustMatch": "\"groupfollowback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "near"
+        },
+        "retryS": 240,
+        "waitS": 2,
+        "note": "off arm, near: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "off arm, near: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "mustMatch": "\\(switch off\\): near,.*verdict: BROKEN",
+        "note": "off arm, near: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, near: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, the same hours for both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "mustMatch": "\"groupcarseats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "mustMatch": "\"groupcarsecond\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "mustMatch": "\"groupfollowback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "near"
+        },
+        "retryS": 240,
+        "waitS": 2,
+        "note": "on arm, near: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, near: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "mustMatch": "\\(switch on\\): near,.*verdict: FIXED",
+        "note": "on arm, near: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, near: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup, whoever still waits is free"
+      }
+    ]
+  },
+  {
+    "id": "grouptrip-far-force",
+    "bug": "a group of four goes out in a two-seater: riders without a seat cannot be seen (docs/9300)",
+    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
+    "save": "Baseline-BP-Spring",
+    "note": "As near, but the last one stands off the home lot, as far as EA's picker allows. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
+    "expect": "off: somebody rides without a seat, verdict BROKEN. on: nobody rides unseen and all four arrive, verdict FIXED, errors 0.",
+    "switches": [
+      "groupcarseats",
+      "groupcarsecond",
+      "groupfollowback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, the same hours for both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": false
+        },
+        "mustMatch": "\"groupcarseats\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": false
+        },
+        "mustMatch": "\"groupcarsecond\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": false
+        },
+        "mustMatch": "\"groupfollowback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "far"
+        },
+        "retryS": 240,
+        "waitS": 2,
+        "note": "off arm, far: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "off arm, far: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "mustMatch": "\\(switch off\\): far,.*verdict: BROKEN",
+        "note": "off arm, far: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, far: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, the same hours for both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "mustMatch": "\"groupcarseats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "mustMatch": "\"groupcarsecond\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "mustMatch": "\"groupfollowback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "far"
+        },
+        "retryS": 240,
+        "waitS": 2,
+        "note": "on arm, far: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, far: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "mustMatch": "\\(switch on\\): far,.*verdict: FIXED",
+        "note": "on arm, far: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, far: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup, whoever still waits is free"
+      }
+    ]
+  },
+  {
+    "id": "grouptrip-busy-force",
+    "bug": "a group of four goes out in a two-seater: riders without a seat cannot be seen (docs/9300)",
+    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
+    "save": "Baseline-BP-Spring",
+    "note": "As near, but the last one is in the middle of another order. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
+    "expect": "off: somebody rides without a seat, verdict BROKEN. on: nobody rides unseen and all four arrive, verdict FIXED, errors 0.",
+    "switches": [
+      "groupcarseats",
+      "groupcarsecond",
+      "groupfollowback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, the same hours for both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": false
+        },
+        "mustMatch": "\"groupcarseats\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": false
+        },
+        "mustMatch": "\"groupcarsecond\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": false
+        },
+        "mustMatch": "\"groupfollowback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "busy"
+        },
+        "retryS": 240,
+        "waitS": 2,
+        "note": "off arm, busy: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "off arm, busy: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "mustMatch": "\\(switch off\\): busy,.*verdict: BROKEN",
+        "note": "off arm, busy: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, busy: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, the same hours for both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "mustMatch": "\"groupcarseats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "mustMatch": "\"groupcarsecond\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "mustMatch": "\"groupfollowback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "busy"
+        },
+        "retryS": 240,
+        "waitS": 2,
+        "note": "on arm, busy: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, busy: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "mustMatch": "\\(switch on\\): busy,.*verdict: FIXED",
+        "note": "on arm, busy: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, busy: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup, whoever still waits is free"
+      }
+    ]
+  },
+  {
+    "id": "grouptrip-lost-force",
+    "bug": "a group trip: a rider who loses his order on the way stays behind (docs/9300)",
+    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
+    "save": "Baseline-BP-Spring",
+    "note": "A fright takes one rider out of the group on the way to the car. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
+    "expect": "off: that rider stays behind, verdict BROKEN. on: he is told to come after the group, all four arrive, verdict FIXED, errors 0.",
+    "switches": [
+      "groupcarseats",
+      "groupcarsecond",
+      "groupfollowback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, the same hours for both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": false
+        },
+        "mustMatch": "\"groupcarseats\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": false
+        },
+        "mustMatch": "\"groupcarsecond\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": false
+        },
+        "mustMatch": "\"groupfollowback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "lost"
+        },
+        "retryS": 240,
+        "waitS": 2,
+        "note": "off arm, lost: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "off arm, lost: the leader gets the order Visit With on a community lot, the others are picked, and one of them is frightened on the way to the car"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "mustMatch": "\\(switch off\\): lost,.*verdict: BROKEN",
+        "note": "off arm, lost: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, lost: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, the same hours for both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "mustMatch": "\"groupcarseats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "mustMatch": "\"groupcarsecond\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "mustMatch": "\"groupfollowback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "lost"
+        },
+        "retryS": 240,
+        "waitS": 2,
+        "note": "on arm, lost: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, lost: the leader gets the order Visit With on a community lot, the others are picked, and one of them is frightened on the way to the car"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "mustMatch": "\\(switch on\\): lost,.*verdict: FIXED",
+        "note": "on arm, lost: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, lost: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup, whoever still waits is free"
+      }
+    ]
+  },
+  {
+    "id": "grouptrip-eacancel-force",
+    "bug": "a group trip: a rider who loses his order on the way stays behind (docs/9300)",
+    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
+    "save": "Baseline-BP-Spring",
+    "note": "EA's own CancelAllInteractions (lightning, a meteor, an answered phone) ends the orders of one rider on the way to the car. It leaves the exit reason of a player's cancel. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
+    "expect": "off: that rider stays behind, verdict BROKEN. on: he is told to come after the group, all four arrive, verdict FIXED, errors 0.",
+    "switches": [
+      "groupcarseats",
+      "groupcarsecond",
+      "groupfollowback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, the same hours for both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": false
+        },
+        "mustMatch": "\"groupcarseats\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": false
+        },
+        "mustMatch": "\"groupcarsecond\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": false
+        },
+        "mustMatch": "\"groupfollowback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "eacancel"
+        },
+        "retryS": 240,
+        "waitS": 2,
+        "note": "off arm, eacancel: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "off arm, eacancel: the leader gets the order Visit With on a community lot, the others are picked, and EA's own CancelAllInteractions ends all orders of one of them on the way to the car"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "mustMatch": "\\(switch off\\): eacancel,.*verdict: BROKEN",
+        "note": "off arm, eacancel: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, eacancel: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, the same hours for both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "mustMatch": "\"groupcarseats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "mustMatch": "\"groupcarsecond\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "mustMatch": "\"groupfollowback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "eacancel"
+        },
+        "retryS": 240,
+        "waitS": 2,
+        "note": "on arm, eacancel: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, eacancel: the leader gets the order Visit With on a community lot, the others are picked, and EA's own CancelAllInteractions ends all orders of one of them on the way to the car"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "mustMatch": "\\(switch on\\): eacancel,.*verdict: FIXED",
+        "note": "on arm, eacancel: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, eacancel: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup, whoever still waits is free"
+      }
+    ]
+  },
+  {
+    "id": "grouptrip-click-force",
+    "bug": "groupfollowback must not send riders after a leader whose trip the player clicked away (docs/9300)",
+    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
+    "save": "Baseline-BP-Spring",
+    "note": "Control, switches on only: EA leaves the riders alone as well. The click goes through HudModel.CancelInteraction, as the queue on screen does. NO CASE: everybody was there before a click was possible. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
+    "expect": "on: verdict LEFT ALONE, errors 0. FAULT: a rider was told to come after the player's click.",
+    "switches": [
+      "groupcarseats",
+      "groupcarsecond",
+      "groupfollowback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, the same hours for both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "mustMatch": "\"groupcarseats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "mustMatch": "\"groupcarsecond\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "mustMatch": "\"groupfollowback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "click"
+        },
+        "retryS": 240,
+        "waitS": 2,
+        "note": "on arm, click: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, click: the leader gets the order Visit With on a community lot, the others are picked, and the player clicks the leader's trip away when he is there and somebody is not"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "mustMatch": "\\(switch on\\): click,.*verdict: LEFT ALONE",
+        "note": "on arm, click: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, click: end of the trip, the car is gone"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup, whoever still waits is free"
+      }
+    ]
+  },
+  {
+    "id": "grouptrip-save-force",
+    "bug": "a save in the middle of a group trip: after the load nobody may hang in a car, a taxi or an order of the trip (docs/9300)",
+    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
+    "save": "Baseline-BP-Spring",
+    "note": "Switches on only, alone and last: it loads another save. With three of the four in vehicles the game is paused, saved under a scratch name and loaded again. That EA alone passes this is not known: when it fails, repeat it with the switches off before the fix is blamed. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
+    "expect": "verdict SETTLED: four in the world, on foot, no order of the trip, no vehicle that is gone, errors 0.",
+    "switches": [
+      "groupcarseats",
+      "groupcarsecond",
+      "groupfollowback"
+    ],
+    "steps": [
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-grouptrip-1223"
+          ]
+        },
+        "note": "local: the scratch save of an earlier run"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, the same hours for both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "mustMatch": "\"groupcarseats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "mustMatch": "\"groupcarsecond\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "mustMatch": "\"groupfollowback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "save"
+        },
+        "retryS": 240,
+        "waitS": 2,
+        "note": "on arm, save: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 1,
+        "note": "the pause of the test stays"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, save: the leader gets the order Visit With on a community lot, the others are picked, and the game is paused with three of them in vehicles"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "mark"
+        },
+        "max": 900,
+        "mustMatch": "save on the way",
+        "waitS": 1,
+        "note": "what each of the four does at the save; the watch of the test ends"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-grouptrip-1223"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "save_name",
+              "equals": "Repro-grouptrip-1223"
+            },
+            {
+              "path": "modal",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "a scratch save name: never the loaded Baseline save"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-grouptrip-1223.sims3",
+          "reload": true
+        },
+        "timeoutS": 600,
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-grouptrip-1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "the new save is loaded in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "ultra",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "the game runs again"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "settled"
+        },
+        "max": 1200,
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "settled"
+          },
+          "all": [
+            {
+              "path": "settled",
+              "equals": true
+            },
+            {
+              "path": "errors",
+              "equals": 0
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240
+        },
+        "note": "all four are in the world, out of every vehicle and rid of the orders of the trip"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "settled"
+        },
+        "max": 1200,
+        "mustMatch": "verdict: SETTLED",
+        "note": "verdict of the load"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-grouptrip-1223"
+          ]
+        },
+        "note": "local: the scratch save goes"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup, whoever still waits is free"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -380332,1565 +381892,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "grouptrip-near-force",
-    "bug": "a group of four goes out in a two-seater: riders without a seat cannot be seen (docs/9300)",
-    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
-    "save": "Baseline-BP-Spring",
-    "note": "The main proof by itself: one trip with the switches off, one with them on, all four at home. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
-    "expect": "off: somebody rides without a seat, verdict BROKEN. on: nobody rides unseen and all four arrive, verdict FIXED, errors 0.",
-    "switches": [
-      "groupcarseats",
-      "groupcarsecond",
-      "groupfollowback"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, the same hours for both arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": false
-        },
-        "mustMatch": "\"groupcarseats\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": false
-        },
-        "mustMatch": "\"groupcarsecond\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": false
-        },
-        "mustMatch": "\"groupfollowback\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "near"
-        },
-        "retryS": 240,
-        "waitS": 2,
-        "note": "off arm, near: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "off arm, near: the leader gets the order Visit With on a community lot, the others are picked"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "max": 900,
-        "mustMatch": "\\(switch off\\): near,.*verdict: BROKEN",
-        "note": "off arm, near: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm, near: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, the same hours for both arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "mustMatch": "\"groupcarseats\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "mustMatch": "\"groupcarsecond\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "mustMatch": "\"groupfollowback\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "near"
-        },
-        "retryS": 240,
-        "waitS": 2,
-        "note": "on arm, near: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "on arm, near: the leader gets the order Visit With on a community lot, the others are picked"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "max": 900,
-        "mustMatch": "\\(switch on\\): near,.*verdict: FIXED",
-        "note": "on arm, near: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm, near: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup, whoever still waits is free"
-      }
-    ]
-  },
-  {
-    "id": "grouptrip-far-force",
-    "bug": "a group of four goes out in a two-seater: riders without a seat cannot be seen (docs/9300)",
-    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
-    "save": "Baseline-BP-Spring",
-    "note": "As near, but the last one stands off the home lot, as far as EA's picker allows. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
-    "expect": "off: somebody rides without a seat, verdict BROKEN. on: nobody rides unseen and all four arrive, verdict FIXED, errors 0.",
-    "switches": [
-      "groupcarseats",
-      "groupcarsecond",
-      "groupfollowback"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, the same hours for both arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": false
-        },
-        "mustMatch": "\"groupcarseats\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": false
-        },
-        "mustMatch": "\"groupcarsecond\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": false
-        },
-        "mustMatch": "\"groupfollowback\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "far"
-        },
-        "retryS": 240,
-        "waitS": 2,
-        "note": "off arm, far: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "off arm, far: the leader gets the order Visit With on a community lot, the others are picked"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "max": 900,
-        "mustMatch": "\\(switch off\\): far,.*verdict: BROKEN",
-        "note": "off arm, far: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm, far: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, the same hours for both arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "mustMatch": "\"groupcarseats\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "mustMatch": "\"groupcarsecond\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "mustMatch": "\"groupfollowback\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "far"
-        },
-        "retryS": 240,
-        "waitS": 2,
-        "note": "on arm, far: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "on arm, far: the leader gets the order Visit With on a community lot, the others are picked"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "max": 900,
-        "mustMatch": "\\(switch on\\): far,.*verdict: FIXED",
-        "note": "on arm, far: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm, far: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup, whoever still waits is free"
-      }
-    ]
-  },
-  {
-    "id": "grouptrip-busy-force",
-    "bug": "a group of four goes out in a two-seater: riders without a seat cannot be seen (docs/9300)",
-    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
-    "save": "Baseline-BP-Spring",
-    "note": "As near, but the last one is in the middle of another order. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
-    "expect": "off: somebody rides without a seat, verdict BROKEN. on: nobody rides unseen and all four arrive, verdict FIXED, errors 0.",
-    "switches": [
-      "groupcarseats",
-      "groupcarsecond",
-      "groupfollowback"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, the same hours for both arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": false
-        },
-        "mustMatch": "\"groupcarseats\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": false
-        },
-        "mustMatch": "\"groupcarsecond\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": false
-        },
-        "mustMatch": "\"groupfollowback\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "busy"
-        },
-        "retryS": 240,
-        "waitS": 2,
-        "note": "off arm, busy: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "off arm, busy: the leader gets the order Visit With on a community lot, the others are picked"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "max": 900,
-        "mustMatch": "\\(switch off\\): busy,.*verdict: BROKEN",
-        "note": "off arm, busy: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm, busy: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, the same hours for both arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "mustMatch": "\"groupcarseats\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "mustMatch": "\"groupcarsecond\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "mustMatch": "\"groupfollowback\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "busy"
-        },
-        "retryS": 240,
-        "waitS": 2,
-        "note": "on arm, busy: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "on arm, busy: the leader gets the order Visit With on a community lot, the others are picked"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "max": 900,
-        "mustMatch": "\\(switch on\\): busy,.*verdict: FIXED",
-        "note": "on arm, busy: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm, busy: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup, whoever still waits is free"
-      }
-    ]
-  },
-  {
-    "id": "grouptrip-lost-force",
-    "bug": "a group trip: a rider who loses his order on the way stays behind (docs/9300)",
-    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
-    "save": "Baseline-BP-Spring",
-    "note": "A fright takes one rider out of the group on the way to the car. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
-    "expect": "off: that rider stays behind, verdict BROKEN. on: he is told to come after the group, all four arrive, verdict FIXED, errors 0.",
-    "switches": [
-      "groupcarseats",
-      "groupcarsecond",
-      "groupfollowback"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, the same hours for both arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": false
-        },
-        "mustMatch": "\"groupcarseats\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": false
-        },
-        "mustMatch": "\"groupcarsecond\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": false
-        },
-        "mustMatch": "\"groupfollowback\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "lost"
-        },
-        "retryS": 240,
-        "waitS": 2,
-        "note": "off arm, lost: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "off arm, lost: the leader gets the order Visit With on a community lot, the others are picked, and one of them is frightened on the way to the car"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "max": 900,
-        "mustMatch": "\\(switch off\\): lost,.*verdict: BROKEN",
-        "note": "off arm, lost: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm, lost: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, the same hours for both arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "mustMatch": "\"groupcarseats\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "mustMatch": "\"groupcarsecond\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "mustMatch": "\"groupfollowback\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "lost"
-        },
-        "retryS": 240,
-        "waitS": 2,
-        "note": "on arm, lost: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "on arm, lost: the leader gets the order Visit With on a community lot, the others are picked, and one of them is frightened on the way to the car"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "max": 900,
-        "mustMatch": "\\(switch on\\): lost,.*verdict: FIXED",
-        "note": "on arm, lost: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm, lost: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup, whoever still waits is free"
-      }
-    ]
-  },
-  {
-    "id": "grouptrip-eacancel-force",
-    "bug": "a group trip: a rider who loses his order on the way stays behind (docs/9300)",
-    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
-    "save": "Baseline-BP-Spring",
-    "note": "EA's own CancelAllInteractions (lightning, a meteor, an answered phone) ends the orders of one rider on the way to the car. It leaves the exit reason of a player's cancel. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
-    "expect": "off: that rider stays behind, verdict BROKEN. on: he is told to come after the group, all four arrive, verdict FIXED, errors 0.",
-    "switches": [
-      "groupcarseats",
-      "groupcarsecond",
-      "groupfollowback"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, the same hours for both arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": false
-        },
-        "mustMatch": "\"groupcarseats\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": false
-        },
-        "mustMatch": "\"groupcarsecond\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": false
-        },
-        "mustMatch": "\"groupfollowback\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "eacancel"
-        },
-        "retryS": 240,
-        "waitS": 2,
-        "note": "off arm, eacancel: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "off arm, eacancel: the leader gets the order Visit With on a community lot, the others are picked, and EA's own CancelAllInteractions ends all orders of one of them on the way to the car"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "max": 900,
-        "mustMatch": "\\(switch off\\): eacancel,.*verdict: BROKEN",
-        "note": "off arm, eacancel: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm, eacancel: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, the same hours for both arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "mustMatch": "\"groupcarseats\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "mustMatch": "\"groupcarsecond\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "mustMatch": "\"groupfollowback\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "eacancel"
-        },
-        "retryS": 240,
-        "waitS": 2,
-        "note": "on arm, eacancel: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "on arm, eacancel: the leader gets the order Visit With on a community lot, the others are picked, and EA's own CancelAllInteractions ends all orders of one of them on the way to the car"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "max": 900,
-        "mustMatch": "\\(switch on\\): eacancel,.*verdict: FIXED",
-        "note": "on arm, eacancel: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm, eacancel: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup, whoever still waits is free"
-      }
-    ]
-  },
-  {
-    "id": "grouptrip-click-force",
-    "bug": "groupfollowback must not send riders after a leader whose trip the player clicked away (docs/9300)",
-    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
-    "save": "Baseline-BP-Spring",
-    "note": "Control, switches on only: EA leaves the riders alone as well. The click goes through HudModel.CancelInteraction, as the queue on screen does. NO CASE: everybody was there before a click was possible. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
-    "expect": "on: verdict LEFT ALONE, errors 0. FAULT: a rider was told to come after the player's click.",
-    "switches": [
-      "groupcarseats",
-      "groupcarsecond",
-      "groupfollowback"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, the same hours for both arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "mustMatch": "\"groupcarseats\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "mustMatch": "\"groupcarsecond\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "mustMatch": "\"groupfollowback\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "click"
-        },
-        "retryS": 240,
-        "waitS": 2,
-        "note": "on arm, click: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "on arm, click: the leader gets the order Visit With on a community lot, the others are picked, and the player clicks the leader's trip away when he is there and somebody is not"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "max": 900,
-        "mustMatch": "\\(switch on\\): click,.*verdict: LEFT ALONE",
-        "note": "on arm, click: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm, click: end of the trip, the car is gone"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup, whoever still waits is free"
-      }
-    ]
-  },
-  {
-    "id": "grouptrip-save-force",
-    "bug": "a save in the middle of a group trip: after the load nobody may hang in a car, a taxi or an order of the trip (docs/9300)",
-    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
-    "save": "Baseline-BP-Spring",
-    "note": "Switches on only, alone and last: it loads another save. With three of the four in vehicles the game is paused, saved under a scratch name and loaded again. That EA alone passes this is not known: when it fails, repeat it with the switches off before the fix is blamed. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
-    "expect": "verdict SETTLED: four in the world, on foot, no order of the trip, no vehicle that is gone, errors 0.",
-    "switches": [
-      "groupcarseats",
-      "groupcarsecond",
-      "groupfollowback"
-    ],
-    "steps": [
-      {
-        "cmd": "delete_scratch",
-        "args": {
-          "saves": [
-            "Repro-grouptrip-1223"
-          ]
-        },
-        "note": "local: the scratch save of an earlier run"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, the same hours for both arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "mustMatch": "\"groupcarseats\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "mustMatch": "\"groupcarsecond\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "mustMatch": "\"groupfollowback\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "save"
-        },
-        "retryS": 240,
-        "waitS": 2,
-        "note": "on arm, save: the same four household Sims are brought home, up and waiting; a sports car, no other vehicle"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "waitS": 1,
-        "note": "the pause of the test stays"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "on arm, save: the leader gets the order Visit With on a community lot, the others are picked, and the game is paused with three of them in vehicles"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "mark"
-        },
-        "max": 900,
-        "mustMatch": "save on the way",
-        "waitS": 1,
-        "note": "what each of the four does at the save; the watch of the test ends"
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "Repro-grouptrip-1223"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "save_in_progress",
-              "equals": false
-            },
-            {
-              "path": "save_name",
-              "equals": "Repro-grouptrip-1223"
-            },
-            {
-              "path": "modal",
-              "equals": false
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "a scratch save name: never the loaded Baseline save"
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "Repro-grouptrip-1223.sims3",
-          "reload": true
-        },
-        "timeoutS": 600,
-        "waitS": 10,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": true
-            },
-            {
-              "path": "save_in_progress",
-              "equals": false
-            },
-            {
-              "path": "load_file",
-              "equals": "Repro-grouptrip-1223.sims3"
-            },
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "the new save is loaded in the same session"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "ultra",
-          "dialogs": true
-        },
-        "waitS": 3,
-        "note": "the game runs again"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "settled"
-        },
-        "max": 1200,
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "settled"
-          },
-          "all": [
-            {
-              "path": "settled",
-              "equals": true
-            },
-            {
-              "path": "errors",
-              "equals": 0
-            }
-          ],
-          "everyS": 5,
-          "maxS": 240
-        },
-        "note": "all four are in the world, out of every vehicle and rid of the orders of the trip"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "settled"
-        },
-        "max": 1200,
-        "mustMatch": "verdict: SETTLED",
-        "note": "verdict of the load"
-      },
-      {
-        "cmd": "delete_scratch",
-        "args": {
-          "saves": [
-            "Repro-grouptrip-1223"
-          ]
-        },
-        "note": "local: the scratch save goes"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupfollowback": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup, whoever still waits is free"
-      }
-    ]
   }
 ]
