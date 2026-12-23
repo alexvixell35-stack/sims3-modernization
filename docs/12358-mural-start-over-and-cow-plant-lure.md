@@ -1,6 +1,6 @@
 # 12358. "Start Over" at the click, and a cow plant that goes on luring
 
-2026-12-23. Built from code, NOT RUN in game. Read in the decompiled C#. Code: `mods/ts3fixes/src/MuralStart.cs`. Both switches are ON by default and read per call. Counters are would / fixed / errors. No tuning value changes, no save data is added.
+2026-12-23. Built from code, NOT RUN in game. Read in the decompiled C#; the calls the mural fix relies on also checked in the IL. Code: `mods/ts3fixes/src/MuralStart.cs`. Both switches are ON by default and read per call. Counters are would / fixed / errors. No tuning value changes, no save data is added.
 
 ## muralstartover (118231-118233, University Life)
 
