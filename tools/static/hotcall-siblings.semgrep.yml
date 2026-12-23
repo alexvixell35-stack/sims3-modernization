@@ -1,0 +1,27 @@
+# docs/960 §8 sibling rules (run over mods/ts3fixes/src and the local decompile):
+#   semgrep --config tools/static/hotcall-siblings.semgrep.yml mods/ts3fixes/src
+# hc-world-scan: a world-wide Queries.GetObjects<T>() (no lot / range argument). The native query walks every object of the
+#   world (~3 ms a call on Isla Paradiso, docs/960 §0) whatever T is; in a periodic pass a list kept by EA or by us does.
+# hc-fgl-retry-loop: FindGoodLocation called inside a loop: a deterministic search retried from the same start after it
+#   failed (the safespotnonestop shape, docs/960 §4.1). Review each: the start must change per pass or the retry is waste.
+rules:
+  - id: hc-world-scan
+    languages: [csharp]
+    severity: INFO
+    message: world-wide GetObjects<$T>() scan (docs/960); a periodic pass could keep a list
+    pattern-either:
+      - pattern: Sims3.Gameplay.Queries.GetObjects<$T>()
+      - pattern: Queries.GetObjects<$T>()
+  - id: hc-fgl-retry-loop
+    languages: [csharp]
+    severity: INFO
+    message: FindGoodLocation inside a loop (docs/960 §4.1 shape); check the start changes between tries
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              for (...) { ... }
+          - pattern-inside: |
+              while (...) { ... }
+      - pattern-either:
+          - pattern: GlobalFunctions.FindGoodLocation(...)
+          - pattern: GlobalFunctions.FindGoodLocationNearby(...)
