@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro reportonce-force (2026-12-23): reportonce off then on (runtime switch, default on): one waiting report is ordered twice; off = BROKEN (would 115976), on = FIXED (fixed 115977). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-reportonce",
+      "note": "[est 9 min] reportonce off then on (runtime switch, default on): one waiting report is ordered twice; off = BROKEN (would 115976), on = FIXED (fixed 115977).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "reportonce-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kReportonce(, |$)": 1,
+        "^ts3fixes: reportonce result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: reportonce result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: reportonce result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kReportonce(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kReportonce, kZzz",
+            "ts3fixes: settings on: kReportonce"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kReportonceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: reportonce result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: reportonce result (switch off): would 115976=1, fixed 115977=0, errors 115978=0"
+          ],
+          "noMatch": [
+            "ts3fixes: reportonce result (switch off): would 115976=0, fixed 115977=0, errors 115978=0",
+            "ts3fixes: reportonce result (switch on): would 115976=1, fixed 115977=1, errors 115978=0",
+            "reportonce result (switch off): would 115976=1, fixed 115977=0, errors 115978=0"
+          ]
+        },
+        "^ts3fixes: reportonce result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: reportonce result (switch on): would 115976=1, fixed 115977=1, errors 115978=0"
+          ],
+          "noMatch": [
+            "ts3fixes: reportonce result (switch on): would 115976=1, fixed 115977=0, errors 115978=0",
+            "ts3fixes: reportonce result (switch off): would 115976=1, fixed 115977=0, errors 115978=0",
+            "reportonce result (switch on): would 115976=1, fixed 115977=1, errors 115978=0"
+          ]
+        },
+        "^ts3fixes: reportonce result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: reportonce result (switch on): would 115976=1, fixed 115977=1, errors 115978=2"
+          ],
+          "noMatch": [
+            "ts3fixes: reportonce result (switch on): would 115976=1, fixed 115977=1, errors 115978=0",
+            "ts3fixes: reportonce result (switch off): would 115976=1, fixed 115977=0, errors 115978=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

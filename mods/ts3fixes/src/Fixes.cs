@@ -814,6 +814,7 @@ namespace Ts3Fixes
             ApplyBarHours();           // BarHours.cs (docs/12274): werewolfhours, bribekickedout, jamstereohours; hooks only when on at load
             ApplyTextSend();           // TextSend.cs (docs/12275): admirertext, woohootysent, woohootyout, drawerfootprint, hopscotchfootprint; hooks only when on at load
             ApplyHomeLife();           // HomeLifeFix.cs (docs/12277): putdownherefirst, petputdownfirst, coldfireplace, hackcancel, forumreplyfirst; hooks only when on at load
+            ApplyReportsPlaypen();     // ReportsPlaypen.cs (docs/12278): overclockcancel, reportonce, reportcount, talkcastghost, penplayown, laptopmouse; hooks only when on at load; after ApplyPenWait
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2191,7 +2192,8 @@ namespace Ts3Fixes
         // [115853-115861] werewolfhours / bribekickedout / jamstereohours (BarHours.cs, docs/12274; block 115853-115882): would / fixed / errors each, in that order.
         // [115883-115897] admirertext / woohootysent / woohootyout / drawerfootprint / hopscotchfootprint (TextSend.cs, docs/12275; block 115883-115912): would / fixed / errors each, in that order.
         // [115943-115957] putdownherefirst / petputdownfirst / coldfireplace / hackcancel / forumreplyfirst (HomeLifeFix.cs, docs/12277; block 115943-115972): would / fixed / errors each, in that order.
-        const int kCounterSlots = 115973;
+        // [115973-115990] overclockcancel / reportonce / reportcount / talkcastghost / penplayown / laptopmouse (ReportsPlaypen.cs, docs/12278; block 115973-116002): would / fixed / errors each, in that order.
+        const int kCounterSlots = 116003;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3227,6 +3229,12 @@ namespace Ts3Fixes
                 case "coldfireplace": return Instantiator.kColdfireplace;  // HomeLifeFix.cs (docs/12277): a fireplace that is out has no fire-danger alarm, ON (EA bug fix)
                 case "hackcancel": return Instantiator.kHackcancel;  // HomeLifeFix.cs (docs/12277): a cancelled "Hack onto club listing" grants nothing, OFF (takes a shortcut from the player)
                 case "forumreplyfirst": return Instantiator.kForumreplyfirst;  // HomeLifeFix.cs (docs/12277): a forum post with a reply is shown before one that still waits, ON (EA bug fix)
+                case "overclockcancel": return Instantiator.kOverclockcancel;  // ReportsPlaypen.cs (docs/12278): a cancelled Overclock neither upgrades nor breaks the computer, ON (EA bug fix)
+                case "reportonce": return Instantiator.kReportonce;  // ReportsPlaypen.cs (docs/12278): a report, story or review that is written already is not written and paid again by a second order, ON (EA bug fix)
+                case "reportcount": return Instantiator.kReportcount;  // ReportsPlaypen.cs (docs/12278): a negative number of waiting stakeout reports in a save is set to 0 at load, ON (EA bug fix, repairs saves)
+                case "talkcastghost": return Instantiator.kTalkcastghost;  // ReportsPlaypen.cs (docs/12278): talk circles of a playpen nobody babbles in are ended, also the ones in a save, ON (EA bug fix, repairs saves)
+                case "penplayown": return Instantiator.kPenplayown;  // ReportsPlaypen.cs (docs/12278): a grown-up who stops playing at the playpen ends only the play of his own toddler, ON (EA bug fix)
+                case "laptopmouse": return Instantiator.kLaptopmouse;  // ReportsPlaypen.cs (docs/12278): the mouse goes back into the laptop after Upgrade Graphics, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

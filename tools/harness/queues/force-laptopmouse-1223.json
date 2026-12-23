@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro laptopmouse-force (2026-12-23): laptopmouse off then on (runtime switch, default on): an upgrade of a laptop ends; off = BROKEN (would 115988), on = FIXED (fixed 115989). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-laptopmouse",
+      "note": "[est 9 min] laptopmouse off then on (runtime switch, default on): an upgrade of a laptop ends; off = BROKEN (would 115988), on = FIXED (fixed 115989).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "laptopmouse-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLaptopmouse(, |$)": 1,
+        "^ts3fixes: laptopmouse result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: laptopmouse result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: laptopmouse result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLaptopmouse(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLaptopmouse, kZzz",
+            "ts3fixes: settings on: kLaptopmouse"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLaptopmouseX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: laptopmouse result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: laptopmouse result (switch off): would 115988=1, fixed 115989=0, errors 115990=0"
+          ],
+          "noMatch": [
+            "ts3fixes: laptopmouse result (switch off): would 115988=0, fixed 115989=0, errors 115990=0",
+            "ts3fixes: laptopmouse result (switch on): would 115988=1, fixed 115989=1, errors 115990=0",
+            "laptopmouse result (switch off): would 115988=1, fixed 115989=0, errors 115990=0"
+          ]
+        },
+        "^ts3fixes: laptopmouse result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: laptopmouse result (switch on): would 115988=1, fixed 115989=1, errors 115990=0"
+          ],
+          "noMatch": [
+            "ts3fixes: laptopmouse result (switch on): would 115988=1, fixed 115989=0, errors 115990=0",
+            "ts3fixes: laptopmouse result (switch off): would 115988=1, fixed 115989=0, errors 115990=0",
+            "laptopmouse result (switch on): would 115988=1, fixed 115989=1, errors 115990=0"
+          ]
+        },
+        "^ts3fixes: laptopmouse result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: laptopmouse result (switch on): would 115988=1, fixed 115989=1, errors 115990=2"
+          ],
+          "noMatch": [
+            "ts3fixes: laptopmouse result (switch on): would 115988=1, fixed 115989=1, errors 115990=0",
+            "ts3fixes: laptopmouse result (switch off): would 115988=1, fixed 115989=0, errors 115990=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

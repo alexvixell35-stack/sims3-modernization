@@ -335,6 +335,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kColdfireplace value="True" />
     <kHackcancel value="False" />
     <kForumreplyfirst value="True" />
+    <kOverclockcancel value="True" />
+    <kReportonce value="True" />
+    <kReportcount value="True" />
+    <kTalkcastghost value="True" />
+    <kPenplayown value="True" />
+    <kLaptopmouse value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

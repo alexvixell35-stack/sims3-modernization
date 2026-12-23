@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro reportcount-force (2026-12-23): reportcount off then on (runtime switch, default on): -1 waiting reports at load; off = BROKEN (would 115979), on = FIXED (fixed 115980). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-reportcount",
+      "note": "[est 9 min] reportcount off then on (runtime switch, default on): -1 waiting reports at load; off = BROKEN (would 115979), on = FIXED (fixed 115980).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "reportcount-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kReportcount(, |$)": 1,
+        "^ts3fixes: reportcount result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: reportcount result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: reportcount result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kReportcount(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kReportcount, kZzz",
+            "ts3fixes: settings on: kReportcount"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kReportcountX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: reportcount result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: reportcount result (switch off): would 115979=1, fixed 115980=0, errors 115981=0"
+          ],
+          "noMatch": [
+            "ts3fixes: reportcount result (switch off): would 115979=0, fixed 115980=0, errors 115981=0",
+            "ts3fixes: reportcount result (switch on): would 115979=1, fixed 115980=1, errors 115981=0",
+            "reportcount result (switch off): would 115979=1, fixed 115980=0, errors 115981=0"
+          ]
+        },
+        "^ts3fixes: reportcount result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: reportcount result (switch on): would 115979=1, fixed 115980=1, errors 115981=0"
+          ],
+          "noMatch": [
+            "ts3fixes: reportcount result (switch on): would 115979=1, fixed 115980=0, errors 115981=0",
+            "ts3fixes: reportcount result (switch off): would 115979=1, fixed 115980=0, errors 115981=0",
+            "reportcount result (switch on): would 115979=1, fixed 115980=1, errors 115981=0"
+          ]
+        },
+        "^ts3fixes: reportcount result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: reportcount result (switch on): would 115979=1, fixed 115980=1, errors 115981=2"
+          ],
+          "noMatch": [
+            "ts3fixes: reportcount result (switch on): would 115979=1, fixed 115980=1, errors 115981=0",
+            "ts3fixes: reportcount result (switch off): would 115979=1, fixed 115980=0, errors 115981=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

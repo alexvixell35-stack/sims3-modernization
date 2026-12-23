@@ -665,3 +665,9 @@ petputdownfirst_force,ForceHomeLifeHandlers,Live,none (test setup: makes a Sim a
 coldfireplace_force,ForceHomeLifeHandlers,Live,none (test setup: changes a fireplace's upgrade and lights it for a moment; undo puts it out),harness,,handler,none
 hackcancel_force,ForceHomeLifeHandlers,Live,none (test setup: makes a Sim who hacks a club's list; undo deletes her and clears the ropes' list),harness,,handler,none
 forumreplyfirst_force,ForceHomeLifeHandlers,Live,none (test setup: makes a Sim with two forum posts; undo deletes them),harness,,handler,none
+overclockcancel_force,ForceReportsPlaypenHandlers,Live,none (test setup: a Computer Whiz with a test laptop),harness,,handler,none
+reportonce_force,ForceReportsPlaypenHandlers,Live,none (test setup: a test investigator with a test laptop),harness,,handler,none
+reportcount_force,ForceReportsPlaypenHandlers,Live,none (test setup: a test investigator),harness,,handler,none
+talkcastghost_force,ForceReportsPlaypenHandlers,Live,none (test setup: a playpen on the home lot),harness,,handler,none
+penplayown_force,ForceReportsPlaypenHandlers,Live,none (test setup: a playpen on the home lot and four test Sims),harness,,handler,none
+laptopmouse_force,ForceReportsPlaypenHandlers,Live,none (test setup: a test Sim with a test laptop),harness,,handler,none
