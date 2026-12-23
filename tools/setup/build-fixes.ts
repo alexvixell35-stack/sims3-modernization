@@ -1672,6 +1672,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kEnumCmpNoBox value="True" />
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
+    <kPackChestShare value="True" />
+    <kMergeCoins value="True" />
+    <kStarMapKeep value="True" />
+    <kBreedKeep value="True" />
   </Current_Tuning>
 </base>
 `;

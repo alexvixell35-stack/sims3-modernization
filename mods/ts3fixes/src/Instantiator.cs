@@ -1692,6 +1692,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kPackChestShare = true;  // ON by default; packchestshare (docs/12366): a thing that moved along in a packed chest is no longer on the list of the old chest, which destroys what it lists
+        [Tunable] public static bool kMergeCoins = true;  // ON by default; mergecoins (docs/12366): ancient coins and the marks of a household that is wholly merged go to the household that takes the Sims
+        [Tunable] public static bool kStarMapKeep = true;  // ON by default; starmapkeep (docs/12366): the reward Map to the Stars works after a move to a new town, from the library, on a trip and after a merge
+        [Tunable] public static bool kBreedKeep = true;  // ON by default; breedkeep (docs/12366): a bred pet keeps the name of its breed in a new town and in the library
 
         public const string Version = "0.1.1";
 
