@@ -1,0 +1,48 @@
+{
+  "note": "Forced repro urnhandle-force (2026-12-23, docs/12233): a removed alarm on a town urn is read as no idle time. No switch. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-urnhandle",
+      "note": "[est 8 min] one read-only check: dead handle -1.0, controls about 5.0 and -1.0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "urnhandle-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^urnhandle: verdict: FIXED .*plain read gives KeyNotFoundException": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^urnhandle: verdict: FIXED .*plain read gives KeyNotFoundException": {
+          "match": [
+            "urnhandle: verdict: FIXED dead handle reads -1.0 (-1 = no idle time), idle left at page-in after 2 h out 0.0; plain read gives KeyNotFoundException; controls: idle alarm 5.0, daily alarm -1.0"
+          ],
+          "noMatch": [
+            "urnhandle: verdict: BROKEN dead handle reads 24.0 (-1 = no idle time), idle left at page-in after 2 h out 22.0; plain read gives KeyNotFoundException; controls: idle alarm 5.0, daily alarm -1.0",
+            "urnhandle: verdict: FIXED dead handle reads -1.0 (-1 = no idle time), idle left at page-in after 2 h out 0.0; plain read gives null; controls: idle alarm 5.0, daily alarm -1.0",
+            "x urnhandle: verdict: FIXED dead handle reads -1.0 (-1 = no idle time), idle left at page-in after 2 h out 0.0; plain read gives KeyNotFoundException; controls: idle alarm 5.0, daily alarm -1.0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -914,21 +914,27 @@ namespace Ts3Agent
             Dictionary<string, int> keys = new Dictionary<string, int>(), vals = new Dictionary<string, int>();
             List<object> samples = new List<object>();
             Dictionary<string, int> detachedBy = new Dictionary<string, int>();
-            int detached = 0;
+            int detached = 0, disposed = 0;
             Dictionary<string, int> simdescState = new Dictionary<string, int>();
             List<object> chains = new List<object>();
             try
             {
                 IDictionary d = coll as IDictionary;
-                IEnumerable items = d != null ? (IEnumerable)d.Keys : coll as IEnumerable;
-                foreach (object k in items)
+                // the value comes with its entry, never by d[k]: a window key hashes by its handle, which is 0 once the window is
+                // disposed, so the lookup misses an entry that is there and the game's Mono throws (docs/12233)
+                IDictionaryEnumerator de = d != null ? d.GetEnumerator() : null;
+                IEnumerator it = de != null ? de : ((IEnumerable)coll).GetEnumerator();
+                while (it.MoveNext())
                 {
-                    object v = d != null ? d[k] : k;
+                    object k = de != null ? de.Key : it.Current, v = de != null ? de.Value : k;
+                    Sims3.UI.WindowBase kw = k as Sims3.UI.WindowBase;
+                    bool dead = !object.ReferenceEquals(kw, null) && kw.Disposed;
+                    if (dead) disposed++;   // counted by value like the others; its Parent is not asked (handle 0)
                     if (d != null) LcBump(keys, LcTypeName(k));
                     if (d != null && k != null)
                     {
                         // a key window whose Parent is null is detached from the UI tree: an entry nothing removes
-                        PropertyInfo pp = k.GetType().GetProperty("Parent", BindingFlags.Public | BindingFlags.Instance);
+                        PropertyInfo pp = dead ? null : k.GetType().GetProperty("Parent", BindingFlags.Public | BindingFlags.Instance);
                         object par = null; bool known = pp != null;
                         try { if (known) par = pp.GetValue(k, null); } catch (Exception) { known = false; }
                         SimDescription sdv = v as SimDescription;
@@ -939,7 +945,7 @@ namespace Ts3Agent
                             if (chains.Count < 6)
                             {
                                 // the window's parent chain (type#ID) up to the root: names the panel that tagged it
-                                string ch = ""; object w = k;
+                                string ch = dead ? "disposed " + LcTypeName(k) : ""; object w = dead ? null : k;
                                 for (int i = 0; i < 12 && w != null; i++)
                                 {
                                     object id = null;
@@ -961,7 +967,7 @@ namespace Ts3Agent
             }
             catch (Exception e) { r["error"] = e.GetType().Name; }
             r["keys"] = LcTop(keys, top); r["values"] = LcTop(vals, top); r["samples"] = samples;
-            r["detached_keys"] = detached; r["detached_by_value"] = LcTop(detachedBy, top);
+            r["disposed_keys"] = disposed; r["detached_keys"] = detached; r["detached_by_value"] = LcTop(detachedBy, top);
             r["simdesc_values"] = LcTop(simdescState, 5); r["simdesc_chains"] = chains;
             return r;
         }

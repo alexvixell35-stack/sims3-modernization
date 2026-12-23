@@ -60,19 +60,21 @@ namespace Ts3Fixes
             sCesBefore = null;
             if (before == null) return;
             int[] c = PatchCounters();
-            IDictionary dict = sBilDict.GetValue(null) as IDictionary;
+            Dictionary<uint, WindowBase> dict = sBilDict.GetValue(null) as Dictionary<uint, WindowBase>;
             Sims3.SimIFace.IUIManager gui = sCmlGui.GetValue(null) as Sims3.SimIFace.IUIManager;
             if (dict == null || gui == null) return;
             List<uint> keys = new List<uint>();
-            foreach (object k in dict.Keys) { uint h = Convert.ToUInt32(k); if (!before.ContainsKey(h)) keys.Add(h); }
+            foreach (uint h in dict.Keys) { if (!before.ContainsKey(h)) keys.Add(h); }
             bool on = ShortcutOn("casexitsweep");
             Dictionary<uint, WindowBase> later = new Dictionary<uint, WindowBase>();
             foreach (uint h in keys)
             {
                 try
                 {
-                    WindowBase w = dict[h] as WindowBase;
-                    if (w == null || w.Disposed || Convert.ToUInt32(sBilHandle.GetValue(w, null)) != h) continue;
+                    // a window disposed earlier in this loop takes its child controls out of the table (EA's OnCustomDetach):
+                    // nothing left to do for them, no error (docs/12233)
+                    WindowBase w;
+                    if (!dict.TryGetValue(h, out w) || w == null || w.Disposed || Convert.ToUInt32(sBilHandle.GetValue(w, null)) != h) continue;
                     if (gui.GetCustomControlID(h) == 0) continue;   // dead: not ours (compositorghost / finalizer)
                     if (gui.GetParentWindow(h) != 0) { c[2302]++; if (later.Count < 5000) later[h] = w; continue; }
                     c[2300]++;

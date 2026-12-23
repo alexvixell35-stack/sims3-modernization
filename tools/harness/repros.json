@@ -273863,5 +273863,27 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "urnhandle-force",
+    "bug": "docs/12233: an urn whose ghost alarm handle is dead (EA's daily spawn callback threw, AlarmManager.Simulate dropped the timer and mGhostAlarm kept the handle) was read by our urn hold as 24 idle hours, because the game's Mono throws on a missing dictionary entry; after page-in its ghost waited up to a day longer for its spawn alarm",
+    "fix": "ts3fixes CloudedIdentityUrn.cs CiIdleLeft asks for the entry first: no entry = no idle time, the spawn alarm is made at page-in (no switch; the urn hold itself is kCloudedStableIds, default off, and is not needed here)",
+    "save": "any world with an urn outside an inventory (a graveyard)",
+    "note": "UrnHandleCheck puts three throwaway alarms on one urn and removes them again; the urn's own alarm and field stay as they are. No off arm in the same build: the line says what the plain read gives here (KeyNotFoundException expected). A build of upstream/main plus this check alone would answer BROKEN with 24.0 and 22.0. Built from code, not run in game.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UrnHandleCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "^urnhandle: verdict: FIXED ",
+        "waitS": 1,
+        "note": "dead handle -1.0, idle control about 5.0, daily control -1.0"
+      }
+    ],
+    "expect": "'urnhandle: verdict: FIXED dead handle reads -1.0'; NOSETUP = no urn in the world or a control is off, no result. 0 script errors."
   }
 ]
