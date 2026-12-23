@@ -184,6 +184,7 @@ tools/selftest/reachcache/run.ts
 tools/selftest/reachuse/run.ts
 tools/selftest/reactoverlay/run.ts
 tools/selftest/readwalk/run.ts
+tools/selftest/repickmemo/run.ts PURE
 tools/selftest/replandefer/run.ts
 tools/selftest/reprostep/run.ts
 tools/selftest/rhexitshare/run.ts

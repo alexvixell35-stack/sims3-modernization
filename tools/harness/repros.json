@@ -270679,6 +270679,755 @@
     ]
   },
   {
+    "id": "repickmemo-force",
+    "bug": "An autonomous pick that just failed (in use, failed to start, test or posture failed at run, null value, timed out) is picked again at once by the same Sim: EA only marks the target for every Sim when an ExitReason.CausesBlocking bit is set, and only for 1 sim-minute (docs/994 §1)",
+    "fix": "ts3fixes RepickMemo.cs / RepickMemoCore.cs: repickmemo (NPC) / repickmemohh (household, default off): 2 failures of one (Sim, definition, target) within 30 sim-minutes make autonomy score that offer 0 for 20 sim-minutes (docs/994 §3)",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: InteractionQueue.DeQueue(false) (AibHook, installed at every load) runs RpmDeQueue; an autonomous head with search type Autonomy and no exit reason is RepickMemoCore kOther (no route failure, so autonomyfailcooldown does not own it) and is recorded with the switches off too; the 2nd failure blocks the row. InteractionObjectPair.TestAndCalculateScore (AutonomyFailCooldownHook) then meets RpmRefuse: off, EA scores the pick again (would 6764 / hh 6773); on, the offer scores 0 (fixed 6763 / hh 6772). EA itself has no memo for these exits (ShouldUpdateBlockTime needs a CausesBlocking bit). The force step puts two autonomous instances of one visible interaction of a nearby object at the empty queue head of an idle Sim, dequeues each as failed, then asks autonomy's score of the same pair, all in one call. Arms: NPC off, NPC on, household with repickmemohh off, household with it on; each arm a new object. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. repickmemo_would >= 1, repickmemo_refused >= 1, repickmemohh_would >= 1, repickmemohh_refused >= 1",
+    "switches": [
+      "repickmemo",
+      "repickmemohh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "daytime; the force step picks an idle Sim and a nearby object itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repickmemo": false,
+          "repickmemohh": false
+        },
+        "mustMatch": "\"repickmemo\":false"
+      },
+      {
+        "cmd": "repickmemo_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        }
+      },
+      {
+        "cmd": "repickmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "repickmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "repickmemo force \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "repickmemo result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repickmemo": true
+        },
+        "mustMatch": "\"repickmemo\":true"
+      },
+      {
+        "cmd": "repickmemo_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "repickmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "repickmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "repickmemo force \\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "repickmemo result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "repickmemo_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "repickmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4
+      },
+      {
+        "cmd": "repickmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "repickmemo force \\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "repickmemo result \\(switch on\\): [^|]*; hh \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repickmemohh": true
+        },
+        "mustMatch": "\"repickmemohh\":true"
+      },
+      {
+        "cmd": "repickmemo_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "repickmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4
+      },
+      {
+        "cmd": "repickmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "repickmemo force \\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "repickmemo result \\(switch on\\): [^|]*errors \\d+=0\\b[^|]*; hh \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repickmemo": false,
+          "repickmemohh": false
+        },
+        "mustMatch": "\"repickmemo\":false"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "repickmemo": false,
+          "repickmemohh": false
+        }
+      }
+    ],
+    "regexCases": {
+      "\"repickmemo\":false": {
+        "match": [
+          "{\"applied\":1,\"repickmemo\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"repickmemo\":true}"
+        ]
+      },
+      "\"repickmemo\":true": {
+        "match": [
+          "{\"applied\":1,\"repickmemo\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"repickmemo\":false}"
+        ]
+      },
+      "\"repickmemohh\":true": {
+        "match": [
+          "{\"applied\":1,\"repickmemohh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"repickmemohh\":false}"
+        ]
+      },
+      "repickmemo force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"repickmemo force (switch off): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +2 would +1 fixed +0 errors +0; verdict: BROKEN\",\"blocks\":2,\"would\":1,\"fixed\":0,\"errors\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 0, counters blocks +2 would +0 fixed +1 errors +0; verdict: FIXED\"}",
+          "{\"line\":\"repickmemo force (switch off): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +0 would +0 fixed +0 errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "repickmemo force \\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 0, counters blocks +2 would +0 fixed +1 errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"repickmemo force (switch off): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +2 would +1 fixed +0 errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (household) Sit on Chair: 2 failed picks dequeued, autonomy score after 0, counters blocks +2 would +0 fixed +1 errors +0; verdict: FIXED\"}",
+          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +2 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "repickmemo force \\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (household) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +2 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"repickmemo force (switch on): hh on, Gus Wainwright (household) Sit on Chair: 2 failed picks dequeued, autonomy score after 0, counters blocks +2 would +0 fixed +1 errors +0; verdict: FIXED\"}",
+          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +2 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "repickmemo force \\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"repickmemo force (switch on): hh on, Gus Wainwright (household) Sit on Chair: 2 failed picks dequeued, autonomy score after 0, counters blocks +2 would +0 fixed +1 errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (household) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +2 would +1 fixed +0 errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"repickmemo force (switch on): hh on, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 0, counters blocks +2 would +0 fixed +1 errors +0; verdict: FIXED\"}"
+        ]
+      },
+      "repickmemo result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "repickmemo result (switch off): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=2; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
+        ],
+        "noMatch": [
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=2; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
+          "repickmemo result (switch on): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=2; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=1, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
+        ]
+      },
+      "repickmemo result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
+        "match": [
+          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=4; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
+        ],
+        "noMatch": [
+          "repickmemo result (switch on): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=4; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
+          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=1, blocks 6762=4; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
+          "repickmemo result (switch off): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=2; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch on): would 6783=0, fixed 6782=1, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
+        ]
+      },
+      "repickmemo result \\(switch on\\): [^|]*; hh \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=6; hh (switch off): would 6773=1, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
+        ],
+        "noMatch": [
+          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=6; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
+          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=6; hh (switch on): would 6773=1, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
+        ]
+      },
+      "repickmemo result \\(switch on\\): [^|]*errors \\d+=0\\b[^|]*; hh \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": {
+        "match": [
+          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=8; hh (switch on): would 6773=1, fixed 6772=1 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
+        ],
+        "noMatch": [
+          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=8; hh (switch on): would 6773=1, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
+          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=8; hh (switch off): would 6773=1, fixed 6772=1 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
+          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=2, blocks 6762=8; hh (switch on): would 6773=1, fixed 6772=1 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rolerepush-force",
+    "bug": "A role Sim whose role push (Bartending.SimulateRole re-pushing Tend) failed its route gets the same push again on every role pass: the role code never scores it, so no autonomy memo sees the failure (docs/994 §2: 292 repeated plans in 48 runs)",
+    "fix": "ts3fixes RepickMemo.cs: rolerepush (NPC with a role, default off): after 2 route failures of one (Sim, definition, target) within 60 sim-minutes, the next pushes are refused at InteractionQueue.InsertInteraction for 30 sim-minutes, the way EA refuses a push whose Test fails (docs/994 §3)",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: InteractionQueue.DeQueue(false) (AibHook) runs RpmDeQueue; a head with search type None, not autonomous, of a Sim with an AssignedRole and exit reason RouteFailed is RepickMemoCore kRolePush (household Sims never), recorded with the switch off too; the 2nd failure blocks the row (6781). The next push goes InteractionQueue.Add -> AddInteraction -> InsertInteraction (CcQueue hook): RpmInsert, off: EA tests and queues it again (would 6783); on: CallCallbackOnFailure and false (fixed 6782). The force step uses an idle NPC with a role (else lends a role object from RoleManager for the one trigger call and clears it after), two role pushes of one visible interaction of a nearby object put at the empty queue head and dequeued with RouteFailed, then a third push via Add (cancelled at once if queued). Arms: NPC off, NPC on. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. rolerepush_would >= 1, rolerepush_refused >= 1",
+    "switches": [
+      "rolerepush"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "daytime; the force step picks an idle NPC (a role holder, else a role lent for the trigger only) and a nearby object itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolerepush": false
+        },
+        "mustMatch": "\"rolerepush\":false"
+      },
+      {
+        "cmd": "rolerepush_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        }
+      },
+      {
+        "cmd": "rolerepush_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "rolerepush_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "rolerepush force \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rolerepush result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolerepush": true
+        },
+        "mustMatch": "\"rolerepush\":true"
+      },
+      {
+        "cmd": "rolerepush_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "rolerepush_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "rolerepush_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "rolerepush force \\(switch on\\).*next push refused.*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rolerepush result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolerepush": false
+        },
+        "mustMatch": "\"rolerepush\":false"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rolerepush": false
+        }
+      }
+    ],
+    "regexCases": {
+      "\"rolerepush\":false": {
+        "match": [
+          "{\"applied\":1,\"rolerepush\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"rolerepush\":true}"
+        ]
+      },
+      "\"rolerepush\":true": {
+        "match": [
+          "{\"applied\":1,\"rolerepush\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"rolerepush\":false}"
+        ]
+      },
+      "rolerepush force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"rolerepush force (switch off): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push queued, counters blocks +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"rolerepush force (switch on): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push refused, counters blocks +1 would +0 fixed +1 errors +0; verdict: FIXED\"}",
+          "{\"line\":\"rolerepush force (switch off): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push queued, counters blocks +0 would +0 fixed +0 errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "rolerepush force \\(switch on\\).*next push refused.*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"rolerepush force (switch on): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push refused, counters blocks +1 would +0 fixed +1 errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"rolerepush force (switch off): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push queued, counters blocks +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"rolerepush force (switch on): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push queued, counters blocks +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"rolerepush force (switch on): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push queued, counters blocks +1 would +0 fixed +1 errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "rolerepush result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=1, fixed 6782=0, errors 6785=0, blocks 6781=1, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
+        ],
+        "noMatch": [
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=1, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
+          "repickmemo result (switch off): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch on): would 6783=1, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
+        ]
+      },
+      "rolerepush result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
+        "match": [
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch on): would 6783=1, fixed 6782=1, errors 6785=0, blocks 6781=2, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
+        ],
+        "noMatch": [
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch on): would 6783=1, fixed 6782=0, errors 6785=0, blocks 6781=2, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch on): would 6783=1, fixed 6782=1, errors 6785=1, blocks 6781=2, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
+          "repickmemo result (switch on): would 6764=0, fixed 6763=1, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch on): would 6783=1, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firereplanmemo-force",
+    "bug": "A Sim reacting to a fire behind a door locked to it plans the same two failing routes (NoDestination, then PortalLocked) on every new ReactToFire Run with nothing changed: 3,833 such plans in the run logs, up to 308 per Sim in one run (docs/995 §1)",
+    "fix": "ts3fixes FireReplanMemo.cs / FireReplanMemoCore.cs: firereplanmemo (NPC) / firereplanmemohh (household, default off): ReactToFire.PlanToNearestFire reuses its saved PortalLocked failure while the FireSource, fire, Sim lot and room and the door / fire generation are unchanged (docs/995 §2)",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (FireSource.ReactToFire.PlanToNearestFire, swapped at every load): EA picks the nearest Fire on the target's lot, plans PlanToPointRadialRange 1.5-3 m into the fire's room and, failed, again 0-3 m ignoring the fire; with every door of that room locked for anybody both fail and the final result is PortalLocked (18), the only result the memo keeps. The memo row is now recorded with both switches off too (the switch gate before the detection was removed), so the second call with nothing changed counts would (6794) off and reuses the saved failure on (6790, no plan). The force step locks every door of the active household's home lot (CommonDoor.SetLockType Anybody), puts the Sim at the lot's entry point, finds a ground-floor room whose EA plan pair fails PortalLocked (plain routes, not the hooked method), adds a fire there (FireManager.AddFire), calls PlanToNearestFire twice on a ReactToFire instance, then puts the fire out and restores the locks and the Sim's position, all in one call. Arms: NPC off, NPC on, household with firereplanmemohh off, household with it on. A home whose rooms all have open arches fails the trigger (no PortalLocked room). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. firereplanmemo_would >= 1, firereplanmemo_reused >= 2 (npc + household)",
+    "switches": [
+      "firereplanmemo",
+      "firereplanmemohh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "daytime; the force step locks the home lot doors, finds a PortalLocked room, adds and puts out the fire itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firereplanmemo": false,
+          "firereplanmemohh": false
+        },
+        "mustMatch": "\"firereplanmemo\":false"
+      },
+      {
+        "cmd": "firereplanmemo_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        }
+      },
+      {
+        "cmd": "firereplanmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firereplanmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "firereplanmemo force \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "firereplanmemo result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firereplanmemo": true
+        },
+        "mustMatch": "\"firereplanmemo\":true"
+      },
+      {
+        "cmd": "firereplanmemo_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firereplanmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firereplanmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "firereplanmemo force \\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "firereplanmemo result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "firereplanmemo_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firereplanmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4
+      },
+      {
+        "cmd": "firereplanmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "firereplanmemo force \\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "firereplanmemo result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)[^|]*; hh \\(switch off\\)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firereplanmemohh": true
+        },
+        "mustMatch": "\"firereplanmemohh\":true"
+      },
+      {
+        "cmd": "firereplanmemo_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firereplanmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4
+      },
+      {
+        "cmd": "firereplanmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "firereplanmemo force \\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "firereplanmemo result \\(switch on\\): [^|]*fixed \\d+=([2-9]|\\d\\d+)[^|]*errors \\d+=0\\b[^|]*; hh \\(switch on\\)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firereplanmemo": false,
+          "firereplanmemohh": false
+        },
+        "mustMatch": "\"firereplanmemo\":false"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firereplanmemo": false,
+          "firereplanmemohh": false
+        }
+      }
+    ],
+    "regexCases": {
+      "\"firereplanmemo\":false": {
+        "match": [
+          "{\"applied\":1,\"firereplanmemo\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firereplanmemo\":true}"
+        ]
+      },
+      "\"firereplanmemo\":true": {
+        "match": [
+          "{\"applied\":1,\"firereplanmemo\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firereplanmemo\":false}"
+        ]
+      },
+      "\"firereplanmemohh\":true": {
+        "match": [
+          "{\"applied\":1,\"firereplanmemohh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firereplanmemohh\":false}"
+        ]
+      },
+      "firereplanmemo force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"firereplanmemo force (switch off): hh off, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"firereplanmemo force (switch on): hh off, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +0 fixed +1 errors +0; verdict: FIXED\"}",
+          "{\"line\":\"firereplanmemo force (switch off): hh off, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +0 would +0 fixed +0 errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "firereplanmemo force \\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"firereplanmemo force (switch on): hh off, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +0 fixed +1 errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"firereplanmemo force (switch off): hh off, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"firereplanmemo force (switch on): hh off, Gus Wainwright (household) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +0 fixed +1 errors +0; verdict: FIXED\"}"
+        ]
+      },
+      "firereplanmemo force \\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"firereplanmemo force (switch on): hh off, Gus Wainwright (household) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"firereplanmemo force (switch on): hh on, Gus Wainwright (household) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +0 fixed +1 errors +0; verdict: FIXED\"}",
+          "{\"line\":\"firereplanmemo force (switch on): hh off, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "firereplanmemo force \\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"firereplanmemo force (switch on): hh on, Gus Wainwright (household) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +0 fixed +1 errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"firereplanmemo force (switch on): hh off, Gus Wainwright (household) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"firereplanmemo force (switch on): hh on, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +0 fixed +1 errors +0; verdict: FIXED\"}"
+        ]
+      },
+      "firereplanmemo result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=1, fixed 6790=0, errors 6795=0, recorded 6792=1, planned 6791=2; hh (switch off)"
+        ],
+        "noMatch": [
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=1, planned 6791=2; hh (switch off)",
+          "repickmemo result (switch off): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=1, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
+        ]
+      },
+      "firereplanmemo result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
+        "match": [
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=1, fixed 6790=1, errors 6795=0, recorded 6792=2, planned 6791=3; hh (switch off)"
+        ],
+        "noMatch": [
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=1, fixed 6790=0, errors 6795=0, recorded 6792=2, planned 6791=2; hh (switch off)",
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=1, fixed 6790=1, errors 6795=1, recorded 6792=2, planned 6791=3; hh (switch off)"
+        ]
+      },
+      "firereplanmemo result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)[^|]*; hh \\(switch off\\)": {
+        "match": [
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=2, fixed 6790=1, errors 6795=0, recorded 6792=3, planned 6791=3; hh (switch off)"
+        ],
+        "noMatch": [
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=1, fixed 6790=1, errors 6795=0, recorded 6792=3, planned 6791=3; hh (switch off)",
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=2, fixed 6790=1, errors 6795=0, recorded 6792=3, planned 6791=3; hh (switch on)"
+        ]
+      },
+      "firereplanmemo result \\(switch on\\): [^|]*fixed \\d+=([2-9]|\\d\\d+)[^|]*errors \\d+=0\\b[^|]*; hh \\(switch on\\)": {
+        "match": [
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=2, fixed 6790=2, errors 6795=0, recorded 6792=4, planned 6791=4; hh (switch on)"
+        ],
+        "noMatch": [
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=2, fixed 6790=1, errors 6795=0, recorded 6792=4, planned 6791=3; hh (switch on)",
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=2, fixed 6790=2, errors 6795=0, recorded 6792=4, planned 6791=4; hh (switch off)",
+          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=2, fixed 6790=2, errors 6795=1, recorded 6792=4, planned 6791=4; hh (switch on)"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,754 +274612,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "repickmemo-force",
-    "bug": "An autonomous pick that just failed (in use, failed to start, test or posture failed at run, null value, timed out) is picked again at once by the same Sim: EA only marks the target for every Sim when an ExitReason.CausesBlocking bit is set, and only for 1 sim-minute (docs/994 §1)",
-    "fix": "ts3fixes RepickMemo.cs / RepickMemoCore.cs: repickmemo (NPC) / repickmemohh (household, default off): 2 failures of one (Sim, definition, target) within 30 sim-minutes make autonomy score that offer 0 for 20 sim-minutes (docs/994 §3)",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace: InteractionQueue.DeQueue(false) (AibHook, installed at every load) runs RpmDeQueue; an autonomous head with search type Autonomy and no exit reason is RepickMemoCore kOther (no route failure, so autonomyfailcooldown does not own it) and is recorded with the switches off too; the 2nd failure blocks the row. InteractionObjectPair.TestAndCalculateScore (AutonomyFailCooldownHook) then meets RpmRefuse: off, EA scores the pick again (would 6764 / hh 6773); on, the offer scores 0 (fixed 6763 / hh 6772). EA itself has no memo for these exits (ShouldUpdateBlockTime needs a CausesBlocking bit). The force step puts two autonomous instances of one visible interaction of a nearby object at the empty queue head of an idle Sim, dequeues each as failed, then asks autonomy's score of the same pair, all in one call. Arms: NPC off, NPC on, household with repickmemohh off, household with it on; each arm a new object. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. repickmemo_would >= 1, repickmemo_refused >= 1, repickmemohh_would >= 1, repickmemohh_refused >= 1",
-    "switches": [
-      "repickmemo",
-      "repickmemohh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 3,
-        "note": "daytime; the force step picks an idle Sim and a nearby object itself"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "repickmemo": false,
-          "repickmemohh": false
-        },
-        "mustMatch": "\"repickmemo\":false"
-      },
-      {
-        "cmd": "repickmemo_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        }
-      },
-      {
-        "cmd": "repickmemo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "repickmemo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "repickmemo force \\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "repickmemo result \\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "repickmemo": true
-        },
-        "mustMatch": "\"repickmemo\":true"
-      },
-      {
-        "cmd": "repickmemo_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "repickmemo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "repickmemo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "repickmemo force \\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "repickmemo result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "repickmemo_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "repickmemo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 4
-      },
-      {
-        "cmd": "repickmemo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "repickmemo force \\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "repickmemo result \\(switch on\\): [^|]*; hh \\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "repickmemohh": true
-        },
-        "mustMatch": "\"repickmemohh\":true"
-      },
-      {
-        "cmd": "repickmemo_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "repickmemo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 4
-      },
-      {
-        "cmd": "repickmemo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "repickmemo force \\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "repickmemo result \\(switch on\\): [^|]*errors \\d+=0\\b[^|]*; hh \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "repickmemo": false,
-          "repickmemohh": false
-        },
-        "mustMatch": "\"repickmemo\":false"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "repickmemo": false,
-          "repickmemohh": false
-        }
-      }
-    ],
-    "regexCases": {
-      "\"repickmemo\":false": {
-        "match": [
-          "{\"applied\":1,\"repickmemo\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"repickmemo\":true}"
-        ]
-      },
-      "\"repickmemo\":true": {
-        "match": [
-          "{\"applied\":1,\"repickmemo\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"repickmemo\":false}"
-        ]
-      },
-      "\"repickmemohh\":true": {
-        "match": [
-          "{\"applied\":1,\"repickmemohh\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"repickmemohh\":false}"
-        ]
-      },
-      "repickmemo force \\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"repickmemo force (switch off): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +2 would +1 fixed +0 errors +0; verdict: BROKEN\",\"blocks\":2,\"would\":1,\"fixed\":0,\"errors\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 0, counters blocks +2 would +0 fixed +1 errors +0; verdict: FIXED\"}",
-          "{\"line\":\"repickmemo force (switch off): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +0 would +0 fixed +0 errors +0; verdict: NOBUG\"}"
-        ]
-      },
-      "repickmemo force \\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 0, counters blocks +2 would +0 fixed +1 errors +0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"repickmemo force (switch off): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +2 would +1 fixed +0 errors +0; verdict: BROKEN\"}",
-          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (household) Sit on Chair: 2 failed picks dequeued, autonomy score after 0, counters blocks +2 would +0 fixed +1 errors +0; verdict: FIXED\"}",
-          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +2 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
-        ]
-      },
-      "repickmemo force \\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (household) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +2 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"repickmemo force (switch on): hh on, Gus Wainwright (household) Sit on Chair: 2 failed picks dequeued, autonomy score after 0, counters blocks +2 would +0 fixed +1 errors +0; verdict: FIXED\"}",
-          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +2 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
-        ]
-      },
-      "repickmemo force \\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"repickmemo force (switch on): hh on, Gus Wainwright (household) Sit on Chair: 2 failed picks dequeued, autonomy score after 0, counters blocks +2 would +0 fixed +1 errors +0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"repickmemo force (switch on): hh off, Gus Wainwright (household) Sit on Chair: 2 failed picks dequeued, autonomy score after 12.5, counters blocks +2 would +1 fixed +0 errors +0; verdict: BROKEN\"}",
-          "{\"line\":\"repickmemo force (switch on): hh on, Gus Wainwright (npc) Sit on Chair: 2 failed picks dequeued, autonomy score after 0, counters blocks +2 would +0 fixed +1 errors +0; verdict: FIXED\"}"
-        ]
-      },
-      "repickmemo result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "repickmemo result (switch off): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=2; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
-        ],
-        "noMatch": [
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=2; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
-          "repickmemo result (switch on): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=2; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=1, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
-        ]
-      },
-      "repickmemo result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
-        "match": [
-          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=4; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
-        ],
-        "noMatch": [
-          "repickmemo result (switch on): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=4; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
-          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=1, blocks 6762=4; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
-          "repickmemo result (switch off): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=2; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch on): would 6783=0, fixed 6782=1, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
-        ]
-      },
-      "repickmemo result \\(switch on\\): [^|]*; hh \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=6; hh (switch off): would 6773=1, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
-        ],
-        "noMatch": [
-          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=6; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
-          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=6; hh (switch on): would 6773=1, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
-        ]
-      },
-      "repickmemo result \\(switch on\\): [^|]*errors \\d+=0\\b[^|]*; hh \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": {
-        "match": [
-          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=8; hh (switch on): would 6773=1, fixed 6772=1 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
-        ],
-        "noMatch": [
-          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=8; hh (switch on): would 6773=1, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
-          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=8; hh (switch off): would 6773=1, fixed 6772=1 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
-          "repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=2, blocks 6762=8; hh (switch on): would 6773=1, fixed 6772=1 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
-        ]
-      }
-    }
-  },
-  {
-    "id": "rolerepush-force",
-    "bug": "A role Sim whose role push (Bartending.SimulateRole re-pushing Tend) failed its route gets the same push again on every role pass: the role code never scores it, so no autonomy memo sees the failure (docs/994 §2: 292 repeated plans in 48 runs)",
-    "fix": "ts3fixes RepickMemo.cs: rolerepush (NPC with a role, default off): after 2 route failures of one (Sim, definition, target) within 60 sim-minutes, the next pushes are refused at InteractionQueue.InsertInteraction for 30 sim-minutes, the way EA refuses a push whose Test fails (docs/994 §3)",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace: InteractionQueue.DeQueue(false) (AibHook) runs RpmDeQueue; a head with search type None, not autonomous, of a Sim with an AssignedRole and exit reason RouteFailed is RepickMemoCore kRolePush (household Sims never), recorded with the switch off too; the 2nd failure blocks the row (6781). The next push goes InteractionQueue.Add -> AddInteraction -> InsertInteraction (CcQueue hook): RpmInsert, off: EA tests and queues it again (would 6783); on: CallCallbackOnFailure and false (fixed 6782). The force step uses an idle NPC with a role (else lends a role object from RoleManager for the one trigger call and clears it after), two role pushes of one visible interaction of a nearby object put at the empty queue head and dequeued with RouteFailed, then a third push via Add (cancelled at once if queued). Arms: NPC off, NPC on. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. rolerepush_would >= 1, rolerepush_refused >= 1",
-    "switches": [
-      "rolerepush"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 3,
-        "note": "daytime; the force step picks an idle NPC (a role holder, else a role lent for the trigger only) and a nearby object itself"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rolerepush": false
-        },
-        "mustMatch": "\"rolerepush\":false"
-      },
-      {
-        "cmd": "rolerepush_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        }
-      },
-      {
-        "cmd": "rolerepush_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "rolerepush_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "rolerepush force \\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "rolerepush result \\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rolerepush": true
-        },
-        "mustMatch": "\"rolerepush\":true"
-      },
-      {
-        "cmd": "rolerepush_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "rolerepush_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "rolerepush_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "rolerepush force \\(switch on\\).*next push refused.*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "rolerepush result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rolerepush": false
-        },
-        "mustMatch": "\"rolerepush\":false"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "rolerepush": false
-        }
-      }
-    ],
-    "regexCases": {
-      "\"rolerepush\":false": {
-        "match": [
-          "{\"applied\":1,\"rolerepush\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"rolerepush\":true}"
-        ]
-      },
-      "\"rolerepush\":true": {
-        "match": [
-          "{\"applied\":1,\"rolerepush\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"rolerepush\":false}"
-        ]
-      },
-      "rolerepush force \\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"rolerepush force (switch off): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push queued, counters blocks +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"rolerepush force (switch on): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push refused, counters blocks +1 would +0 fixed +1 errors +0; verdict: FIXED\"}",
-          "{\"line\":\"rolerepush force (switch off): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push queued, counters blocks +0 would +0 fixed +0 errors +0; verdict: NOBUG\"}"
-        ]
-      },
-      "rolerepush force \\(switch on\\).*next push refused.*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"rolerepush force (switch on): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push refused, counters blocks +1 would +0 fixed +1 errors +0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"rolerepush force (switch off): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push queued, counters blocks +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}",
-          "{\"line\":\"rolerepush force (switch on): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push queued, counters blocks +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}",
-          "{\"line\":\"rolerepush force (switch on): Gus Wainwright (role Bartending) Sit on Chair: 2 role pushes failed their route, next push queued, counters blocks +1 would +0 fixed +1 errors +0; verdict: NOBUG\"}"
-        ]
-      },
-      "rolerepush result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=1, fixed 6782=0, errors 6785=0, blocks 6781=1, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
-        ],
-        "noMatch": [
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=1, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
-          "repickmemo result (switch off): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch on): would 6783=1, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
-        ]
-      },
-      "rolerepush result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
-        "match": [
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch on): would 6783=1, fixed 6782=1, errors 6785=0, blocks 6781=2, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
-        ],
-        "noMatch": [
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch on): would 6783=1, fixed 6782=0, errors 6785=0, blocks 6781=2, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch on): would 6783=1, fixed 6782=1, errors 6785=1, blocks 6781=2, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)",
-          "repickmemo result (switch on): would 6764=0, fixed 6763=1, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch on): would 6783=1, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
-        ]
-      }
-    }
-  },
-  {
-    "id": "firereplanmemo-force",
-    "bug": "A Sim reacting to a fire behind a door locked to it plans the same two failing routes (NoDestination, then PortalLocked) on every new ReactToFire Run with nothing changed: 3,833 such plans in the run logs, up to 308 per Sim in one run (docs/995 §1)",
-    "fix": "ts3fixes FireReplanMemo.cs / FireReplanMemoCore.cs: firereplanmemo (NPC) / firereplanmemohh (household, default off): ReactToFire.PlanToNearestFire reuses its saved PortalLocked failure while the FireSource, fire, Sim lot and room and the door / fire generation are unchanged (docs/995 §2)",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace (FireSource.ReactToFire.PlanToNearestFire, swapped at every load): EA picks the nearest Fire on the target's lot, plans PlanToPointRadialRange 1.5-3 m into the fire's room and, failed, again 0-3 m ignoring the fire; with every door of that room locked for anybody both fail and the final result is PortalLocked (18), the only result the memo keeps. The memo row is now recorded with both switches off too (the switch gate before the detection was removed), so the second call with nothing changed counts would (6794) off and reuses the saved failure on (6790, no plan). The force step locks every door of the active household's home lot (CommonDoor.SetLockType Anybody), puts the Sim at the lot's entry point, finds a ground-floor room whose EA plan pair fails PortalLocked (plain routes, not the hooked method), adds a fire there (FireManager.AddFire), calls PlanToNearestFire twice on a ReactToFire instance, then puts the fire out and restores the locks and the Sim's position, all in one call. Arms: NPC off, NPC on, household with firereplanmemohh off, household with it on. A home whose rooms all have open arches fails the trigger (no PortalLocked room). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. firereplanmemo_would >= 1, firereplanmemo_reused >= 2 (npc + household)",
-    "switches": [
-      "firereplanmemo",
-      "firereplanmemohh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 3,
-        "note": "daytime; the force step locks the home lot doors, finds a PortalLocked room, adds and puts out the fire itself"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firereplanmemo": false,
-          "firereplanmemohh": false
-        },
-        "mustMatch": "\"firereplanmemo\":false"
-      },
-      {
-        "cmd": "firereplanmemo_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        }
-      },
-      {
-        "cmd": "firereplanmemo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firereplanmemo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "firereplanmemo force \\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "firereplanmemo result \\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firereplanmemo": true
-        },
-        "mustMatch": "\"firereplanmemo\":true"
-      },
-      {
-        "cmd": "firereplanmemo_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firereplanmemo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firereplanmemo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "firereplanmemo force \\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "firereplanmemo result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "firereplanmemo_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firereplanmemo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 4
-      },
-      {
-        "cmd": "firereplanmemo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "firereplanmemo force \\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "firereplanmemo result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)[^|]*; hh \\(switch off\\)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firereplanmemohh": true
-        },
-        "mustMatch": "\"firereplanmemohh\":true"
-      },
-      {
-        "cmd": "firereplanmemo_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firereplanmemo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 4
-      },
-      {
-        "cmd": "firereplanmemo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "firereplanmemo force \\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RepickMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "firereplanmemo result \\(switch on\\): [^|]*fixed \\d+=([2-9]|\\d\\d+)[^|]*errors \\d+=0\\b[^|]*; hh \\(switch on\\)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firereplanmemo": false,
-          "firereplanmemohh": false
-        },
-        "mustMatch": "\"firereplanmemo\":false"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "firereplanmemo": false,
-          "firereplanmemohh": false
-        }
-      }
-    ],
-    "regexCases": {
-      "\"firereplanmemo\":false": {
-        "match": [
-          "{\"applied\":1,\"firereplanmemo\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firereplanmemo\":true}"
-        ]
-      },
-      "\"firereplanmemo\":true": {
-        "match": [
-          "{\"applied\":1,\"firereplanmemo\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firereplanmemo\":false}"
-        ]
-      },
-      "\"firereplanmemohh\":true": {
-        "match": [
-          "{\"applied\":1,\"firereplanmemohh\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firereplanmemohh\":false}"
-        ]
-      },
-      "firereplanmemo force \\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"firereplanmemo force (switch off): hh off, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"firereplanmemo force (switch on): hh off, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +0 fixed +1 errors +0; verdict: FIXED\"}",
-          "{\"line\":\"firereplanmemo force (switch off): hh off, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +0 would +0 fixed +0 errors +0; verdict: NOBUG\"}"
-        ]
-      },
-      "firereplanmemo force \\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"firereplanmemo force (switch on): hh off, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +0 fixed +1 errors +0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"firereplanmemo force (switch off): hh off, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}",
-          "{\"line\":\"firereplanmemo force (switch on): hh off, Gus Wainwright (household) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +0 fixed +1 errors +0; verdict: FIXED\"}"
-        ]
-      },
-      "firereplanmemo force \\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"firereplanmemo force (switch on): hh off, Gus Wainwright (household) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"firereplanmemo force (switch on): hh on, Gus Wainwright (household) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +0 fixed +1 errors +0; verdict: FIXED\"}",
-          "{\"line\":\"firereplanmemo force (switch on): hh off, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}"
-        ]
-      },
-      "firereplanmemo force \\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"firereplanmemo force (switch on): hh on, Gus Wainwright (household) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +0 fixed +1 errors +0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"firereplanmemo force (switch on): hh off, Gus Wainwright (household) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +1 fixed +0 errors +0; verdict: BROKEN\"}",
-          "{\"line\":\"firereplanmemo force (switch on): hh on, Gus Wainwright (npc) fire in room 3 behind 4 locked doors: plan 1 FailedBecauseDestinationPortalLocked, plan 2 FailedBecauseDestinationPortalLocked, counters recorded +1 would +0 fixed +1 errors +0; verdict: FIXED\"}"
-        ]
-      },
-      "firereplanmemo result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=1, fixed 6790=0, errors 6795=0, recorded 6792=1, planned 6791=2; hh (switch off)"
-        ],
-        "noMatch": [
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=1, planned 6791=2; hh (switch off)",
-          "repickmemo result (switch off): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=1, fixed 6790=0, errors 6795=0, recorded 6792=0, planned 6791=2; hh (switch off)"
-        ]
-      },
-      "firereplanmemo result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
-        "match": [
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=1, fixed 6790=1, errors 6795=0, recorded 6792=2, planned 6791=3; hh (switch off)"
-        ],
-        "noMatch": [
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=1, fixed 6790=0, errors 6795=0, recorded 6792=2, planned 6791=2; hh (switch off)",
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=1, fixed 6790=1, errors 6795=1, recorded 6792=2, planned 6791=3; hh (switch off)"
-        ]
-      },
-      "firereplanmemo result \\(switch on\\): would \\d+=([2-9]|\\d\\d+)[^|]*; hh \\(switch off\\)": {
-        "match": [
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=2, fixed 6790=1, errors 6795=0, recorded 6792=3, planned 6791=3; hh (switch off)"
-        ],
-        "noMatch": [
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=1, fixed 6790=1, errors 6795=0, recorded 6792=3, planned 6791=3; hh (switch off)",
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=2, fixed 6790=1, errors 6795=0, recorded 6792=3, planned 6791=3; hh (switch on)"
-        ]
-      },
-      "firereplanmemo result \\(switch on\\): [^|]*fixed \\d+=([2-9]|\\d\\d+)[^|]*errors \\d+=0\\b[^|]*; hh \\(switch on\\)": {
-        "match": [
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=2, fixed 6790=2, errors 6795=0, recorded 6792=4, planned 6791=4; hh (switch on)"
-        ],
-        "noMatch": [
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=2, fixed 6790=1, errors 6795=0, recorded 6792=4, planned 6791=3; hh (switch on)",
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=2, fixed 6790=2, errors 6795=0, recorded 6792=4, planned 6791=4; hh (switch off)",
-          "repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0 | rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0 | firereplanmemo result (switch on): would 6794=2, fixed 6790=2, errors 6795=1, recorded 6792=4, planned 6791=4; hh (switch on)"
-        ]
-      }
-    }
   }
 ]
