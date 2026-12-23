@@ -270679,6 +270679,1638 @@
     ]
   },
   {
+    "id": "potionreset-force",
+    "bug": "DrinkPotion, DrinkMysteriousDrink, ThrowAlchemyPotion, ThrowAtSim and MixAlchemyPotionIntoDrink take the elixir out first and have no Cleanup that puts it back (docs/6900)",
+    "fix": "ts3fixes SnAlchemy.cs: potionreset (default on, EA bug fix), docs/6900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: RunFromInventory removes the elixir, RunCommon destroys it on its last line; a ResetException in between leaves it in no inventory. The step resets the Sim on the first tick it is out. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58000 up). on: 'verdict: FIXED' (fixed 58001 up). errors 58002 = 0.",
+    "switches": [
+      "potionreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "potionreset": false
+        },
+        "mustMatch": "\"potionreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "potionreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC gets an elixir it may drink"
+      },
+      {
+        "cmd": "potionreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: the NPC drinks it and is reset while it does"
+      },
+      {
+        "cmd": "potionreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PotionResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "potionreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "potionreset": true
+        },
+        "mustMatch": "\"potionreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "potionreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC gets an elixir it may drink"
+      },
+      {
+        "cmd": "potionreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: the NPC drinks it and is reset while it does"
+      },
+      {
+        "cmd": "potionreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PotionResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "potionreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "potionreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "potionreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "potionreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"potionreset force (switch off): reset in the drink true, elixir in the inventory true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"potionreset force (switch on): reset in the drink true, elixir in the inventory true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"potionreset force (switch off): reset in the drink true, elixir in the inventory true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"potionreset force (switch on): reset in the drink true, elixir in the inventory true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"potionreset force (switch off): reset in the drink true, elixir in the inventory true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"potionreset force (switch on): reset in the drink true, elixir in the inventory true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"potionreset\":false": {
+        "match": [
+          "{\"potionreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"potionreset\":true}"
+        ]
+      },
+      "\"potionreset\":true": {
+        "match": [
+          "{\"potionreset\":true}"
+        ],
+        "noMatch": [
+          "{\"potionreset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "potionreset result (switch off): would 58000=1, fixed 58001=0, errors 58002=0"
+        ],
+        "noMatch": [
+          "potionreset result (switch on): would 58000=1, fixed 58001=1, errors 58002=0",
+          "potionreset result (switch off): would 58000=0, fixed 58001=0, errors 58002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "potionreset result (switch on): would 58000=1, fixed 58001=1, errors 58002=0"
+        ],
+        "noMatch": [
+          "potionreset result (switch off): would 58000=1, fixed 58001=0, errors 58002=0",
+          "potionreset result (switch on): would 58000=1, fixed 58001=1, errors 58002=2",
+          "potionreset result (switch on): would 58000=1, fixed 58001=0, errors 58002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "elixirwhy-force",
+    "bug": "AlchemyRecipe.CanSimConsumeAlchemyRecipe never reads the reason back from the reflection argument array, and the tests use the overload without a tooltip (docs/6900)",
+    "fix": "ts3fixes SnAlchemy.cs: elixirwhy (default on, EA bug fix), docs/6900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CanUseAgeDownPotion sets TransformationBuffActive for a Sim with a transformation moodlet; EA's test then shows CanNotDrinkThisPotion or CanNotThrowThisPotionAtYourSelf. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58003 up). on: 'verdict: FIXED' (fixed 58004 up). errors 58005 = 0.",
+    "switches": [
+      "elixirwhy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elixirwhy": false
+        },
+        "mustMatch": "\"elixirwhy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "elixirwhy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the toad moodlet"
+      },
+      {
+        "cmd": "elixirwhy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's own Drink or Throw test for the Young Again elixir"
+      },
+      {
+        "cmd": "elixirwhy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElixirWhyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "elixirwhy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elixirwhy": true
+        },
+        "mustMatch": "\"elixirwhy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "elixirwhy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the toad moodlet"
+      },
+      {
+        "cmd": "elixirwhy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's own Drink or Throw test for the Young Again elixir"
+      },
+      {
+        "cmd": "elixirwhy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElixirWhyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "elixirwhy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elixirwhy": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "elixirwhy": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "elixirwhy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"elixirwhy force (switch off): the greyed-out text is the test function's true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"elixirwhy force (switch on): the greyed-out text is the test function's true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"elixirwhy force (switch off): the greyed-out text is the test function's true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"elixirwhy force (switch on): the greyed-out text is the test function's true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"elixirwhy force (switch off): the greyed-out text is the test function's true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"elixirwhy force (switch on): the greyed-out text is the test function's true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"elixirwhy\":false": {
+        "match": [
+          "{\"elixirwhy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"elixirwhy\":true}"
+        ]
+      },
+      "\"elixirwhy\":true": {
+        "match": [
+          "{\"elixirwhy\":true}"
+        ],
+        "noMatch": [
+          "{\"elixirwhy\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "elixirwhy result (switch off): would 58003=1, fixed 58004=0, errors 58005=0"
+        ],
+        "noMatch": [
+          "elixirwhy result (switch on): would 58003=1, fixed 58004=1, errors 58005=0",
+          "elixirwhy result (switch off): would 58003=0, fixed 58004=0, errors 58005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "elixirwhy result (switch on): would 58003=1, fixed 58004=1, errors 58005=0"
+        ],
+        "noMatch": [
+          "elixirwhy result (switch off): would 58003=1, fixed 58004=0, errors 58005=0",
+          "elixirwhy result (switch on): would 58003=1, fixed 58004=1, errors 58005=2",
+          "elixirwhy result (switch on): would 58003=1, fixed 58004=0, errors 58005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "spikecredit-force",
+    "bug": "AlchemyPotion.DoDrinkBehavior credits the drinker of a mixed drink, though the zombie and healer events above use the maker (docs/6900)",
+    "fix": "ts3fixes SnAlchemy.cs: spikecredit (default on, EA bug fix), docs/6900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: For a mixed drink Actor and Target are both the drinker, so spellcraftSkill and both events are the drinker's. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58006 up). on: 'verdict: FIXED' (fixed 58007 up). errors 58008 = 0.",
+    "switches": [
+      "spikecredit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spikecredit": false
+        },
+        "mustMatch": "\"spikecredit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spikecredit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, one made a spiked witch elixir"
+      },
+      {
+        "cmd": "spikecredit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "off arm: the other one drinks it (EA's DoDrinkBehavior)"
+      },
+      {
+        "cmd": "spikecredit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpikeCreditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spikecredit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spikecredit": true
+        },
+        "mustMatch": "\"spikecredit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spikecredit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, one made a spiked witch elixir"
+      },
+      {
+        "cmd": "spikecredit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "on arm: the other one drinks it (EA's DoDrinkBehavior)"
+      },
+      {
+        "cmd": "spikecredit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpikeCreditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spikecredit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spikecredit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spikecredit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spikecredit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spikecredit force (switch off): turned-through-alchemy events of the maker 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spikecredit force (switch on): turned-through-alchemy events of the maker 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"spikecredit force (switch off): turned-through-alchemy events of the maker 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spikecredit force (switch on): turned-through-alchemy events of the maker 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spikecredit force (switch off): turned-through-alchemy events of the maker 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"spikecredit force (switch on): turned-through-alchemy events of the maker 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"spikecredit\":false": {
+        "match": [
+          "{\"spikecredit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spikecredit\":true}"
+        ]
+      },
+      "\"spikecredit\":true": {
+        "match": [
+          "{\"spikecredit\":true}"
+        ],
+        "noMatch": [
+          "{\"spikecredit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spikecredit result (switch off): would 58006=1, fixed 58007=0, errors 58008=0"
+        ],
+        "noMatch": [
+          "spikecredit result (switch on): would 58006=1, fixed 58007=1, errors 58008=0",
+          "spikecredit result (switch off): would 58006=0, fixed 58007=0, errors 58008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spikecredit result (switch on): would 58006=1, fixed 58007=1, errors 58008=0"
+        ],
+        "noMatch": [
+          "spikecredit result (switch off): would 58006=1, fixed 58007=0, errors 58008=0",
+          "spikecredit result (switch on): would 58006=1, fixed 58007=1, errors 58008=2",
+          "spikecredit result (switch on): would 58006=1, fixed 58007=0, errors 58008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "alchsharexp-force",
+    "bug": "PotionShopConsignmentRegister.OnDailyAlarm pays RewardAlchemistForConsignmentSell and, through SoldFor, the maker again for the same sale (docs/6900)",
+    "fix": "ts3fixes SnAlchemy.cs: alchsharexp (default on, EA bug fix), docs/6900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Both calls end in SkillBasedCareer.UpdateXpForEarningMoneyFromSkill(Spellcraft, ...) of the same career. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58009 up). on: 'verdict: FIXED' (fixed 58010 up). errors 58011 = 0.",
+    "switches": [
+      "alchsharexp"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchsharexp": false
+        },
+        "mustMatch": "\"alchsharexp\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "alchsharexp_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household Sim with the skill and a test alchemist job (its own job is put back)"
+      },
+      {
+        "cmd": "alchsharexp_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one sale of 10 as EA's daily alarm does it: the household share, then SoldFor"
+      },
+      {
+        "cmd": "alchsharexp_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlchShareXpCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alchsharexp_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchsharexp": true
+        },
+        "mustMatch": "\"alchsharexp\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "alchsharexp_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household Sim with the skill and a test alchemist job (its own job is put back)"
+      },
+      {
+        "cmd": "alchsharexp_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one sale of 10 as EA's daily alarm does it: the household share, then SoldFor"
+      },
+      {
+        "cmd": "alchsharexp_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlchShareXpCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alchsharexp_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchsharexp": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alchsharexp": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "alchsharexp_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"alchsharexp force (switch off): sale of 10, career earnings 10; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alchsharexp force (switch on): sale of 10, career earnings 10; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"alchsharexp force (switch off): sale of 10, career earnings 10; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"alchsharexp force (switch on): sale of 10, career earnings 10; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alchsharexp force (switch off): sale of 10, career earnings 10; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"alchsharexp force (switch on): sale of 10, career earnings 10; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"alchsharexp\":false": {
+        "match": [
+          "{\"alchsharexp\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alchsharexp\":true}"
+        ]
+      },
+      "\"alchsharexp\":true": {
+        "match": [
+          "{\"alchsharexp\":true}"
+        ],
+        "noMatch": [
+          "{\"alchsharexp\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "alchsharexp result (switch off): would 58009=1, fixed 58010=0, errors 58011=0"
+        ],
+        "noMatch": [
+          "alchsharexp result (switch on): would 58009=1, fixed 58010=1, errors 58011=0",
+          "alchsharexp result (switch off): would 58009=0, fixed 58010=0, errors 58011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "alchsharexp result (switch on): would 58009=1, fixed 58010=1, errors 58011=0"
+        ],
+        "noMatch": [
+          "alchsharexp result (switch off): would 58009=1, fixed 58010=0, errors 58011=0",
+          "alchsharexp result (switch on): would 58009=1, fixed 58010=1, errors 58011=2",
+          "alchsharexp result (switch on): would 58009=1, fixed 58010=0, errors 58011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cloneopposite-force",
+    "bug": "TraitManager.MakeOpposite removes a trait and ignores that AddElement refused the new one (docs/6900)",
+    "fix": "ts3fixes SnAlchemy.cs: cloneopposite (default on, EA bug fix), docs/6900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AddElement refuses a conflicting, hidden, uninstalled or surplus trait; MakeOppositeDuringGameplay puts the old one back in that case, MakeOpposite does not. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58012 up). on: 'verdict: FIXED' (fixed 58013 up). errors 58014 = 0.",
+    "switches": [
+      "cloneopposite"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cloneopposite": false
+        },
+        "mustMatch": "\"cloneopposite\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cloneopposite_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a copied trait list with two traits, the first one's only opposite clashes with the second"
+      },
+      {
+        "cmd": "cloneopposite_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's MakeOpposite on the copy"
+      },
+      {
+        "cmd": "cloneopposite_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloneOppositeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cloneopposite_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cloneopposite": true
+        },
+        "mustMatch": "\"cloneopposite\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cloneopposite_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a copied trait list with two traits, the first one's only opposite clashes with the second"
+      },
+      {
+        "cmd": "cloneopposite_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's MakeOpposite on the copy"
+      },
+      {
+        "cmd": "cloneopposite_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloneOppositeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cloneopposite_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cloneopposite": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cloneopposite": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cloneopposite_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cloneopposite force (switch off): traits before 2, after 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cloneopposite force (switch on): traits before 2, after 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cloneopposite force (switch off): traits before 2, after 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cloneopposite force (switch on): traits before 2, after 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cloneopposite force (switch off): traits before 2, after 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cloneopposite force (switch on): traits before 2, after 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cloneopposite\":false": {
+        "match": [
+          "{\"cloneopposite\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cloneopposite\":true}"
+        ]
+      },
+      "\"cloneopposite\":true": {
+        "match": [
+          "{\"cloneopposite\":true}"
+        ],
+        "noMatch": [
+          "{\"cloneopposite\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cloneopposite result (switch off): would 58012=1, fixed 58013=0, errors 58014=0"
+        ],
+        "noMatch": [
+          "cloneopposite result (switch on): would 58012=1, fixed 58013=1, errors 58014=0",
+          "cloneopposite result (switch off): would 58012=0, fixed 58013=0, errors 58014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cloneopposite result (switch on): would 58012=1, fixed 58013=1, errors 58014=0"
+        ],
+        "noMatch": [
+          "cloneopposite result (switch off): would 58012=1, fixed 58013=0, errors 58014=0",
+          "cloneopposite result (switch on): would 58012=1, fixed 58013=1, errors 58014=2",
+          "cloneopposite result (switch on): would 58012=1, fixed 58013=0, errors 58014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "masteralchbook-force",
+    "bug": "SpellcraftSkill.LearnARecipe does not call TestForNewLifetimeOpp, AttemptToLearnARandomRecipe does (docs/6900)",
+    "fix": "ts3fixes SnAlchemy.cs: masteralchbook (default on, EA bug fix), docs/6900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: IsMasterAlchemist counts known recipes; the notice waits for the next call from making, throwing or selling. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58015 up). on: 'verdict: FIXED' (fixed 58016 up). errors 58017 = 0.",
+    "switches": [
+      "masteralchbook"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "masteralchbook": false
+        },
+        "mustMatch": "\"masteralchbook\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "masteralchbook_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household Sim with a test skill that knows all recipes but one"
+      },
+      {
+        "cmd": "masteralchbook_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: learns it with LearnARecipe, as a recipe book does"
+      },
+      {
+        "cmd": "masteralchbook_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MasterAlchBookCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "masteralchbook_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "masteralchbook": true
+        },
+        "mustMatch": "\"masteralchbook\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "masteralchbook_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household Sim with a test skill that knows all recipes but one"
+      },
+      {
+        "cmd": "masteralchbook_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: learns it with LearnARecipe, as a recipe book does"
+      },
+      {
+        "cmd": "masteralchbook_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MasterAlchBookCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "masteralchbook_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "masteralchbook": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "masteralchbook": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "masteralchbook_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"masteralchbook force (switch off): Master Alchemist announced true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"masteralchbook force (switch on): Master Alchemist announced true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"masteralchbook force (switch off): Master Alchemist announced true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"masteralchbook force (switch on): Master Alchemist announced true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"masteralchbook force (switch off): Master Alchemist announced true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"masteralchbook force (switch on): Master Alchemist announced true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"masteralchbook\":false": {
+        "match": [
+          "{\"masteralchbook\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"masteralchbook\":true}"
+        ]
+      },
+      "\"masteralchbook\":true": {
+        "match": [
+          "{\"masteralchbook\":true}"
+        ],
+        "noMatch": [
+          "{\"masteralchbook\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "masteralchbook result (switch off): would 58015=1, fixed 58016=0, errors 58017=0"
+        ],
+        "noMatch": [
+          "masteralchbook result (switch on): would 58015=1, fixed 58016=1, errors 58017=0",
+          "masteralchbook result (switch off): would 58015=0, fixed 58016=0, errors 58017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "masteralchbook result (switch on): would 58015=1, fixed 58016=1, errors 58017=0"
+        ],
+        "noMatch": [
+          "masteralchbook result (switch off): would 58015=1, fixed 58016=0, errors 58017=0",
+          "masteralchbook result (switch on): would 58015=1, fixed 58016=1, errors 58017=2",
+          "masteralchbook result (switch on): would 58015=1, fixed 58016=0, errors 58017=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "alchspawnerfail-force",
+    "bug": "CreateAndPlaceSpawner ignores the result of PlaceObjectOnLot in AlchemyStation and BotMakingStation (docs/6900)",
+    "fix": "ts3fixes SnAlchemy.cs: alchspawnerfail (default on, EA bug fix), docs/6900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: PlaceObjectOnLot returns false and the spawner stays at OutOfWorld; it is on no lot, so the next session makes two more. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58018 up). on: 'verdict: FIXED' (fixed 58019 up). errors 58020 = 0.",
+    "switches": [
+      "alchspawnerfail"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchspawnerfail": false
+        },
+        "mustMatch": "\"alchspawnerfail\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "alchspawnerfail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an alchemy station outside the world"
+      },
+      {
+        "cmd": "alchspawnerfail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's CreateAndPlaceSpawner, which finds no lot to place it on"
+      },
+      {
+        "cmd": "alchspawnerfail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlchSpawnerFailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alchspawnerfail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchspawnerfail": true
+        },
+        "mustMatch": "\"alchspawnerfail\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "alchspawnerfail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an alchemy station outside the world"
+      },
+      {
+        "cmd": "alchspawnerfail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's CreateAndPlaceSpawner, which finds no lot to place it on"
+      },
+      {
+        "cmd": "alchspawnerfail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlchSpawnerFailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alchspawnerfail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchspawnerfail": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alchspawnerfail": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "alchspawnerfail_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"alchspawnerfail force (switch off): unplaced spawner kept false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alchspawnerfail force (switch on): unplaced spawner kept false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"alchspawnerfail force (switch off): unplaced spawner kept false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"alchspawnerfail force (switch on): unplaced spawner kept false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alchspawnerfail force (switch off): unplaced spawner kept false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"alchspawnerfail force (switch on): unplaced spawner kept false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"alchspawnerfail\":false": {
+        "match": [
+          "{\"alchspawnerfail\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alchspawnerfail\":true}"
+        ]
+      },
+      "\"alchspawnerfail\":true": {
+        "match": [
+          "{\"alchspawnerfail\":true}"
+        ],
+        "noMatch": [
+          "{\"alchspawnerfail\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "alchspawnerfail result (switch off): would 58018=1, fixed 58019=0, errors 58020=0"
+        ],
+        "noMatch": [
+          "alchspawnerfail result (switch on): would 58018=1, fixed 58019=1, errors 58020=0",
+          "alchspawnerfail result (switch off): would 58018=0, fixed 58019=0, errors 58020=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "alchspawnerfail result (switch on): would 58018=1, fixed 58019=1, errors 58020=0"
+        ],
+        "noMatch": [
+          "alchspawnerfail result (switch off): would 58018=1, fixed 58019=0, errors 58020=0",
+          "alchspawnerfail result (switch on): would 58018=1, fixed 58019=1, errors 58020=2",
+          "alchspawnerfail result (switch on): would 58018=1, fixed 58019=0, errors 58020=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "alchcandlekeep-force",
+    "bug": "ResearchAlchemy.Cleanup and MixPotion.Cleanup stop the station's effects whoever is using it (docs/6900)",
+    "fix": "ts3fixes SnAlchemy.cs: alchcandlekeep (default on, EA bug fix), docs/6900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every queued interaction gets a Cleanup, also after a failed route or a cancel in the queue. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58021 up). on: 'verdict: FIXED' (fixed 58022 up). errors 58023 = 0.",
+    "switches": [
+      "alchcandlekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchcandlekeep": false
+        },
+        "mustMatch": "\"alchcandlekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "alchcandlekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a lit alchemy station in use by one NPC"
+      },
+      {
+        "cmd": "alchcandlekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the Cleanup of another NPC's research that never started"
+      },
+      {
+        "cmd": "alchcandlekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlchCandleKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alchcandlekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchcandlekeep": true
+        },
+        "mustMatch": "\"alchcandlekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "alchcandlekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a lit alchemy station in use by one NPC"
+      },
+      {
+        "cmd": "alchcandlekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the Cleanup of another NPC's research that never started"
+      },
+      {
+        "cmd": "alchcandlekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlchCandleKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alchcandlekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchcandlekeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alchcandlekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "alchcandlekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"alchcandlekeep force (switch off): candles still lit true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alchcandlekeep force (switch on): candles still lit true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"alchcandlekeep force (switch off): candles still lit true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"alchcandlekeep force (switch on): candles still lit true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alchcandlekeep force (switch off): candles still lit true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"alchcandlekeep force (switch on): candles still lit true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"alchcandlekeep\":false": {
+        "match": [
+          "{\"alchcandlekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alchcandlekeep\":true}"
+        ]
+      },
+      "\"alchcandlekeep\":true": {
+        "match": [
+          "{\"alchcandlekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"alchcandlekeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "alchcandlekeep result (switch off): would 58021=1, fixed 58022=0, errors 58023=0"
+        ],
+        "noMatch": [
+          "alchcandlekeep result (switch on): would 58021=1, fixed 58022=1, errors 58023=0",
+          "alchcandlekeep result (switch off): would 58021=0, fixed 58022=0, errors 58023=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "alchcandlekeep result (switch on): would 58021=1, fixed 58022=1, errors 58023=0"
+        ],
+        "noMatch": [
+          "alchcandlekeep result (switch off): would 58021=1, fixed 58022=0, errors 58023=0",
+          "alchcandlekeep result (switch on): would 58021=1, fixed 58022=1, errors 58023=2",
+          "alchcandlekeep result (switch on): would 58021=1, fixed 58022=0, errors 58023=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1637 +275495,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "potionreset-force",
-    "bug": "DrinkPotion, DrinkMysteriousDrink, ThrowAlchemyPotion, ThrowAtSim and MixAlchemyPotionIntoDrink take the elixir out first and have no Cleanup that puts it back (docs/6900)",
-    "fix": "ts3fixes SnAlchemy.cs: potionreset (default on, EA bug fix), docs/6900",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: RunFromInventory removes the elixir, RunCommon destroys it on its last line; a ResetException in between leaves it in no inventory. The step resets the Sim on the first tick it is out. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 58000 up). on: 'verdict: FIXED' (fixed 58001 up). errors 58002 = 0.",
-    "switches": [
-      "potionreset"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "potionreset": false
-        },
-        "mustMatch": "\"potionreset\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "potionreset_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC gets an elixir it may drink"
-      },
-      {
-        "cmd": "potionreset_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 60,
-        "note": "off arm: the NPC drinks it and is reset while it does"
-      },
-      {
-        "cmd": "potionreset_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PotionResetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "potionreset_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "potionreset": true
-        },
-        "mustMatch": "\"potionreset\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "potionreset_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC gets an elixir it may drink"
-      },
-      {
-        "cmd": "potionreset_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 60,
-        "note": "on arm: the NPC drinks it and is reset while it does"
-      },
-      {
-        "cmd": "potionreset_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PotionResetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "potionreset_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "potionreset": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "potionreset": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "potionreset_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"potionreset force (switch off): reset in the drink true, elixir in the inventory true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"potionreset force (switch on): reset in the drink true, elixir in the inventory true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"potionreset force (switch off): reset in the drink true, elixir in the inventory true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"potionreset force (switch on): reset in the drink true, elixir in the inventory true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"potionreset force (switch off): reset in the drink true, elixir in the inventory true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"potionreset force (switch on): reset in the drink true, elixir in the inventory true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"potionreset\":false": {
-        "match": [
-          "{\"potionreset\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"potionreset\":true}"
-        ]
-      },
-      "\"potionreset\":true": {
-        "match": [
-          "{\"potionreset\":true}"
-        ],
-        "noMatch": [
-          "{\"potionreset\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "potionreset result (switch off): would 58000=1, fixed 58001=0, errors 58002=0"
-        ],
-        "noMatch": [
-          "potionreset result (switch on): would 58000=1, fixed 58001=1, errors 58002=0",
-          "potionreset result (switch off): would 58000=0, fixed 58001=0, errors 58002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "potionreset result (switch on): would 58000=1, fixed 58001=1, errors 58002=0"
-        ],
-        "noMatch": [
-          "potionreset result (switch off): would 58000=1, fixed 58001=0, errors 58002=0",
-          "potionreset result (switch on): would 58000=1, fixed 58001=1, errors 58002=2",
-          "potionreset result (switch on): would 58000=1, fixed 58001=0, errors 58002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "elixirwhy-force",
-    "bug": "AlchemyRecipe.CanSimConsumeAlchemyRecipe never reads the reason back from the reflection argument array, and the tests use the overload without a tooltip (docs/6900)",
-    "fix": "ts3fixes SnAlchemy.cs: elixirwhy (default on, EA bug fix), docs/6900",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: CanUseAgeDownPotion sets TransformationBuffActive for a Sim with a transformation moodlet; EA's test then shows CanNotDrinkThisPotion or CanNotThrowThisPotionAtYourSelf. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 58003 up). on: 'verdict: FIXED' (fixed 58004 up). errors 58005 = 0.",
-    "switches": [
-      "elixirwhy"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "elixirwhy": false
-        },
-        "mustMatch": "\"elixirwhy\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "elixirwhy_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with the toad moodlet"
-      },
-      {
-        "cmd": "elixirwhy_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks EA's own Drink or Throw test for the Young Again elixir"
-      },
-      {
-        "cmd": "elixirwhy_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ElixirWhyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "elixirwhy_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "elixirwhy": true
-        },
-        "mustMatch": "\"elixirwhy\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "elixirwhy_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with the toad moodlet"
-      },
-      {
-        "cmd": "elixirwhy_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks EA's own Drink or Throw test for the Young Again elixir"
-      },
-      {
-        "cmd": "elixirwhy_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ElixirWhyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "elixirwhy_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "elixirwhy": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "elixirwhy": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "elixirwhy_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"elixirwhy force (switch off): the greyed-out text is the test function's true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"elixirwhy force (switch on): the greyed-out text is the test function's true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"elixirwhy force (switch off): the greyed-out text is the test function's true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"elixirwhy force (switch on): the greyed-out text is the test function's true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"elixirwhy force (switch off): the greyed-out text is the test function's true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"elixirwhy force (switch on): the greyed-out text is the test function's true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"elixirwhy\":false": {
-        "match": [
-          "{\"elixirwhy\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"elixirwhy\":true}"
-        ]
-      },
-      "\"elixirwhy\":true": {
-        "match": [
-          "{\"elixirwhy\":true}"
-        ],
-        "noMatch": [
-          "{\"elixirwhy\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "elixirwhy result (switch off): would 58003=1, fixed 58004=0, errors 58005=0"
-        ],
-        "noMatch": [
-          "elixirwhy result (switch on): would 58003=1, fixed 58004=1, errors 58005=0",
-          "elixirwhy result (switch off): would 58003=0, fixed 58004=0, errors 58005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "elixirwhy result (switch on): would 58003=1, fixed 58004=1, errors 58005=0"
-        ],
-        "noMatch": [
-          "elixirwhy result (switch off): would 58003=1, fixed 58004=0, errors 58005=0",
-          "elixirwhy result (switch on): would 58003=1, fixed 58004=1, errors 58005=2",
-          "elixirwhy result (switch on): would 58003=1, fixed 58004=0, errors 58005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "spikecredit-force",
-    "bug": "AlchemyPotion.DoDrinkBehavior credits the drinker of a mixed drink, though the zombie and healer events above use the maker (docs/6900)",
-    "fix": "ts3fixes SnAlchemy.cs: spikecredit (default on, EA bug fix), docs/6900",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: For a mixed drink Actor and Target are both the drinker, so spellcraftSkill and both events are the drinker's. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 58006 up). on: 'verdict: FIXED' (fixed 58007 up). errors 58008 = 0.",
-    "switches": [
-      "spikecredit"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "spikecredit": false
-        },
-        "mustMatch": "\"spikecredit\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "spikecredit_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs, one made a spiked witch elixir"
-      },
-      {
-        "cmd": "spikecredit_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 15,
-        "note": "off arm: the other one drinks it (EA's DoDrinkBehavior)"
-      },
-      {
-        "cmd": "spikecredit_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SpikeCreditCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "spikecredit_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "spikecredit": true
-        },
-        "mustMatch": "\"spikecredit\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "spikecredit_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs, one made a spiked witch elixir"
-      },
-      {
-        "cmd": "spikecredit_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 15,
-        "note": "on arm: the other one drinks it (EA's DoDrinkBehavior)"
-      },
-      {
-        "cmd": "spikecredit_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SpikeCreditCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "spikecredit_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "spikecredit": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "spikecredit": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "spikecredit_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"spikecredit force (switch off): turned-through-alchemy events of the maker 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"spikecredit force (switch on): turned-through-alchemy events of the maker 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"spikecredit force (switch off): turned-through-alchemy events of the maker 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"spikecredit force (switch on): turned-through-alchemy events of the maker 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"spikecredit force (switch off): turned-through-alchemy events of the maker 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"spikecredit force (switch on): turned-through-alchemy events of the maker 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"spikecredit\":false": {
-        "match": [
-          "{\"spikecredit\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"spikecredit\":true}"
-        ]
-      },
-      "\"spikecredit\":true": {
-        "match": [
-          "{\"spikecredit\":true}"
-        ],
-        "noMatch": [
-          "{\"spikecredit\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "spikecredit result (switch off): would 58006=1, fixed 58007=0, errors 58008=0"
-        ],
-        "noMatch": [
-          "spikecredit result (switch on): would 58006=1, fixed 58007=1, errors 58008=0",
-          "spikecredit result (switch off): would 58006=0, fixed 58007=0, errors 58008=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "spikecredit result (switch on): would 58006=1, fixed 58007=1, errors 58008=0"
-        ],
-        "noMatch": [
-          "spikecredit result (switch off): would 58006=1, fixed 58007=0, errors 58008=0",
-          "spikecredit result (switch on): would 58006=1, fixed 58007=1, errors 58008=2",
-          "spikecredit result (switch on): would 58006=1, fixed 58007=0, errors 58008=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "alchsharexp-force",
-    "bug": "PotionShopConsignmentRegister.OnDailyAlarm pays RewardAlchemistForConsignmentSell and, through SoldFor, the maker again for the same sale (docs/6900)",
-    "fix": "ts3fixes SnAlchemy.cs: alchsharexp (default on, EA bug fix), docs/6900",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Both calls end in SkillBasedCareer.UpdateXpForEarningMoneyFromSkill(Spellcraft, ...) of the same career. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 58009 up). on: 'verdict: FIXED' (fixed 58010 up). errors 58011 = 0.",
-    "switches": [
-      "alchsharexp"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alchsharexp": false
-        },
-        "mustMatch": "\"alchsharexp\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "alchsharexp_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a household Sim with the skill and a test alchemist job (its own job is put back)"
-      },
-      {
-        "cmd": "alchsharexp_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: one sale of 10 as EA's daily alarm does it: the household share, then SoldFor"
-      },
-      {
-        "cmd": "alchsharexp_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlchShareXpCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "alchsharexp_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alchsharexp": true
-        },
-        "mustMatch": "\"alchsharexp\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "alchsharexp_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a household Sim with the skill and a test alchemist job (its own job is put back)"
-      },
-      {
-        "cmd": "alchsharexp_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: one sale of 10 as EA's daily alarm does it: the household share, then SoldFor"
-      },
-      {
-        "cmd": "alchsharexp_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlchShareXpCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "alchsharexp_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alchsharexp": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "alchsharexp": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "alchsharexp_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"alchsharexp force (switch off): sale of 10, career earnings 10; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"alchsharexp force (switch on): sale of 10, career earnings 10; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"alchsharexp force (switch off): sale of 10, career earnings 10; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"alchsharexp force (switch on): sale of 10, career earnings 10; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"alchsharexp force (switch off): sale of 10, career earnings 10; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"alchsharexp force (switch on): sale of 10, career earnings 10; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"alchsharexp\":false": {
-        "match": [
-          "{\"alchsharexp\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"alchsharexp\":true}"
-        ]
-      },
-      "\"alchsharexp\":true": {
-        "match": [
-          "{\"alchsharexp\":true}"
-        ],
-        "noMatch": [
-          "{\"alchsharexp\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "alchsharexp result (switch off): would 58009=1, fixed 58010=0, errors 58011=0"
-        ],
-        "noMatch": [
-          "alchsharexp result (switch on): would 58009=1, fixed 58010=1, errors 58011=0",
-          "alchsharexp result (switch off): would 58009=0, fixed 58010=0, errors 58011=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "alchsharexp result (switch on): would 58009=1, fixed 58010=1, errors 58011=0"
-        ],
-        "noMatch": [
-          "alchsharexp result (switch off): would 58009=1, fixed 58010=0, errors 58011=0",
-          "alchsharexp result (switch on): would 58009=1, fixed 58010=1, errors 58011=2",
-          "alchsharexp result (switch on): would 58009=1, fixed 58010=0, errors 58011=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "cloneopposite-force",
-    "bug": "TraitManager.MakeOpposite removes a trait and ignores that AddElement refused the new one (docs/6900)",
-    "fix": "ts3fixes SnAlchemy.cs: cloneopposite (default on, EA bug fix), docs/6900",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: AddElement refuses a conflicting, hidden, uninstalled or surplus trait; MakeOppositeDuringGameplay puts the old one back in that case, MakeOpposite does not. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 58012 up). on: 'verdict: FIXED' (fixed 58013 up). errors 58014 = 0.",
-    "switches": [
-      "cloneopposite"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cloneopposite": false
-        },
-        "mustMatch": "\"cloneopposite\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "cloneopposite_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a copied trait list with two traits, the first one's only opposite clashes with the second"
-      },
-      {
-        "cmd": "cloneopposite_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's MakeOpposite on the copy"
-      },
-      {
-        "cmd": "cloneopposite_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloneOppositeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cloneopposite_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cloneopposite": true
-        },
-        "mustMatch": "\"cloneopposite\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "cloneopposite_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a copied trait list with two traits, the first one's only opposite clashes with the second"
-      },
-      {
-        "cmd": "cloneopposite_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's MakeOpposite on the copy"
-      },
-      {
-        "cmd": "cloneopposite_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloneOppositeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cloneopposite_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cloneopposite": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cloneopposite": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "cloneopposite_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"cloneopposite force (switch off): traits before 2, after 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cloneopposite force (switch on): traits before 2, after 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"cloneopposite force (switch off): traits before 2, after 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"cloneopposite force (switch on): traits before 2, after 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cloneopposite force (switch off): traits before 2, after 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"cloneopposite force (switch on): traits before 2, after 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"cloneopposite\":false": {
-        "match": [
-          "{\"cloneopposite\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"cloneopposite\":true}"
-        ]
-      },
-      "\"cloneopposite\":true": {
-        "match": [
-          "{\"cloneopposite\":true}"
-        ],
-        "noMatch": [
-          "{\"cloneopposite\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "cloneopposite result (switch off): would 58012=1, fixed 58013=0, errors 58014=0"
-        ],
-        "noMatch": [
-          "cloneopposite result (switch on): would 58012=1, fixed 58013=1, errors 58014=0",
-          "cloneopposite result (switch off): would 58012=0, fixed 58013=0, errors 58014=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "cloneopposite result (switch on): would 58012=1, fixed 58013=1, errors 58014=0"
-        ],
-        "noMatch": [
-          "cloneopposite result (switch off): would 58012=1, fixed 58013=0, errors 58014=0",
-          "cloneopposite result (switch on): would 58012=1, fixed 58013=1, errors 58014=2",
-          "cloneopposite result (switch on): would 58012=1, fixed 58013=0, errors 58014=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "masteralchbook-force",
-    "bug": "SpellcraftSkill.LearnARecipe does not call TestForNewLifetimeOpp, AttemptToLearnARandomRecipe does (docs/6900)",
-    "fix": "ts3fixes SnAlchemy.cs: masteralchbook (default on, EA bug fix), docs/6900",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: IsMasterAlchemist counts known recipes; the notice waits for the next call from making, throwing or selling. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 58015 up). on: 'verdict: FIXED' (fixed 58016 up). errors 58017 = 0.",
-    "switches": [
-      "masteralchbook"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "masteralchbook": false
-        },
-        "mustMatch": "\"masteralchbook\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "masteralchbook_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a household Sim with a test skill that knows all recipes but one"
-      },
-      {
-        "cmd": "masteralchbook_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: learns it with LearnARecipe, as a recipe book does"
-      },
-      {
-        "cmd": "masteralchbook_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MasterAlchBookCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "masteralchbook_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "masteralchbook": true
-        },
-        "mustMatch": "\"masteralchbook\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "masteralchbook_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a household Sim with a test skill that knows all recipes but one"
-      },
-      {
-        "cmd": "masteralchbook_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: learns it with LearnARecipe, as a recipe book does"
-      },
-      {
-        "cmd": "masteralchbook_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MasterAlchBookCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "masteralchbook_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "masteralchbook": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "masteralchbook": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "masteralchbook_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"masteralchbook force (switch off): Master Alchemist announced true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"masteralchbook force (switch on): Master Alchemist announced true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"masteralchbook force (switch off): Master Alchemist announced true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"masteralchbook force (switch on): Master Alchemist announced true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"masteralchbook force (switch off): Master Alchemist announced true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"masteralchbook force (switch on): Master Alchemist announced true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"masteralchbook\":false": {
-        "match": [
-          "{\"masteralchbook\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"masteralchbook\":true}"
-        ]
-      },
-      "\"masteralchbook\":true": {
-        "match": [
-          "{\"masteralchbook\":true}"
-        ],
-        "noMatch": [
-          "{\"masteralchbook\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "masteralchbook result (switch off): would 58015=1, fixed 58016=0, errors 58017=0"
-        ],
-        "noMatch": [
-          "masteralchbook result (switch on): would 58015=1, fixed 58016=1, errors 58017=0",
-          "masteralchbook result (switch off): would 58015=0, fixed 58016=0, errors 58017=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "masteralchbook result (switch on): would 58015=1, fixed 58016=1, errors 58017=0"
-        ],
-        "noMatch": [
-          "masteralchbook result (switch off): would 58015=1, fixed 58016=0, errors 58017=0",
-          "masteralchbook result (switch on): would 58015=1, fixed 58016=1, errors 58017=2",
-          "masteralchbook result (switch on): would 58015=1, fixed 58016=0, errors 58017=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "alchspawnerfail-force",
-    "bug": "CreateAndPlaceSpawner ignores the result of PlaceObjectOnLot in AlchemyStation and BotMakingStation (docs/6900)",
-    "fix": "ts3fixes SnAlchemy.cs: alchspawnerfail (default on, EA bug fix), docs/6900",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: PlaceObjectOnLot returns false and the spawner stays at OutOfWorld; it is on no lot, so the next session makes two more. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 58018 up). on: 'verdict: FIXED' (fixed 58019 up). errors 58020 = 0.",
-    "switches": [
-      "alchspawnerfail"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alchspawnerfail": false
-        },
-        "mustMatch": "\"alchspawnerfail\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "alchspawnerfail_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an alchemy station outside the world"
-      },
-      {
-        "cmd": "alchspawnerfail_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's CreateAndPlaceSpawner, which finds no lot to place it on"
-      },
-      {
-        "cmd": "alchspawnerfail_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlchSpawnerFailCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "alchspawnerfail_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alchspawnerfail": true
-        },
-        "mustMatch": "\"alchspawnerfail\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "alchspawnerfail_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an alchemy station outside the world"
-      },
-      {
-        "cmd": "alchspawnerfail_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's CreateAndPlaceSpawner, which finds no lot to place it on"
-      },
-      {
-        "cmd": "alchspawnerfail_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlchSpawnerFailCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "alchspawnerfail_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alchspawnerfail": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "alchspawnerfail": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "alchspawnerfail_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"alchspawnerfail force (switch off): unplaced spawner kept false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"alchspawnerfail force (switch on): unplaced spawner kept false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"alchspawnerfail force (switch off): unplaced spawner kept false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"alchspawnerfail force (switch on): unplaced spawner kept false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"alchspawnerfail force (switch off): unplaced spawner kept false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"alchspawnerfail force (switch on): unplaced spawner kept false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"alchspawnerfail\":false": {
-        "match": [
-          "{\"alchspawnerfail\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"alchspawnerfail\":true}"
-        ]
-      },
-      "\"alchspawnerfail\":true": {
-        "match": [
-          "{\"alchspawnerfail\":true}"
-        ],
-        "noMatch": [
-          "{\"alchspawnerfail\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "alchspawnerfail result (switch off): would 58018=1, fixed 58019=0, errors 58020=0"
-        ],
-        "noMatch": [
-          "alchspawnerfail result (switch on): would 58018=1, fixed 58019=1, errors 58020=0",
-          "alchspawnerfail result (switch off): would 58018=0, fixed 58019=0, errors 58020=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "alchspawnerfail result (switch on): would 58018=1, fixed 58019=1, errors 58020=0"
-        ],
-        "noMatch": [
-          "alchspawnerfail result (switch off): would 58018=1, fixed 58019=0, errors 58020=0",
-          "alchspawnerfail result (switch on): would 58018=1, fixed 58019=1, errors 58020=2",
-          "alchspawnerfail result (switch on): would 58018=1, fixed 58019=0, errors 58020=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "alchcandlekeep-force",
-    "bug": "ResearchAlchemy.Cleanup and MixPotion.Cleanup stop the station's effects whoever is using it (docs/6900)",
-    "fix": "ts3fixes SnAlchemy.cs: alchcandlekeep (default on, EA bug fix), docs/6900",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every queued interaction gets a Cleanup, also after a failed route or a cancel in the queue. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 58021 up). on: 'verdict: FIXED' (fixed 58022 up). errors 58023 = 0.",
-    "switches": [
-      "alchcandlekeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alchcandlekeep": false
-        },
-        "mustMatch": "\"alchcandlekeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "alchcandlekeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a lit alchemy station in use by one NPC"
-      },
-      {
-        "cmd": "alchcandlekeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the Cleanup of another NPC's research that never started"
-      },
-      {
-        "cmd": "alchcandlekeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlchCandleKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "alchcandlekeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alchcandlekeep": true
-        },
-        "mustMatch": "\"alchcandlekeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "alchcandlekeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a lit alchemy station in use by one NPC"
-      },
-      {
-        "cmd": "alchcandlekeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the Cleanup of another NPC's research that never started"
-      },
-      {
-        "cmd": "alchcandlekeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlchCandleKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "alchcandlekeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alchcandlekeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "alchcandlekeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "alchcandlekeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"alchcandlekeep force (switch off): candles still lit true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"alchcandlekeep force (switch on): candles still lit true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"alchcandlekeep force (switch off): candles still lit true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"alchcandlekeep force (switch on): candles still lit true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"alchcandlekeep force (switch off): candles still lit true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"alchcandlekeep force (switch on): candles still lit true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"alchcandlekeep\":false": {
-        "match": [
-          "{\"alchcandlekeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"alchcandlekeep\":true}"
-        ]
-      },
-      "\"alchcandlekeep\":true": {
-        "match": [
-          "{\"alchcandlekeep\":true}"
-        ],
-        "noMatch": [
-          "{\"alchcandlekeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "alchcandlekeep result (switch off): would 58021=1, fixed 58022=0, errors 58023=0"
-        ],
-        "noMatch": [
-          "alchcandlekeep result (switch on): would 58021=1, fixed 58022=1, errors 58023=0",
-          "alchcandlekeep result (switch off): would 58021=0, fixed 58022=0, errors 58023=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "alchcandlekeep result (switch on): would 58021=1, fixed 58022=1, errors 58023=0"
-        ],
-        "noMatch": [
-          "alchcandlekeep result (switch off): would 58021=1, fixed 58022=0, errors 58023=0",
-          "alchcandlekeep result (switch on): would 58021=1, fixed 58022=1, errors 58023=2",
-          "alchcandlekeep result (switch on): would 58021=1, fixed 58022=0, errors 58023=0"
-        ]
-      }
-    }
   }
 ]
