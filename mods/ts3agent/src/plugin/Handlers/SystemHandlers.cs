@@ -113,6 +113,7 @@ namespace Ts3Agent
             RegisterForceMagicHomework(); // ForceMagicHomeworkHandlers.cs, repros magichomework-force, magichomeworkreset-force (docs/10402)
             RegisterForceYardPlay();     // ForceYardPlayHandlers.cs, repros <switch>-force (docs/12261)
             RegisterForceFirePitFish(); // ForceFirePitFishHandlers.cs, repros firepitfish-force, petbathhere-force (docs/12262)
+            RegisterForceGroupExit(); // ForceGroupExitHandlers.cs, repros groupexit-*-check: a measurement without a fix
             RegisterForceTubSplash(); // ForceTubSplashHandlers.cs, repros splashreact-force, splashreactauto-force, tubteenlot-force, tubaskfull-force (docs/12263)
             RegisterForceUpgradeCancel(); // ForceUpgradeCancelHandlers.cs, repros upgradecancel-force, rilecrowd-force, urinalprefer-force (docs/12265)
             RegisterForceJukebox(); // ForceJukeboxHandlers.cs, repros jukestay-force, playlistcancel-force, playlistfirst-force, jukecouples-force, jukesilent-force, djsilent-force (docs/12264)

@@ -1011,3 +1011,4 @@ departguard_force,ForceDepartGuardHandlers,Live,none: EA's loop over the town be
 examcheatfreeze_force,ForceUniEndHandlers,Live,none: EA's end of a course for a test Sim with EA's enrolment (docs/12307 repro),stress,,handler,none
 termdonefee_force,ForceUniEndHandlers,Live,none: EA's leaving of the university for a test Sim (docs/12307 repro),stress,,handler,none
 dropoutfail_force,ForceUniEndVanHandlers,Live,none: EA's van order for a test Sim who dropped out; its meeting point cannot be reached (docs/12307 repro; scratch save only),stress,University Life; ops setup to undo in the university town,handler,live
+groupexit_check,ForceGroupExitHandlers,Live,none: NPCs are brought to a park and begin a group activity which is then broken off (a measurement; groupexit-*-check repros),stress,,handler,live
