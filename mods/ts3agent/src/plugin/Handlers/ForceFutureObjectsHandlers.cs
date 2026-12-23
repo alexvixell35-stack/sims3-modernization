@@ -7,6 +7,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
@@ -130,28 +131,30 @@ namespace Ts3Agent
                 }
                 case "hologroupprice":
                 {
-                    foreach (Household h in Household.sHouseholdList)
-                    {
-                        if (h == null || h.IsActive || h.IsSpecialHousehold || h.Sims.Count < 2) continue;
-                        List<Sim> two = new List<Sim>();
-                        foreach (Sim s in h.Sims) if (s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.InWorld && s.Service == null && !s.HasTrait(TraitNames.ComplimentaryEntertainment) && s.GetSituationOfType<GroupingSituation>() == null) two.Add(s);
-                        if (two.Count >= 2) { sFfoSims[0] = two[0]; sFfoSims[1] = two[1]; break; }
-                    }
-                    if (sFfoSims[1] == null) throw new McpException("hologroupprice_force: no other household with two adults in town");
+                    // EA starts a group only for a leader of the played household, with Sims on his lot; and the sum counts his own household only
+                    Sim me = PlumbBob.SelectedActor;
+                    if (!FfoGroupFit(me)) throw new McpException("setup: the active Sim must be a human young adult or older without Complimentary Entertainment and in no group");
+                    if (me.LotHome == null) throw new McpException("setup: the active Sim has no home");
+                    sFfoSims[0] = me;
+                    foreach (Sim s in me.Household.Sims) if (s != me && FfoGroupFit(s)) { sFfoSims[1] = s; break; }
+                    if (sFfoSims[1] == null) sFfoSims[1] = FfoMakeMate(me);
                     if (!sFfoSims[1].TraitManager.AddElement(TraitNames.ComplimentaryEntertainment)) throw new McpException("setup: the reward was refused");  // the second one gets in free
-                    List<Sim> with = new List<Sim>(); with.Add(sFfoSims[1]);
-                    GroupingSituation.StartGroupingSitatuationWithFollowers(sFfoSims[0], with);
+                    TstgHold(me, true);
+                    TstgHold(sFfoSims[1], true);
                     break;
                 }
                 case "synthprogramdone":
                 {
-                    sFfoSims[0] = FfoPick();
-
-                    sFfoSynth = FfoObj<FutureFoodSynthesizer>("foodSynthesizer");
-
-                    Vector3 at = sFfoSims[0].Position, to = Vector3.UnitZ;
-                    if (!GlobalFunctions.FindGoodLocationNearby(sFfoSynth, ref at, ref to)) throw new McpException("no room for a food synthesizer next to the NPC");
-                    sFfoSynth.SetPosition(at); sFfoSynth.SetForward(to); sFfoSynth.AddToWorld();
+                    // EA refuses the order on a community lot, and below the skill the recipe needs (raised in the trigger). An NPC without the skill, so that undo can take it away again.
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                        if (s != null && FfoPlain(s) && s.LotHome != null && !s.LotHome.IsCommunityLot && s.RabbitHoleCurrent == null && !s.SkillManager.HasElement(SkillNames.Future)) { sFfoSims[0] = s; break; }
+                    if (sFfoSims[0] == null) throw new McpException("setup: no idle adult NPC without the skill of the future");
+                    sFfoSynth = GlobalFunctions.CreateObjectOutOfWorld("foodSynthesizer", ProductVersion.EP11) as FutureFoodSynthesizer;
+                    if (sFfoSynth == null) throw new McpException("setup: no food synthesizer (Into the Future is not installed)");
+                    sFfoMade.Add(sFfoSynth);
+                    sFfoSynth.AddToWorld();
+                    TstgHold(sFfoSims[0], true);
+                    TstgPlace(sFfoSynth, sFfoSims[0].LotHome);
                     break;
                 }
                 case "futureupgradecarry":
@@ -203,7 +206,14 @@ namespace Ts3Agent
                 }
                 case "hologroupprice":
                 {
-                    if (sFfoSims[0].GetSituationOfType<GroupingSituation>() == null) throw new McpException("hologroupprice_force: the group did not form");
+                    Sim me = sFfoSims[0], mate = sFfoSims[1];
+                    FfoIdle(me); FfoIdle(mate);
+                    TstgPlace(me, me.LotHome);
+                    TstgBeside(mate, me, 8f);
+                    List<Sim> with = new List<Sim>(); with.Add(mate);
+                    GroupingSituation.StartGroupingSitatuationWithFollowers(me, with);
+                    if (me.GetSituationOfType<GroupingSituation>() == null)
+                        throw new McpException("setup: the group did not form (same lot " + (me.LotCurrent == mate.LotCurrent) + ", EA refuses softly " + GroupingSituation.ShouldSoftReject(me, mate) + ", hard " + GroupingSituation.ShouldHardReject(me, mate) + ")");
                     Type group = typeof(FutureTheatre).GetNestedType("AttendHoloAdventureWithGroup", kFfoAll);
                     string text = (string)((FfoNameFn)FfoFn(typeof(FfoNameFn), null, group, "GetInteractionNameShared"))(sFfoSims[0], null, null);
                     int one = FutureTheatre.CalculateAdventurePrice(sFfoSims[0]);
@@ -215,18 +225,23 @@ namespace Ts3Agent
                 {
                     Sim s = sFfoSims[0];
                     FutureFoodSynthesizer m = sFfoSynth;
+                    FfoIdle(s);
+                    TstgBeside(s, m, 8f);
                     FutureSkill f = s.SkillManager.AddElement(SkillNames.Future) as FutureSkill;
+                    sFfoSkill = s;
+                    for (int n = 0; n < 10 && f.SkillLevel < m.mUnlockableRecipes[0].mSkillLevelRequired; n++) f.ForceGainPointsForLevelUp();
                     int was = f.FoodSynthesized;
                     string key = m.mUnlockableRecipes[0].mRecipeName;
                     Type def = typeof(FutureFoodSynthesizer.ProgramRecipe).GetNestedType("Definition", kFfoAll);
                     InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(def, new object[] { m.mUnlockableRecipes[0] });
                     InteractionInstance i = d.CreateInstance(m, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    s.InteractionQueue.Add(i);
+                    if (!i.Test() || !s.InteractionQueue.Add(i))
+                        throw new McpException("setup: EA refuses the order (skill " + f.SkillLevel + " of " + m.mUnlockableRecipes[0].mSkillLevelRequired + ", community lot " + m.LotCurrent.IsCommunityLot + ", in use " + m.InUse + ")");
                     sFfoWhat = "the work has not begun";
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
                         for (int n = 0; n < 900 && !(s.CurrentInteraction == i && i.StandardEntryCalled); n++) Simulator.Sleep(10u);
-                        if (!i.StandardEntryCalled) { sFfoWhat = "the NPC did not reach the machine"; return; }
+                        if (!i.StandardEntryCalled) { sFfoWhat = "the NPC did not reach the machine, he does " + (s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name) + ", exit reason " + s.ExitReason; return; }
                         s.AddExitReason(ExitReason.UserCanceled);  // the player cancels at once
                         for (int n = 0; n < 900 && s.CurrentInteraction == i; n++) Simulator.Sleep(10u);
                         bool knows = m.IsRecipeProgrammed(key);
@@ -303,6 +318,44 @@ namespace Ts3Agent
             return sFfoWhat;
         }
 
+        static Sim sFfoSkill;             // got the skill for the test
+        static SimDescription sFfoMate;   // made for the test
+
+        static bool FfoPlain(Sim s)
+        {
+            return !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy
+                && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Household != null && s.Parent == null;
+        }
+
+        static bool FfoGroupFit(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsGhost && s.SimDescription.AssignedRole == null && s.RabbitHoleCurrent == null
+                && !s.HasTrait(TraitNames.ComplimentaryEntertainment) && s.GetSituationOfType<GroupingSituation>() == null;
+        }
+
+        static Sim FfoMakeMate(Sim me)
+        {
+            SimDescription sd = Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Male, GameUtils.GetCurrentWorld(), uint.MaxValue);
+            if (sd == null) throw new McpException("setup: the game made no Sim");
+            sd.FirstName = "Test"; sd.LastName = "Companion";
+            me.Household.Add(sd);
+            SpawnedSims().Add(sd.SimDescriptionId);  // remove_sims gets him even when undo is not reached
+            sFfoMate = sd;
+            Sim s = sd.Instantiate(me.Position);
+            if (s == null) throw new McpException("setup: the companion was not instantiated");
+            return s;
+        }
+
+        // The reset of setup comes a moment later: asked again by the harness until it is over.
+        static void FfoIdle(Sim s)
+        {
+            if (s.HasBeenDestroyed) throw new McpException("setup: a test Sim has left the town");
+            if (s.CurrentInteraction == null) return;
+            string does = s.CurrentInteraction.GetType().Name;
+            TstgHold(s, true);
+            throw new McpException("setup: a test Sim is still busy (" + does + ")");
+        }
+
         static void FfoUndo()
         {
             if (sFfoSims[1] != null && !sFfoSims[1].HasBeenDestroyed)
@@ -312,6 +365,15 @@ namespace Ts3Agent
                 if (g != null) g.Exit();
             }
             if (sFfoSims[0] != null && !sFfoSims[0].HasBeenDestroyed) sFfoSims[0].InteractionQueue.CancelAllInteractions();
+            if (sFfoSkill != null && !sFfoSkill.HasBeenDestroyed) sFfoSkill.SkillManager.RemoveElement(SkillNames.Future);
+            sFfoSkill = null;
+            TstgBack();
+            if (sFfoMate != null && SpawnedSims().Remove(sFfoMate.SimDescriptionId))
+            {
+                if (sFfoMate.Household != null) sFfoMate.Household.Remove(sFfoMate);
+                sFfoMate.Dispose(true, false, true);
+            }
+            sFfoMate = null;
             if (sFfoTheatre != null && !sFfoTheatre.InWorld) sFfoTheatre.Destroy();
             foreach (GameObject o in sFfoMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFfoMade.Clear();
