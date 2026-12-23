@@ -28,6 +28,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
     <kInstantiator value="True" />
+    <kCaravancancel value="True" />
+    <kCavecancel value="True" />
+    <kCavebusy value="True" />
+    <kTrailersting value="True" />
+    <kCaravanfxreset value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
     <kLotTripShortcut value="True" />

@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCaravancancel = true;  // ON by default (EA bug fix); caravancancel (docs/12299): gypsy caravan: a cancel in the act no longer sends one Sim out of it, and whoever breaks off walks out
+        [Tunable] public static bool kCavecancel = true;  // ON by default (EA bug fix); cavecancel (docs/12299): underwater cave: the partner waits for the other one to the end
+        [Tunable] public static bool kCavebusy = true;  // ON by default (EA bug fix); cavebusy (docs/12299): underwater cave: the first Sim's own use of the cave doesn't throw out his partner's order
+        [Tunable] public static bool kTrailersting = true;  // ON by default (EA bug fix); trailersting (docs/12299): the sound of a conception in the seven WooHoo places without it
+        [Tunable] public static bool kCaravanfxreset = true;  // ON by default (EA bug fix); caravanfxreset (docs/12299): gypsy caravan: the WooHoo effect ends with a reset
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
