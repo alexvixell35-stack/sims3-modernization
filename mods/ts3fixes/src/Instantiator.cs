@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPartytripend = true;  // ON by default (EA bug fix); partytripend (docs/12252): a party that is on when a trip or term ends gets its result
+        [Tunable] public static bool kForeignvisittrip = true;  // ON by default (EA bug fix); foreignvisittrip (docs/12252): a visit booked with friends from abroad outlives a trip
+        [Tunable] public static bool kSvctravelreorder = true;  // ON by default (EA bug fix); svctravelreorder (docs/12252): a repairman or a pizza on the way when the family leaves is ordered again
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
