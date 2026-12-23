@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tipgone-force (2026-12-23): tipgone off then on (runtime switch, default on): two NPCs walk to the jars and the performers stop during the walk; off = BROKEN (would 115409), on = FIXED (fixed 115410). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tipgone",
+      "note": "[est 8 min] tipgone off then on (runtime switch, default on): two NPCs walk to the jars and the performers stop during the walk; off = BROKEN (would 115409), on = FIXED (fixed 115410).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 1,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tipgone-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTipgone(, |$)": 1,
+        "^ts3fixes: tipgone result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tipgone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tipgone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTipgone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTipgone, kZzz",
+            "ts3fixes: settings on: kTipgone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTipgoneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tipgone result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tipgone result (switch off): would 115409=1, fixed 115410=0, errors 115411=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tipgone result (switch off): would 115409=0, fixed 115410=0, errors 115411=0",
+            "ts3fixes: tipgone result (switch on): would 115409=1, fixed 115410=1, errors 115411=0",
+            "tipgone result (switch off): would 115409=1, fixed 115410=0, errors 115411=0"
+          ]
+        },
+        "^ts3fixes: tipgone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tipgone result (switch on): would 115409=1, fixed 115410=1, errors 115411=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tipgone result (switch on): would 115409=1, fixed 115410=0, errors 115411=0",
+            "ts3fixes: tipgone result (switch off): would 115409=1, fixed 115410=0, errors 115411=0",
+            "tipgone result (switch on): would 115409=1, fixed 115410=1, errors 115411=0"
+          ]
+        },
+        "^ts3fixes: tipgone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tipgone result (switch on): would 115409=1, fixed 115410=1, errors 115411=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tipgone result (switch on): would 115409=1, fixed 115410=1, errors 115411=0",
+            "ts3fixes: tipgone result (switch off): would 115409=1, fixed 115410=0, errors 115411=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

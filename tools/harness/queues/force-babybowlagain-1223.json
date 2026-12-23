@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro babybowlagain-force (2026-12-23): babybowlagain off then on (runtime switch, default on): EA's list of dishes is read and the bowl is ordered to the chair; off = BROKEN (would 115406), on = FIXED (fixed 115407). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-babybowlagain",
+      "note": "[est 8 min] babybowlagain off then on (runtime switch, default on): EA's list of dishes is read and the bowl is ordered to the chair; off = BROKEN (would 115406), on = FIXED (fixed 115407).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "babybowlagain-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBabybowlagain(, |$)": 1,
+        "^ts3fixes: babybowlagain result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: babybowlagain result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: babybowlagain result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBabybowlagain(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBabybowlagain, kZzz",
+            "ts3fixes: settings on: kBabybowlagain"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBabybowlagainX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: babybowlagain result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babybowlagain result (switch off): would 115406=1, fixed 115407=0, errors 115408=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babybowlagain result (switch off): would 115406=0, fixed 115407=0, errors 115408=0",
+            "ts3fixes: babybowlagain result (switch on): would 115406=1, fixed 115407=1, errors 115408=0",
+            "babybowlagain result (switch off): would 115406=1, fixed 115407=0, errors 115408=0"
+          ]
+        },
+        "^ts3fixes: babybowlagain result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babybowlagain result (switch on): would 115406=1, fixed 115407=1, errors 115408=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babybowlagain result (switch on): would 115406=1, fixed 115407=0, errors 115408=0",
+            "ts3fixes: babybowlagain result (switch off): would 115406=1, fixed 115407=0, errors 115408=0",
+            "babybowlagain result (switch on): would 115406=1, fixed 115407=1, errors 115408=0"
+          ]
+        },
+        "^ts3fixes: babybowlagain result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babybowlagain result (switch on): would 115406=1, fixed 115407=1, errors 115408=2"
+          ],
+          "noMatch": [
+            "ts3fixes: babybowlagain result (switch on): would 115406=1, fixed 115407=1, errors 115408=0",
+            "ts3fixes: babybowlagain result (switch off): would 115406=1, fixed 115407=0, errors 115408=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

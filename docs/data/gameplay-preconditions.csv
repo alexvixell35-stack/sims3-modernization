@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+catstealshare_force,ForcePetFoodBowlsHandlers,Live,"none: a cat, a counter and a platter are placed and EA's order to steal food is given and cancelled (docs/12257 repro)",stress,"a cat on a lot (Pets)",handler,live
+gourmetused_force,ForcePetFoodBowlsHandlers,Live,"none: two pet bowls and a portion of gourmet pet food are made and EA's two fill orders are given (docs/12257 repro)",stress,"an idle adult townsperson on a lot (Pets)",handler,live
+babybowlagain_force,ForcePetFoodBowlsHandlers,Live,"none: a baby bowl, food processor and high chair are placed and EA's serve order is given (docs/12257 repro)",stress,"an idle adult townsperson on a lot",handler,live
+tipgone_force,ForcePetFoodBowlsHandlers,Live,"none: a pool table, a mural and tip jars are placed and EA's tip orders are given (docs/12257 repro)",stress,"three idle adult townspeople of different households",handler,live

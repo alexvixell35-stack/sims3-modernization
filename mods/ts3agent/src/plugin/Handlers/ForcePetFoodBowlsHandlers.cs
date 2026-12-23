@@ -297,8 +297,9 @@ namespace Ts3Agent
                 int gone = sFpfdServings - ((ServingContainerGroup)sFpfdMeal).NumServingsLeft;
                 float now = s.Motives.GetValue(CommodityKind.Hunger);
                 bug = gone > 0;
-                if (bug != now > 75f) throw new McpException("mixed result, no verdict: servings gone " + gone + ", hunger " + now);
-                return "a cat stopped after about 8 of the minutes at the platter: serving gone " + bug + ", nearly full " + (now > 75f) + " (hunger " + (int)sFpfdCutHunger + " to " + (int)now + ")";
+                bool whole = now - sFpfdCutHunger > 75f;  // EA adds 100 for the whole serving, the share for 8 to 9 minutes of 20 is about 40
+                if (bug != whole) throw new McpException("mixed result, no verdict: servings gone " + gone + ", hunger " + sFpfdCutHunger + " to " + now);
+                return "a cat stopped after about 8 of the minutes at the platter: serving gone " + bug + ", fed for a whole serving " + whole + " (hunger " + (int)sFpfdCutHunger + " to " + (int)now + ")";
             }
             if (part == 1)
             {

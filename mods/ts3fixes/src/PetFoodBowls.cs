@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
@@ -25,9 +26,10 @@ namespace Ts3Fixes
     //   babybowlagain   [115406-115408] a full baby bowl left after a cancelled order can be served
     //   tipgone         [115409-115411] nobody tips a pool player or street painter who stopped during the walk to the jar
     //
-    // catstealshare: EA's rule for a single plate (StealFoodLoop) is one food unit each kTimeToStealFoodPet / FoodUnitsFullServing, and each
-    //   unit closes its share of the gap to a full stomach. The platter branch asks for no end of its loop. The start of the loop is seen
-    //   through a stage: EA asks the active stage once a tick, only inside the loop.
+    // catstealshare: EA gives a whole serving from a platter as hunger + max, and counts a single plate (StealFoodLoop) in food units, one each
+    //   kTimeToStealFoodPet / FoodUnitsFullServing. A stopped theft gets that part of the serving's hunger. The platter branch asks for no end
+    //   of its loop. The start of the loop is seen through a stage: EA asks the active stage once a tick, only inside the loop.
+    //   A core whose Run takes the serving only after a full loop never calls DecrementServings here: then this fix does nothing and gives no share.
     public static partial class Fixes
     {
         const int kPfdSteal = 115400, kPfdUsed = 115403, kPfdBowl = 115406, kPfdTip = 115409;
@@ -88,8 +90,8 @@ namespace Ts3Fixes
             return Math.Min(units, (int)(eaten * units / time));
         }
 
-        // Hunger after so many units of a full serving: EA's (max - value) / (units left + 1) for each one, summed up.
-        internal static float PfdFed(float hunger, float max, int eaten, int units) { return units <= 0 ? hunger : hunger + (max - hunger) * eaten / units; }
+        // Hunger after so many units of a serving from a platter: that part of the max EA adds for the whole serving, so never more than for all of it.
+        internal static float PfdFed(float hunger, float max, int eaten, int units) { return units <= 0 ? hunger : Math.Min(max, hunger + max * eaten / units); }
 
         // The walk to the jar has worked: is there still somebody to tip?
         internal static bool PfdNoTip(bool atJar, bool performs) { return atJar && !performs; }
@@ -263,10 +265,12 @@ namespace Ts3Fixes
         // ---- babybowlagain --------------------------------------------------------------------------------------------------
 
         // EA leaves the bowl out of the list because its order takes every dish to the food processor, and the bowl has been there. The rest
-        // of EA's test stays: cooked, not spoiled, not in use, a dish that can be learned, no pet food.
+        // of EA's test stays: cooked, not spoiled, not in use, a dish that can be learned, no pet food. A bowl in a chair or in a hand is taken:
+        // after a reset the toddler may no longer count as its user, but the chair still holds it.
         static bool PfdBowlServes(HighChairBase.BabyBowl b, bool inInventory)
         {
             CookingProcess p = b.CookingProcess;
+            if (b.Parent is HighChairBase || b.Parent is Sim) return false;
             if (p == null || p.Recipe == null || !PfdFeeds(p.IsDoneCooking, b.HasFoodLeft(), b.IsSpoiled, b.InUse, p.Recipe.Learnable, p.Recipe.IsPetFood)) return false;
             return inInventory || b.ItemComp != null && b.ItemComp.InventoryParent == null;
         }
