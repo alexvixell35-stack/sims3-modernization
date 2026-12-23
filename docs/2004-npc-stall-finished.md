@@ -20,13 +20,13 @@ reasons only before a new `Run` or a transition, and a new head starts a new npc
 `kNpcStallFinished`, default off; acts only with `npcstallend` on). Each 10 sim-minute pass records the first pass at
 which the tracked Sim's exit reason holds Finished. When a cut falls due (npcstallend's verdict "ended", nothing else
 changed) and the flag was seen:
-- on: the cut waits until `kNpcStallEndHours` (the same 3 h, same bounds) after that pass. Past it the cut runs as
+- on: the cut waits until `kNpcStallEndHours` (the same 3 h, same bounds) after that pass. (Since v0.3.6 a household Sim has npcstallend's own 12 h limit; for it the hold is 12 h.) Past it the cut runs as
   before: an exit step that itself hangs (`RemoveJammer`'s unbounded waits) is still cut, once, and the watchdog's
   sim-day reset stays the backstop.
 - off: the cut runs as before and is counted (9621).
 No EA value is changed (`kTimeoutForFunOrStressInteractions`, `LongestWatcherWaitTimeMinutes`, npcstallend's 3 h and
-waitbound's 20 sim-min all stay). Scope is npcstallend's: NPCs only (household, selected, unknown scope and joint
-activities with them are never cut), so the switch belongs in both soak arms.
+waitbound's 20 sim-min all stay). Scope is npcstallend's (since v0.3.6: every Sim, but a household, selected or
+unknown-scope Sim only after 12 h and never in a player-ordered interaction), so the switch belongs in both soak arms.
 
 **Counters 9620-9623** (`npcstallfinished_*` in the agent's `patches`):
 

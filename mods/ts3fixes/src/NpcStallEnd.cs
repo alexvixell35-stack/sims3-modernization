@@ -29,19 +29,23 @@ namespace Ts3Fixes
     // Left alone: the allowed kinds of NpcStallEndCore.Kind (sleep, work or school, performing, service roles, fishing,
     // reading, watching), Sims routing, in a rabbit hole posture, parented (vehicle, boat, helm, carried), with a role, babies
     // and toddlers, and Sims whose task is inside an outfit wait (outfitwaitend's).
-    // Household rule: HouseholdExempt and IsPlayerSim (household, selected, selectable, unknown scope) are never touched.
-    // Counters [4100] ended, [4101] exempt, [4102] skipped (allowed kind or busy), [4103] errors, [4104] cancels that did not
+    // Household rule (docs/1024 §3, Rodney 2026-12-19): the deadline applies to every Sim, but a household, selected or
+    // unknown-scope Sim gets kHouseholdHours (12) and keeps a player-ordered interaction without limit (NpcStallEndCore.Ordered).
+    // Counters [4100] ended, [4101] household Sim's ordered interaction kept past 12 h, [4102] skipped (allowed kind or busy), [4103] errors, [4104] cancels that did not
     // take, [4105] left to outfitwaitend (outfit wait), [4106] cleared outfit waits ended (OutfitWait.cs), [4107] passes.
-    // Each stall is counted once. Log "npcstallend: <name> <definition> stuck H sim-h, ended", capped.
+    // Each stall is counted once. Log "npcstallend: <name> <definition> stuck H sim-h, ended; ea3h: ..." (why EA's own 3 h
+    // exit did not fire, NpcLoopExit.cs NleWhy, docs/719), capped.
+    // The pass also runs with only houseboatwaitlog on, then it tracks and logs (HbhStall, HouseboatWait.cs) and cancels nothing.
+    // With houseboathelmend on it also asks HbeTry (HouseboatWait.cs, docs/711 §7) for an unseen NPC's still Helm+ReturnToPort.
     // npcstallfinished (sub-switch, default off; docs/2004): a cut that falls due while EA's ExitReason.Finished is set on
-    // the Sim (EA already ended the loop; the Sim is in EA's exit steps) waits until kNpcStallEndHours after the first pass
-    // that saw the flag. Counters [9620] held, [9621] cuts into EA's exit with the switch off, [9622] cuts after the hold,
-    // [9623] held stalls that left the head without our cut.
+    // the Sim (EA already ended the loop; the Sim is in EA's exit steps) waits until the Sim's own limit (LimitFor) after the
+    // first pass that saw the flag. Counters [9620] held, [9621] cuts into EA's exit with the switch off, [9622] cuts after the
+    // hold, [9623] held stalls that left the head without our cut.
     public static partial class Fixes
     {
         const int kNse = 4100;
         const int kNsf = 9620;  // npcstallfinished (docs/2004): held / would hold (off) / cut after the hold / held stalls that left the head
-        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since; public int Verdict = -1; public bool Tried; public long FinishedAt = -1; public bool FinHeld; }
+        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since; public int Verdict = -1; public bool Tried, HelmDone, HelmEndDone; public long FinishedAt = -1; public bool FinHeld; }
         static readonly Dictionary<ulong, NseTrack> sNse = new Dictionary<ulong, NseTrack>();
         static readonly Dictionary<ulong, int> sNseOutfitWait = new Dictionary<ulong, int>();  // Sim object id -> outfit waits in progress (OutfitWait.cs)
         static AlarmHandle sNseAlarm = AlarmHandle.kInvalidHandle;
@@ -69,6 +73,7 @@ namespace Ts3Fixes
         static void NpcStallWorldLoad()
         {
             sNse.Clear(); sNseOutfitWait.Clear();
+            NslWorldLoad();
             if (AlarmManager.Global == null) return;
             if (sNseAlarm != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sNseAlarm);
             sNseAlarm = AlarmManager.Global.AddAlarmRepeating(10f, TimeUnit.Minutes, delegate { try { NsePass(); } catch (Exception) { PatchCounters()[kNse + 3]++; } },
@@ -77,15 +82,17 @@ namespace Ts3Fixes
 
         static void NsePass()
         {
-            if (!ShortcutOn("npcstallend")) { if (sNse.Count > 0) sNse.Clear(); return; }
+            bool on = ShortcutOn("npcstallend"), helmLog = ShortcutOn("houseboatwaitlog");  // houseboatwaitlog: the helm step log only (HouseboatWait.cs)
+            bool helmEnd = ShortcutOn("houseboathelmend");  // houseboathelmend: an unseen NPC's still Helm+ReturnToPort (HouseboatWait.cs, docs/711 §7)
+            if (!on && !helmLog && !helmEnd) { if (sNse.Count > 0) sNse.Clear(); return; }
             int[] c = PatchCounters();
-            c[kNse + 7]++;
+            if (on) c[kNse + 7]++;
             long now = SimClock.CurrentTicks;
             double limit = NpcStallEndCore.Limit(Instantiator.kNpcStallEndHours);
             Dictionary<ulong, bool> live = new Dictionary<ulong, bool>();
             foreach (Sim s in new List<Sim>(LotManager.Actors))
             {
-                try { if (s != null && !s.HasBeenDestroyed && s.SimDescription != null) { live[s.ObjectId.Value] = true; NseSim(s, now, limit, c); } }
+                try { if (s != null && !s.HasBeenDestroyed && s.SimDescription != null) { live[s.ObjectId.Value] = true; NseSim(s, now, limit, c, on, helmLog); } }
                 catch (Exception) { c[kNse + 3]++; }
             }
             List<ulong> gone = null;
@@ -93,7 +100,7 @@ namespace Ts3Fixes
             if (gone != null) foreach (ulong id in gone) sNse.Remove(id);
         }
 
-        static void NseSim(Sim s, long now, double limit, int[] c)
+        static void NseSim(Sim s, long now, double limit, int[] c, bool on, bool helmLog)
         {
             ulong id = s.ObjectId.Value;
             InteractionInstance head = s.InteractionQueue != null ? s.InteractionQueue.GetHeadInteraction() : null;
@@ -114,23 +121,40 @@ namespace Ts3Fixes
             }
             if (t.FinishedAt < 0 && NpcStallEndCore.FinishedSet((int)s.ExitReason)) t.FinishedAt = now;  // first pass that saw EA's Finished flag
             double hours = SimClock.ConvertFromTicks(now - t.Since, TimeUnit.Hours);
-            if (hours <= limit) return;
-            bool exempt = HouseholdExempt(s) || IsPlayerSim(s);  // household rule: unknown scope counts as household
-            string def = NseDefName(head);
-            bool busy = false;
-            if (!exempt)
+            if (helmLog && !t.HelmDone) t.HelmDone = HbhStall(s, head, hours, false);
+            if (!t.HelmEndDone && ShortcutOn("houseboathelmend") && HbeTry(s, head, hours, ref t.HelmEndDone)) return;  // ended: the instance is gone
+            if (!on || hours <= limit) return;
+            bool household = IsPlayerSim(s);  // household, selected, unknown scope; covers HouseholdExempt, which is never wider
+            bool ordered;
+            string prio = NseOrdered(head, out ordered);
+            bool linkOrdered = false;
+            int link = NpcStallEndCore.kLinkNone;
+            try
             {
-                SimDescription d = s.SimDescription;
-                busy = s.IsRouting || s.SimInRabbitHolePosture || s.Parent != null || d.AssignedRole != null || d.ToddlerOrBelow;
+                InteractionInstance li = head.LinkedInteractionInstance;
+                if (li != null)
+                {
+                    Sim ps = li.InstanceActor;
+                    if (ps == null) link = NpcStallEndCore.kLinkUnreadable;
+                    else if (IsPlayerSim(ps)) { link = NpcStallEndCore.kLinkPlayer; NseOrdered(li, out linkOrdered); }
+                    else link = NpcStallEndCore.kLinkNpc;
+                }
             }
+            catch (ResetException) { throw; }
+            catch (Exception) { link = NpcStallEndCore.kLinkUnreadable; }  // EA's cancel ends the partner's half too: unreadable counts as ordered
+            NpcStallEndCore.WithLink(link, linkOrdered, ref household, ref ordered);
+            string def = NseDefName(head);
+            SimDescription d = s.SimDescription;
+            bool busy = s.IsRouting || s.SimInRabbitHolePosture || s.Parent != null || d.AssignedRole != null || d.ToddlerOrBelow;
             bool outfit = sNseOutfitWait.ContainsKey(id);
-            int v = NpcStallEndCore.Decide(exempt, hours, limit, exempt ? null : NpcStallEndCore.Kind(def), busy, outfit, t.Tried);
+            int v = NpcStallEndCore.Decide(household, ordered, hours, limit, NpcStallEndCore.Kind(def), busy, outfit, t.Tried);
             if (v == NpcStallEndCore.kWait) return;
+            string who = "; " + (household ? "household" : "NPC") + ", priority " + prio + ", limit " + NpcStallEndCore.LimitFor(household, limit).ToString("0.#") + " h";
             if (v == NpcStallEndCore.kEnd)
             {
                 // npcstallfinished (docs/2004): EA already ended this loop (Finished flag); its exit steps get the limit from the flag
                 int fin = NpcStallEndCore.FinishedVerdict(ShortcutOn("npcstallfinished"), t.FinishedAt >= 0,
-                    t.FinishedAt >= 0 ? SimClock.ConvertFromTicks(now - t.FinishedAt, TimeUnit.Hours) : 0, limit);
+                    t.FinishedAt >= 0 ? SimClock.ConvertFromTicks(now - t.FinishedAt, TimeUnit.Hours) : 0, NpcStallEndCore.LimitFor(household, limit));
                 if (fin == NpcStallEndCore.kFinHold)
                 {
                     if (!t.FinHeld)
@@ -146,24 +170,45 @@ namespace Ts3Fixes
                 else if (fin == NpcStallEndCore.kFinCutAfter) c[kNsf + 2]++;
                 t.Tried = true;
                 t.Verdict = v;
+                if (helmLog) HbhStall(s, head, hours, true);  // log only, before the cancel changes the state
+                string why = NleWhy(s, head);  // docs/719: why EA's own 3 h exit did not fire (read before the cancel)
+                NslRec step = NslBefore(s, head, def);  // npcstallendlog (docs/719 §9): the cancel's step log, log only
                 s.InteractionQueue.CancelInteraction(head, false);  // EA's cancel: CanceledByScript, the interaction's own exit
+                NslAfter(step, s, head);
                 c[kNse]++;
                 NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, ended"
-                    + (fin == NpcStallEndCore.kFinNone ? "" : fin == NpcStallEndCore.kFinWould ? " (in EA's exit: Finished flag set, npcstallfinished off)" : " (Finished flag seen past the limit too)"));
+                    + (fin == NpcStallEndCore.kFinNone ? "" : fin == NpcStallEndCore.kFinWould ? " (in EA's exit: Finished flag set, npcstallfinished off)" : " (Finished flag seen past the limit too)") + why + who);
                 return;
             }
             if (t.Verdict == v) return;  // each stall counted once per verdict
             t.Verdict = v;
             switch (v)
             {
-                case NpcStallEndCore.kExempt: c[kNse + 1]++; break;
+                case NpcStallEndCore.kExempt:
+                    c[kNse + 1]++;
+                    NseLog(s.FullName + " " + def + " still " + hours.ToString("0.0") + " sim-h, kept (ordered)" + who);
+                    break;
                 case NpcStallEndCore.kSkipKind: c[kNse + 2]++; break;
                 case NpcStallEndCore.kSkipOutfit: c[kNse + 5]++; break;
                 case NpcStallEndCore.kTried:
                     c[kNse + 4]++;
-                    NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, cancel did not take (left to the watchdog)");
+                    NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, cancel did not take (left to the watchdog)" + who);
                     break;
             }
+        }
+
+        // Player-ordered read of one interaction (NpcStallEndCore.Ordered); the priority text is for the log.
+        static string NseOrdered(InteractionInstance ii, out bool ordered)
+        {
+            try
+            {
+                InteractionPriorityLevel level = ii.GetPriority().Level;
+                bool userFlag = ii.GetInteractionParameters().UserDirected;
+                ordered = NpcStallEndCore.Ordered(true, (int)level, (int)InteractionPriorityLevel.UserDirected, userFlag);
+                return level + (ii.Autonomous ? " autonomous" : "") + (userFlag ? " userflag" : "");
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { ordered = NpcStallEndCore.Ordered(false, 0, 0, false); return "?"; }
         }
 
         static string NseDefName(InteractionInstance head)
@@ -199,8 +244,8 @@ namespace Ts3Fixes
             SimDescription d = s.SimDescription;
             if (s.IsRouting || s.SimInRabbitHolePosture || s.Parent != null || d.AssignedRole != null || d.ToddlerOrBelow) return false;
             InteractionInstance head = s.InteractionQueue.GetHeadInteraction();
-            if (head == null || NpcStallEndCore.FinishedSet((int)s.ExitReason)) return false;
-            return NpcStallEndCore.Decide(false, limit + 1, limit, NpcStallEndCore.Kind(NseDefName(head)), false, false, false) == NpcStallEndCore.kEnd;
+            if (head == null || head.LinkedInteractionInstance != null || NpcStallEndCore.FinishedSet((int)s.ExitReason)) return false;  // linked: a household partner would raise the limit to 12 h
+            return NpcStallEndCore.Decide(false, false, limit + 1, limit, NpcStallEndCore.Kind(NseDefName(head)), false, false, false) == NpcStallEndCore.kEnd;
         }
 
         static Sim NsfForcePick(Sim prefer, double limit)
@@ -250,7 +295,7 @@ namespace Ts3Fixes
                 sNse[s.ObjectId.Value] = new NseTrack { Head = new WeakReference(head), Pos = s.Position, Since = now - back };
                 s.AddExitReason(ExitReason.Finished);  // EA's own flag: the loop ended, the Sim is in the exit steps
                 sNsfForceBase = (int[])c.Clone();
-                NseSim(s, now, limit, c);
+                NseSim(s, now, limit, c, true, false);
                 sNsfForceAfter = (int[])c.Clone();
                 sNsfForceCut = sNsfForceAfter[kNse] > sNsfForceBase[kNse];
                 return "npcstallfinished force: triggered " + s.FullName;

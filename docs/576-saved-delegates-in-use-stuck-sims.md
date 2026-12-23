@@ -9,7 +9,7 @@
 **The persist path** [verified, ScriptCore decompiled; mono `MonoMethod` read with ilspycmd from `game-copy/assemblies/mscorlib.dll`]:
 
 1. **What the delegate stores.** `DelegateFormatter.Write` and `MulticastDelegateFormatter.Write` write `(Target, Method)` for each invocation entry.
-2. **What the method record holds.** `PersistWriter`, case `MethodInst`, writes `Method.DeclaringType`, `Method.Name` (lambda names are cut at `>`) and the parameter types.
+2. **What the method record holds.** `PersistWriter`, case `MethodInst`, writes `Method.DeclaringType`, `Method.Name` (a name that starts with `<` is cut after its first `b`, docs/1016 §18; corrected 2026-12-15, it said `>`) and the parameter types.
 3. **Why the class is wrong.** `MonoMethod.DeclaringType` is `MonoMethodInfo.get_method_info(mhandle).parent`, which is the native method's class. `SwapMethod` (`Fixes.cs`) copies the hook's whole header except the name into the target, and that includes the class word, because the hook body's tokens resolve through it. So the save names the **hook class** with the **original method name**.
 4. **How the load resolves it.** `PersistReader`, case `MethodInst`, gets the class from the class table (`PersistedClass` -> `Persist.GetTypeByUnqualifiedName`). It then calls `type.GetMethod(name, Instance|Static|Public|NonPublic|FlattenHierarchy|ExactBinding, null, types, null)`.
 5. **Why it comes back null.** The hook class has no method of that name. The one exception is a hook that derives from the game class, such as `BrPregnancyHook : Pregnancy`, where the lookup finds the inherited method. So the result is null.

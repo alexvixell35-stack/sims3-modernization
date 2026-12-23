@@ -33,14 +33,45 @@ namespace Ts3Fixes
             return !sameHead || movedMeters > 1f;
         }
 
-        // One verdict per stalled head interaction. exempt: household, selected, selectable or unknown scope (always wins);
+        // Rodney 2026-12-19: a household, selected or unknown-scope Sim's autonomous interaction ends after this, an ordered one never.
+        public const double kHouseholdHours = 12;
+
+        public static double LimitFor(bool household, double limitHours)
+        {
+            double npc = Limit(limitHours);
+            return household && npc < kHouseholdHours ? kHouseholdHours : npc;
+        }
+
+        // Player-ordered [verified, decompiled, docs/1024 §3]: priority level UserDirected or above, or EA's UserDirected flag (set by
+        // the pie menu, copied to continuations). EA's fun exit lowers only the priority's value, never its level. Not the Autonomous
+        // flag: an autonomous PlayCatch pushes its social with isAutonomous false. Not "above Autonomous": the partner of an
+        // autonomous social gets NonCriticalNPCBehavior. Unreadable counts as ordered.
+        public static bool Ordered(bool readable, int level, int userDirectedLevel, bool userDirectedFlag)
+        {
+            return !readable || level >= userDirectedLevel || userDirectedFlag;
+        }
+
+        // The head's linked interaction (EA copies the exit reason to it, so a cancel ends the partner's half too): kLinkNone no link,
+        // kLinkNpc the partner is not a player Sim, kLinkPlayer a household, selected or unknown-scope partner, kLinkUnreadable the link or its Sim could not be read.
+        public const int kLinkNone = 0, kLinkNpc = 1, kLinkPlayer = 2, kLinkUnreadable = 3;
+
+        // A player partner makes the case household; the partner's order keeps it (the Sim's own order too when it is household itself).
+        // An unreadable link counts as household and ordered.
+        public static void WithLink(int link, bool linkOrdered, ref bool household, ref bool ordered)
+        {
+            if (link == kLinkUnreadable) { household = true; ordered = true; }
+            else if (link == kLinkPlayer) { ordered = (household && ordered) || linkOrdered; household = true; }
+        }
+
+        // One verdict per stalled head interaction. household: household, selected, selectable or unknown scope; ordered: Ordered
+        // (only read for a household Sim, where it always wins);
         // busy: routing, in a rabbit hole posture, parented (vehicle, boat, carried), a role Sim, a baby or toddler.
         // outfitWait: the Sim's task sits in SwitchOutfitHelper.Wait (left to outfitwaitend, docs/601 §1); tried: this head
         // was already cancelled once by us (never twice; the watchdog's sim-day reset stays the backstop).
-        public static int Decide(bool exempt, double stillHours, double limitHours, string kind, bool busy, bool outfitWait, bool tried)
+        public static int Decide(bool household, bool ordered, double stillHours, double limitHours, string kind, bool busy, bool outfitWait, bool tried)
         {
-            if (exempt) return stillHours > Limit(limitHours) ? kExempt : kWait;
-            if (stillHours <= Limit(limitHours)) return kWait;
+            if (stillHours <= LimitFor(household, limitHours)) return kWait;
+            if (household && ordered) return kExempt;
             if (tried) return kTried;
             if (busy || kind != null) return kSkipKind;
             if (outfitWait) return kSkipOutfit;
@@ -85,7 +116,7 @@ namespace Ts3Fixes
             switch (verdict)
             {
                 case kEnd: return "ended";
-                case kExempt: return "exempt";
+                case kExempt: return "ordered, kept";
                 case kSkipKind: return "allowed kind";
                 case kSkipOutfit: return "outfit wait";
                 case kTried: return "cancel did not take";
