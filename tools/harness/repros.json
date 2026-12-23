@@ -271439,7 +271439,7 @@
     "bug": "What a couple and a family keep in a move must survive a save and a load (docs/12365)",
     "fix": "ts3fixes MoveLove.cs: movewedding, movefirsts, movefamilytraits (default on, EA bug fix), docs/12365",
     "save": "Baseline-BP-Spring",
-    "note": "Writes a save of its own (MoveLoveSave). A copy of a married family moves into an empty house with EA's own steps of the library, save, load, compare. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Writes a save of its own (Repro-mvl1223). A copy of a married family moves into an empty house with EA's own steps of the library, save, load, compare. Built 2026-12-23 from code, not yet run in game.",
     "expect": "'verdict: OK' before the save and after the load.",
     "switches": [
       "movewedding",
@@ -271470,14 +271470,30 @@
       {
         "cmd": "save_game",
         "args": {
-          "name": "MoveLoveSave"
+          "name": "Repro-mvl1223"
         },
-        "waitS": 60
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mvl1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "MoveLoveSave.sims3",
+          "file": "Repro-mvl1223.sims3",
           "reload": true
         },
         "waitS": 10,
@@ -271487,11 +271503,38 @@
             {
               "path": "in_world",
               "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mvl1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
             }
           ],
-          "everyS": 10,
+          "everyS": 5,
           "maxS": 300
-        }
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "the clock runs a little after the load"
       },
       {
         "cmd": "movelove_save",
@@ -271510,6 +271553,15 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-mvl1223"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
       }
     ],
     "regexCases": {
