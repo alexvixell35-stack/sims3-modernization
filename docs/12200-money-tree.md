@@ -1,12 +1,13 @@
 # 12200. Money trees left empty by a harvest with a bonus seed (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/MoneyTree.cs`, checks in `MoneyTreeChecks.cs`. A swap is installed, with an
+Status: both fixes shown in a running game by their forced repros (2026-12-23, off BROKEN, on FIXED, errors 0). The repair after a real save and load is NOT shown yet, see
+"Save and load". Source `mods/ts3fixes/src/MoneyTree.cs`, checks in `MoneyTreeChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
 **Correction to `harvestextras` (docs/593, in main, default on).** It brings the bonus into the harvester's pockets, but it calls the money tree's own journal method like EA does, with the seeds in the list. So with this mod too a bonus on a money tree ended in the script error. `moneytreeseed` swaps that journal method, and both ways to it (EA's harvest and ours) come through the swap. NRaas Overwatch has its own copy of the method that tests for money bags; it was right already.
 
-**How a stuck tree is told apart.** A dead money tree cannot stand there: EA has no dead look for it and removes it with a puff when it dies. A tree with bags or with a running timer is ripe in the normal way. What is left is alive, ripe, empty and without a timer. In that state neither growth (it stops at ripe) nor a click (no harvest without bags) moves it on. The repair is for money trees only: other plants reach an empty ripe state in ways that are right, for example leafless in winter.
+**How a stuck tree is told apart.** A dead money tree cannot stand there: EA has no dead look for it and removes it with a puff when it dies. A tree with bags or with a running timer is ripe in the normal way. What is left is alive, ripe, empty and without a timer. In that state neither growth (it stops at ripe) nor a click (no harvest without bags) moves it on. The repair is for money trees only: other plants reach an empty ripe state in ways that are right, for example leafless in winter. (NRaas Overwatch is broader, see "Save and load".)
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
@@ -24,8 +25,32 @@ otherwise.
 ## moneytreestuck
 
 - Cause: the ripe state ends in three ways: the harvest is completed, a timer runs out, or winter takes the crop of a tree that goes leafless. The failed harvest skipped the first and stopped the timer before it began.
-- When: Every save in which it happened. The tree gives nothing for the rest of its life.
+- When: every save in which it happened, on the lots of the played household, in a game without NRaas Overwatch. The tree gives nothing any more, also after a load. Two things in
+  EA's code can still free it: the start of winter dormancy, for a tree that goes leafless, and, on lots EA grows by itself (not the played household's), the daily pass (chance 0.5 in
+  the code). With Overwatch it stays empty only until the next load.
 - Fix: after a load each such tree gets the end of the harvest that it missed, with EA's own method: it goes back to grown and makes new bags, and its quality rises by EA's step. If its yield for life is used up, it dies as EA has it and leaves its bills. The bonus seeds that EA's harvest lost earlier cannot be brought back.
+
+## Save and load
+
+What the run of 2026-12-23 showed (r22-new1fix, `moneytreestuck` off): 2 trees stuck before the save; after one load, at the look some time after it, stuck 0 and growing 2. The
+counters 109003/109004 were not read after that load, so the run itself does not show who did it.
+
+From the code:
+
+- EA's load does not repair such a tree. `Plant.OnLoad` only removes plants without a definition; `OnStartup` adds the interactions and looks at the season. Only a change to
+  leafless or dormant at that moment would end the ripe state. The daily growth alarm does not end a ripe state on the played household's lot.
+- **NRaas Overwatch does, and it was in that game.** Its `CleanupHarvestPlant` runs one second after each load and calls EA's `PostHarvest` for every ripe harvest plant with nothing
+  on it (except an Omni Plant that was not fed), so money trees too. It has no setting of its own. This is the most likely cause of the reading.
+- None of our other fixes ends a ripe state at a load. `plantalarmrepair` only sets a lost daily alarm again; `plantdormantflip` and `plantroofshelter` change the season look at the
+  start and can only take the crop of a tree that goes dormant.
+- Our own pass reads the switch from the table that the log printed as off at that load, and it leaves the trees alone then.
+- The census reads the growth state itself: "growing" is a tree whose state is `Mature`, not a misread empty handle.
+
+So `moneytreestuck` stays, for games without Overwatch. With Overwatch it does the same a moment earlier, and Overwatch then finds nothing to do: the tree gets one `PostHarvest`,
+not two.
+
+The repro `moneytree-saveload` now takes its verdict from the counters of the load's own pass, which runs before Overwatch's. In the off half it also empties the trees again and runs
+Overwatch's pass by itself. This form has not been run in game yet.
 
 ## Overlap
 
@@ -42,4 +67,4 @@ otherwise.
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `moneytree-saveload`: a real save and two loads, see "Save and load".

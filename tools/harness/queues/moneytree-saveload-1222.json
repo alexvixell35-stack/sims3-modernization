@@ -1,11 +1,11 @@
 {
-  "note": "moneytree-saveload (2026-12-22): A real save and reload. Two money trees are left empty by the bug itself (moneytreeseed off, one harvest through harvestextras, one through EA's own method), saved, loaded with moneytreestuck off, then the same save with it on. Built 2026-12-22 from code, not yet run in game.",
+  "note": "moneytree-saveload (2026-12-22): A real save and reload. Two money trees are left empty by the bug itself (moneytreeseed off, one harvest through harvestextras, one through EA's own method), saved, loaded with moneytreestuck off, then the same save with it on. The verdict comes from the counters of the load's own pass (docs/12200). This form has not been run in game yet.",
   "stopQueueOnFail": false,
   "rewind": "off",
   "jobs": [
     {
       "id": "moneytree-saveload",
-      "note": "[est 20 min] A real save and reload. Two money trees are left empty by the bug itself (moneytreeseed off, one harvest through harvestextras, one through EA's own method), saved, loaded with moneytreestuck off, then the same save with it on. Built 2026-12-22 from code, not yet run in game.",
+      "note": "[est 20 min] A real save and reload. Two money trees are left empty by the bug itself (moneytreeseed off, one harvest through harvestextras, one through EA's own method), saved, loaded with moneytreestuck off, then the same save with it on. The verdict comes from the counters of the load's own pass (docs/12200). This form has not been run in game yet.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
