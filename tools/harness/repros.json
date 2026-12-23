@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "hhalarmactive-force",
+    "bug": "Household.SetRepomanRevisitTrigger arms a 24-hour repo man alarm only while the household is active, but a household switch never removes it (only the social worker one): the repo man is sent to the old, now NPC, household (docs/3805)",
+    "fix": "ts3fixes HhAlarmActive.cs: hhalarmactive (default on), docs/3805",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Case trace: PlumbBob.CheckForChangeInActiveHousehold calls the old household's ResetSocialWorkerTrigger but not the repo man alarm; Household.TriggerRepoman then calls Repoman.MakeServiceRequest(mLotHome, ...) with no IsActive test. The force step calls EA's TriggerRepoman (what the alarm calls) on an NPC household and reads Repoman.IsServiceRequested; the request is cleared after with EA's ClearServiceForLot. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'repo man requested True ... verdict: BROKEN' (would 36450 up). on: 'repo man requested False ... verdict: FIXED' (fixed 36451 up). errors 0.",
+    "switches": [
+      "hhalarmactive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhalarmactive": false
+        },
+        "mustMatch": "\"hhalarmactive\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hhalarmactive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC household with a home lot and no repo man requested or assigned"
+      },
+      {
+        "cmd": "hhalarmactive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's private Household.TriggerRepoman on it (what the 24-hour alarm calls)"
+      },
+      {
+        "cmd": "hhalarmactive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhAlarmActiveResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hhalarmactive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the off arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhalarmactive": true
+        },
+        "mustMatch": "\"hhalarmactive\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hhalarmactive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC household with a home lot and no repo man requested or assigned"
+      },
+      {
+        "cmd": "hhalarmactive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's private Household.TriggerRepoman on it (what the 24-hour alarm calls)"
+      },
+      {
+        "cmd": "hhalarmactive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhAlarmActiveResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hhalarmactive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the on arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhalarmactive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hhalarmactive": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hhalarmactive_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo any setup left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hhalarmactive force (switch off): repo man alarm of Lee (not active): repo man requested True; stale alarms run by EA 1, skipped 0, errors 0; verdict: BROKEN\",\"would_36450\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hhalarmactive force (switch on): repo man alarm of Lee (not active): repo man requested False; stale alarms run by EA 0, skipped 1, errors 0; verdict: FIXED\",\"would_36450\":0}",
+          "{\"line\":\"hhalarmactive force (switch off): repo man alarm of Lee (not active): repo man requested True; stale alarms run by EA 1, skipped 0, errors 0; verdict: NOBUG\",\"would_36450\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hhalarmactive force (switch on): repo man alarm of Lee (not active): repo man requested False; stale alarms run by EA 0, skipped 1, errors 0; verdict: FIXED\",\"would_36450\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hhalarmactive force (switch off): repo man alarm of Lee (not active): repo man requested True; stale alarms run by EA 1, skipped 0, errors 0; verdict: BROKEN\",\"would_36450\":1}",
+          "{\"line\":\"hhalarmactive force (switch on): repo man alarm of Lee (not active): repo man requested False; stale alarms run by EA 0, skipped 1, errors 0; verdict: NOBUG\",\"would_36450\":0}"
+        ]
+      },
+      "\"hhalarmactive\":false": {
+        "match": [
+          "{\"hhalarmactive\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hhalarmactive\":true}"
+        ]
+      },
+      "\"hhalarmactive\":true": {
+        "match": [
+          "{\"hhalarmactive\":true}"
+        ],
+        "noMatch": [
+          "{\"hhalarmactive\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hhalarmactive result (switch off): would 36450=1, fixed 36451=0, errors 36452=0, social skipped 36453=0"
+        ],
+        "noMatch": [
+          "hhalarmactive result (switch on): would 36450=1, fixed 36451=1, errors 36452=0, social skipped 36453=0",
+          "hhalarmactive result (switch off): would 36450=0, fixed 36451=0, errors 36452=0, social skipped 36453=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hhalarmactive result (switch on): would 36450=1, fixed 36451=1, errors 36452=0, social skipped 36453=0"
+        ],
+        "noMatch": [
+          "hhalarmactive result (switch off): would 36450=1, fixed 36451=0, errors 36452=0, social skipped 36453=0",
+          "hhalarmactive result (switch on): would 36450=1, fixed 36451=1, errors 36452=1, social skipped 36453=0",
+          "hhalarmactive result (switch on): would 36450=1, fixed 36451=0, errors 36452=0, social skipped 36453=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,209 +274067,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "hhalarmactive-force",
-    "bug": "Household.SetRepomanRevisitTrigger arms a 24-hour repo man alarm only while the household is active, but a household switch never removes it (only the social worker one): the repo man is sent to the old, now NPC, household (docs/3805)",
-    "fix": "ts3fixes HhAlarmActive.cs: hhalarmactive (default on), docs/3805",
-    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
-    "note": "Case trace: PlumbBob.CheckForChangeInActiveHousehold calls the old household's ResetSocialWorkerTrigger but not the repo man alarm; Household.TriggerRepoman then calls Repoman.MakeServiceRequest(mLotHome, ...) with no IsActive test. The force step calls EA's TriggerRepoman (what the alarm calls) on an NPC household and reads Repoman.IsServiceRequested; the request is cleared after with EA's ClearServiceForLot. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'repo man requested True ... verdict: BROKEN' (would 36450 up). on: 'repo man requested False ... verdict: FIXED' (fixed 36451 up). errors 0.",
-    "switches": [
-      "hhalarmactive"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hhalarmactive": false
-        },
-        "mustMatch": "\"hhalarmactive\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "hhalarmactive_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC household with a home lot and no repo man requested or assigned"
-      },
-      {
-        "cmd": "hhalarmactive_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's private Household.TriggerRepoman on it (what the 24-hour alarm calls)"
-      },
-      {
-        "cmd": "hhalarmactive_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HhAlarmActiveResult",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hhalarmactive_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "undo the off arm setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hhalarmactive": true
-        },
-        "mustMatch": "\"hhalarmactive\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "hhalarmactive_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC household with a home lot and no repo man requested or assigned"
-      },
-      {
-        "cmd": "hhalarmactive_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's private Household.TriggerRepoman on it (what the 24-hour alarm calls)"
-      },
-      {
-        "cmd": "hhalarmactive_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HhAlarmActiveResult",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hhalarmactive_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "undo the on arm setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hhalarmactive": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "hhalarmactive": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "hhalarmactive_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo any setup left"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"hhalarmactive force (switch off): repo man alarm of Lee (not active): repo man requested True; stale alarms run by EA 1, skipped 0, errors 0; verdict: BROKEN\",\"would_36450\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"hhalarmactive force (switch on): repo man alarm of Lee (not active): repo man requested False; stale alarms run by EA 0, skipped 1, errors 0; verdict: FIXED\",\"would_36450\":0}",
-          "{\"line\":\"hhalarmactive force (switch off): repo man alarm of Lee (not active): repo man requested True; stale alarms run by EA 1, skipped 0, errors 0; verdict: NOBUG\",\"would_36450\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"hhalarmactive force (switch on): repo man alarm of Lee (not active): repo man requested False; stale alarms run by EA 0, skipped 1, errors 0; verdict: FIXED\",\"would_36450\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"hhalarmactive force (switch off): repo man alarm of Lee (not active): repo man requested True; stale alarms run by EA 1, skipped 0, errors 0; verdict: BROKEN\",\"would_36450\":1}",
-          "{\"line\":\"hhalarmactive force (switch on): repo man alarm of Lee (not active): repo man requested False; stale alarms run by EA 0, skipped 1, errors 0; verdict: NOBUG\",\"would_36450\":0}"
-        ]
-      },
-      "\"hhalarmactive\":false": {
-        "match": [
-          "{\"hhalarmactive\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"hhalarmactive\":true}"
-        ]
-      },
-      "\"hhalarmactive\":true": {
-        "match": [
-          "{\"hhalarmactive\":true}"
-        ],
-        "noMatch": [
-          "{\"hhalarmactive\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "hhalarmactive result (switch off): would 36450=1, fixed 36451=0, errors 36452=0, social skipped 36453=0"
-        ],
-        "noMatch": [
-          "hhalarmactive result (switch on): would 36450=1, fixed 36451=1, errors 36452=0, social skipped 36453=0",
-          "hhalarmactive result (switch off): would 36450=0, fixed 36451=0, errors 36452=0, social skipped 36453=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "hhalarmactive result (switch on): would 36450=1, fixed 36451=1, errors 36452=0, social skipped 36453=0"
-        ],
-        "noMatch": [
-          "hhalarmactive result (switch off): would 36450=1, fixed 36451=0, errors 36452=0, social skipped 36453=0",
-          "hhalarmactive result (switch on): would 36450=1, fixed 36451=1, errors 36452=1, social skipped 36453=0",
-          "hhalarmactive result (switch on): would 36450=1, fixed 36451=0, errors 36452=0, social skipped 36453=0"
-        ]
-      }
-    }
   }
 ]
