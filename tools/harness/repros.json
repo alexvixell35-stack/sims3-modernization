@@ -388080,12 +388080,12 @@
       {
         "cmd": "patches",
         "args": {
-          "turnqueued": true
+          "skeletonkeep": true
         },
         "note": "switch back to the default"
       },
       {
-        "cmd": "turnqueued_force",
+        "cmd": "skeletonkeep_force",
         "args": {
           "op": "undo"
         },
@@ -388316,12 +388316,12 @@
       {
         "cmd": "patches",
         "args": {
-          "turnqueued": true
+          "samplekept": true
         },
         "note": "switch back to the default"
       },
       {
-        "cmd": "turnqueued_force",
+        "cmd": "samplekept_force",
         "args": {
           "op": "undo"
         },
