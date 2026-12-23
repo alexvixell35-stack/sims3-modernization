@@ -28,10 +28,11 @@ namespace Ts3Agent
         const BindingFlags kFokAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly List<Sim> sFokSims = new List<Sim>(), sFokStill = new List<Sim>();
         static readonly List<GameObject> sFokMade = new List<GameObject>();
+        static readonly List<KeyValuePair<Sim, Vector3>> sFokFrom = new List<KeyValuePair<Sim, Vector3>>();
         static SimDescription sFokDog;
         static Sim sFokGhost;
         static List<Sim> sFokReacted;
-        static bool sFokWasGhost, sFokBug, sFokCtl, sFokRead;
+        static bool sFokWasGhost, sFokPut, sFokBug, sFokCtl, sFokRead;
         static ReactionBroadcaster sFokCast;
         static InteractionInstance sFokWatch, sFokOrdered, sFokClick, sFokClick2;
         static int[] sFokBase;
@@ -98,24 +99,69 @@ namespace Ts3Agent
             return n;
         }
 
+        // Two of one family, brought to their home: EA refuses most reactions to a Sim on another lot, and to one of an ungreeted or foreign
+        // family. A third one may be anybody; he is brought there too. Undo brings all of them back.
         static void FokPick(int n)
         {
+            List<Sim> all = new List<Sim>();
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (sFokSims.Count == n) break;
                 if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost || s.Service != null || s.SimDescription.AssignedRole != null
                     || s.IsSleeping || !(s.Posture is Sim.StandingPosture) || s.LotCurrent == null || s.Household == null || s.Household.IsServiceNpcHousehold || s.HasTrait(TraitNames.Coward)) continue;
-                sFokSims.Add(s);
+                all.Add(s);
             }
+            foreach (Sim s in all)
+            {
+                Sim mate = s.LotHome == null ? null : all.Find(delegate (Sim x) { return x != s && x.Household == s.Household; });
+                if (mate == null) continue;
+                sFokSims.Add(s); sFokSims.Add(mate);
+                break;
+            }
+            if (sFokSims.Count < 2) throw new McpException("setup: no two standing adults of one family among " + all.Count + " townies");
+            if (n < 2) sFokSims.RemoveAt(1);
+            foreach (Sim s in all) if (sFokSims.Count < n && !sFokSims.Contains(s)) sFokSims.Add(s);
             if (sFokSims.Count < n) throw new McpException("setup: only " + sFokSims.Count + " of " + n + " townies stand about");
             foreach (Sim s in sFokSims) { s.Autonomy.IncrementAutonomyDisabled(); sFokStill.Add(s); s.InteractionQueue.CancelAllInteractions(); }
+            if (n < 2) return;
+            Sim a = sFokSims[0];
+            foreach (Sim s in sFokSims) sFokFrom.Add(new KeyValuePair<Sim, Vector3>(s, s.Position));
+            if (!GlobalFunctions.PlaceAtGoodLocation(a, new World.FindGoodLocationParams(a.LotHome.EntryPoint()), false)) throw new McpException("setup: no free place at the family's home");
+            for (int i = 1; i < n; i++) FokBeside(sFokSims[i], a);
+        }
+
+        // Why EA would refuse the order, by its own test.
+        static string FokWhy(InteractionInstance i)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            return i.InteractionDefinition.Test(ref p, ref tip).ToString();
+        }
+
+        static int FokIndex(Sim s, Type t, bool last)
+        {
+            int at = -1, k = 0;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) { if (t.IsInstanceOfType(i) && (at < 0 || last)) at = k; k++; }
+            return at;
+        }
+
+        static string FokQueue(Sim s)
+        {
+            string q = "";
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) q += (q.Length > 0 ? ", " : "") + i.GetType().Name;
+            return "[" + q + "]";
         }
 
         static void FokBeside(GameObject o, Sim s)
         {
-            Vector3 p = s.Position + new Vector3(1.5f, 0f, 0f), f = Vector3.UnitZ;
-            if (!GlobalFunctions.FindGoodLocationNearby(o, ref p, ref f)) throw new McpException("setup: no free place beside the first Sim");
-            o.SetPosition(p);
+            for (int k = 0; k < 8; k++)
+            {
+                double w = k * Math.PI / 4;
+                Vector3 p = s.Position + new Vector3(1.5f * (float)Math.Cos(w), 0f, 1.5f * (float)Math.Sin(w)), f = Vector3.UnitZ;
+                if (!GlobalFunctions.FindGoodLocationNearby(o, ref p, ref f) || (p - s.Position).Length() > 4f) continue;
+                o.SetPosition(p);
+                if (o.RoomId == s.RoomId && o.Level == s.Level) return;  // not behind a wall
+            }
+            throw new McpException("setup: no free place beside the first Sim in his room");
         }
 
         static GameObject FokMake(string name)
@@ -165,7 +211,8 @@ namespace Ts3Agent
                     sFokWatch = Sim.PointLaughCheer.Singleton.CreateInstance(b, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);
                     sFokOrdered = Sim.PointLaughCheer.Singleton.CreateInstance(a, b, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     sFokOrdered.GroupId = sFokOrdered.Id + 1000000000UL;
-                    if (!a.InteractionQueue.Add(sFokWatch) || !b.InteractionQueue.Add(sFokOrdered)) throw new McpException("setup: the watch was refused");
+                    if (!a.InteractionQueue.Add(sFokWatch)) throw new McpException("setup: the watch was refused: " + FokWhy(sFokWatch));
+                    if (!b.InteractionQueue.Add(sFokOrdered)) throw new McpException("setup: the ordered watch was refused: " + FokWhy(sFokOrdered));
                     break;
                 }
                 case "videowatchnext":
@@ -175,7 +222,7 @@ namespace Ts3Agent
                     if (c.Inventory.Find<IPhoneSmart>() == null)
                     {
                         GameObject g = FokMake("PhoneSmart");
-                        if (!(g is IPhoneSmart) || !c.Inventory.TryToAdd(g)) throw new McpException("setup: no smart phone (University Life)");
+                        if (!(g is IPhoneSmart) || !c.Inventory.TryToAddTemporary(g) || c.Inventory.Find<IPhoneSmart>() == null) throw new McpException("setup: no smart phone (University Life)");
                     }
                     FokOrder(sFokSims[0], false); FokOrder(sFokSims[0], false);
                     FokOrder(sFokSims[1], false); FokOrder(sFokSims[1], true);
@@ -217,7 +264,12 @@ namespace Ts3Agent
                     sFokGhost.SimDescription.IsGhost = true; sFokGhost.SimsReactedToGhost = new List<Sim>();
                     FokCast(sFokGhost);
                     ReactionBroadcaster.BroadcastCallback cb = (ReactionBroadcaster.BroadcastCallback)Delegate.CreateDelegate(typeof(ReactionBroadcaster.BroadcastCallback), typeof(Urnstone).GetMethod("OnReactToGhost", kFokAll));
-                    cb(a, sFokCast); cb(b, sFokCast);
+                    cb(a, sFokCast);
+                    bool put = FokIndex(a, typeof(Sim.GhostReaction), false) >= 0;
+                    cb(b, sFokCast);
+                    if (FokIndex(b, typeof(Sim.GhostReaction), false) < 0)
+                        throw new McpException("setup: EA refused the reaction of the Sim without an order: " + FokWhy(Sim.GhostReaction.Singleton.CreateInstance(sFokGhost, b, new InteractionPriority(InteractionPriorityLevel.High), false, true)));
+                    sFokPut = put;
                     break;
                 }
                 case "petwatchyield":
@@ -233,9 +285,11 @@ namespace Ts3Agent
                     FokCast(c);
                     FokVideo v = (FokVideo)Delegate.CreateDelegate(typeof(FokVideo), c, typeof(Sim).GetMethod("ReactToSmartPhoneVideo", kFokAll));  // bind-ok: Sim.ReactToSmartPhoneVideo is concrete
                     v(a, sFokCast, WatchReactions.WatchAndFeelPositive); v(b, sFokCast, WatchReactions.WatchAndFeelPositive);
-                    bool front = a.InteractionQueue.GetNextInteraction() is Sim.GenericWatch, other = b.InteractionQueue.GetNextInteraction() is Sim.GenericWatch;
+                    // EA puts it at the head, or behind a locked head: before the last order either way
+                    int video = FokIndex(a, typeof(Sim.GenericWatch), false);
+                    bool front = video >= 0 && video < FokIndex(a, typeof(FokWait), true), other = FokIndex(b, typeof(Sim.GenericWatch), false) >= 0;
                     sFokBug = front; sFokCtl = other; sFokRead = true;
-                    sFokWhat = "the video stands before the waiting order " + front + ", a Sim with only an own idea waiting watches " + other;
+                    sFokWhat = "the video stands before the waiting order " + front + ", a Sim with only an own idea waiting watches " + other + "; queues " + FokQueue(a) + " " + FokQueue(b);
                     break;
                 }
                 case "rockyield": FokRock(a); break;
@@ -291,7 +345,7 @@ namespace Ts3Agent
             {
                 int kept = FokWaits(a), own = FokWaits(b);
                 sFokBug = kept == 0; sFokCtl = own == 0 && (kept == 0 || kept == 3);
-                sFokWhat = "(" + sFokKind + ") orders left " + kept + " of 3, own ideas left with the other Sim " + own + " of 1";
+                sFokWhat = "(" + sFokKind + ") orders left " + kept + " of 3, own ideas left with the other Sim " + own + " of 1" + (sFokKind == "ghost" ? ", reaction queued " + sFokPut : "");
             }
             sFokRead = true;
         }
@@ -309,6 +363,8 @@ namespace Ts3Agent
                 if (sFokDog.Household != null) sFokDog.Household.Remove(sFokDog);
                 sFokDog.Dispose();
             }
+            foreach (KeyValuePair<Sim, Vector3> k in sFokFrom) if (!k.Key.HasBeenDestroyed) k.Key.SetPosition(k.Value);
+            sFokFrom.Clear();
             foreach (GameObject g in sFokMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFokSims.Clear(); sFokStill.Clear(); sFokMade.Clear();
             sFokDog = null; sFokGhost = null; sFokReacted = null; sFokCast = null; sFokWatch = sFokOrdered = sFokClick = sFokClick2 = null; sFokBase = null; sFokWhat = null;
