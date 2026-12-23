@@ -32,7 +32,7 @@ A flag is cleared only when nothing that owns it is left: no Sim runs that order
 - **Party:** the saved listener goes back into EA's list. `PoolParty` has a second one of its own; it is covered too. A listener that is in the list already is not added again, and EA's own `CleanUp` takes it out when the party ends.
 - **Existing saves:** one Sim minute after each load all four are checked by the same rule. A saved order that is running is recognised, because the queues are back by then.
 
-**Our numbers, not EA's:** 1 Sim minute after the load, 5 and 6 Sim minutes for the ice cream maker (a timer that is due runs a moment later).
+**Our numbers, not EA's:** 1 Sim minute after the load, 5 and 6 Sim minutes for the ice cream maker (a timer that is due runs a moment later); a first look older than 12 (2 x 6) is forgotten and the wait starts again.
 
 **Parallel autonomy:** `InUse` and the slot machine's tests may be asked by its worker thread; there the hooks only run EA's code and write nothing (`OnWorker()`).
 
