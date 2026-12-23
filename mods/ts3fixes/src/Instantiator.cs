@@ -1691,6 +1691,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWait = true;           // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); boxstallwait (docs/987 §5): a Sim waiting by a box stall for its horse's Enter / Exit stops after kBoxStallWaitMinutes, and a horse gone mid-wait ends it (no NullReferenceException) (NPCs; the horse-gone guard for everyone)
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
+        [Tunable] public static bool kBaristapays = true;  // ON by default (EA bug fix); baristapays (docs/12267): a drink ordered by a click on the coffee bar costs the price its menu row shows
+        [Tunable] public static bool kStandemptytype = true;  // ON by default (EA bug fix); standemptytype (docs/12267): the own choice at a food stand draws only kinds of food that are on the menu now
+        [Tunable] public static bool kBaristacancel = true;  // ON by default (EA bug fix); baristacancel (docs/12267): an order at the coffee bar cancelled while it is served is not paid
+        [Tunable] public static bool kCoffeenorecipe = true;  // ON by default (EA bug fix); coffeenorecipe (docs/12267): coffee from the machine always has a recipe, so the cup can get empty
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
         public const string Version = "0.1.1";
