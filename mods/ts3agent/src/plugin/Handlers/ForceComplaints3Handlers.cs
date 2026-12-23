@@ -151,6 +151,8 @@ namespace Ts3Agent
                         if (d.VoiceVariation == VoiceVariationType.A && d.VoicePitchModifier == 0.5f) same++;
                         d.Dispose(true, false, false);
                     }
+                    // simler90's core gives every new Sim a voice and a pitch itself, so with it there is no fault to show.
+                    if (same == 0 && ModOn(sw) != true) throw new McpException("the installed Genetics.MakeSim gives new Sims a voice already (simler90's core mod): run this in the load without it");
                     if (same != 0 && same != 6) throw new McpException(same + " of 6 have the default voice");
                     sFcmqBug = same == 6;
                     sFcmqWhat = "six new Sims: with the default voice and pitch " + same;
