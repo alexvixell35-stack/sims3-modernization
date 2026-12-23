@@ -14361,6 +14361,26 @@
       "what": "workleadclamp 30250-30259 (would / fixed / errors / spare); part of the resorts-work-1222 block 30100-30399, written by hand (tool ranges full)",
       "at": "2026-12-22T07:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-2816",
+      "kind": "doc",
+      "from": 2816,
+      "to": 2816,
+      "by": "resorts-work-1222",
+      "what": "workpushretry: EA's go-to-work push asked again every 15 sim-minutes until the shift counts as skipped (fix/workpushretry)",
+      "at": "2026-12-22T06:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-30260",
+      "kind": "fixes",
+      "from": 30260,
+      "to": 30269,
+      "by": "resorts-work-1222",
+      "what": "workpushretry 30260-30269 (would / fixed npc / fixed hh / errors / armed / asked / refused / player entry / user cancel / ended); part of the resorts-work-1222 block 30100-30399, written by hand (registry ranges full)",
+      "at": "2026-12-22T06:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
