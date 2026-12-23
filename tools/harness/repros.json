@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "artsoldnull-force",
+    "bug": "EaselCanvas.SoldFor reads Artist.CreatedSim with no null test (its siblings test it), so selling an imported painting through a register or buy mode throws before the pay (docs/6001)",
+    "fix": "ts3fixes ArtSoldNull.cs: artsoldnull (default on), docs/6001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ConsignmentRegister's daily alarm calls NotifySellBase per sold item and pays the total after the loop; ImageObject.Artist is null when SimDescription.Find finds nobody. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 49620 up). on: 'verdict: FIXED' (fixed 49621 up). errors 49622 = 0.",
+    "switches": [
+      "artsoldnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "artsoldnull": false
+        },
+        "mustMatch": "\"artsoldnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "artsoldnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a canvas whose painter id is unknown to this world for the test"
+      },
+      {
+        "cmd": "artsoldnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GameObject.NotifySellBase, as the consignment register calls it"
+      },
+      {
+        "cmd": "artsoldnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArtSoldNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "artsoldnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "artsoldnull": true
+        },
+        "mustMatch": "\"artsoldnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "artsoldnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a canvas whose painter id is unknown to this world for the test"
+      },
+      {
+        "cmd": "artsoldnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GameObject.NotifySellBase, as the consignment register calls it"
+      },
+      {
+        "cmd": "artsoldnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArtSoldNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "artsoldnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "artsoldnull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "artsoldnull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "artsoldnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"artsoldnull force (switch off): EaselCanvasSmall with an unknown painter, sale notice threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"artsoldnull force (switch on): EaselCanvasSmall with an unknown painter, sale notice completed; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"artsoldnull force (switch off): EaselCanvasSmall with an unknown painter, sale notice threw NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"artsoldnull force (switch on): EaselCanvasSmall with an unknown painter, sale notice completed; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"artsoldnull force (switch off): EaselCanvasSmall with an unknown painter, sale notice threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"artsoldnull force (switch on): EaselCanvasSmall with an unknown painter, sale notice completed; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"artsoldnull\":false": {
+        "match": [
+          "{\"artsoldnull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"artsoldnull\":true}"
+        ]
+      },
+      "\"artsoldnull\":true": {
+        "match": [
+          "{\"artsoldnull\":true}"
+        ],
+        "noMatch": [
+          "{\"artsoldnull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "artsoldnull result (switch off): would 49620=1, fixed 49621=0, errors 49622=0"
+        ],
+        "noMatch": [
+          "artsoldnull result (switch on): would 49620=1, fixed 49621=1, errors 49622=0",
+          "artsoldnull result (switch off): would 49620=0, fixed 49621=0, errors 49622=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "artsoldnull result (switch on): would 49620=1, fixed 49621=1, errors 49622=0"
+        ],
+        "noMatch": [
+          "artsoldnull result (switch off): would 49620=1, fixed 49621=0, errors 49622=0",
+          "artsoldnull result (switch on): would 49620=1, fixed 49621=1, errors 49622=2",
+          "artsoldnull result (switch on): would 49620=1, fixed 49621=0, errors 49622=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,209 +274067,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "artsoldnull-force",
-    "bug": "EaselCanvas.SoldFor reads Artist.CreatedSim with no null test (its siblings test it), so selling an imported painting through a register or buy mode throws before the pay (docs/6001)",
-    "fix": "ts3fixes ArtSoldNull.cs: artsoldnull (default on), docs/6001",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: ConsignmentRegister's daily alarm calls NotifySellBase per sold item and pays the total after the loop; ImageObject.Artist is null when SimDescription.Find finds nobody. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 49620 up). on: 'verdict: FIXED' (fixed 49621 up). errors 49622 = 0.",
-    "switches": [
-      "artsoldnull"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "artsoldnull": false
-        },
-        "mustMatch": "\"artsoldnull\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "artsoldnull_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a canvas whose painter id is unknown to this world for the test"
-      },
-      {
-        "cmd": "artsoldnull_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's GameObject.NotifySellBase, as the consignment register calls it"
-      },
-      {
-        "cmd": "artsoldnull_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ArtSoldNullCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "artsoldnull_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "artsoldnull": true
-        },
-        "mustMatch": "\"artsoldnull\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "artsoldnull_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a canvas whose painter id is unknown to this world for the test"
-      },
-      {
-        "cmd": "artsoldnull_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's GameObject.NotifySellBase, as the consignment register calls it"
-      },
-      {
-        "cmd": "artsoldnull_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ArtSoldNullCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "artsoldnull_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "artsoldnull": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "artsoldnull": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "artsoldnull_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"artsoldnull force (switch off): EaselCanvasSmall with an unknown painter, sale notice threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"artsoldnull force (switch on): EaselCanvasSmall with an unknown painter, sale notice completed; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"artsoldnull force (switch off): EaselCanvasSmall with an unknown painter, sale notice threw NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"artsoldnull force (switch on): EaselCanvasSmall with an unknown painter, sale notice completed; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"artsoldnull force (switch off): EaselCanvasSmall with an unknown painter, sale notice threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"artsoldnull force (switch on): EaselCanvasSmall with an unknown painter, sale notice completed; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"artsoldnull\":false": {
-        "match": [
-          "{\"artsoldnull\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"artsoldnull\":true}"
-        ]
-      },
-      "\"artsoldnull\":true": {
-        "match": [
-          "{\"artsoldnull\":true}"
-        ],
-        "noMatch": [
-          "{\"artsoldnull\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "artsoldnull result (switch off): would 49620=1, fixed 49621=0, errors 49622=0"
-        ],
-        "noMatch": [
-          "artsoldnull result (switch on): would 49620=1, fixed 49621=1, errors 49622=0",
-          "artsoldnull result (switch off): would 49620=0, fixed 49621=0, errors 49622=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "artsoldnull result (switch on): would 49620=1, fixed 49621=1, errors 49622=0"
-        ],
-        "noMatch": [
-          "artsoldnull result (switch off): would 49620=1, fixed 49621=0, errors 49622=0",
-          "artsoldnull result (switch on): would 49620=1, fixed 49621=1, errors 49622=2",
-          "artsoldnull result (switch on): would 49620=1, fixed 49621=0, errors 49622=0"
-        ]
-      }
-    }
   }
 ]
