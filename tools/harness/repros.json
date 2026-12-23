@@ -270679,6 +270679,206 @@
     ]
   },
   {
+    "id": "wishmgrswap-force",
+    "bug": "Replacing a Sim's wish manager (CreateFromExportData on a trip return) leaves the old one and all its node listeners registered; the ctor's 4 member listeners leak when OnLoadFixup registers 4 more; PartialUpdate completes nodes the manager does not own (docs/2904)",
+    "fix": "ts3fixes WishMgrSwap.cs: wishmgrswap (default on, stability), docs/2904",
+    "save": "Baseline-BP-Spring (any world with an instantiated household)",
+    "note": "Case trace: SimDescription.MergeTravelInformation / ImportContent call Sim.SetUpDnPManagerFromExport whenever CreatedSim != null; CreateFromExportData then SetDreamsAndPromisesManager(new) with no NullDnPManager; old node listeners' RunFeedbackFunction reads mOwner.DreamsAndPromisesManager (the new one) and AddCompletedNode()s there; PartialUpdate does not check mActiveNodes. The trigger makes the swap, the OnLoadFixup and the orphan completion with EA's own calls on a household Sim (the manager is rebuilt from EA's own export of itself, as on a trip) and removes whatever leaked right after counting it.",
+    "expect": "off: 'verdict: BROKEN' (would 30513 >= 3, old node listeners alive). on: 'verdict: FIXED' (30510, 30511, 30512 up, old listeners 0). errors 30514 = 0. Pure check rows=True.",
+    "switches": [
+      "wishmgrswap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishmgrswap": false
+        },
+        "mustMatch": "\"wishmgrswap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wishmgrswap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a selectable Sim with a wish manager (not the active Sim when there is another)"
+      },
+      {
+        "cmd": "wishmgrswap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's CreateFromExportData over the live manager, EA's OnLoadFixup on the ctor-built manager, an orphan one-off node through EA's AddCompletedNode + PartialUpdate; leaks removed after counting"
+      },
+      {
+        "cmd": "wishmgrswap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishMgrSwapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishmgrswap": true
+        },
+        "mustMatch": "\"wishmgrswap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wishmgrswap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a selectable Sim with a wish manager (not the active Sim when there is another)"
+      },
+      {
+        "cmd": "wishmgrswap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's CreateFromExportData over the live manager, EA's OnLoadFixup on the ctor-built manager, an orphan one-off node through EA's AddCompletedNode + PartialUpdate; leaks removed after counting"
+      },
+      {
+        "cmd": "wishmgrswap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishMgrSwapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): dropped \\d+=[1-9], load dups \\d+=[1-9], orphans \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishMgrSwapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure orphan-filter rows and the reflection handles"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishmgrswap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishmgrswap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"wishmgrswap force (switch off): Ann Lee; old manager node listeners alive 12/14, ctor member listeners replaced 4; would 3, dropped 0, load dups 0, orphans 0, errors 0; verdict: BROKEN\",\"would_30513\":3}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wishmgrswap force (switch on): Ann Lee; old manager node listeners alive 0/14, ctor member listeners replaced 4; would 0, dropped 1, load dups 1, orphans 1, errors 0; verdict: FIXED\",\"would_30513\":0}",
+          "{\"line\":\"wishmgrswap force (switch off): Ann Lee; old manager node listeners alive 12/14, ctor member listeners replaced 4; would 3, dropped 0, load dups 0, orphans 0, errors 0; verdict: NOBUG\",\"would_30513\":3}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"wishmgrswap force (switch on): Ann Lee; old manager node listeners alive 0/14, ctor member listeners replaced 4; would 0, dropped 1, load dups 1, orphans 1, errors 0; verdict: FIXED\",\"would_30513\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wishmgrswap force (switch off): Ann Lee; old manager node listeners alive 12/14, ctor member listeners replaced 4; would 3, dropped 0, load dups 0, orphans 0, errors 0; verdict: BROKEN\",\"would_30513\":3}",
+          "{\"line\":\"wishmgrswap force (switch on): Ann Lee; old manager node listeners alive 0/14, ctor member listeners replaced 4; would 0, dropped 1, load dups 1, orphans 1, errors 0; verdict: NOBUG\",\"would_30513\":0}"
+        ]
+      },
+      "\"wishmgrswap\":false": {
+        "match": [
+          "{\"wishmgrswap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wishmgrswap\":true}"
+        ]
+      },
+      "\"wishmgrswap\":true": {
+        "match": [
+          "{\"wishmgrswap\":true}"
+        ],
+        "noMatch": [
+          "{\"wishmgrswap\":false}"
+        ]
+      },
+      "\\(switch off\\): .*would \\d+=[1-9]": {
+        "match": [
+          "wishmgrswap result (switch off): dropped 30510=0, load dups 30511=0, orphans 30512=0, would 30513=3, errors 30514=0"
+        ],
+        "noMatch": [
+          "wishmgrswap result (switch on): dropped 30510=1, load dups 30511=1, orphans 30512=1, would 30513=3, errors 30514=0",
+          "wishmgrswap result (switch off): dropped 30510=0, load dups 30511=0, orphans 30512=0, would 30513=0, errors 30514=0"
+        ]
+      },
+      "\\(switch on\\): dropped \\d+=[1-9], load dups \\d+=[1-9], orphans \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wishmgrswap result (switch on): dropped 30510=1, load dups 30511=1, orphans 30512=1, would 30513=3, errors 30514=0"
+        ],
+        "noMatch": [
+          "wishmgrswap result (switch off): dropped 30510=0, load dups 30511=0, orphans 30512=0, would 30513=3, errors 30514=0",
+          "wishmgrswap result (switch on): dropped 30510=1, load dups 30511=1, orphans 30512=1, would 30513=3, errors 30514=2",
+          "wishmgrswap result (switch on): dropped 30510=0, load dups 30511=0, orphans 30512=0, would 30513=3, errors 30514=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "wishmgrswap check (switch on): rows=True; verdict: FIXED; dropped 30510=1, load dups 30511=1, orphans 30512=1, would 30513=3, errors 30514=0"
+        ],
+        "noMatch": [
+          "wishmgrswap check (switch on): rows=False; verdict: FIXED; dropped 30510=1, load dups 30511=1, orphans 30512=1, would 30513=3, errors 30514=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,205 +274063,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "wishmgrswap-force",
-    "bug": "Replacing a Sim's wish manager (CreateFromExportData on a trip return) leaves the old one and all its node listeners registered; the ctor's 4 member listeners leak when OnLoadFixup registers 4 more; PartialUpdate completes nodes the manager does not own (docs/2904)",
-    "fix": "ts3fixes WishMgrSwap.cs: wishmgrswap (default on, stability), docs/2904",
-    "save": "Baseline-BP-Spring (any world with an instantiated household)",
-    "note": "Case trace: SimDescription.MergeTravelInformation / ImportContent call Sim.SetUpDnPManagerFromExport whenever CreatedSim != null; CreateFromExportData then SetDreamsAndPromisesManager(new) with no NullDnPManager; old node listeners' RunFeedbackFunction reads mOwner.DreamsAndPromisesManager (the new one) and AddCompletedNode()s there; PartialUpdate does not check mActiveNodes. The trigger makes the swap, the OnLoadFixup and the orphan completion with EA's own calls on a household Sim (the manager is rebuilt from EA's own export of itself, as on a trip) and removes whatever leaked right after counting it.",
-    "expect": "off: 'verdict: BROKEN' (would 30513 >= 3, old node listeners alive). on: 'verdict: FIXED' (30510, 30511, 30512 up, old listeners 0). errors 30514 = 0. Pure check rows=True.",
-    "switches": [
-      "wishmgrswap"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishmgrswap": false
-        },
-        "mustMatch": "\"wishmgrswap\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "wishmgrswap_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a selectable Sim with a wish manager (not the active Sim when there is another)"
-      },
-      {
-        "cmd": "wishmgrswap_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's CreateFromExportData over the live manager, EA's OnLoadFixup on the ctor-built manager, an orphan one-off node through EA's AddCompletedNode + PartialUpdate; leaks removed after counting"
-      },
-      {
-        "cmd": "wishmgrswap_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishMgrSwapCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishmgrswap": true
-        },
-        "mustMatch": "\"wishmgrswap\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "wishmgrswap_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a selectable Sim with a wish manager (not the active Sim when there is another)"
-      },
-      {
-        "cmd": "wishmgrswap_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's CreateFromExportData over the live manager, EA's OnLoadFixup on the ctor-built manager, an orphan one-off node through EA's AddCompletedNode + PartialUpdate; leaks removed after counting"
-      },
-      {
-        "cmd": "wishmgrswap_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishMgrSwapCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): dropped \\d+=[1-9], load dups \\d+=[1-9], orphans \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishMgrSwapCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "rows=True",
-        "note": "pure orphan-filter rows and the reflection handles"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishmgrswap": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "wishmgrswap": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"wishmgrswap force (switch off): Ann Lee; old manager node listeners alive 12/14, ctor member listeners replaced 4; would 3, dropped 0, load dups 0, orphans 0, errors 0; verdict: BROKEN\",\"would_30513\":3}"
-        ],
-        "noMatch": [
-          "{\"line\":\"wishmgrswap force (switch on): Ann Lee; old manager node listeners alive 0/14, ctor member listeners replaced 4; would 0, dropped 1, load dups 1, orphans 1, errors 0; verdict: FIXED\",\"would_30513\":0}",
-          "{\"line\":\"wishmgrswap force (switch off): Ann Lee; old manager node listeners alive 12/14, ctor member listeners replaced 4; would 3, dropped 0, load dups 0, orphans 0, errors 0; verdict: NOBUG\",\"would_30513\":3}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"wishmgrswap force (switch on): Ann Lee; old manager node listeners alive 0/14, ctor member listeners replaced 4; would 0, dropped 1, load dups 1, orphans 1, errors 0; verdict: FIXED\",\"would_30513\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"wishmgrswap force (switch off): Ann Lee; old manager node listeners alive 12/14, ctor member listeners replaced 4; would 3, dropped 0, load dups 0, orphans 0, errors 0; verdict: BROKEN\",\"would_30513\":3}",
-          "{\"line\":\"wishmgrswap force (switch on): Ann Lee; old manager node listeners alive 0/14, ctor member listeners replaced 4; would 0, dropped 1, load dups 1, orphans 1, errors 0; verdict: NOBUG\",\"would_30513\":0}"
-        ]
-      },
-      "\"wishmgrswap\":false": {
-        "match": [
-          "{\"wishmgrswap\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"wishmgrswap\":true}"
-        ]
-      },
-      "\"wishmgrswap\":true": {
-        "match": [
-          "{\"wishmgrswap\":true}"
-        ],
-        "noMatch": [
-          "{\"wishmgrswap\":false}"
-        ]
-      },
-      "\\(switch off\\): .*would \\d+=[1-9]": {
-        "match": [
-          "wishmgrswap result (switch off): dropped 30510=0, load dups 30511=0, orphans 30512=0, would 30513=3, errors 30514=0"
-        ],
-        "noMatch": [
-          "wishmgrswap result (switch on): dropped 30510=1, load dups 30511=1, orphans 30512=1, would 30513=3, errors 30514=0",
-          "wishmgrswap result (switch off): dropped 30510=0, load dups 30511=0, orphans 30512=0, would 30513=0, errors 30514=0"
-        ]
-      },
-      "\\(switch on\\): dropped \\d+=[1-9], load dups \\d+=[1-9], orphans \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "wishmgrswap result (switch on): dropped 30510=1, load dups 30511=1, orphans 30512=1, would 30513=3, errors 30514=0"
-        ],
-        "noMatch": [
-          "wishmgrswap result (switch off): dropped 30510=0, load dups 30511=0, orphans 30512=0, would 30513=3, errors 30514=0",
-          "wishmgrswap result (switch on): dropped 30510=1, load dups 30511=1, orphans 30512=1, would 30513=3, errors 30514=2",
-          "wishmgrswap result (switch on): dropped 30510=0, load dups 30511=0, orphans 30512=0, would 30513=3, errors 30514=0"
-        ]
-      },
-      "rows=True": {
-        "match": [
-          "wishmgrswap check (switch on): rows=True; verdict: FIXED; dropped 30510=1, load dups 30511=1, orphans 30512=1, would 30513=3, errors 30514=0"
-        ],
-        "noMatch": [
-          "wishmgrswap check (switch on): rows=False; verdict: FIXED; dropped 30510=1, load dups 30511=1, orphans 30512=1, would 30513=3, errors 30514=0"
-        ]
-      }
-    }
   }
 ]
