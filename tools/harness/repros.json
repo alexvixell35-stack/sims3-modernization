@@ -319232,7 +319232,7 @@
     "bug": "facilityplan with showerpeeplan turned an ordered Use Toilet at a busy toilet into a shower (docs/12238)",
     "fix": "ts3fixes PlayerOrders.cs: toiletorder (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player orders a Sim to a busy toilet; the Sim undresses and takes a shower. Built 2026-12-23 from code, setup changed after a first run without a verdict, not run since.",
+    "note": "Case trace: The player orders a Sim to a busy toilet; the Sim undresses and takes a shower. The state is made by the test: he stands at the free shower and the toilet's line waits where he is. Right = he isn't sent to the shower; the toilet order itself then ends as EA ends it, after about one sim-minute in the line. Built 2026-12-23 from code, changed after a second run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 114872 up). on: 'verdict: FIXED' (fixed 114873 up). errors 114874 = 0.",
     "switches": [
       "toiletorder"
@@ -319487,20 +319487,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"toiletorder force (switch off): ordered to use the busy toilet, a shower is free: sent to the shower instead True, still waiting for the toilet False, after 1.0 sim-minutes in the line; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"toiletorder force (switch off): ordered to use the busy toilet, a shower is free, he waits beside it (set up by the test): sent to the shower instead True, order still there False, seen in the line True, 1.0 sim-minutes after the order; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"toiletorder force (switch on): ordered to use the busy toilet, a shower is free: sent to the shower instead False, still waiting for the toilet True, after 4.0 sim-minutes in the line; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"toiletorder force (switch off): ordered to use the busy toilet, a shower is free: sent to the shower instead True, still waiting for the toilet False, after 1.0 sim-minutes in the line; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"toiletorder force (switch on): ordered to use the busy toilet, a shower is free, he waits beside it (set up by the test): sent to the shower instead False, order still there False, seen in the line True, 2.0 sim-minutes after the order; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"toiletorder force (switch off): ordered to use the busy toilet, a shower is free, he waits beside it (set up by the test): sent to the shower instead True, order still there False, seen in the line True, 1.0 sim-minutes after the order; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"toiletorder force (switch on): ordered to use the busy toilet, a shower is free: sent to the shower instead False, still waiting for the toilet True, after 4.0 sim-minutes in the line; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"toiletorder force (switch on): ordered to use the busy toilet, a shower is free, he waits beside it (set up by the test): sent to the shower instead False, order still there False, seen in the line True, 2.0 sim-minutes after the order; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"toiletorder force (switch off): ordered to use the busy toilet, a shower is free: sent to the shower instead True, still waiting for the toilet False, after 1.0 sim-minutes in the line; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"toiletorder force (switch on): ordered to use the busy toilet, a shower is free: sent to the shower instead False, still waiting for the toilet True, after 4.0 sim-minutes in the line; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"toiletorder force (switch off): ordered to use the busy toilet, a shower is free, he waits beside it (set up by the test): sent to the shower instead True, order still there False, seen in the line True, 1.0 sim-minutes after the order; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"toiletorder force (switch on): ordered to use the busy toilet, a shower is free, he waits beside it (set up by the test): sent to the shower instead False, order still there False, seen in the line True, 2.0 sim-minutes after the order; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"toiletorder\":false": {
@@ -319854,7 +319854,7 @@
     "bug": "slotretry let an order to a seat nobody can reach end without EA's balloon and shrug: its last retry, the only loud one, never ran (docs/12238)",
     "fix": "ts3fixes PlayerOrders.cs: slotretryend (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player orders a Sim to a seat he cannot reach; the order vanishes and the Sim shows nothing. Built 2026-12-23 from code, setup changed after a first run without a verdict, not run since.",
+    "note": "Case trace: The player orders a Sim to a seat he cannot reach; the order vanishes and the Sim shows nothing. A living chair is copied and closed in by more copies, the camera is on the Sim. Built 2026-12-23 from code, changed after a second run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 114863 up). on: 'verdict: FIXED' (fixed 114864 up). errors 114865 = 0.",
     "switches": [
       "slotretryend"
@@ -320163,7 +320163,7 @@
     "bug": "trashoutsidefallback sent an ordered Sim to the indoor can for 4 sim-hours after one failed walk to the outdoor can (docs/12238)",
     "fix": "ts3fixes PlayerOrders.cs: trashorder (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player orders a Sim to take the rubbish out; he puts it into the kitchen bin. Built 2026-12-23 from code, setup changed after a first run without a verdict, not run since.",
+    "note": "Case trace: The player orders a Sim to take the rubbish out; he puts it into the kitchen bin. Read is which can the Sim has in use. The BROKEN of an earlier off arm does not count: it rested on a number that is always 0. Built 2026-12-23 from code, changed after a second run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 114869 up). on: 'verdict: FIXED' (fixed 114870 up). errors 114871 = 0.",
     "switches": [
       "trashorder"
@@ -320202,7 +320202,7 @@
           "op": "setup"
         },
         "waitS": 2,
-        "note": "off arm: the outdoor can at home"
+        "note": "off arm: a lot with an outdoor can; an indoor can beside the Sim"
       },
       {
         "cmd": "trashorder_force",
@@ -320302,7 +320302,7 @@
           "op": "setup"
         },
         "waitS": 2,
-        "note": "on arm: the outdoor can at home"
+        "note": "on arm: a lot with an outdoor can; an indoor can beside the Sim"
       },
       {
         "cmd": "trashorder_force",
@@ -320414,20 +320414,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"trashorder force (switch off): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 0, the pile still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"trashorder force (switch off): ordered to take rubbish outside on a remembered lot: he used the outdoor can False, the indoor can True, the pile still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"trashorder force (switch on): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 1, the pile still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"trashorder force (switch off): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 0, the pile still there False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"trashorder force (switch on): ordered to take rubbish outside on a remembered lot: he used the outdoor can True, the indoor can False, the pile still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"trashorder force (switch off): ordered to take rubbish outside on a remembered lot: he used the outdoor can False, the indoor can True, the pile still there False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"trashorder force (switch on): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 1, the pile still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"trashorder force (switch on): ordered to take rubbish outside on a remembered lot: he used the outdoor can True, the indoor can False, the pile still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"trashorder force (switch off): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 0, the pile still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"trashorder force (switch on): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 1, the pile still there False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"trashorder force (switch off): ordered to take rubbish outside on a remembered lot: he used the outdoor can False, the indoor can True, the pile still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"trashorder force (switch on): ordered to take rubbish outside on a remembered lot: he used the outdoor can True, the indoor can False, the pile still there False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"trashorder\":false": {

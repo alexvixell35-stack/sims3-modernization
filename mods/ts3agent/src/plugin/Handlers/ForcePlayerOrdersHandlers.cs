@@ -44,9 +44,7 @@ namespace Ts3Agent
         static readonly string[][] kFpoNeeds = { new string[] { "shuffleboardnpccap" }, new string[] { "facilityplan", "facilityplanhh", "showerpeeplan", "showerpeeplanhh" },
             new string[] { "facilityplan", "facilityplanhh" }, new string[] { "slotretry" }, new string[] { "trashoutsidefallback" }, new string[] { "visit", "visitarrive" } };
         const BindingFlags kFpoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        const float kFpoStayMinutes = 4f;    // toiletorder: still in the line after this long = he keeps his order (the planner looks once a sim-minute)
-        const float kFpoLineMinutes = 2f;    // toiletorder: he stands in the line this long before the planner may move him
-        const float kFpoPauseMinutes = 20f;  // FacilityPlanCore.kCooldownMinutes: the planner's pause for a Sim it has moved
+        const float kFpoToiletMinutes = 5f;  // toiletorder: EA's toilet line waits one sim-minute at most (shipped tuning 0)
         const float kFpoEvictMinutes = 14f;  // facilityhhwait: EA ends the wait at a shower after 15 (shipped tuning)
 
         static int[] sFpoBase;
@@ -60,7 +58,9 @@ namespace Ts3Agent
         static InteractionInstance sFpoOrder, sFpoFirst;
         static long sFpoSince, sFpoBegan;
         static float sFpoChance = -1f;
-        static int sFpoUnits;
+        static object sFpoWaitAt;  // toiletorder: the toilet line's own waiting place, put back by undo
+        static bool sFpoOutdoor, sFpoIndoor;  // trashorder: the can the Sim had in use
+        static int sFpoRun;                   // the watching task of an older setup ends itself
         static float[] sFpoMean;
         static readonly List<GameObject> sFpoMade = new List<GameObject>(), sFpoHeld = new List<GameObject>();
         static readonly List<Sim> sFpoQuiet = new List<Sim>();
@@ -239,7 +239,27 @@ namespace Ts3Agent
             sFpoSim.SetPosition(stand);
             FpoPlace(can, spot);
             r["lot"] = sFpoLot.Name; r["home"] = sFpoLot == sFpoSim.LotHome; r["indoor"] = Math.Round((spot - stand).Length(), 1); r["outdoor"] = Math.Round((sFpoObj.Position - stand).Length(), 1);
-            sFpoUnits = ((Trashcan)sFpoObj).TrashUnitsUsed;
+        }
+
+        // Which can does he put the bag into? EA has the can in use by the Sim while he does it. The outdoor can's count says nothing: it
+        // has no limit (capacity -1), and EA never counts what goes into it.
+        class FpoCanTask : Task
+        {
+            readonly int mRun;
+            public FpoCanTask(int run) { mRun = run; }
+            public override void Simulate()
+            {
+                try
+                {
+                    while (mRun == sFpoRun && !sFpoDone && sFpoSim != null && !sFpoSim.HasBeenDestroyed)
+                    {
+                        if (sFpoObj.IsActorUsingMe(sFpoSim)) sFpoOutdoor = true;
+                        if (sFpoMade[0].IsActorUsingMe(sFpoSim)) sFpoIndoor = true;  // the copied indoor can
+                        Simulator.Sleep(0u);
+                    }
+                }
+                finally { Simulator.DestroyObject(ObjectId); }
+            }
         }
 
         // On the lot, some metres from the outdoor can: a place for the Sim, and beside it one for the indoor can, nearer to him than the other.
@@ -286,7 +306,13 @@ namespace Ts3Agent
             FpoNeeds();
             sFpoFirst = FpoOrder(toilet ? FpoDef(typeof(Toilet).GetNestedType("UseToilet", kFpoAll)) : Shower.TakeShower.Singleton, sFpoObj, sFpoOther);
             if (!sFpoOther.InteractionQueue.Add(sFpoFirst)) throw new McpException("the first Sim refused");
-            FpoStep(sFpoSim, sFpoObj);
+            if (!toilet) { FpoStep(sFpoSim, sFpoObj); return; }
+            // He stands at the free shower, and the toilet's line waits where the Sim is (EA's own StayAtCurrentLocation): the walk to a
+            // bathroom door that is locked for privacy is not what is tested, and when it fails the order is over before the planner is asked.
+            sFpoSim.InteractionQueue.CancelAllInteractions();
+            sFpoSim.SetPosition(FpoSpot(sFpoSim, sFpoTwin.PositionOnFloor));
+            sFpoWaitAt = FpoGet(typeof(SimQueue), sFpoObj.SimLine, "mWaitLocation");
+            FpoPut(typeof(SimQueue), sFpoObj.SimLine, "mWaitLocation", SimQueue.WaitLocation.StayAtCurrentLocation);
         }
 
         // The first Sim's need is held low, so that his use lasts longer than the test.
@@ -298,9 +324,11 @@ namespace Ts3Agent
             sFpoSim.Motives.SetValue(CommodityKind.Bladder, 20f);
         }
 
+        // A living chair with one seat. Only seats with a SittableComponent walk through the code slotretry hooks (RouteToUnusedPart), and
+        // in EA's code all of those have a seating group; a dining chair plans its walk itself.
         static bool FpoChair(GameObject o)
         {
-            return o != null && o.InWorld && o.GetType().Name.IndexOf("Chair") >= 0 && o.Sittable is SittableComponent && FpoParts(o).Count == 1 && !(o is Sims3.Gameplay.Objects.Seating.IHasSeatingGroup);
+            return o is Sims3.Gameplay.Objects.Seating.MultiSeatObject && o.InWorld && o.GetType().Name.IndexOf("ChairLiving") >= 0 && o.Sittable != null && FpoParts(o).Count == 1;
         }
 
         // A copy of a single chair (from home, else from anywhere in the world), in the room where a Sim of the household stands. More
@@ -312,7 +340,7 @@ namespace Ts3Agent
             foreach (GameObject o in sFpoSim.LotHome.GetObjects<GameObject>()) if (FpoChair(o)) { like = o; break; }
             r["fromHome"] = like != null;
             if (like == null) foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>()) if (FpoChair(o)) { like = o; break; }
-            if (like == null) throw new McpException("no single chair in this world to copy");
+            if (like == null) throw new McpException("no living chair with one seat in this world to copy");
             sFpoSim.InteractionQueue.CancelAllInteractions();
             if (sFpoSim.LotCurrent != sFpoSim.LotHome) sFpoSim.SetPosition(FpoSpot(sFpoSim, sFpoSim.LotHome.EntryPoint()));
             GameObject seat = FpoCopy(like);
@@ -328,6 +356,19 @@ namespace Ts3Agent
                 break;
             }
             if (sFpoObj == null) throw new McpException("no room for a chair in a room where a Sim of the household stands");
+            // he stands in the same room, outside the ring of copies: one put down on him, or a seat beside him, would be no closed-in chair
+            Vector3 stand = Vector3.Invalid;
+            for (int i = 0; i < 16 && stand == Vector3.Invalid; i++)
+            {
+                double w = i * Math.PI / 4;
+                World.FindGoodLocationParams g = new World.FindGoodLocationParams(seat.PositionOnFloor + new Vector3((float)Math.Cos(w), 0f, (float)Math.Sin(w)) * (i < 8 ? 3f : 4f));
+                g.RequiredRoomID = seat.RoomId;
+                Vector3 p, q;
+                if (GlobalFunctions.FindGoodLocation(sFpoSim, g, out p, out q) && (p - seat.Position).Length() > 2.4f && (p - seat.Position).Length() < 6f) stand = p;
+            }
+            if (stand == Vector3.Invalid) throw new McpException("no place for the Sim in the chair's room, away from the chair");
+            sFpoSim.SetPosition(stand);
+            Sims3.UI.Responder.Instance.HudModel.MoveCameraToSim(sFpoSim.ObjectId);  // EA plays the balloon only for a Sim in view
             r["chair"] = like.GetType().Name; r["room"] = seat.RoomId;
         }
 
@@ -340,6 +381,12 @@ namespace Ts3Agent
             foreach (PartData p in parts)
                 foreach (Slot k in p.RoutingSlot)
                     FpoPlace(FpoCopy(sFpoObj), sFpoObj.GetPositionOfSlot(k, sFpoSim.SimDescription.AgeGenderSpecies, false));
+            // and a ring round it, so that no standing place stays free beside a copy
+            for (int i = 0; i < 8; i++)
+            {
+                double w = i * Math.PI / 4;
+                FpoPlace(FpoCopy(sFpoObj), sFpoObj.Position + new Vector3((float)Math.Cos(w), 0f, (float)Math.Sin(w)) * 1.2f);
+            }
             sFpoBlocked = true;
             return false;
         }
@@ -398,7 +445,7 @@ namespace Ts3Agent
                     if (!object.ReferenceEquals(sFpoObj.SimLine.FirstSim, sFpoOther) || !sFpoObj.InUse) throw new McpException("the first Sim is not there");
                     FpoNeeds();
                     sFpoOrder = FpoOrder(sFpoObj is Toilet ? FpoDef(typeof(Toilet).GetNestedType("UseToilet", kFpoAll)) : Shower.TakeShower.Singleton, sFpoObj, sFpoSim);
-                    if (part == 1) FpoPause(kFpoPauseMinutes);
+                    if (part == 1) sFpoOrder.WasInUse = true;  // EA's mark of an order that was moved once: its own search for another toilet stays out
                     if (!sFpoSim.InteractionQueue.Add(sFpoOrder)) throw new McpException("the order was refused");
                     break;
                 case 3:
@@ -422,6 +469,7 @@ namespace Ts3Agent
                     if (pile == null) throw new McpException("no rubbish pile");
                     sFpoMade.Add(pile);
                     sFpoOrder = FpoOrder(TrashPile.DisposeOutside.Singleton, pile, sFpoSim);
+                    Simulator.AddObject(new FpoCanTask(sFpoRun));
                     if (!sFpoSim.InteractionQueue.Add(sFpoOrder)) throw new McpException("the order was refused");
                     break;
                 }
@@ -487,7 +535,7 @@ namespace Ts3Agent
             {
                 r["ready"] = line ? object.ReferenceEquals(sFpoObj.SimLine.FirstSim, sFpoOther) && sFpoObj.InUse && sFpoObj.ActorsUsingMe.Contains(sFpoOther)
                     : part == 5 ? sFpoOther.CurrentInteraction == null && sFpoSim.CurrentInteraction == null && sFpoSim.LotCurrent == sFpoSim.LotHome && sFpoOther.LotCurrent == sFpoSim.LotHome
-                    : (part != 3 || FpoSeatBlock()) && sFpoSim.CurrentInteraction == null;
+                    : (part != 3 || FpoSeatBlock() && sFpoSim.Autonomy.IsSufficientlyOnScreenForHighLODSimulation) && sFpoSim.CurrentInteraction == null;
                 return;
             }
             if (!sFpoDone && line) FpoLineEnd(part == 1);
@@ -501,17 +549,18 @@ namespace Ts3Agent
                     if (sFpoBalloon || FpoMinutes(sFpoBegan) >= 2f)
                     {
                         sFpoBug = !sFpoBalloon;
-                        sFpoWhat = "ordered to a chair nobody can reach: the \"can't get there\" balloon was seen " + sFpoBalloon;
+                        sFpoWhat = (sFpoSim.Autonomy.IsSufficientlyOnScreenForHighLODSimulation ? "" : "NOSETUP (the Sim is out of view) ") + "ordered to a chair nobody can reach: the \"can't get there\" balloon was seen " + sFpoBalloon;
                         sFpoDone = true;
                     }
                 }
             }
             if (!sFpoDone && part == 4 && !FpoHas(sFpoSim, sFpoOrder))
             {
-                int more = ((Trashcan)sFpoObj).TrashUnitsUsed - sFpoUnits;
                 bool pile = !sFpoMade[sFpoMade.Count - 1].HasBeenDestroyed;
-                sFpoBug = more <= 0;
-                sFpoWhat = "ordered to take rubbish outside on a remembered lot: units more in the outdoor can " + more + ", the pile still there " + pile;
+                if (sFpoBegan == 0) sFpoBegan = SimClock.CurrentTicks;
+                if (pile && FpoMinutes(sFpoBegan) < 2f) return;  // EA may take the bag away a moment after the action
+                sFpoBug = !sFpoOutdoor;
+                sFpoWhat = (!sFpoOutdoor && !sFpoIndoor ? "NOSETUP (he used neither can) " : pile ? "NOSETUP (the rubbish was not thrown away) " : "") + "ordered to take rubbish outside on a remembered lot: he used the outdoor can " + sFpoOutdoor + ", the indoor can " + sFpoIndoor + ", the pile still there " + pile;
                 sFpoDone = true;
             }
             if (!sFpoDone && part == 5)
@@ -530,29 +579,26 @@ namespace Ts3Agent
             if (sFpoDone) r["what"] = sFpoWhat;
         }
 
-        // The planner's own pause for a Sim it has moved ends in this many sim-minutes (it asks at the first moment in the line).
-        static void FpoPause(float left)
-        {
-            ((IDictionary)FpoMod("sFpCool"))[sFpoSim.ObjectId.Value] = SimClock.CurrentTicks - SimClock.ConvertToTicks(kFpoPauseMinutes - left, TimeUnit.Minutes);
-        }
-
         static void FpoLineEnd(bool toilet)
         {
             bool inLine = sFpoObj.SimLine.SimsInQueue.Contains(sFpoSim);
-            if (toilet && sFpoBegan == 0) FpoPause(inLine ? kFpoLineMinutes : kFpoPauseMinutes);
             if (inLine && sFpoBegan == 0) sFpoBegan = SimClock.CurrentTicks;
             InteractionInstance moved = null;
             foreach (InteractionInstance ii in sFpoSim.InteractionQueue.InteractionList)
-                if (ii != null && ii != sFpoOrder && ii is Shower.TakeShower && ii.Target != sFpoObj) { moved = ii; break; }
+                if (ii != null && ii != sFpoOrder && ii is Shower.TakeShower && !ii.Autonomous && ii.Target != sFpoObj) { moved = ii; break; }
             float min = FpoMinutes(sFpoBegan);
             bool has = FpoHas(sFpoSim, sFpoOrder);
-            if (moved == null && has && (sFpoBegan == 0 || min < (toilet ? kFpoStayMinutes : kFpoEvictMinutes))) return;
+            if (moved == null && has && (toilet ? FpoMinutes(sFpoSince) < kFpoToiletMinutes : sFpoBegan == 0 || min < kFpoEvictMinutes)) return;
             string lead = sFpoBegan == 0 ? "NOSETUP (never in the line) " : "";
             if (toilet)
             {
                 sFpoBug = moved != null;
-                if (moved == null && !has) lead = "NOSETUP (the order ended in another way) ";
-                sFpoWhat = lead + "ordered to use the busy toilet, a shower is free: sent to the shower instead " + (moved != null) + ", still waiting for the toilet " + has + ", after " + min.ToString("0.0") + " sim-minutes in the line";
+                // The planner's own counters say whether it was asked: without that there is no case. EA's line gives up after one
+                // sim-minute, so an order that is over without a shower is the game's own end.
+                int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
+                bool asked = c[kFpoWould[1]] != sFpoBase[kFpoWould[1]] || c[kFpoWould[1] + 1] != sFpoBase[kFpoWould[1] + 1];
+                sFpoWhat = (asked ? "" : "NOSETUP (the planner was never asked; exit reason " + sFpoSim.ExitReason + ") ") + "ordered to use the busy toilet, a shower is free, he waits beside it (set up by the test): sent to the shower instead " + (moved != null)
+                    + ", order still there " + has + ", seen in the line " + (sFpoBegan != 0) + ", " + FpoMinutes(sFpoSince).ToString("0.0") + " sim-minutes after the order";
             }
             else
             {
@@ -567,21 +613,20 @@ namespace Ts3Agent
         static void FpoUndo()
         {
             if (sFpoChance >= 0f) FpoPut(typeof(Lot), null, "kChanceOfBringingOtherPeopleToCommunityLot", sFpoChance);
+            if (sFpoWaitAt != null && sFpoObj != null && !sFpoObj.HasBeenDestroyed) FpoPut(typeof(SimQueue), sFpoObj.SimLine, "mWaitLocation", sFpoWaitAt);
+            sFpoWaitAt = null;
             if (sFpoMean != null) { float[] m = (float[])FpoMod("sFpMean"); for (int i = 0; i < m.Length; i++) m[i] = sFpoMean[i]; }
             foreach (Sim s in sFpoQuiet) if (s != null && !s.HasBeenDestroyed) s.Autonomy.DecrementAutonomyDisabled();
             foreach (GameObject o in sFpoHeld) if (o != null && !o.HasBeenDestroyed) o.RemoveFromUseList(sFpoHolder);
             if (sFpoFirst != null && !sFpoOther.HasBeenDestroyed) sFpoOther.InteractionQueue.CancelAllInteractions();
             if (sFpoOrder != null && !sFpoSim.HasBeenDestroyed) sFpoSim.InteractionQueue.CancelAllInteractions();
             if (sFpoObj is TrashcanOutside && sFpoLot != null)
-            {
                 FpoForget(FpoMod("sTof"), "mFrom", sFpoLot.LotId);
-                if (sFpoOrder != null && !sFpoObj.HasBeenDestroyed) ((Trashcan)sFpoObj).TrashUnitsUsed = sFpoUnits;
-            }
             foreach (GameObject o in sFpoMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             if (sFpoHomeAt != Vector3.Invalid && sFpoSim != null && !sFpoSim.HasBeenDestroyed) sFpoSim.SetPosition(sFpoHomeAt);
             sFpoQuiet.Clear(); sFpoHeld.Clear(); sFpoMade.Clear();
             sFpoSim = null; sFpoOther = null; sFpoHolder = null; sFpoObj = null; sFpoTwin = null; sFpoLot = null; sFpoOrder = null; sFpoFirst = null; sFpoMean = null;
-            sFpoSince = 0; sFpoBegan = 0; sFpoChance = -1f; sFpoUnits = 0; sFpoWhat = null;
+            sFpoSince = 0; sFpoBegan = 0; sFpoChance = -1f; sFpoOutdoor = false; sFpoIndoor = false; sFpoRun++; sFpoWhat = null;
             sFpoSet = false; sFpoDone = false; sFpoBug = false; sFpoBalloon = false; sFpoBlocked = false; sFpoHomeAt = Vector3.Invalid; sFpoBase = null;
         }
     }
