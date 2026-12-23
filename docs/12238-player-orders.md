@@ -55,6 +55,8 @@ Forced by hand, so not proof for these parts:
 First run, 2026-12-23: shuffleorder, facilityhhwait and visitfamily BROKEN off, FIXED on.
 Second run, 2026-12-23: toiletorder, slotretryend and trashorder without a verdict, the test was at fault in all three. Third run, 2026-12-23, with new set-ups:
 - trashorder: BROKEN off (he used the indoor can), FIXED on (he used the outdoor can). The pile was gone both times. The BROKEN of the second run doesn't count: that test read a number EA never raises for the outdoor can.
+- slotretryend: the chair with its ring of copies and the Sim now stand outside at home. In the run of 2026-12-23 the room had a place for the chair and none for the Sim. Not run since.
+- Room for big objects and test Sims: agent file `FreeSpot.cs` (up to 40 places per lot, our number); moved Sims go back with op undo.
 - toiletorder: **not forced.** The log has the first Sim done with the toilet and on to a shower, and the ordered one on his way to the toilet: it was free again before the planner was ever asked. The line waits one
   sim-minute at most, so the case needs a use that lasts and a planner check inside that minute; the test could not hold that state. The step is removed. What stands for the repair is the code: v0.3.6 takes the predicted rest of the
   use for the wait, so it can send an ordered Sim to a shower at the first check. No run has shown that.

@@ -271205,7 +271205,7 @@
     "bug": "slotretry let an order to a seat nobody can reach end without EA's balloon and shrug: its last retry, the only loud one, never ran (docs/12238)",
     "fix": "ts3fixes PlayerOrders.cs: slotretryend (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player orders a Sim to a seat he cannot reach; the order vanishes and the Sim shows nothing. A living chair is copied and closed in by more copies, the Sim stands within 3 m of it, the camera is on him. Built 2026-12-23 from code, changed after a third run without a verdict, not run since.",
+    "note": "Case trace: The player orders a Sim to a seat he cannot reach; the order vanishes and the Sim shows nothing. A living chair is copied and closed in by more copies outside at home, the Sim stands within 3 m of it, the camera is on him. Built 2026-12-23 from code, changed after a fourth run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 114863 up). on: 'verdict: FIXED' (fixed 114864 up). errors 114865 = 0.",
     "switches": [
       "slotretryend"

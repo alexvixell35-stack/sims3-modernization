@@ -327,30 +327,25 @@ namespace Ts3Agent
             sFpoSim.InteractionQueue.CancelAllInteractions();
             if (sFpoSim.LotCurrent != sFpoSim.LotHome) sFpoSim.SetPosition(FpoSpot(sFpoSim, sFpoSim.LotHome.EntryPoint()));
             GameObject seat = FpoCopy(like);
-            foreach (Sim s in sFpoSim.Household.Sims)
-            {
-                if (s.LotCurrent != sFpoSim.LotHome || !s.InWorld) continue;
-                World.FindGoodLocationParams f = new World.FindGoodLocationParams(s.PositionOnFloor);
-                f.RequiredRoomID = s.RoomId;
-                Vector3 pos, fwd;
-                if (!GlobalFunctions.FindGoodLocation(seat, f, out pos, out fwd)) continue;
-                FpoPlace(seat, pos);
-                sFpoObj = seat;
-                break;
-            }
-            if (sFpoObj == null) throw new McpException("no room for a chair in a room where a Sim of the household stands");
-            // he stands in the same room, outside the ring of copies: one put down on him, or a seat beside him, would be no closed-in chair
-            // and within EA's 3 m (FpoTrigger)
+            // Outside on his own lot: chair and Sim need a free ring of 3 m, more than a furnished room has. He stands outside the ring of
+            // copies: one put down on him, or a seat beside him, would be no closed-in chair, and within EA's 3 m (FpoTrigger).
             Vector3 stand = Vector3.Invalid;
-            for (int i = 0; i < 16 && stand == Vector3.Invalid; i++)
+            int chairs = 0;
+            for (int n = 0; n < kFrspTries && stand == Vector3.Invalid; n++)
             {
-                double w = i * Math.PI / 4;
-                World.FindGoodLocationParams g = new World.FindGoodLocationParams(seat.PositionOnFloor + new Vector3((float)Math.Cos(w), 0f, (float)Math.Sin(w)) * (i < 8 ? 2.8f : 2.6f));
-                g.RequiredRoomID = seat.RoomId;
-                Vector3 p, q;
-                if (GlobalFunctions.FindGoodLocation(sFpoSim, g, out p, out q) && (p - seat.Position).Length() > 2.4f && (p - seat.Position).Length() < 2.95f) stand = p;
+                if (!FrspTry(seat, n == 0 ? sFpoSim.LotHome.EntryPoint() : sFpoSim.LotHome.GetRandomPosition(false, true), sFpoSim.LotHome, true)) continue;
+                chairs++;
+                FpoPlace(seat, seat.Position);
+                sFpoObj = seat;
+                for (int i = 0; i < 16 && stand == Vector3.Invalid; i++)
+                {
+                    double w = i * Math.PI / 4;
+                    World.FindGoodLocationParams g = new World.FindGoodLocationParams(seat.PositionOnFloor + new Vector3((float)Math.Cos(w), 0f, (float)Math.Sin(w)) * (i < 8 ? 2.8f : 2.6f));
+                    Vector3 p, q;
+                    if (GlobalFunctions.FindGoodLocation(sFpoSim, g, out p, out q) && World.IsPositionOutside(p) && (p - seat.Position).Length() > 2.4f && (p - seat.Position).Length() < 2.95f) stand = p;
+                }
             }
-            if (stand == Vector3.Invalid) throw new McpException("no place for the Sim in the chair's room, away from the chair");
+            if (stand == Vector3.Invalid) throw new McpException("setup: no place outside at home for the chair and the Sim beside it (room for the chair " + chairs + " times in " + kFrspTries + ")");
             sFpoSim.SetPosition(stand);
             Sims3.UI.Responder.Instance.HudModel.MoveCameraToSim(sFpoSim.ObjectId);  // EA plays the balloon only for a Sim in view
             r["chair"] = like.GetType().Name; r["room"] = seat.RoomId;
