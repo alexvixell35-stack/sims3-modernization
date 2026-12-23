@@ -135,11 +135,11 @@ namespace Ts3Fixes
         {
             protected int Hook(Sim actor)
             {
-                if (actor != null)
+                if (actor != null && actor.Household != null)
                 {
                     sStwqTask = Simulator.CurrentTask;
                     sStwqTable = ((DJTurntable)(object)this).ObjectId;
-                    sStwqFunds = actor.FamilyFunds;
+                    sStwqFunds = actor.Household.FamilyFunds;
                 }
                 return Orig(actor);
             }
@@ -166,7 +166,7 @@ namespace Ts3Fixes
                 sStwqTask = ObjectGuid.InvalidObjectGuid;
                 Sim dj = booth.DJOwnerSim;
                 if (dj == null || tipper == null || tipper.IsSelectable) return;  // EA pays the DJ only for a tipper nobody plays
-                int tip = dj.FamilyFunds - sStwqFunds;
+                int tip = dj.Household.FamilyFunds - sStwqFunds;
                 if (tip > 0 && StwqCase("djrequesttip", kStwqTip)) EventTracker.SendEvent(new EarnTipsWithDJBoothEvent(EventTypeId.kEarnXTipsWithYourDJBooth, dj, tip));
             }
             catch (ResetException) { throw; }
