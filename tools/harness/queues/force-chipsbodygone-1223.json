@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro chipsbodygone-force (2026-12-23): chipsbodygone off then on (runtime switch, default on): the body is removed and the Plumbot gets a new one; off = BROKEN (would 113309), on = FIXED (fixed 113310). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-chipsbodygone",
+      "note": "[est 8 min] chipsbodygone off then on (runtime switch, default on): the body is removed and the Plumbot gets a new one; off = BROKEN (would 113309), on = FIXED (fixed 113310).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "chipsbodygone-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kChipsbodygone(, |$)": 1,
+        "^ts3fixes: chipsbodygone result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: chipsbodygone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: chipsbodygone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kChipsbodygone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kChipsbodygone, kZzz",
+            "ts3fixes: settings on: kChipsbodygone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kChipsbodygoneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: chipsbodygone result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chipsbodygone result (switch off): would 113309=1, fixed 113310=0, errors 113311=0"
+          ],
+          "noMatch": [
+            "ts3fixes: chipsbodygone result (switch off): would 113309=0, fixed 113310=0, errors 113311=0",
+            "ts3fixes: chipsbodygone result (switch on): would 113309=1, fixed 113310=1, errors 113311=0",
+            "chipsbodygone result (switch off): would 113309=1, fixed 113310=0, errors 113311=0"
+          ]
+        },
+        "^ts3fixes: chipsbodygone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chipsbodygone result (switch on): would 113309=1, fixed 113310=1, errors 113311=0"
+          ],
+          "noMatch": [
+            "ts3fixes: chipsbodygone result (switch on): would 113309=1, fixed 113310=0, errors 113311=0",
+            "ts3fixes: chipsbodygone result (switch off): would 113309=1, fixed 113310=0, errors 113311=0",
+            "chipsbodygone result (switch on): would 113309=1, fixed 113310=1, errors 113311=0"
+          ]
+        },
+        "^ts3fixes: chipsbodygone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chipsbodygone result (switch on): would 113309=1, fixed 113310=1, errors 113311=2"
+          ],
+          "noMatch": [
+            "ts3fixes: chipsbodygone result (switch on): would 113309=1, fixed 113310=1, errors 113311=0",
+            "ts3fixes: chipsbodygone result (switch off): would 113309=1, fixed 113310=0, errors 113311=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

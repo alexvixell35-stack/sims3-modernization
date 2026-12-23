@@ -306219,5 +306219,617 @@
         ]
       }
     }
+  },
+  {
+    "id": "careeroutfitindex-force",
+    "bug": "the career outfit a Sim wears is a saved number. Nothing lowers it when career outfits are removed, so it can point behind the end of the list. The clothes change then finds no outfit, throws, and the Sim is reset. A visibly pregnant Sim without any career outfit gets there too, because EA makes a missing outfit for everybody else only (docs/12215)",
+    "fix": "ts3fixes CareerOutfitIndex.cs: careeroutfitindex (default on, EA bug fix), docs/12215",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Setting up a stage, a sing-a-gram, a gig, going to work: everything that puts the career outfit on. Players have reported Sims that are reset beside the stage. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113306 up). on: 'verdict: FIXED' (fixed 113307 up). errors 113308 = 0.",
+    "switches": [
+      "careeroutfitindex"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careeroutfitindex": false
+        },
+        "mustMatch": "\"careeroutfitindex\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "careeroutfitindex_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a townie with a career outfit"
+      },
+      {
+        "cmd": "careeroutfitindex_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the saved number is set one past the end of the list and EA is asked which career outfit to wear"
+      },
+      {
+        "cmd": "careeroutfitindex_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareeroutfitindexCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "careeroutfitindex_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careeroutfitindex": true
+        },
+        "mustMatch": "\"careeroutfitindex\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "careeroutfitindex_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a townie with a career outfit"
+      },
+      {
+        "cmd": "careeroutfitindex_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the saved number is set one past the end of the list and EA is asked which career outfit to wear"
+      },
+      {
+        "cmd": "careeroutfitindex_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareeroutfitindexCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "careeroutfitindex_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careeroutfitindex": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "careeroutfitindex": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "careeroutfitindex_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"careeroutfitindex force (switch off): career outfits 1, chosen number 1: outfit found False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"careeroutfitindex force (switch on): career outfits 1, chosen number 1: outfit found False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"careeroutfitindex force (switch off): career outfits 1, chosen number 1: outfit found False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"careeroutfitindex force (switch on): career outfits 1, chosen number 1: outfit found False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"careeroutfitindex force (switch off): career outfits 1, chosen number 1: outfit found False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"careeroutfitindex force (switch on): career outfits 1, chosen number 1: outfit found False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"careeroutfitindex\":false": {
+        "match": [
+          "{\"careeroutfitindex\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"careeroutfitindex\":true}"
+        ]
+      },
+      "\"careeroutfitindex\":true": {
+        "match": [
+          "{\"careeroutfitindex\":true}"
+        ],
+        "noMatch": [
+          "{\"careeroutfitindex\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "careeroutfitindex result (switch off): would 113306=1, fixed 113307=0, errors 113308=0"
+        ],
+        "noMatch": [
+          "careeroutfitindex result (switch on): would 113306=1, fixed 113307=1, errors 113308=0",
+          "careeroutfitindex result (switch off): would 113306=0, fixed 113307=0, errors 113308=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "careeroutfitindex result (switch on): would 113306=1, fixed 113307=1, errors 113308=0"
+        ],
+        "noMatch": [
+          "careeroutfitindex result (switch off): would 113306=1, fixed 113307=0, errors 113308=0",
+          "careeroutfitindex result (switch on): would 113306=1, fixed 113307=1, errors 113308=2",
+          "careeroutfitindex result (switch on): would 113306=1, fixed 113307=0, errors 113308=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "chipsbodygone-force",
+    "bug": "EA destroys all installed chips when the body of a Plumbot is removed, although the Plumbot lives on and gets a new body later (docs/12215)",
+    "fix": "ts3fixes CareerOutfitIndex.cs: chipsbodygone (default on, EA bug fix), docs/12215",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Service and role Plumbots that leave, a household that is picked up or placed, boarding school, passport visits, the early way home from a trip. Players have reported Plumbots without their chips. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113309 up). on: 'verdict: FIXED' (fixed 113310 up). errors 113311 = 0.",
+    "switches": [
+      "chipsbodygone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chipsbodygone": false
+        },
+        "mustMatch": "\"chipsbodygone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "chipsbodygone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Plumbot with one trait chip, made for the test"
+      },
+      {
+        "cmd": "chipsbodygone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the body is removed and the Plumbot gets a new one"
+      },
+      {
+        "cmd": "chipsbodygone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipsbodygoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chipsbodygone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chipsbodygone": true
+        },
+        "mustMatch": "\"chipsbodygone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "chipsbodygone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Plumbot with one trait chip, made for the test"
+      },
+      {
+        "cmd": "chipsbodygone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the body is removed and the Plumbot gets a new one"
+      },
+      {
+        "cmd": "chipsbodygone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipsbodygoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chipsbodygone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chipsbodygone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chipsbodygone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "chipsbodygone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"chipsbodygone force (switch off): one chip in, body removed: chips 0, with the next body 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chipsbodygone force (switch on): one chip in, body removed: chips 0, with the next body 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"chipsbodygone force (switch off): one chip in, body removed: chips 0, with the next body 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"chipsbodygone force (switch on): one chip in, body removed: chips 0, with the next body 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chipsbodygone force (switch off): one chip in, body removed: chips 0, with the next body 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"chipsbodygone force (switch on): one chip in, body removed: chips 0, with the next body 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"chipsbodygone\":false": {
+        "match": [
+          "{\"chipsbodygone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"chipsbodygone\":true}"
+        ]
+      },
+      "\"chipsbodygone\":true": {
+        "match": [
+          "{\"chipsbodygone\":true}"
+        ],
+        "noMatch": [
+          "{\"chipsbodygone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "chipsbodygone result (switch off): would 113309=1, fixed 113310=0, errors 113311=0"
+        ],
+        "noMatch": [
+          "chipsbodygone result (switch on): would 113309=1, fixed 113310=1, errors 113311=0",
+          "chipsbodygone result (switch off): would 113309=0, fixed 113310=0, errors 113311=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "chipsbodygone result (switch on): would 113309=1, fixed 113310=1, errors 113311=0"
+        ],
+        "noMatch": [
+          "chipsbodygone result (switch off): would 113309=1, fixed 113310=0, errors 113311=0",
+          "chipsbodygone result (switch on): would 113309=1, fixed 113310=1, errors 113311=2",
+          "chipsbodygone result (switch on): would 113309=1, fixed 113310=0, errors 113311=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "auditioncrowd-force",
+    "bug": "every guest who leaves the lot of an audition or movie promotion is replaced by a new one at once, also while the Sim whose job it is is somewhere else (docs/12215)",
+    "fix": "ts3fixes CareerOutfitIndex.cs: auditioncrowd (default on, EA bug fix), docs/12215",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The film career jobs \"Hold Audition\" and the two \"Promote Movie\" jobs, when the Sim leaves before all are done. Players have reported that townies kept coming long after he went home. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113312 up). on: 'verdict: FIXED' (fixed 113313 up). errors 113314 = 0.",
+    "switches": [
+      "auditioncrowd"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "auditioncrowd": false
+        },
+        "mustMatch": "\"auditioncrowd\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "auditioncrowd_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an audition for 3 on an empty community lot, its owner on another lot"
+      },
+      {
+        "cmd": "auditioncrowd_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one guest leaves the audition"
+      },
+      {
+        "cmd": "auditioncrowd_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AuditioncrowdCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "auditioncrowd_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "auditioncrowd": true
+        },
+        "mustMatch": "\"auditioncrowd\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "auditioncrowd_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an audition for 3 on an empty community lot, its owner on another lot"
+      },
+      {
+        "cmd": "auditioncrowd_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one guest leaves the audition"
+      },
+      {
+        "cmd": "auditioncrowd_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AuditioncrowdCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "auditioncrowd_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "auditioncrowd": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "auditioncrowd": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "auditioncrowd_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"auditioncrowd force (switch off): owner on another lot, one guest leaves: on the way before 2, after 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"auditioncrowd force (switch on): owner on another lot, one guest leaves: on the way before 2, after 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"auditioncrowd force (switch off): owner on another lot, one guest leaves: on the way before 2, after 3; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"auditioncrowd force (switch on): owner on another lot, one guest leaves: on the way before 2, after 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"auditioncrowd force (switch off): owner on another lot, one guest leaves: on the way before 2, after 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"auditioncrowd force (switch on): owner on another lot, one guest leaves: on the way before 2, after 3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"auditioncrowd\":false": {
+        "match": [
+          "{\"auditioncrowd\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"auditioncrowd\":true}"
+        ]
+      },
+      "\"auditioncrowd\":true": {
+        "match": [
+          "{\"auditioncrowd\":true}"
+        ],
+        "noMatch": [
+          "{\"auditioncrowd\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "auditioncrowd result (switch off): would 113312=1, fixed 113313=0, errors 113314=0"
+        ],
+        "noMatch": [
+          "auditioncrowd result (switch on): would 113312=1, fixed 113313=1, errors 113314=0",
+          "auditioncrowd result (switch off): would 113312=0, fixed 113313=0, errors 113314=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "auditioncrowd result (switch on): would 113312=1, fixed 113313=1, errors 113314=0"
+        ],
+        "noMatch": [
+          "auditioncrowd result (switch off): would 113312=1, fixed 113313=0, errors 113314=0",
+          "auditioncrowd result (switch on): would 113312=1, fixed 113313=1, errors 113314=2",
+          "auditioncrowd result (switch on): would 113312=1, fixed 113313=0, errors 113314=0"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro auditioncrowd-force (2026-12-23): auditioncrowd off then on (runtime switch, default on): one guest leaves the audition; off = BROKEN (would 113312), on = FIXED (fixed 113313). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-auditioncrowd",
+      "note": "[est 8 min] auditioncrowd off then on (runtime switch, default on): one guest leaves the audition; off = BROKEN (would 113312), on = FIXED (fixed 113313).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "auditioncrowd-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAuditioncrowd(, |$)": 1,
+        "^ts3fixes: auditioncrowd result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: auditioncrowd result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: auditioncrowd result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAuditioncrowd(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAuditioncrowd, kZzz",
+            "ts3fixes: settings on: kAuditioncrowd"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAuditioncrowdX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: auditioncrowd result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: auditioncrowd result (switch off): would 113312=1, fixed 113313=0, errors 113314=0"
+          ],
+          "noMatch": [
+            "ts3fixes: auditioncrowd result (switch off): would 113312=0, fixed 113313=0, errors 113314=0",
+            "ts3fixes: auditioncrowd result (switch on): would 113312=1, fixed 113313=1, errors 113314=0",
+            "auditioncrowd result (switch off): would 113312=1, fixed 113313=0, errors 113314=0"
+          ]
+        },
+        "^ts3fixes: auditioncrowd result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: auditioncrowd result (switch on): would 113312=1, fixed 113313=1, errors 113314=0"
+          ],
+          "noMatch": [
+            "ts3fixes: auditioncrowd result (switch on): would 113312=1, fixed 113313=0, errors 113314=0",
+            "ts3fixes: auditioncrowd result (switch off): would 113312=1, fixed 113313=0, errors 113314=0",
+            "auditioncrowd result (switch on): would 113312=1, fixed 113313=1, errors 113314=0"
+          ]
+        },
+        "^ts3fixes: auditioncrowd result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: auditioncrowd result (switch on): would 113312=1, fixed 113313=1, errors 113314=2"
+          ],
+          "noMatch": [
+            "ts3fixes: auditioncrowd result (switch on): would 113312=1, fixed 113313=1, errors 113314=0",
+            "ts3fixes: auditioncrowd result (switch off): would 113312=1, fixed 113313=0, errors 113314=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

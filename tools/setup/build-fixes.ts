@@ -158,6 +158,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSailorboatfish value="False" />
     <kEquestriantrain value="True" />
     <kSupernaturalfanalchemy value="False" />
+    <kCareeroutfitindex value="True" />
+    <kChipsbodygone value="True" />
+    <kAuditioncrowd value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

@@ -755,6 +755,7 @@ namespace Ts3Fixes
             ApplyChallengeRewards();   // ChallengeRewards.cs (docs/12160): sprayerfast, muralmaster, freerangewait, homingrarest; hooks only when on at load
             ApplyTripLoss();           // TripLoss.cs (docs/12216): genderprefkeep, selfregnohall, dischold; hooks only when on at load
             ApplyTraitPromises();      // TraitPromises.cs (docs/12219): avantgardevalue, sailorboatfish, equestriantrain, supernaturalfanalchemy; hooks only when on at load
+            ApplyCareerOutfitIndex();  // CareerOutfitIndex.cs (docs/12215): careeroutfitindex, chipsbodygone, auditioncrowd; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2149,6 +2150,7 @@ namespace Ts3Fixes
         // [109900-109911] sprayerfast / muralmaster / freerangewait / homingrarest (ChallengeRewards.cs, docs/12160; block 109900-109959): would / fixed / errors each, in that order.
         // [113900-113908] genderprefkeep / selfregnohall / dischold (TripLoss.cs, docs/12216; block 113900-113929): would / fixed / errors each, in that order.
         // [114100-114111] avantgardevalue / sailorboatfish / equestriantrain / supernaturalfanalchemy (TraitPromises.cs, docs/12219; block 114100-114199): would / fixed / errors each, in that order.
+        // [113306-113314] careeroutfitindex / chipsbodygone / auditioncrowd (CareerOutfitIndex.cs, docs/12215; block 113306-113329): would / fixed / errors each, in that order.
         const int kCounterSlots = 114200;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3002,6 +3004,9 @@ namespace Ts3Fixes
                 case "sailorboatfish": return Instantiator.kSailorboatfish;  // TraitPromises.cs (docs/12219): a Sailor who fishes from a boat waits less for a fish, off
                 case "equestriantrain": return Instantiator.kEquestriantrain;  // TraitPromises.cs (docs/12219): a horse learns racing and jumping faster with an Equestrian in the saddle, ON (the effect is promised by the game's own text, number carried over by us from EA's Riding skill bonus of the same trait)
                 case "supernaturalfanalchemy": return Instantiator.kSupernaturalfanalchemy;  // TraitPromises.cs (docs/12219): a Supernatural Fan learns Alchemy 10% faster (our number), off
+                case "careeroutfitindex": return Instantiator.kCareeroutfitindex;  // CareerOutfitIndex.cs (docs/12215): a career outfit number outside the list is set back to the first outfit, ON (EA bug fix)
+                case "chipsbodygone": return Instantiator.kChipsbodygone;  // CareerOutfitIndex.cs (docs/12215): a Plumbot keeps its trait chips when only its body is removed, ON (EA bug fix)
+                case "auditioncrowd": return Instantiator.kAuditioncrowd;  // CareerOutfitIndex.cs (docs/12215): an audition or movie promotion calls no replacements while its owner is not there, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

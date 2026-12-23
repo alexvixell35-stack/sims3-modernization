@@ -64,6 +64,7 @@ namespace Ts3Agent
             RegisterForceChallengeRewards(); // ForceChallengeRewardsHandlers.cs, repros sprayerfast-force, muralmaster-force, freerangewait-force, homingrarest-force (docs/12160)
             RegisterForceTripLoss(); // ForceTripLossHandlers.cs, repros genderprefkeep-force, selfregnohall-force, dischold-force (docs/12216)
             RegisterForceTraitPromises(); // ForceTraitPromisesHandlers.cs, repros avantgardevalue-force, sailorboatfish-force, equestriantrain-force, supernaturalfanalchemy-force (docs/12219)
+            RegisterForceCareerOutfit(); // ForceCareerOutfitHandlers.cs, repros careeroutfitindex-force, chipsbodygone-force, auditioncrowd-force (docs/12215)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

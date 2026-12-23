@@ -141,6 +141,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kSailorboatfish = false;  // off by default; sailorboatfish (docs/12219): a Sailor who fishes from a boat waits less for a fish
         [Tunable] public static bool kEquestriantrain = true;  // ON by default (the effect is promised by the game's own text, number carried over by us from EA's Riding skill bonus of the same trait); equestriantrain (docs/12219): a horse learns racing and jumping faster with an Equestrian in the saddle
         [Tunable] public static bool kSupernaturalfanalchemy = false;  // off by default; supernaturalfanalchemy (docs/12219): a Supernatural Fan learns Alchemy 10% faster (our number)
+        [Tunable] public static bool kCareeroutfitindex = true;  // ON by default (EA bug fix); careeroutfitindex (docs/12215): a career outfit number outside the list is set back to the first outfit
+        [Tunable] public static bool kChipsbodygone = true;  // ON by default (EA bug fix); chipsbodygone (docs/12215): a Plumbot keeps its trait chips when only its body is removed
+        [Tunable] public static bool kAuditioncrowd = true;  // ON by default (EA bug fix); auditioncrowd (docs/12215): an audition or movie promotion calls no replacements while its owner is not there
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
