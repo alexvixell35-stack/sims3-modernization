@@ -97,7 +97,8 @@ namespace Ts3Agent
         static Sim sFpwPet;
         static Door sFpwDoor, sFpwFront;
         static GameObject sFpwFind;
-        static bool sFpwBug, sFpwDone, sFpwTrait;
+        static bool sFpwBug, sFpwDone;
+        static Sims3.Gameplay.Function sFpwTrait;  // takes the lent trait back
         static string sFpwWhat;
         delegate bool FpwAskFn();
         delegate void FpwSimFn(Sim s);
@@ -244,6 +245,27 @@ namespace Ts3Agent
             return r;
         }
 
+        // A visible trait goes in the open way only (EA's AddHiddenElement refuses it), and one that bars it, or one of a full set, steps aside
+        // until the returned undo runs. Null: refused (pack missing), and everything is as before.
+        static Sims3.Gameplay.Function FpwTrait(TraitManager m, TraitNames t)
+        {
+            List<TraitNames> own = new List<TraitNames>();
+            Sims3.Gameplay.Function back = delegate
+            {
+                if (m.HasElement(t)) m.RemoveElement(t);
+                foreach (TraitNames o in own) if (!m.HasElement(o) && !m.AddElement(o)) m.AddHiddenElement(o);
+            };
+            while (!m.AddElement(t))
+            {
+                Trait other;
+                if (!m.IsConflictingTrait(t, out other)) foreach (Trait x in m.List) if (x.IsVisible) other = x;
+                if (other == null || own.Count == 3) { back(); return null; }
+                own.Add(other.Guid);
+                m.RemoveElement(other.Guid);
+            }
+            return back;
+        }
+
         static void FpwSetup(int part, Dictionary<string, object> r)
         {
             string sw = kFpwSwitch[part];
@@ -291,8 +313,9 @@ namespace Ts3Agent
                 {
                     sFpwSims[0] = FpwPick();
                     FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, sFpwSims[0].Position);
-                    sFpwTrait = !sFpwSims[0].HasTrait(TraitNames.DogPerson);
-                    if (sFpwTrait) sFpwSims[0].TraitManager.AddHiddenElement(TraitNames.DogPerson);
+                    if (sFpwSims[0].HasTrait(TraitNames.DogPerson)) break;
+                    sFpwTrait = FpwTrait(sFpwSims[0].TraitManager, TraitNames.DogPerson);
+                    if (sFpwTrait == null) throw new McpException("setup: the trait was refused");
                     break;
                 }
                 case "ledhorsestays":
@@ -516,7 +539,7 @@ namespace Ts3Agent
             {
                 Sim s = sFpwSims[0];
                 s.InteractionQueue.CancelAllInteractions();
-                if (sFpwTrait) s.TraitManager.RemoveElement(TraitNames.DogPerson);
+                if (sFpwTrait != null) sFpwTrait();
                 if (s.Posture is LeadingHorsePosture && sFpwPet != null) LeadingHorsePosture.ReleaseHorseFromLeadingPosture(s, sFpwPet, false);
             }
             if (sFpwPet != null && !sFpwPet.HasBeenDestroyed)
@@ -530,7 +553,7 @@ namespace Ts3Agent
             if (sFpwFind != null && !sFpwFind.HasBeenDestroyed && sFpwFind.InInventory && sFpwSims[0] != null) sFpwSims[0].Inventory.RemoveByForce(sFpwFind);
             foreach (GameObject o in sFpwMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFpwMade.Clear();
-            sFpwSims[0] = null; sFpwSims[1] = null; sFpwPet = null; sFpwDoor = null; sFpwFront = null; sFpwFind = null; sFpwWhat = null; sFpwBug = false; sFpwTrait = false; sFpwDone = false;
+            sFpwSims[0] = null; sFpwSims[1] = null; sFpwPet = null; sFpwDoor = null; sFpwFront = null; sFpwFind = null; sFpwWhat = null; sFpwBug = false; sFpwTrait = null; sFpwDone = false;
             sFpwSet = false; sFpwBase = null;
         }
     }
