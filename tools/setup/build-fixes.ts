@@ -1672,6 +1672,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kEnumCmpNoBox value="True" />
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
+    <kCallPetPass value="True" />
+    <kTipExact value="True" />
+    <kMoundTrout value="True" />
+    <kMoundTwo value="True" />
+    <kPedestalWalk value="True" />
   </Current_Tuning>
 </base>
 `;
