@@ -39,18 +39,29 @@ namespace Ts3Agent
         const BindingFlags kFwdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFwdBase;
         static bool sFwdSet;
+        static bool FwdFree(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                && !s.IsSleeping && s.Household != null && s.Parent == null;
+        }
+
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
         static Sim FwdPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
-                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                if (Array.IndexOf(not, s) < 0 && FwdFree(s))
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
                 }
             throw new McpException("no idle adult NPC on a lot");
+        }
+
+        static bool FwdMayMarry(Sim a, Sim b)
+        {
+            GreyedOutTooltipCallback tip = null;
+            return SocialTest.CanGetMarriedNow(a, b, false, ref tip);
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
@@ -148,14 +159,16 @@ namespace Ts3Agent
                 case "ringsretry":
                 {
                     // no couple: for two who are married to each other already EA is right to celebrate, and nothing is left to ask for
-                    sFwdSims[0] = FwdPick();
-                    List<Sim> not = new List<Sim>();
-                    not.Add(sFwdSims[0]);
-                    while (not.Count == 1 || sFwdSims[1].Household == sFwdSims[0].Household || sFwdSims[1].Partner == sFwdSims[0].SimDescription)
+                    // and EA has to allow this wedding (not too many Sims for one household, not related): else our look rightly asks for nothing
+                    List<Sim> first = new List<Sim>();
+                    while (sFwdSims[1] == null)
                     {
-                        sFwdSims[1] = FwdPick(not.ToArray());  // ends with FwdPick's own error when nobody is left
-                        not.Add(sFwdSims[1]);
+                        sFwdSims[0] = FwdPick(first.ToArray());  // ends with FwdPick's own error when nobody is left
+                        first.Add(sFwdSims[0]);
+                        foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                            if (FwdFree(s) && s != sFwdSims[0] && s.Household != sFwdSims[0].Household && s.Partner != sFwdSims[0].SimDescription && FwdMayMarry(sFwdSims[0], s)) { sFwdSims[1] = s; break; }
                     }
+                    sFwdSims[1].InteractionQueue.CancelAllInteractions();
                     FwdBeside(sFwdSims[1], 1f);
                     break;
                 }
@@ -196,6 +209,14 @@ namespace Ts3Agent
             }
         }
 
+        // What our look found instead of a free couple.
+        static string FwdWhyNot()
+        {
+            string w = " (asleep " + (sFwdSims[0].IsSleeping || sFwdSims[1].IsSleeping) + ", same lot " + (sFwdSims[0].LotCurrent == sFwdSims[1].LotCurrent) + ", EA allows it " + FwdMayMarry(sFwdSims[0], sFwdSims[1]) + ", orders";
+            for (int n = 0; n < 2; n++) foreach (InteractionInstance i in sFwdSims[n].InteractionQueue.InteractionList) if (i != null) w += " " + i.GetType().Name + "/" + i.GetPriority().Level;
+            return w + ")";
+        }
+
         static bool FwdRings(Sim s)
         {
             foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
@@ -213,6 +234,13 @@ namespace Ts3Agent
             {
                 case "ringsretry":
                 {
+                    for (int n = 0; n < 2; n++)  // their old orders end first: our look never asks beside an order
+                        foreach (InteractionInstance i in sFwdSims[n].InteractionQueue.InteractionList)
+                            if (i != null && !i.Autonomous && i.GetPriority().Level == InteractionPriorityLevel.UserDirected) { sFwdSims[n].InteractionQueue.CancelAllInteractions(); throw new McpException("not ready: one of the couple still ends " + i.GetType().FullName); }
+                    if (!FwdMayMarry(sFwdSims[0], sFwdSims[1])) throw new McpException("setup: EA does not let these two marry any more");
+                    string no = null;
+                    Household h = Household.ActiveHousehold;
+                    if (h != null && !InWorldSubState.IsEditTownValid(h.LotHome, ref no)) throw new McpException("setup: no household can move now, so EA refuses every wedding (" + no + ")");
                     WeddingCeremony c = FwdCeremony();
                     c.SetState(new WeddingCeremony.ExchangeRings(c));
                     Situation state = c.Child;
@@ -233,7 +261,7 @@ namespace Ts3Agent
                     ((Callback)FwdFn(typeof(Callback), state, typeof(WeddingCeremony.ExchangeRings), "RingsExchanged"))(sFwdSims[0], 0f);  // what EA calls when the exchange from the menu fails
                     sFwdBug = c.Child != state || tested && !again || hadHour && !hour;
                     sFwdWhat = "the ring exchange failed, the couple is married " + married + ", guests celebrate " + (c.Child is WeddingCeremony.AfterCeremony)
-                        + (tested ? ", asked again after EA cancelled the automatic exchange " + again : ", EA's cancel NOT tested (automatic exchange queued " + auto + ", gone after the cancel " + gone + ")")
+                        + (tested ? ", asked again after EA cancelled the automatic exchange " + again + (again ? "" : FwdWhyNot()) : ", EA's cancel NOT tested (automatic exchange queued " + auto + ", gone after the cancel " + gone + ")")
                         + (hadHour ? ", the end of the hour is set again after a reset " + hour : ", the hour NOT tested (EA's alarm not found)");
                     break;
                 }
