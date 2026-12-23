@@ -29,7 +29,7 @@ namespace Ts3Agent
         static int[] sSvfBase, sSvfAfter;
         const int kSvfFixed = 29390, kSvfWould = 29391, kSvfErr = 29392;
 
-        static int[] SvfCounters()
+        static int[] SvfCounters1401()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= kSvfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -71,16 +71,16 @@ namespace Ts3Agent
                 if (item == null || SvfPresent(sSvfObj) != 2) throw new McpException("simulonvload_force: a new collectable has " + SvfPresent(sSvfObj) + " of its 2 interactions, expected 2");
                 sSvfObj.Interactions.Clear();          // not saved: empty after a load
                 item.InteractionsInventory.Clear();    // not saved: empty after a load
-                sSvfBase = (int[])SvfCounters().Clone();
+                sSvfBase = (int[])SvfCounters1401().Clone();
                 sSvfAfter = null;
                 return r;
             }
             if (sSvfObj == null || sSvfObj.HasBeenDestroyed || sSvfBase == null) throw new McpException("simulonvload_force: run op setup first");
             if (op == "trigger")
             {
-                sSvfBase = (int[])SvfCounters().Clone();
+                sSvfBase = (int[])SvfCounters1401().Clone();
                 sSvfObj.OnStartup();
-                sSvfAfter = (int[])SvfCounters().Clone();
+                sSvfAfter = (int[])SvfCounters1401().Clone();
                 return r;
             }
             if (op != "read") throw new McpException("simulonvload_force: op setup|trigger|read|undo");
