@@ -73,6 +73,7 @@ namespace Ts3Fixes
 
         static void ApplyImaginaryRules()
         {
+            Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sImoGiven.Clear(); };  // dolls given away in the game played before may still have their owner in this one
             bool age = ShortcutOn("imfrmissedage"), orphan = ShortcutOn("imfrorphan");
             sImoAgeOn = age;
             sImoOrphanOn = orphan;

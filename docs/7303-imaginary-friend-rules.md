@@ -84,3 +84,7 @@ is gone. The switch stays on: its hook is one test without a loop, a lock or a w
 
 `<switch>-force` (steps `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off `verdict: BROKEN`, on
 `verdict: FIXED`, errors 0. `imfrorphan-force` needs a package built with `--on kImfrOrphan`.
+
+## Another save in the same session
+
+The list of friends whose doll was given away is emptied when the world is left. Before, an earlier save loaded afterwards, in which the doll was never given away, could count its friend as left over when no doll in the world knew him. A friend whose doll was given away right before a trip or a quit may stay behind, as in the game without the fix. Read in the code, not tried in the game.
