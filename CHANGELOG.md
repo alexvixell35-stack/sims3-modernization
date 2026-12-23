@@ -2,6 +2,253 @@
 
 Player-facing changes per release. Each `## vX.Y.Z` section becomes the GitHub release notes for that tag (`.github/workflows/build.yml`).
 
+## v0.3.6 (2026-12-21, contributor release)
+
+A contributor release on top of v0.3.5. It brings 28 of Dalexlol's pull requests with fixes for bugs in the game itself (moving house, dating, trips, food, pets, careers, Seasons), and many fixes that used to skip your own Sims now work for them too. Lot clouding is in the code and stays off. There is no new speed number; the table in the README is from v0.3.1. **Many of the new fixes have no in-game test yet:** see "Tested" below for which ones do.
+
+### Download
+
+- `ts3native-v0.3.6.zip` (Steam 1.67): `ts3native.asi` and `ts3native.ini`; replace both. The log shows `ts3native 0.36.372-v036rc4`.
+- `ts3native-ea169-v0.3.6.zip` (EA app 1.69.47): `ts3native.asi`, `ts3native.ini` and `ts3fixes.package`; replace all three.
+- `ts3fixes.package`: replace the v0.3.5 file.
+- Same setup as before (Apex Radiance with its RTX Remix bridge recommended).
+- **Before you update or remove the mod,** back up `Documents\Electronic Arts\The Sims 3\Saves`.
+
+### Fixed since v0.3.5
+
+- **Moodlet panel (by Dalexlol, PR #1178).** A player reported that the panel could get stuck in v0.3.5. A change to another Sim's moodlets no longer replaces the update of the Sim you have selected (`kBuffGridTick`, `kBuffGridReuse`, both on). Checked in the game with a forced test, in a build before the release candidate.
+
+### Your own Sims
+
+- **More fixes work for your household.** Many fixes that skipped your own Sims now cover them: stairs, ladders and lifts, queues, doors, blocked chores and seats (by Dalexlol and us).
+- **Use the toilet before the shower.** A Sim who is sent to shower with a full bladder goes to the toilet first, your own Sims too (`kShowerPeePlan`, `kShowerPeePlanHh`). Checked in the game on Steam with an earlier candidate.
+- **Heckled magicians fail and die more often.** A magician who is heckled while doing the Box of Danger trick on their own box now fails the trick more often and dies more often (`kHeckleFailScale`, `kHeckleFailScaleHh`, both OFF in v0.3.6: left out of this release, code stays in). The total chance of dying per heckled trick is about 7 to 8% at low magic skill (was about 1.5%) and about 3% at skill 10 (was about 0.5%). Without heckling nothing changes. It applies to Sims you do not control too. We do not know what the game's designers intended, and we decided to keep it on.
+- **Stuck on their own idea.** One of your Sims who is stuck in something they chose to do themselves is let go after 12 Sim hours. Something you ordered is never ended.
+
+### Money, ageing, traits and moving
+
+Many of these new fixes have not had a game test of their own (see Tested). They change results you may notice.
+
+- **Money.** Marrying into another home brings the family's full funds, without the game's cap, and the value of the old home is paid out once. Unpaid restaurant and bar bills from trips are owed at home. Six recipes cost more at bars and at the food synthesizer. Your Sim is paid at the kissing booth. Consignment items sell more often at higher skill.
+- **Life stages.** Super Vampire elders no longer die of old age, your own Sims too. Pet life stages follow the lengths set in the options, so with custom lengths a pet past its time may age up after loading. The 24-hour dry-land countdown of mermaids no longer restarts when you reload.
+- **Traits and wishes.** Sims who turn into mermaids and are not yours lose Hydrophobic. The random trait picks for newborns changed, your own Sims too. A "reach level 10" lifetime wish can complete for a Sim who already meets it (not seen working in the game: the test run never met the situation).
+- **Moving.** A family that is not yours may stay without a home until a normal lot is free, instead of getting a reserved, apartment or dormitory lot.
+
+### Fixes for the game's own bugs (by Dalexlol)
+
+Most of these also cover your household. The setting names are in the developer part of the player guide.
+
+- **Moving house (PRs #1109, #1117, #1123).** Moving in with a spouse no longer loses the value of your old home, the belongings of an emptied household, the other family's money or the household description.
+- **Dating and weddings (PR #1126).** Dates that another Sim asked for, and dates between two Sims of your household, get a result. Cancel Wedding ends the engagement. A wedding ceremony goes on after loading a save. Joining a group no longer lowers Fun and Social.
+- **Trips (PR #1127).** Bills and midlife crisis changes from a trip are kept when you come home, and a rezoned vacation home is no longer refunded on every trip.
+- **Food (PRs #1120, #1124).** Natural Cooks learn higher recipes by eating, vegetarians no longer buy meat at food stands (ice creams count as vegetarian, tofu dishes use tofu props, six recipes get their price, bars list Crepes, Banana gives nectar, four stand foods spoil, MacAndCheese and two more are no longer adult-only, a cooked meal takes the cheapest fitting ingredient, register lists hide adult-only food from teens; all on, PR #1124, contributor-reported in-game PASS with the switch off and on), the top Culinary level keeps its restaurant discount, and generated Sims can get the first favourite food on the list.
+- **Seasons (PR #1119).** The kissing booth no longer pays the customer, the love tester knows occult Sims, a snow day is a real day off, and clumsy Sims are easier to hit with a snowball.
+- **Needs (PR #1122).** Not every change in Energy makes a Sim want to go to bed, and an unchlorinated resort pool lowers Hygiene as meant.
+- **Work and town (PRs #1112, #1118, #1125, #1128).** Careers no longer share data after loading a save (PR #1112, on), an Interior Designer's overspend counts once, and the limits for stray and wild animals hold.
+- **Trait tips (PR #1085).** The game's hints about traits ("... is an Evil Sim, which means ...") are no longer shown.
+- **In the files but off:** 139 of the new settings have no recorded game result with the fix off and on, so they are off in this release. That covers most fixes for social interactions, traits, lifetime wishes, ageing, occult Sims, pets and horses, reactions and chances (PRs #1087 to #1113, except the money part of #1109, the lunacy chance of #1088, the scuba fix of #1102 and the career fix of #1112, which are on), and parts of the career, family, food, moving and travel fixes.
+
+### Installing
+
+- **Old files are moved aside.** If an update renames or drops one of our files, the old copy is moved to a folder the game does not read. Nothing is deleted (`[Cleanup] RetiredModules`).
+
+### Tested
+
+- **What we tested ourselves (Steam 1.67):** a general start-and-play test, a test with Sims walking to a venue, and save tests (saving over a save, saving next to it, comparing two saves). Saving over and saving next to passed. The compare test failed; a check without the game showed the difference comes from our test tool, not from the mod. The general test and the venue test each needed a rerun; their result is not confirmed here. Results for the general Steam jobs exist only on the older build `v036rc4b`: mood panel (forced decision), shower on and off, stair hold, stair landing and NPC stall venue. The code of the first four areas changed after `v036rc4b`, so those results do not carry over to `v036rc5d`. Their queue (`v036-steam-v036rc5d-general-1220`, branch `bugfix/rc5d-steam-general-1220`) has not been run yet: **PENDING**. The final-candidate run that did finish is `srm3-rc5d-1220` (smoke, save matrix and 30 saves PASS on c3b4b3e957).
+- **Dalexlol's checks are their own reports on their own build.** Many of them only forced the fix's decision (with the switch off, then on) and did not play the whole situation. For about half of their smaller fixes (social, food, travel, dating, service and wish fixes) that is all we have.
+- **Seen working in the game:** many of the walking and routing fixes (around furniture, doors, stairs and plants), the mood panel, bunk beds and moving.
+- **Not seen working in the game by anyone:** Evil Sims laughing at fires (`kEvilFireLaugh`), the study buff bonus (`kStudyBuffBonus`), the lifetime wish fixes, the boarding-school, lot-pick and carpool moves, the mausoleum ghost fix, six more wish fixes (tested without the game only), the fire half of the door fix, the fire memory for NPCs, the dish and puddle memory, the service worker walk-off, and the household variants of several fixes. A fix tested without the game may do nothing in the game.
+- **Saving:** per 30 saves, 3 saves failed to finish without mods, 16 with v0.3.5 and 18 with an earlier build of this release; the cause is known (see Known issues). The fire half of the save fix: Not tested in v0.3.6.
+- **Save tests on the final build (Steam 1.67, build `v036rc5d`, repo c3b4b3e957, queue `srm3-rc5d-1220`, 2026-12-20):** the full save matrix passed (saving over, back-to-back, unpaused, in build mode, counters; then a reload with all save changes off, one case, passed). Its second reload (all on) is not in the result line, so it is not claimed. The start-and-play smoke test on the same build also passed.
+- **Unfinished saves on `v036rc5d`:** 30 saves were written (job `srm3-sf-rc5-steam`, PASS only means the 30 saves were written). The game-side counter found 0 failed tasks of ours and 0 of the game's in them, and 3 saves with a failed task of unknown origin. The offline scan of the 30 saves (`srm3-scan.ts`, the measure behind the "3 / 16 / 18 of 30" numbers) was not kept, so there is **PENDING** no like-for-like number. A later scan of the 30 saves (2026-12-20 19:53 PHT, kept as `probe-out/keep/srm3-scan-rc5d-1220.out`) found 3 of 30 with one failed task each (fix-05, fix-07, fix-09). The 30 saves in `game-copy/harness-saves` have file times 13:27:48 to 13:37:20 PHT on 2026-12-20, inside the `srm3-rc5d-1220` run (13:06:40 to 13:40:52 PHT) and after the rc5 run (queue log ended 11:05), so they come from the final candidate by file time. The scan tool's saves folder is not recorded in the output, so that the scan read these 30 files is inferred. Do not read this as "fixed".
+- **Fire put-out reach (`kFireClip`, `kFireClipHh`) and the NPC stall end (`kNpcStallEnd`): not tested.** The two fire-rounds jobs on `v036rc5d` ran and passed, and the fix's code ran (its counters rose), but "passed" only means the rounds ran. The round report (`fire-round-report.ts`) could not be produced: no round data was kept, and run on the saved summaries it says INSUFFICIENT (0 rounds). So there is no on-versus-off result. `kNpcStallEnd` was only read back as on.
+EA app 1.69.47: final EA proof PASS (smoke-ea and showerpeeplan-ea on set `v036final3-1221-ea169`, run on the Lenovo). The Privacy-door "shoo" fix (`privacyshoo`) on the EA app: **PENDING**, no result yet.
+- Automatic tests without the game: 603 passed, 0 failed.
+
+### Known issues
+
+- **Busy Sims can start over after loading a save.** Some Sims who were busy when you saved may start over when the save is loaded. One of your own Sims can be affected. This also happens in v0.3.5 and, less often, in the unmodded game. A fix is in progress for v0.3.7. After you remove the mod, busy Sims may start over once.
+- **A Sim saved while getting on a horse** starts over once when you load that save in v0.3.6. This has not been tested in the game.
+- Everything listed under v0.3.5's known issues still applies.
+
+### Thanks
+
+- Thank you, Dalexlol (alexvixell35-stack), for the contributor fixes in this release, and Redemptor (redpantonial02) for bringing them in, extending fixes to your household, and testing.
+- Thank you to the player who reported the stuck moodlet panel.
+
+## v0.3.5 (2026-12-15, contributor release)
+
+A contributor release on top of v0.3.4, with two fixes for our own bugs: children go to school again, and plants and food keep going after you remove the mod. The contributor fixes that are on have in-game proof: a check that shows the bug with the switch off and gone with it on, or a normal run where the fix did its work. There are three exceptions. For five service and moodlet fixes, that check did not record whether it ran on a played household. Six of the wish fixes are tested offline only. In the travel fix, only the Power Nap case was seen in the game. Other fixes without that proof ship off. The lot clouding code still ships off. There is no new speed number in this release; the table in the README is from v0.3.1.
+
+### Download
+
+- `ts3native-v0.3.5.zip` (Steam 1.67): `ts3native.asi` and `ts3native.ini`; replace both. The log shows `ts3native 0.36.350-v035rc1`.
+- `ts3native-ea169-v0.3.5.zip` (EA app 1.69.47): `ts3native.asi`, `ts3native.ini` and an EA `ts3fixes.package`; replace all three.
+- `ts3fixes.package`: replace the v0.3.4 file.
+- Same setup as before (Apex Radiance with its RTX Remix bridge recommended).
+- **Before you update or remove the mod,** back up `Documents\Electronic Arts\The Sims 3\Saves`. We put no data of our own in your save, but a save can hold the names of some of our functions. Earlier notes said that nothing of ours is written into it; that was not quite right.
+
+### Fixes for our own bugs
+
+- **Children and teens go to school again (our bug, in v0.3.0 to v0.3.4).** A fix of ours (`kGoToWorkStale`) wrongly dropped the game's "time to go to school" call. Neighbourhood children and teens, and any child of yours without a school bus, stayed at home. Children picked up by the school bus were not affected.
+- **Plants and food:** plants no longer stop growing, and food goes bad again as it should, after you remove the mod. If your plants have already stopped, load the save with v0.3.5 and they grow again. If you're coming from an older version and want to remove the mod, load and save once with v0.3.5 first. Checked in the game on the EA app edition.
+
+### New, on by default (by Dalexlol unless named)
+
+- **Pet idle re-arm (PR #1024, by IceFlovver).** A pet that fell back into its default idle after a load or a reset gets its breathe/idle loop back (`kPetIdleRearm`, `kPetIdleVersion`).
+- **Basement visitors (PR #1017).** NPC visitors are greeted on a basement level like on the ground floor; Sims in water are left to the game (`kBasementGreet`).
+- **Running for ever after Turn Real (PR #895).** A Sim that is reset while it runs to turn an imaginary friend real no longer keeps running everywhere afterwards (`kTurnRealWalk`).
+- **NPC loop exit (PR #1028).** An NPC stuck in a loop interaction past the game's own timeout is let out (`kNpcLoopExit`). Household Sims are not touched.
+- **Fire and window routes (PRs #1019, #1025, #1021).** The game's repeated route planning to an unreachable window fire, sink or dishwasher is remembered for a short time, and forgotten when you build or buy on the lot (`kWindowReachMemo`, `kReachMemoDish`). Household Sims are not touched.
+- **Selected Sim and the HUD (PR #1034).** If an error happens while you select a Sim (for example after a mod reset it), the funds, opportunity panel, map tags and other panels keep following the selected Sim. Before, the game stopped updating them until you loaded the save again (`kHudSelectKeep`).
+- **Houseboat helm (PR #1037).** A houseboat captain who waits at the helm for ever is sent on after an hour when you cannot see the boat (`kHouseboatHelmEnd`).
+- **Gardening and fridges (PRs #1046, #1030).** A Sim whose route to a plant fails is no longer sent to the same plant over and over, and tends it by walking through movable objects when that is the only blocker (`kTendSkip`, `kTendClip`); a failed fridge route goes to the next fridge (`kFridgeSkip`). Your household Sims keep the game's behavior.
+- **Service Sims (PRs #1047, #1052).** Fade-out walks of service Sims check that the Sim is in the world; leaving service Sims and timer alarms no longer leave data behind.
+- **Upper bunk beds (PR #1059).** "Make Bed" on the upper bunk now walks to the bed and finishes instead of never starting. EA bug fix, for every Sim including your household (`kBunkMakeBed`, `kBunkMakeBedHousehold`).
+- **Buffs held by inventory items (PR #1057).** A buff that the game keeps paused while an inventory item is carried is released when the item is gone. This is for your household too (`kInventoryBuffSweep`, `kInventoryBuffSweepHh`).
+- **Wishes (PR #1013).** Ten EA wish bugs fixed, each checked in the game by Dalexlol (his report, on his own build): empty-liking wishes, trait roots, the nurturing tree, photo sales, the full-moon listener, the school gate, promise decay, the geyser rift wish, learn-skill zero checks and wish-list nodes. These repairs are for your household too (`kWishLikingEmpty`, `kWishTraitRootHh`, `kWishNurturingHh`, `kWishPhotoSaleHh`, `kWishFullMoonHh`, `kWishSchoolGateHh`, `kWishPromiseDecayHh`, `kWishGeyserRiftHh`, `kWishLearnSkillHh`, `kWishNoListHh`).
+- **Six more wishes (PR #1013, by Dalexlol).** Tested offline only, not yet in the game. These are for your household too. The two Fortune Teller lifetime wishes check their own career branch; the game had them swapped. "Win a fight" wishes against a mummy or another occult Sim look at who really won. Canine Companion counts little dogs too. "Give fashion advice" can be completed. A driving range record counts only at the range the wish names, and a wish for a perfect or great meal counts only for the meal it names; before, any range or meal did (`kWishFortuneBranch`, `kWishFightWinner`, `kWishCanineLittle`, `kWishFashionAdvice`, `kWishGolfRange`, `kWishMealSubject`).
+- **Reach: cheer, scare, come and see, dance (PRs #997, #1003, #1004).** An NPC whose walk to a ring round a Sim is closed by objects (birthday cheer, scare), to come and see something, or to a stereo, jukebox, speaker, DJ booth or karaoke while dancing, now gets as close as the game allows after a short grace. Your household and selected Sim are never moved (`kReachMore`, `kReachProp`, `kReachPlay`).
+- **Doors (PR #1007).** An NPC walking to a door, arch or gate no longer stops dead for every Sim in the way. Your household keeps the game's own behaviour (`kDoorStop`).
+- **Social jigs (PR #1022).** An NPC whose route is blocked only by another pair's social jig walks through the jig after the grace. Your household is left to the game (`kSocialJigClip`).
+- **Door greetings (PR #1039).** The front-door greeting step also runs in the pre-planned route callback, so an NPC visitor is not left ungreeted at the door (`kPrePlanCallbackGreet`).
+- **Finished routes (PR #1040).** A Sim whose route is already worked out no longer waits for other Sims' routes before it sets off. The route itself is the same, only the wait is shorter (`kReadyOwnDone`, works with `kJobYieldReady`). Needs both files of this release. Only a native self-check is shown in the PR; no in-game result is claimed here.
+- **Moodlet panel (PRs #1078, #1079).** Adding or removing a moodlet no longer rebuilds the whole moodlet panel each time: changes in one frame rebuild it once, and moodlets that stay keep their place (`kBuffGridTick`, `kBuffGridReuse`). This only changes the panel of the selected Sim, nothing in the world or in the save.
+- **Prank victims no longer pay the police (PR #1115, by Dalexlol).** When somebody pranks your home and the police come, the officer picks up the prankster instead of lecturing and charging you. This is for your household too. It works in the daytime; during curfew hours the officer still just leaves and nobody is charged (`kPolicePrank`, `kPolicePrankHh`).
+- **No burglar for a Criminal's home (PR #1115, by Dalexlol).** The game means to spare homes with a Sim in the Criminal career, but sent a new burglar anyway. This is for your household too (`kBurglarCriminal`, `kBurglarCriminalHh`).
+- **The repo man clears the rest of the debt (PR #1115, by Dalexlol).** When he finds nothing left to take, the rest of the debt is cleared instead of growing; your family funds pay it if they cover it. This is for your household too (`kRepoArriveSettle`, `kRepoArriveSettleHh`).
+- **Fulfilled moodlets count (PR #1116, by Dalexlol).** Moodlets like Rare Delicacy and Shared Great Idea now move the mood bar; the game left them out. This is for your household too (`kFulfilledAxis`, `kFulfilledAxisHh`).
+- **Moodlets that gave no mood (PR #1116, by Dalexlol).** Enjoying Music from a jukebox or MP3 player, Rejuvenated from the science test and Comfy from a pet bed now give the mood the game meant them to give. This is for your household too (`kZeroMoodBuffs`, `kZeroMoodBuffsHh`).
+- **Meditate takes away a negative moodlet (PR #1116, by Dalexlol).** Meditate should take away a mental negative moodlet, but the game marked none as mental, so nothing happened. Now a Sim loses one at random for every 15 minutes of meditating, from a list of 21 moodlets chosen by Dalexlol (such as Scared, Overworked and Scolded). This is for your household too (`kMeditateMentalCat`, `kMeditateMentalCatHh`).
+- The in-game checks of the last five fixes did not record whether they ran on a played household.
+- **Reactions to a singed Sim (PR #1116, by Dalexlol).** Other Sims now run over and react to a singed Sim; before, only service Sims did. Only Sims you do not play react this way (`kSingedReact`).
+- **Moodlets when you travel (PR #1116, by Dalexlol).** Leaving for a trip no longer fills up the needs of a Sim with Power Nap, and no longer turns a Sim with Botinitus into a PlantSim. This is for your household too. Only the Power Nap case was seen in the game. Depleted Magic behaves as in the unmodded game (`kTravelBuffSideEffects`, `kTravelBuffSideEffectsHh`).
+
+### Still off
+
+- The household variants of every new fix except `kBunkMakeBedHousehold`, `kPolicePrankHh`, `kBurglarCriminalHh`, `kRepoArriveSettleHh`, `kFulfilledAxisHh`, `kZeroMoodBuffsHh`, `kMeditateMentalCatHh`, `kTravelBuffSideEffectsHh`, `kInventoryBuffSweepHh` and the wish fixes named above.
+- For your own household: `kSingedReactHh`.
+- Service and moodlet fixes with no in-game result yet, or where we are not sure you want the change (PRs #1115, #1116, by Dalexlol): `kCarpoolReset` (a second maid upsets the first maid's finish time), `kMaidBonehildaQuit` (a maid who quits over Bonehilda) and `kMaidActiveOnly` (the maid only visits the home you play).
+- **Waiting social worker (ours):** `kSocialWorkerOnLot`, a social worker who arrives on the lot waits on a timer that the game saves. Not yet tested in the game.
+- `kReachDoor` (door openings in the older reach fixes): Dalexlol checked its social part in the game, but it also changes how NPC firefighters reach a fire, and that part is not tested. The fire put-out reach (`kFireClip`) works exactly as in v0.3.4: the part of PR #1003 that moved it onto the shared reach step is not in this release. The kitchen-chore reach (`kReachUse2`) also keeps its v0.3.4 steps while `kReachDoor` is off.
+- `kReachMemoFire` (PR #1021): NPCs remember for a short time that they cannot reach a fire. Not proven yet: in the game it was only seen at work in an earlier build, and no gain could be shown.
+- `kReachMemoFireHh` (PR #1021): the memory for fires that cannot be reached, for your household. Its in-game proof ran an earlier build.
+- `kWishDateRootHh` and `kWishPetGateHh`: they rewrite saved wish state of household Sims at load; no save test yet. `kWishLifetimeLoad`: no in-game result yet.
+- `kDoorSeatOpen`, `kFrontRoomOnce` (no real case found); `posturecastguard`, `petreactionclips`, `houseboatwait`, `stalelevel`, `levelpin` (no proof yet); the log-only switches `petidletrace`, `npcstallendlog`, `houseboatwaitlog`.
+
+### Known issues
+
+- Everything listed under v0.3.4's known issues still applies.
+
+### Thanks
+
+- Thank you, Dalexlol (alexvixell35-stack), for almost every fix in this release, and IceFlovver for the pet idle fix.
+
+## v0.3.4 (2026-12-11, contributor release)
+
+A contributor release on top of v0.3.3. It adds the contributor fixes that have in-game proof (a check that shows the bug with the switch off and gone with it on, or a natural run where the fix fired), and they ship on. A second group has an in-game check or an offline test of its decision logic (a self-test that catches changes to the rule) and ships on too. Contributor fixes with neither are not in this release. The lot clouding work is in the code but every part of it stays off (`[Clouded] Born=0`, all `kClouded*` tunables false). There is no new overall speed number in this release: no new timing run was made for it, so the v0.3.1 table in the README stands.
+
+### Download
+
+- `ts3native-v0.3.4.zip` (Steam 1.67): `ts3native.asi` and `ts3native.ini`; replace both. The log shows `ts3native 0.36.338-rc1211b`.
+- `ts3native-ea169-v0.3.4.zip` (EA app 1.69.47): `ts3native.asi`, `ts3native.ini` and an EA `ts3fixes.package`; replace all three.
+- `ts3fixes.package`: replace the v0.3.3 file.
+- Same setup as before (Apex Radiance with its RTX Remix bridge recommended).
+
+### New, on by default (by Dalexlol)
+
+- **Playpen, voodoo doll and sauna (PR #583).** After a reset, a toddler no longer cancels everything it queues and the next adult no longer stands at the playpen for good; cancelling a voodoo bind on a sleeping Sim ends the wait; a visibly pregnant Sim is no longer offered sauna WooHoo. EA bug fixes, for every Sim. (`kPlaypenFlags`, `kVoodooBindWait`, `kSaunaWooHooPreg`)
+- **Idle watchdog by the ocean (PR #584).** The idle watchdog no longer route-checks a Sim in the game's own ocean play loop, so it does not reset Sims who are only playing in the ocean. (`kStuckWatchdogOcean`)
+- **No Sims built for lots you cannot see (PR #496).** The game's background crowd filler places its pool Sims only on lots you can see. (`kFakeMetaSeen`)
+- **NRaas Overwatch and NPCs at home (PR #860).** With NRaas Overwatch installed, NPCs standing idle at their own home are no longer destroyed and re-made every night. Your household is never skipped. (`kOwIdleHome`)
+- **No more "Collection was modified" in the line switch (PR #897).** A race in our own line-switch search is fixed.
+- **Lots without a front door (PR #1005).** The game remembers that a community lot has no front door instead of searching it again on every visit. Your household lot is left to the game. (`kFrontDoorNull`)
+- **Basements.** Sprinklers on a basement level water, put out fires and wet the soil like on the ground floor (PR #1001, `kSprinklerBasement`); the game no longer picks random spots only on floors 0 and up, so Sims and objects can use a basement room (PR #1002, `kRandPosBasement`).
+- **Stairs and ladders (PR #963).** An NPC walking to the start of a stair, spiral stair or ladder lane no longer stops and restarts for every Sim in the way (`kStairStop`). Your household Sims keep the game's own behavior.
+- **Kitchen chores and fires (PRs #990, #992).** An NPC whose fridge, counter, stove or dishwasher spot is blocked now finishes the chore instead of waiting for good (`kReachUse2`); a room on fire whose every put-out spot is covered by furniture gets put out (`kFireClip`). Your household Sims are never moved.
+- **Celebrity fans (PR #1020).** Fans of a celebrity no longer stay stuck waiting to react, the autograph ask tests the right Sim, and the impress meter is skipped for a celebrity out of the social (`kCelebWaitReact`, `kAutographFan`, `kCelebImpress`). NPC pairs only.
+- **Waits that cannot end (PRs #913, #903).** An NPC standing and waiting with nowhere to go ends the wait as the timeout would (`kStandWaitNoDest`); our fixes now also work when a mod such as NRaas Woohooer replaces an interaction with its own subclass (`kModSubclass`).
+- **Less work at world exit and load (PRs #982, #1006).** Our repeating alarms are removed when you leave the world (`kAlarmQuitRemove`); the module hash that the shadow check runs at load goes to a worker thread (`kImageShaAsync`, in `ts3native`).
+- **Contributor fixes we fixed before shipping.** The fixes below were reviewed line by line, each review finding was fixed by us (household and unknown-scope gates, leaks at world quit, missing error guards), and each has an offline test of its decision logic that catches changed rules (mutant checks). Their household variants stay off.
+- **Placement searches (PRs #901, #908, #911).** NPC placement searches stop at 12 m instead of scanning the whole lot when nothing is near (`kSafeSpotRadiusOn`); fishing spots on a shoreline are remembered for NPCs (`kShoreMemo`); the find-a-spot family keeps EA's filters but searches the right room, remembers failures and tries a sane lot-wide search before giving up (`kFglnMemo`, `kFglnAdjRoom`, `kFglnSaneAny`, `kFglSocialMid`, `kFglRopFloor`). Your household Sims get the game's own search.
+- **Create a Style (PR #857).** Category switches and finished colour picks are applied at once instead of over many frames (`kCastQuick`, `kCastColorNow`).
+- **Objects left "in use" (PR #918).** Seats, beds, tables and tiles that an NPC stopped using without releasing them are freed (`kInUseSweep`, `kSitEatChair`, `kNapSeat`, `kTileGuard`); a tile any interaction of its owner still holds is kept.
+- **Waits that never end (PRs #923, #914, #927, #784).** the route planner no longer sends a toddler up a spiral stair or a Sim through a secret bookcase it cannot open (`kPortalAsk`), and a wait by a box stall ends after a cap or when the horse is gone (`kBoxStallWait`); a held elevator with NPC riders launches once nobody can still board, and an NPC turned away from a locked private bathroom walks to a free one (`kElevHold`, `kBathTwin`); toddler playpen and walker waits, and the flag waits of toy ovens, baby baskets, ping pong, shower WooHoo, tattoos and DJ booths, end when the Sim that set them stopped (`kPenWait`, `kFlagWait`); an NPC at the head of a line whose action ended leaves the line (`kLineStale`).
+- **Careers and shows (PRs #929, #934).** A show stage cut short by a reset, a script error or a cancel is given back, and an NPC performer whose gig never started gets its autonomy back (`kShowStageRelease`, `kNpcShowAutonomy`); the end of a pager call-out no longer cancels what an NPC is doing elsewhere, a left job's skipping-work alarm is dropped, and a medical lot alarm with no Sim no longer throws (`kBeeperEnd`, `kSkipWorkStale`, `kMedAlarmNull`).
+- **Stairs and ladders (PRs #939, #955, #957).** A replan request near a ladder or spiral stair is kept for after the climb (`kLadderKeep`, `kSpiralKeep`); chained flights are walked one into the next (`kStairChain`); objects by a stair landing, stairs with every lane end blocked and stairs that are gone mid-walk no longer fail or freeze the route (`kStairAdj`, `kStairObjPass`, `kStairReset`). Household Sims keep the game's own stairs.
+- **EA bugs found by sibling sweeps (PRs #916, #944, #941).** A TV disc listener is no longer replaced without removing the old one, a deep fryer no longer handles another fryer's fritter, a weather stone whose weather can no longer start rests at midnight, and the massage table fertility buff is tracked per Sim (`kTvDiscListen`, `kFryerTarget`, `kWeatherStoneStuck`, `kFertilityBuff`; the first and last stand down while the fix we already ship covers them); all-in-one bathroom and sonic shower lines can switch to a free twin (`kLineSwitchAio`); a reset at an ancient portal, a water jump or a fire watch no longer leaves the Sim on a stale list (`kPortalBeamGone`, `kWaterJumpGone`, `kWatchFireFail`); a Whack-a-Supernatural watcher and a queued cavaletti jump no longer end in a script error (`kWhackWatchNull`, `kHorseJumpLoop`).
+- **NPC population (PRs #925, #1026).** Door greetings that changed nothing are not sent again, and a failed NPC instantiation, a throwing service or a missing service robot no longer stops the services task (`kDoorBumpDedup`, `kInstNullGuard`, `kServicesLoopGuard`, `kServiceRobotNull`, `kSendHomeNull`); a townie or service worker you can see walks off before fading out (`kVhomeFadeWalk`, `kServiceFadeWalk`).
+
+### Still off
+
+- The household variants of the new fixes, `kAutQueueHh` (household-first autonomy queue, PR #935), the other hourly-sweep switches of PR #982 and `kSprinklerSnowShelter` (PR #1002) stay off.
+- Of the fixed-by-us group: `fglcensus`, `npcpopcensus`, `taxiwarm` / `servicewarm` (PR #908), the other cuts of PR #901, `routefailflagfix` and `autonomyfailcooldownimm` (PR #979), the situation watch of PR #917 (`wwagonexit`, `burglarreact`, `copbreakleave`, `timetravelleave`), `errfirstlog` (PR #941) and the sibling fixes of PRs #945, #946, #947 and #949 stay off.
+- `kLotEntryPet` and `kHorseLotEntry` (PR #583) fired in a natural run but have no off/on check yet; the household variants (`*hh`) of every fix stay off.
+
+### Known issues
+
+- Everything listed under v0.3.3's known issues still applies.
+
+### Tested
+
+Steam 1.67 with Apex Radiance and its RTX Remix bridge, on the exact files above (set `rc-v034-1211c`): the release smoke on Bridgeport (passed, 7.5 minutes), the travel checks with S3SS and with three trips in a row, the dance floor guard and the three stair checks, 7 of 7 passed; the release checks before that (save matrix, bar service, unseen boats and houseboats, book carry, outfit wait) passed. EA app 1.69.47 (laptop run, set `earc-v034-1211c`): the parity smoke, the dance floor guard and the three stair checks, 5 of 5 passed. Four Steam checks and the EA smoke also check that no user folder path is written to our log. The results are listed in `docs/release-notes/v0.3.4.md`. We do not publish new speed numbers for this release.
+
+### Thanks
+
+- Thank you, Dalexlol (alexvixell35-stack), for every fix in this release, each checked in game or by an offline test.
+
+## v0.3.3 (2026-12-03, stable release)
+
+A stable release on top of v0.3.2: all eight parts of the script compiler are now on, the script stack is 128 frames deep instead of a smaller limit, the unseen bar service works again, many more fixes for Sims you do not control (by Dalexlol), and the EA app 1.69.47 gets the same crash guards and diagnostics as Steam. Sims you play keep the game's own behavior. There is no new overall speed number in this release: no new timing run was made for it, so the v0.3.1 table in the README stands. Everything from v0.3.0 to v0.3.2 stays.
+
+### Download
+
+- `ts3native-v0.3.3.zip` (Steam 1.67): `ts3native.asi` and `ts3native.ini`; replace both. The log shows `ts3native 0.36.310-m1203d`.
+- `ts3native-ea169-v0.3.3.zip` (EA app 1.69.47, `TS3.exe`): `ts3native.asi`, `ts3native.ini` and an EA `ts3fixes.package`; replace all three. EA app (1.69) players: use `ts3native-ea169-v0.3.3.zip`. It includes its own ts3fixes.package built for EA; use it instead of the Steam one.
+- `ts3fixes.package`: replace the v0.3.2 file.
+- Same setup as before (Apex Radiance with its RTX Remix bridge recommended).
+
+### New
+
+- **The script compiler is complete.** The last parts of the compiler for hot script methods are on: value-type calls, the lazy return path, yield bodies with their clauses, the small-integer template and the yield-body inline, plus the core-mod match. Methods stay compiled across more of the game's own loops. Checked in game on the Bridgeport save, with save and reload.
+- **Deeper script stack (by Dalexlol, PR #816).** A script call chain may now nest 128 frames inside one interpreter step, so a deep mod or EA call chain no longer overflows the stack and breaks a Sim. On Steam and the EA app; the retail 1.67 build skips it.
+- **Unseen bar service works again.** NPC Sims you cannot see who order at a bar get their drink and food and leave, instead of waiting at the counter. The fix is in how the game's run-behavior step is called.
+- **A faster door check for the route worker (`[DoorFast] Mode=1`, by Dalexlol, PR #395).** It compares our prediction of the game's door answer with the real answer and counts mismatches. It does not answer in the game's place in this release: the answering mode (Mode 2) showed a mismatch in a test and stays off until that is understood.
+
+### Sims you do not control
+
+Fixes by Dalexlol (PRs #669 to #785 and others), tested by him in soak runs and repros; our side only checked that they are exact for your household. On by default:
+- Fewer wait loops: NPC Sims queue for a free seat, slot or twin fixture, take the next free slot after a failed one, and give up stalled errands after a few game hours.
+- Family and shared places: families use bathrooms with a private fixture together, share a fridge and a sink, and a puddle being mopped is not mopped twice.
+- Partners and social: partners walk to each other instead of waiting, and WooHoo and paired social partners snap into place (household Sims only when unseen).
+- Skating, stairs and doors: skaters leave the ice at the game's own time-out, NPCs flow straight into stairs, venue gender doors and the door service answer are covered.
+- Costs: several hourly passes are linear instead of quadratic, nearest-lot searches are lazy, and stuck-check and watchdog work defers when busy.
+- Create-a-Sim: outfits after the game's copy step, physique, default skin, the elevator light rig and an options apply that does nothing.
+
+### EA app 1.69.47
+
+More of the Steam features now run on the EA app, where they were off before: the swarm guard, the yield-refusal diagnostic, the heap-call crash tag (and the Apex lamp crash count), the stale-write guard for S3SS, the exit-hook diagnostic, the cold-park for the allocation shadow, and the deeper script stack. The EA build reports the same `ts3native` version as Steam.
+
+### EA app only: still off
+
+Features that are on in Steam but still not ported to the EA app (docs/369): about 24 default-off features and some diagnostics have no address rows on 1.69.47 yet. The timing diagnostic `[Diag] ModTimeHz` is held at 0 on EA until an EA run covers it. Nothing that is on in Steam by default is silently missing on the EA app any more.
+
+### Known issues
+
+- A rare yield script error can show up at quit or when switching worlds. The game continues; it is being looked at.
+- Rare EA bug: if a boat is removed while an NPC is still sitting in it, getting out of the boat can show a script error (vanilla does the same). A guard (`kBoatRouteNull`, off by default) is being tested for the next release.
+- The door fast path's answering mode (`[DoorFast] Mode=2`) showed a mismatch in a test and is off. Mode=1 ships.
+- Apex Radiance 4.1.0: see the v0.3.2 note; update Apex if you see the lamp crash.
+- Everything listed under v0.3.0's, v0.3.1's and v0.3.2's known issues still applies.
+
+### Thanks
+
+Dalexlol, for the fixes for Sims you do not control, the door fast path and the deeper script stack (PRs #395, #669 to #785, #816).
+
+### Tested
+
+Steam 1.67 with Apex Radiance and its RTX Remix bridge, on the exact files above: the final suite on set m1203d (the stable gate, `v033-final-suite-1203`), the bar-service and compiler read-backs, and the save matrix. EA app 1.69.47 (laptop run): the parity items and the Depth128 rows; the EA suite (`ea2`) passed the release save matrix, the natural Isla Paradiso run and the book-carry crowd check, and the watchdog repro passed on both Steam and the EA app (the EA repro is still flaky and tracked). The results are listed in `docs/release-notes/v0.3.3.md`. We do not publish new speed numbers for this release.
+
 ## v0.3.2 (2026-11-25, maintenance release)
 
 A maintenance release on top of v0.3.1: mostly fixes for stuck Sims, crashes and mod compatibility, plus many fixes for Sims you do not control (townies, pets, boats, firefighters). Sims you play keep the game's own behavior. There is no new overall speed number in this release: no timing run was made for it, so the v0.3.1 table in the README stands. Everything from v0.3.0 and v0.3.1 stays.
@@ -11,7 +258,7 @@ A maintenance release on top of v0.3.1: mostly fixes for stuck Sims, crashes and
 - `ts3native-v0.3.2.zip` (Steam 1.67): `ts3native.asi` and `ts3native.ini`; replace both. The log shows `ts3native 0.36.305-m1124d`.
 - `ts3native-ea169-v0.3.2.zip` (EA app 1.69.47, `TS3.exe`): `ts3native.asi` and `ts3native.ini`; replace both.
 - `ts3fixes.package` (sha256 starts `f7c58a9c`): replace the v0.3.1 file.
-- Same setup as before (Apex Radiance with its RTX Remix bridge recommended), and nothing of ours is written into your save.
+- Same setup as before (Apex Radiance with its RTX Remix bridge recommended).
 
 ### Fixed
 
@@ -26,7 +273,6 @@ A maintenance release on top of v0.3.1: mostly fixes for stuck Sims, crashes and
 ### Sims you do not control
 
 Fixes by Dalexlol (PRs #478 to #592, #605 to #618, #622, #623, #632) unless noted. Each was tested by him in soak runs and repros; our side only checked that they are exact for your household. On by default:
-- **Door fast path for the route worker (`[DoorFast] Mode=2` + `doormirror`, on; by Dalexlol, PR #395, docs/269).** With the ts3fixes door mirror on, ts3native predicts EA's answer to the route worker's door asks for rules it can prove (plain doors, rule-free portals, elevators, single-gender doors, ladders, diving boards, non-Sim routers): Mode 1 compares only, Mode 2 answers NPC asks without the sim-thread round trip and still asks every 16th; household Sims always get the real ask and the first mismatch stops answers for the session. His runs: 0 mismatches in every shadow and answer run (IP, BP, SV); no hitch gain proven yet.
 
 - Townies you cannot see: drive off and park without long walks, enter rabbit holes without the trip, arrive at visits and community lots at once, skip repeated safe-spot searches, snap to the planned lane or trip end, choose a nearer community lot, and relax a failed plan instead of looping.
 - Boats: boat trips, placing and unsticking boats, houseboat gangway rescue and a cap on endless boat roaming.
@@ -75,7 +321,7 @@ A small fix release on top of v0.3.0: the fix for the game staying paused after 
 - `ts3native-v0.3.1.zip` (Steam 1.67): `ts3native.asi` and `ts3native.ini`; replace both. The log shows `ts3native 0.36.295a`.
 - `ts3native-ea169-v0.3.1.zip` (EA app 1.69.47, `TS3.exe`): `ts3native.asi` and `ts3native.ini`; replace both.
 - `ts3fixes.package` (sha256 starts `0662ff4a`): new in this release, replace the v0.3.0 file.
-- Everything else is as in v0.3.0: same settings switched on, same setup (Apex Radiance with its RTX Remix bridge recommended), and nothing of ours is written into your save.
+- Everything else is as in v0.3.0: same settings switched on, same setup (Apex Radiance with its RTX Remix bridge recommended).
 
 ### Fixed
 
@@ -104,7 +350,7 @@ The biggest release so far. On Steam the game's busiest script methods now run a
 - `ts3fixes.package`: new in this release; replace the old one. Use it together with this `ts3native` (sha256 starts `3f894ade`).
 - `ts3native-ea169-v0.3.0.zip` (EA app 1.69.47, `TS3.exe`): `ts3native.asi` and `ts3native.ini`, same `ts3fixes.package` as Steam. Tested on our EA app laptop (play, save, CAS and Buy, restart and load: all passed, no crash; asi sha256 starts `b37557e6`, ini `3c5133ca`).
 - **Recommended setup:** [Apex Radiance](https://github.com/loinyx/Sims3-ApexRadiance) with its RTX Remix bridge, plus this release. Plain DXVK still works but is best effort: no DXVK test run for this release.
-- Old saves load, and saves made with v0.3.0 load in v0.2.12 and in the unmodded game (tested, see below). Nothing of ours is written into your save.
+- Old saves load, and saves made with v0.3.0 load in v0.2.12 and in the unmodded game (tested, see below).
 
 ### Changed (switched on)
 

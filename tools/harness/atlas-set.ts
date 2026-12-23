@@ -55,7 +55,7 @@ export function stage(a: AtlasSet, o: { root?: string; atlas?: string; run?: (ar
   if (!existsSync(w)) throw new Error(`atlasSet ${a.set}: block world ${a.world} missing`);
   const got = sha(w); if (got !== a.sha256) throw new Error(`atlasSet ${a.set}: ${a.world} sha256 ${got.slice(0, 12)}, pinned ${a.sha256.slice(0, 12)}`);
   if (existsSync(stageDir(a, root))) throw new Error(`atlasSet ${a.set}: ${a.stage} exists but is not a complete stage (remove it, then stage again)`);
-  const atlas = o.atlas ?? atlasRoot(), run = o.run ?? ((args, cwd) => execFileSync(process.execPath, ['--max-old-space-size=8192', ...args], { cwd, encoding: 'utf8', timeout: 900000 }));
+  const atlas = o.atlas ?? atlasRoot(), run = o.run ?? ((args, cwd) => execFileSync(process.execPath, ['--max-old-space-size=8192', ...args], { windowsHide: true, cwd, encoding: 'utf8', timeout: 900000 }));
   log.push(run([join(atlas, 'tools', 'world-stitch.ts'), 'split', w, '--set', a.set, '--root', stageDir(a, root), '--sea', String(a.sea ?? 0), '--staging'], atlas).trim().split(/\r?\n/).slice(-1)[0]);
   log.push(run([join(atlas, 'tools', 'strip-pack.ts'), 'pack', manifestOf(a, root)], atlas).trim().split(/\r?\n/).slice(-1)[0]);
   if (!stageReady(a, root)) throw new Error(`atlasSet ${a.set}: split and pack ran, stage still incomplete`);

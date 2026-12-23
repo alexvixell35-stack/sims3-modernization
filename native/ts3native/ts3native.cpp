@@ -18,9 +18,17 @@
 #ifdef TS3N_RFTEST
 #define TS3NATIVE_VERSION "0.36.189-rftest1"  // docs/89 §18: repro ops 30-34, never a release
 #else
-#define TS3NATIVE_VERSION "0.36.308-m395"  // master set m395-1129 (merge of import/dalexlol-395-1129, #395 [DoorFast] Mode=2 + doormirror default ON; counters v921 at 0x6424)
-// was "0.36.308-dl3951129"  // import/dalexlol-395-1129: master 430428419 + Dalexlol PR #395 [DoorFast] (Mode=0)
-// was "0.36.308-m669"  // master set m669-1129 (merge of import/dalexlol-669-1129, #669 hotpaths; no native change)
+#define TS3NATIVE_VERSION "0.36.372-v036rc4"  // rc4 (rc3 + PR 1178 buff panel fix, npcstall repro fixes; native code unchanged) rc3 scope: rhexitshare, showerpeeplan ON; household-exemption audit native rows (docs/1024) on 0.36.351-rmc1217
+// was "0.36.351-rmc1217"  // docs/1025: [Cleanup] RetiredModules on 0.36.350-v035rc1 (master 2785b9179e)
+// was "0.36.350-v035rc1"  // v0.3.5 contributor release set (release/v035: dev master 58bc891e3 + import/v035-a + import/v035-b + #1021, #1003 fire hunks cut; clouding off; docs/handoff/release-v035.md)
+// was "0.36.351-hh1217n" (hh lane, before fold)
+// was "0.36.338-rc1211b"  // v0.3.4 RC set rc-v034-1211b: rc-v034-1210 + [DirWatchGuard] log path scrubbed (docs/890); rc1210 = (release/v034-rc: dev/master 26516094d + contributor PRs with in-game evidence, probe-out/pr-review-1210/RC-ON-LIST.md; clouding off)
+// was "0.36.312-c1205b"  // clouded integ set c1205b (gaps/clouded-integ-1205b: 11 clouded lanes merged, docs/handoff/clouded-integ-1205b.md)
+// was "0.36.311-m1203m"  // master set m1203m: v0.3.3 (m1203d) + public PR waves 1+2 (integration/prs-1203) + rewind-census + chain console fixes; counters v229, 6902 int32
+// was "0.36.309-m1203"  // master set m1203 (stable v0.3.3 gate set: m1201 + yieldrefuse.cpp fix; counters v229, 6902 int32)
+// was "0.36.308-m1201"  // master set m1201 (merge of feature/monojit-lazyretvt-1129 jit1129c: bar service RunBehavior via a delegate, [YieldRefuseDiag]; counters v229, 6902 int32)
+// was "0.36.308-m395"  // master set m395-1129
+// was "0.36.308-jit1129c"  // feature/monojit-lazyretvt-1129 on master 81da78314
 // was "0.36.308-lrv1129e"  // review 11-29: get_Current rows need Direct=1 too; was lrv1129d: on master 151108230 (K_STINARGFP lazy-body fix); get_Current rows admitted only with NewVt=1 + VtOps=1 (+ normalized twins for CoreModMatch=1); feature/monojit-lazyretvt-1129: kJitLrvRows (get_Current, LazyRetVt + NewVt + VtOps)
 // was "0.36.308-i8yb1129d"  // feature/jit-i8-inline-yb-1129: [MonoJit] I8Tmpl + YbInline (docs/537 §39, default 0) on master 851616afd (YieldBodies + clauses ON); YbInline stays out of clause yield bodies (the host corpus does not inline there)
 // was "0.36.308-ybc1129e"  // on master 151108230 (K_STINARGFP lazy-body fix); review 11-29 fixes (ret split by K_RET, HotReserve settles only on hash-known, held positions shrink per settled key); feature/jit-yieldbodies-clauses-1129: [MonoJit] YieldBodiesClauses (docs/537 §37, default 0, needs YieldBodies=1) on feature/jit-yieldbodies-1129 0.36.308-yb1129c (master 5e4b9287b, count-mode site table in chunks §38)
@@ -63,13 +71,8 @@
 // + feature/pccheck-1120 ([PcCheck] read-only PC check, docs/299, Notify default 0); its own builds keep "0.36.295-pccheck3"
 // + feature/keep-options-gpu-1119 ([EaCrashFixes] KeepOptionsOnGpuChange, docs/37 §12, default 0); its own builds keep "0.36.296-keepopt2"
 #endif
-// EA app 1.69 asi only (the Steam and retail asi keep their bytes): m1124b + the EA parity port (bugfix/ea-parity-into-m1124b).
-// Not a quoted TS3NATIVE_VERSION define, so queue.ts / pr-preflight.ts / experimental.ts still read the Steam version above.
-#if defined(TS3A_TABLE) && !defined(TS3A_RETAIL) && !defined(TS3N_RFTEST)
-#define TS3NATIVE_VERSION_EA "0.36.303-eam1124b2"
-#undef TS3NATIVE_VERSION
-#define TS3NATIVE_VERSION TS3NATIVE_VERSION_EA
-#endif
+// The EA app 1.69 asi reports the Steam version above (its "release: <version> EA" line names the edition). Its own define
+// (0.36.303-eam1124b2, until 2026-12-03) was never bumped after the EA parity port merged, so m1201 / m1203 EA builds misreported.
 
 typedef unsigned char u8;
 
@@ -562,6 +565,27 @@ static bool XcptWild(DWORD code) { return code == EXCEPTION_ILLEGAL_INSTRUCTION 
 static bool XcptPure(const EXCEPTION_RECORD* r) {
     return r->ExceptionCode == EXCEPTION_BREAKPOINT && (DWORD)(uintptr_t)r->ExceptionAddress == TS3A(0x0058D996);
 }
+// docs/885 §2: the last first-chance exception per thread (8 threads, the oldest slot is reused), for [HangStack]: a freeze
+// right after a handled fault (Apex's light-colour AVs) shows whether that thread faulted just before. Written without a
+// lock in the handler; a torn read only garbles one log field.
+struct XcptLast { DWORD tid, code, eip, addr, tick; LONG n; };
+static XcptLast g_xcptLast[8];
+static volatile LONG g_xcptLastI;
+static void XcptNote(const EXCEPTION_RECORD* r, DWORD eip) {
+    const DWORD tid = GetCurrentThreadId();
+    XcptLast* s = NULL;
+    for (XcptLast& x : g_xcptLast)
+        if (x.tid == tid) { s = &x; break; }
+    if (!s) s = &g_xcptLast[InterlockedIncrement(&g_xcptLastI) & 7], s->n = 0, s->tid = tid;
+    s->code = r->ExceptionCode, s->eip = eip, s->addr = r->NumberParameters > 1 ? (DWORD)r->ExceptionInformation[1] : 0;
+    s->tick = GetTickCount();
+    InterlockedIncrement(&s->n);
+}
+static const XcptLast* XcptLastOf(DWORD tid) {
+    for (const XcptLast& x : g_xcptLast)
+        if (tid && x.tid == tid && x.n) return &x;
+    return NULL;
+}
 static LONG CALLBACK XcptLog(EXCEPTION_POINTERS* e) {
     const EXCEPTION_RECORD* r = e->ExceptionRecord;
     const DWORD code = r->ExceptionCode;
@@ -569,6 +593,7 @@ static LONG CALLBACK XcptLog(EXCEPTION_POINTERS* e) {
     // 0xE0503401: P4's lazy stop (p4.cpp kP4LazyCode), caught by P4Guarded; not a crash (docs/94 §21.8.1)
     if (code == 0x406D1388 || code == 0x40010006 || code == 0x4001000A || code == DBG_CONTROL_C || code == 0xE0503401)
         return EXCEPTION_CONTINUE_SEARCH;
+    XcptNote(r, e->ContextRecord->Eip);
     if (code == 0xE06D7363 && InterlockedIncrement(&g_xcptCpp) > 2) return EXCEPTION_CONTINUE_SEARCH;
     HcdOnXcpt(e);  // docs/51 §948: [Crash] HeapCall, eip outside every module / C0000096 / C000001D, before the line caps (log only)
     // [CrashForensics] dump before the 16-line cap; not for our own probes' guarded reads (caught in ts3native)
@@ -646,7 +671,7 @@ static void ApplyGc(const wchar_t* ini) {
 }
 
 // --- Phase 2: negative cache for failed route plans (docs/11 Q5, docs/15 phase 2) ---
-// Counters for test tools: Frida `Module.findExportByName('ts3native.asi', 'ts3native_counters')`, read 6898 int32 (v228 [MonoJit] Count exit-site table jcs* at 0x6BB8 (docs/537 §38); v227 main-heap core reader mhc* at 0x6B90 (docs/362); v226 [Crash] HeapCall hcdAv656277 at 0x6B8C (docs/260 §9); v225 CullRaceWatch / CullDrainWait cr* / cdw* at 0x6B74 after v224 pause gate pg* at 0x6B60 (docs/338; docs/205 §2.3e); v223 CP-1 lot hub lh* at 0x6B48 (docs/321 §8); v222 [Diag] TaskSeam tsk* at 0x6AF8 after the v221 hold resV221 at 0x6A38 (docs/308); v220 [Diag] ModTime mdt* at 0x6A18 after v219 [EaCrashFixes] KeepOptionsOnGpuChange ko* at 0x6A08 (docs/37 §12) and the v215-v218 hold resV215_218[64] at 0x6908 (docs/298); v214 [GC] MarkHelpers g5* at 0x68A8 after v213 A10 own Kinds gate arScopeRefused / arPrereqRefused at 0x68A0 (docs/288 §4) (docs/287 §6); v212 [LotStream] Thumb thumb* at 0x6890 after v211 [GC] SubTimers gct* at 0x6850 (docs/287 §2); v210 unseen measure un/anx/aa/utRate at 0x6810 (docs/286 §5); v209 [AnimPhase] Split part 2 anx* at 0x6790; v208 [AnimPhase] Split anx* at 0x6590 (docs/22 §6.1); v207 [Startup] DxDiagCache ddc* at 0x6580 (docs/284); v206 [MonoJit] HotReserve jitHot* at 0x6578 (docs/537 §32); v205 [GC] IdleGate gcg* at 0x6538 (docs/281 §8); v204 [Experimental] HouseholdToo hhTooLift at 0x6534 (docs/271); v921 [DoorFast] df* at 0x6424 (contributor block, Dalexlol PR #395, docs/269) and v203 [MonoJit] FaultRecover fr* at 0x6524 after it (docs/537 §29); v201 [AnimPhase] an* at 0x63A4 and v202 [Compat] ap* / [StallWatch] ss* at 0x63E4 after v200 (lane L9, docs/22 §6, docs/148 §7, docs/67 §25); v200 [MemDiag] AllocSitesOwners ao* at 0x637C after v199 (docs/190 phase 3); v199 [MemDiag] Access ma* at 0x6354 after v919 (docs/190 phase 2); v919 [AudioStateDup] ad* / [PkgProbe] pp* at 0x6304 after v198, contributor block, docs/549; v198 [RouteAsync] KdUncutCeilMs kdUncut* at 0x62F4 after the v196/v197 placeholder resV196_197[10] at 0x62CC (docs/264); v918 [EaCrashFixes] BridgeHeightNaN bhnHits at 0x62C8 after the v195 placeholder, contributor block, version field stays 912; v195 placeholder resV195[8] at 0x62A8 after v194, held for [MonoJit] ClauseLazy guards (feature/monojit-clauselazy-guards); v194 [MonoJit] BoundCall bc* at 0x6278 after v193, v193 [Crash2Diag] c2* at 0x6258 after v192, v192 drain / LostRemovalFix waits by site ds* lrs* at 0x6178 after v191, v191 ReplanFromPosition START refusals arRf3 at 0x60C8 after v190, v190 FbApplyPending fbAp* at 0x60A8 after v189, v189 [GoalValidRO] UnseenDefer gvu* + gvattr diagnostics at 0x6018 after v188, v188 [MonoJit] R1 jitFull* / jitRegionKB and [Binder] TypeHandleDirect tdOn at 0x6008 after v187, v187 [AutShadow] Races R2c r2c* at 0x5FD0 after v186, v186 [EqualsFast] eq* at 0x5F90 after v185, v185 [AutShadow] Satb struct this sb* at 0x5F80 after v184, v184 [MonoSigGuard] msg* at 0x5F70 after v183, v183 [UafCheck] delayed-free quarantine uaf* at 0x5F58 after v182, v182 [CasTrim] realm shape check rl* at 0x5F48 after v181, v181 [CasTrim] WriteTrap tr* at 0x5F38 after v180, v180 [CasTrim] outfit save string check os* at 0x5F28 after v179, v179 watchdog-check job time wd* at 0x5F18 after v913, v913 [LotPool] Trim lp* at 0x5EF8 after v178, contributor block, v178 [CasTrim] ModelBuilder check mb* at 0x5EE8, v177 [PkgLock] pk* at 0x5EC8, v176 [CasTrim] CellGuard ctCellSeen / ctCellSkip at 0x5EC0 after v175, v175 [SteerRO] Retry srr* at 0x5E94, v174 [GoalValidRO] Attr gva* at 0x5E4C (docs/250 §7.0, §8), v173 [UnseenFallback] HostLate and [HitchAttr] JobNameMs at 0x5E38, v172 [Discourage] LostRemovalFix and GhostSweep at 0x5DE8, v171 [CasTrim] Mode 3 / 4 and docs/539 probes at 0x5D80, v169 [UnseenAnim] held table kdAaHeld* at 0x5D68 after the gap held for v167-v168, v165 [RouteAsync] KdExemptSeen kd* at 0x5D18, version field stays 912; v912 [CasTrim] ct* at 0x5CF0, v164 [MintFuse] Sub mf* at 0x5C98 in the block held for it, version field stays 912; v911 [MonoJit] Inline, Wide jitInlined at 0x5CE0, v910 [MonoJit] jit* at 0x5CA8, v909 [MonoJit] jitDirect at 0x5C6C, contributor block, docs/527, docs/537; v908 [MemDiag] RcRefCallers rrc* at 0x5C34 after v907, contributor block; v907 [IlPatch] ilp* at 0x5C14 after v906, contributor block; v906 [IdleCheckRO] SiteCLoopJump icJumpMode / icJumped at 0x5C0C after v905, contributor block; v905 [IdleCheckRO] SiteCLoop icLoop* at 0x5BD8 after v904, contributor block; v904 [Discourage] DestroyParkDx dx* at 0x5BCC after v903, contributor block; v903 [IdleCheckRO] SiteC ic* at 0x5B84 after v902, contributor block; v902 [RouteToObjRO] Tail rtoTail* at 0x5B78 after v901, contributor block; v901 [FootstepRO] fs* at 0x5B30 after v163, contributor block; v163 [GC] BlackListCapKB window gcLenientN / gcSwitchSec at 0x5B28 after v162, version field 163; v162 [GC] BlackListCapKB gc* at 0x5B10 after v161, version field 162; v161 [GcGrowLog] gw* at 0x5AE8 after v160, version field 161; v160 [SaveSlim] slimFails after v159, version field 160; v159 [UnseenRootMotion] Mode 2 SacsHold=3 bound-actor classes rm2SacsCls after v158, version field 159; v158 [UnseenRootMotion] Mode 1 walk-1 rescan rmSlW1Late after v157, version field 158; v157 [UnseenRootMotion] Mode 2 SacsHold + SACS driver / actor histograms after v156, version field 157; v156 [UnseenAnim] aaSlotReset / aaStale + [UnseenRootMotion] rmSlMissHold after v155, version field 156; v155 [UnseenRootMotion] Mode 2 script camera IC hooks after v154, version field 155; v154 [UnseenRootMotion] Mode 2 coarse unseen Sims after v153, version field 154; v153 [UnseenRootMotion] Mode 1 late starts after v152, version field 153; v152 [UnseenTable] lazy rows after v151, version field 152; v151 [UnseenRootMotion] after v150, version field 151; v147 [UnseenAnim] after v146, version field 147; v146 [EaCrashFixes] WorldAStarRefs + PortalFlagRefs after v145, version field 146; v145 [UnseenGhost] after v144; v144 [EaCrashFixes] MintDivGuard after v143, version field 144; v143 [MonoFast] CallPath after v142, version field 143; v142 [RouteAsync] WorkerWait after v141; v141 [EaCrashFixes] after v140, version field 141; v140 [UnseenFallback] FinishWalk holds after v139, version field 140; v139 [UnseenFallback] C1-C4 site fallbacks after v138, version field 139; v138 [UnseenFallback] after v137, version field 138; v137 [MemDiag] TypeGrowth + [GC] SqrtHeapLimit after v136 [ResourceCache] trim, version field 137; v135 PlanDeadlineMs sync-path exemptions after v134, version field 135; v134 [RouteAsync] KindDeadlines after v133; v133 [RouteSnap] LotUseReadout after v132; v132 [RouteSnap] PoolChunkMB / EpochHeap after v131; v129 [RouteSnap] StaleLotFp after reserved v126-v128, version field 129; v125 [RouteSnap] StaleLot after reserved v123 / v124, version field 125; v119 [IdleCheckRO] after v118, version field 119; v118 [GoalValidRO] slots kept, other branch; v117 CrashForensics ObjResLog after v116, version field 117; v116 CrashForensics EffectLog after v115, version field 116; v115 CrashForensics DrawGuards / OurEvents after v114, version field 115; v114 CrashForensics after v113, version field 114; v113 DeferPrivateFp after v112, version field 113; v112 P6 take kinds + Mode=2 cut sharing + per-job phase split after v111, version field 112; v111 watchpoint constructor-pair count + follow + replay audit rebase hold after v110, version field 111; v110 [Watchpoint] lot arm + child z / parent +0x30 writer probes after v109, version field 110; v109 job yield + sim job waits by site after v108, version field 109; v108 gate site 16 after v107; v107 PlanDrain after v106; v106 P5 steps 2-4 after v105 (layout of merge eaef8a1b; zeros without it); v105 RecsUnlocked after v104, version field 105; v104 refcount guard after v103; v103 job deadline + own waits + goal-step split after v102; v102 goal split + GoalGen D1 + H2 IC window after v101, version field 102; v101 foreign kinds after v100; v100 placement RO after v99; v99 plan deadline + fail memo after v98; v98 lock holders after v97; v97 sync plan phases after v96; v96 host-call split + DoorMemo after v93; v93 route-to-object RO appended after v95 at the 2026-10-22 0325 merge, version field stays 95; v95 F-G held-out count after v94, v94 design U phase 2 after v92, v92 route allocator sites after v91, v91 [Gate0RO] after v90, v90 replan dedupe after v88, all at the 2026-10-22 integration merge; version field 95; v88 cell memo probe appended after v89; v89 tail unlock; v87 route job phases; v86; v77 AvoidRO before v78, v79 unseen probe + throttle after v78, v80 unseen throttle phase 2, v81 foreign job cap, v83 unseen diagnostics, v84 foreign job split, v85 H2 counters, v86 acting early-out, no v52, v58 or v82 fields in this build).
+// Counters for test tools: Frida `Module.findExportByName('ts3native.asi', 'ts3native_counters')`, read 6902 int32 (v229 [YieldRefuseDiag] yr* at 0x6BC8 (docs/537 §40); v228 [MonoJit] Count exit-site table jcs* at 0x6BB8 (docs/537 §38); v227 main-heap core reader mhc* at 0x6B90 (docs/362); v226 [Crash] HeapCall hcdAv656277 at 0x6B8C (docs/260 §9); v225 CullRaceWatch / CullDrainWait cr* / cdw* at 0x6B74 after v224 pause gate pg* at 0x6B60 (docs/338; docs/205 §2.3e); v223 CP-1 lot hub lh* at 0x6B48 (docs/321 §8); v222 [Diag] TaskSeam tsk* at 0x6AF8 after the v221 hold resV221 at 0x6A38 (docs/308); v220 [Diag] ModTime mdt* at 0x6A18 after v219 [EaCrashFixes] KeepOptionsOnGpuChange ko* at 0x6A08 (docs/37 §12) and the v215-v218 hold resV215_218[64] at 0x6908 (docs/298); v214 [GC] MarkHelpers g5* at 0x68A8 after v213 A10 own Kinds gate arScopeRefused / arPrereqRefused at 0x68A0 (docs/288 §4) (docs/287 §6); v212 [LotStream] Thumb thumb* at 0x6890 after v211 [GC] SubTimers gct* at 0x6850 (docs/287 §2); v210 unseen measure un/anx/aa/utRate at 0x6810 (docs/286 §5); v209 [AnimPhase] Split part 2 anx* at 0x6790; v208 [AnimPhase] Split anx* at 0x6590 (docs/22 §6.1); v207 [Startup] DxDiagCache ddc* at 0x6580 (docs/284); v206 [MonoJit] HotReserve jitHot* at 0x6578 (docs/537 §32); v205 [GC] IdleGate gcg* at 0x6538 (docs/281 §8); v204 [Experimental] HouseholdToo hhTooLift at 0x6534 (docs/271); v203 [MonoJit] FaultRecover fr* at 0x6524 after the v921 placeholder resV921[64] at 0x6424 (docs/537 §29); v201 [AnimPhase] an* at 0x63A4 and v202 [Compat] ap* / [StallWatch] ss* at 0x63E4 after v200 (lane L9, docs/22 §6, docs/148 §7, docs/67 §25); v200 [MemDiag] AllocSitesOwners ao* at 0x637C after v199 (docs/190 phase 3); v199 [MemDiag] Access ma* at 0x6354 after v919 (docs/190 phase 2); v919 [AudioStateDup] ad* / [PkgProbe] pp* at 0x6304 after v198, contributor block, docs/549; v198 [RouteAsync] KdUncutCeilMs kdUncut* at 0x62F4 after the v196/v197 placeholder resV196_197[10] at 0x62CC (docs/264); v918 [EaCrashFixes] BridgeHeightNaN bhnHits at 0x62C8 after the v195 placeholder, contributor block, version field stays 912; v195 placeholder resV195[8] at 0x62A8 after v194, held for [MonoJit] ClauseLazy guards (feature/monojit-clauselazy-guards); v194 [MonoJit] BoundCall bc* at 0x6278 after v193, v193 [Crash2Diag] c2* at 0x6258 after v192, v192 drain / LostRemovalFix waits by site ds* lrs* at 0x6178 after v191, v191 ReplanFromPosition START refusals arRf3 at 0x60C8 after v190, v190 FbApplyPending fbAp* at 0x60A8 after v189, v189 [GoalValidRO] UnseenDefer gvu* + gvattr diagnostics at 0x6018 after v188, v188 [MonoJit] R1 jitFull* / jitRegionKB and [Binder] TypeHandleDirect tdOn at 0x6008 after v187, v187 [AutShadow] Races R2c r2c* at 0x5FD0 after v186, v186 [EqualsFast] eq* at 0x5F90 after v185, v185 [AutShadow] Satb struct this sb* at 0x5F80 after v184, v184 [MonoSigGuard] msg* at 0x5F70 after v183, v183 [UafCheck] delayed-free quarantine uaf* at 0x5F58 after v182, v182 [CasTrim] realm shape check rl* at 0x5F48 after v181, v181 [CasTrim] WriteTrap tr* at 0x5F38 after v180, v180 [CasTrim] outfit save string check os* at 0x5F28 after v179, v179 watchdog-check job time wd* at 0x5F18 after v913, v913 [LotPool] Trim lp* at 0x5EF8 after v178, contributor block, v178 [CasTrim] ModelBuilder check mb* at 0x5EE8, v177 [PkgLock] pk* at 0x5EC8, v176 [CasTrim] CellGuard ctCellSeen / ctCellSkip at 0x5EC0 after v175, v175 [SteerRO] Retry srr* at 0x5E94, v174 [GoalValidRO] Attr gva* at 0x5E4C (docs/250 §7.0, §8), v173 [UnseenFallback] HostLate and [HitchAttr] JobNameMs at 0x5E38, v172 [Discourage] LostRemovalFix and GhostSweep at 0x5DE8, v171 [CasTrim] Mode 3 / 4 and docs/539 probes at 0x5D80, v169 [UnseenAnim] held table kdAaHeld* at 0x5D68 after the gap held for v167-v168, v165 [RouteAsync] KdExemptSeen kd* at 0x5D18, version field stays 912; v912 [CasTrim] ct* at 0x5CF0, v164 [MintFuse] Sub mf* at 0x5C98 in the block held for it, version field stays 912; v911 [MonoJit] Inline, Wide jitInlined at 0x5CE0, v910 [MonoJit] jit* at 0x5CA8, v909 [MonoJit] jitDirect at 0x5C6C, contributor block, docs/527, docs/537; v908 [MemDiag] RcRefCallers rrc* at 0x5C34 after v907, contributor block; v907 [IlPatch] ilp* at 0x5C14 after v906, contributor block; v906 [IdleCheckRO] SiteCLoopJump icJumpMode / icJumped at 0x5C0C after v905, contributor block; v905 [IdleCheckRO] SiteCLoop icLoop* at 0x5BD8 after v904, contributor block; v904 [Discourage] DestroyParkDx dx* at 0x5BCC after v903, contributor block; v903 [IdleCheckRO] SiteC ic* at 0x5B84 after v902, contributor block; v902 [RouteToObjRO] Tail rtoTail* at 0x5B78 after v901, contributor block; v901 [FootstepRO] fs* at 0x5B30 after v163, contributor block; v163 [GC] BlackListCapKB window gcLenientN / gcSwitchSec at 0x5B28 after v162, version field 163; v162 [GC] BlackListCapKB gc* at 0x5B10 after v161, version field 162; v161 [GcGrowLog] gw* at 0x5AE8 after v160, version field 161; v160 [SaveSlim] slimFails after v159, version field 160; v159 [UnseenRootMotion] Mode 2 SacsHold=3 bound-actor classes rm2SacsCls after v158, version field 159; v158 [UnseenRootMotion] Mode 1 walk-1 rescan rmSlW1Late after v157, version field 158; v157 [UnseenRootMotion] Mode 2 SacsHold + SACS driver / actor histograms after v156, version field 157; v156 [UnseenAnim] aaSlotReset / aaStale + [UnseenRootMotion] rmSlMissHold after v155, version field 156; v155 [UnseenRootMotion] Mode 2 script camera IC hooks after v154, version field 155; v154 [UnseenRootMotion] Mode 2 coarse unseen Sims after v153, version field 154; v153 [UnseenRootMotion] Mode 1 late starts after v152, version field 153; v152 [UnseenTable] lazy rows after v151, version field 152; v151 [UnseenRootMotion] after v150, version field 151; v147 [UnseenAnim] after v146, version field 147; v146 [EaCrashFixes] WorldAStarRefs + PortalFlagRefs after v145, version field 146; v145 [UnseenGhost] after v144; v144 [EaCrashFixes] MintDivGuard after v143, version field 144; v143 [MonoFast] CallPath after v142, version field 143; v142 [RouteAsync] WorkerWait after v141; v141 [EaCrashFixes] after v140, version field 141; v140 [UnseenFallback] FinishWalk holds after v139, version field 140; v139 [UnseenFallback] C1-C4 site fallbacks after v138, version field 139; v138 [UnseenFallback] after v137, version field 138; v137 [MemDiag] TypeGrowth + [GC] SqrtHeapLimit after v136 [ResourceCache] trim, version field 137; v135 PlanDeadlineMs sync-path exemptions after v134, version field 135; v134 [RouteAsync] KindDeadlines after v133; v133 [RouteSnap] LotUseReadout after v132; v132 [RouteSnap] PoolChunkMB / EpochHeap after v131; v129 [RouteSnap] StaleLotFp after reserved v126-v128, version field 129; v125 [RouteSnap] StaleLot after reserved v123 / v124, version field 125; v119 [IdleCheckRO] after v118, version field 119; v118 [GoalValidRO] slots kept, other branch; v117 CrashForensics ObjResLog after v116, version field 117; v116 CrashForensics EffectLog after v115, version field 116; v115 CrashForensics DrawGuards / OurEvents after v114, version field 115; v114 CrashForensics after v113, version field 114; v113 DeferPrivateFp after v112, version field 113; v112 P6 take kinds + Mode=2 cut sharing + per-job phase split after v111, version field 112; v111 watchpoint constructor-pair count + follow + replay audit rebase hold after v110, version field 111; v110 [Watchpoint] lot arm + child z / parent +0x30 writer probes after v109, version field 110; v109 job yield + sim job waits by site after v108, version field 109; v108 gate site 16 after v107; v107 PlanDrain after v106; v106 P5 steps 2-4 after v105 (layout of merge eaef8a1b; zeros without it); v105 RecsUnlocked after v104, version field 105; v104 refcount guard after v103; v103 job deadline + own waits + goal-step split after v102; v102 goal split + GoalGen D1 + H2 IC window after v101, version field 102; v101 foreign kinds after v100; v100 placement RO after v99; v99 plan deadline + fail memo after v98; v98 lock holders after v97; v97 sync plan phases after v96; v96 host-call split + DoorMemo after v93; v93 route-to-object RO appended after v95 at the 2026-10-22 0325 merge, version field stays 95; v95 F-G held-out count after v94, v94 design U phase 2 after v92, v92 route allocator sites after v91, v91 [Gate0RO] after v90, v90 replan dedupe after v88, all at the 2026-10-22 integration merge; version field 95; v88 cell memo probe appended after v89; v89 tail unlock; v87 route job phases; v86; v77 AvoidRO before v78, v79 unseen probe + throttle after v78, v80 unseen throttle phase 2, v81 foreign job cap, v83 unseen diagnostics, v84 foreign job split, v85 H2 counters, v86 acting early-out, no v52, v58 or v82 fields in this build).
 struct Ts3nCounters {
     LONG version;      // layout version, 4
     LONG enabled;      // 1 when the Route_PlanLocked detour is installed
@@ -3541,6 +3566,11 @@ struct Ts3nCounters {
     volatile LONG jcsEntries;               // +0x6BBC, exit sites recorded
     volatile LONG jcsKB;                    // +0x6BC0, KB committed by the chunks
     volatile LONG jcsDrop;                  // +0x6BC4, sites dropped past the cap (their exits are not counted)
+    // v229 [YieldRefuseDiag] (docs/537 §40, yieldrefuse.cpp): EA yield refusals at the throw block 0xE593B7
+    LONG yrOn;                              // +0x6BC8, 1 = the detour is live
+    volatile LONG yrRefusals;               // +0x6BCC, refusals seen (each one throws NotSupportedException)
+    volatile LONG yrFlagClear;              // +0x6BD0, of them: state+0x148 clear (the rest: a record's finally or .ctor/.cctor)
+    volatile LONG yrLinesDropped;           // +0x6BD4, lines past MaxLines (counted only)
 };
 // [RouteAsync] ReadyDrain (default 0, docs: issue "why off-screen plans take 500-800 ms"): on the READY poll of the job the worker
 // runs now, serve every managed call it posts within a small budget (not one per poll), and answer "done" in the same poll when
@@ -3670,6 +3700,7 @@ static void PelLogCounters();  // tailunlock.cpp (docs/673 §9: [RouteAsync] Pla
 static void PtLogCounters();   // placero.cpp (docs/670)
 static void FglLogCounters();   // fglprof.cpp (docs/671)
 static void SwgLogCounters();   // swarmguard.cpp (docs/678)
+static void DwgLogCounters();   // dirwatch.cpp (docs/890)
 static void EpLogCounters();   // epro.cpp (docs/670 §8)
 static void SrLogCounters();   // steerro.cpp (docs/670 §7)
 static void CnLogCounters();   // connro.cpp (docs/670 §15)
@@ -3684,6 +3715,7 @@ static void DiscRfLog();  // discourage.cpp (docs/89 §18)
 // docs/183 §7 (jobyield.cpp): [RouteAsync] JobYieldFollowed and the minute line's counts (the sim thread writes them)
 static LONG g_jyFollowed;
 static LONG g_jyParkedN, g_jyBackN, g_jyDropN, g_jyLostN, g_jyActiveN;  // records parked / put back / dropped / expired or no slot; asks on a followed route
+static LONG g_jyOwnAsks, g_jyOwnDone, g_jyOwnDrainDue;  // docs/664 readyowndone (JOBBUSY op 3, jobyield.cpp JyReadyBusy); sim thread only
 static void PfLog();      // docs/631 §5 (below)
 static void MaybeLogCounters(ULONGLONG now) {
     LONG64 next = g_nextLog;
@@ -3752,6 +3784,9 @@ static void MaybeLogCounters(ULONGLONG now) {
             c.swN[1], c.swUs[1] / 1000, c.swYieldable[1], c.swN[2], c.swUs[2] / 1000, c.swYieldable[2], c.swN[3],
             c.swUs[3] / 1000, c.swYieldable[3], c.swN[4], c.swUs[4] / 1000, c.swYieldable[4], c.swN[5], c.swUs[5] / 1000,
             c.swYieldable[5], c.swMaxUs / 1000, c.jyMode, c.jyAsks, c.jyBusy, g_jyParkedN, g_jyBackN, g_jyDropN, g_jyLostN, g_jyActiveN);
+    if (c.asyncReady && g_jyOwnAsks)  // docs/664 readyowndone (ts3fixes), its own line: the line above keeps its format
+        Log("route jobs ready own: asks %ld, own job done and READY let through %ld, of those with a footprint drain due (kept busy) %ld",
+            g_jyOwnAsks, g_jyOwnDone, g_jyOwnDrainDue);
     if (c.avReady)  // docs/137
         Log("avoid RO: mode %ld shadow %ld hit %ld miss %ld (site %ld) B %ld fallbacks %ld/%ld/%ld/%ld/%ld/%ld/%ld/%ld/%ld/%ld T-AV %ld "
             "shadow %ld (mismatch %ld B %ld query %ld order %ld simscan %ld) writeInRo %ld", c.avMode, c.avShadow, c.avTakenHit,
@@ -3768,6 +3803,7 @@ static void MaybeLogCounters(ULONGLONG now) {
     PtLogCounters();   // docs/670 (nothing until [PlaceTestRO] is installed)
     FglLogCounters();   // docs/671 (nothing until [FglProf] is installed)
     SwgLogCounters();   // docs/678 (nothing until [SwarmGuard] is installed)
+    DwgLogCounters();   // docs/890 (nothing until [DirWatchGuard] is installed)
     EpLogCounters();   // docs/670 §8 (nothing until [EditPathRO] is installed)
     SrLogCounters();   // docs/670 §7 (nothing until [SteerRO] is installed)
     CnLogCounters();   // docs/670 §15 (nothing until [ConnRoomsRO] is installed)
@@ -4868,7 +4904,6 @@ static u64 KdFollower(DWORD handle);  // sim thread, at START
 static u64 RfGoal(DWORD handle);      // sim thread, at START: destinations hash for routefail retry
 static LONG RfIaPeek(DWORD handle);   // sim thread, at START: the routefail interaction id ts3fixes sent with the scope (docs/226)
 static LONG KdScopeTake(DWORD handle);
-static LONG KdScopePeek(DWORD handle);  // sim thread, at START: the scope ts3fixes sent for this route, 0 = none (not taken)
 static void KdScopeSet(DWORD handle, LONG scope, LONG ia = 0);
 static void RfJobNote(const AsyncJob* j, bool capped, LONG us, const JobSplit& s, LONG capUs, int cutMask);
 static void KdStuckMark(DWORD handle);
@@ -5118,11 +5153,11 @@ static void RewindParkInit(const wchar_t* ini) {
     PathFmt(name, L"Local\\rewind-ts3n-%lu", GetCurrentProcessId());
     HANDLE m = CreateFileMappingW(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, sizeof(RwPark), name);
     RwPark* p = m ? (RwPark*)MapViewOfFile(m, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(RwPark)) : NULL;
-    if (!p) { Log("FAIL [Rewind] Park: mapping %ls (err %lu)", name, GetLastError()); return; }
+    if (!p) { Log("FAIL [Rewind] Park: mapping %ls (err %lu)", name, GetLastError()); return; }  // log-path: ok kernel mapping name
     p->version = 1;
     p->magic = 0x4E545752;  // 'RWTN', written last: the tool reads the block only with it
     g_rwPark = p;
-    Log("[Rewind] Park on: the route worker parks in its idle wait when %ls asks", name);
+    Log("[Rewind] Park on: the route worker parks in its idle wait when %ls asks", name);  // log-path: ok kernel mapping name
     if (HANDLE t = CreateThread(NULL, 64 * 1024, RewindKeepAsync, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL)) CloseHandle(t);
 }
 // [Rewind] Park=1 only (docs/270 §32): keeps mswsock's async thread from ending during a long job. A rewind refuses a
@@ -5513,7 +5548,8 @@ static void SwNote(int site, LONG us, bool yieldable, DWORD handle, bool own) {
 // docs/183 JOBBUSY (ts3fixes RouteBackoff.cs StepAside, GetOption2 with optHi 0x85000000; bit 63 has no name, so the game and
 // older builds answer false and the plan goes on as before): jobyield.cpp. op 0 = poll (true = a job runs that this plan
 // would wait for here, and the caller may sleep a tick instead), 1 = the caller stops stepping aside and plans now, 2 = the
-// caller left its sleep by an exception.
+// caller left its sleep by an exception; 3 = AsyncWait's READY gate on the plan's own route (docs/664 readyowndone: not busy
+// once that route's job is done, unless READY would force a footprint drain).
 static const DWORD kJobBusyHi = 0x85000000;
 static u8 JyBusy(DWORD handle, DWORD op);
 static void JyDrop(DWORD handle);
@@ -6197,16 +6233,9 @@ static u8 BpMsg(DWORD lo, DWORD hi);   // boatprobe.cpp: ts3fixes boatplace / bo
 static const DWORD kWouldHi = 0x88000000;
 // docs/271 [Experimental] HouseholdToo (default 0): 1 = the realistic-only household exemptions (docs/271 rows marked yes) let a
 // household, selected or unknown-scope ask through like a seen NPC's. Teleports, fakes, cuts, skips and every crash guard keep the
-// exemption (they never call HhExempt). Read once at start; ts3fixes asks it through q 14 (PlayerSims.cs HouseholdExempt).
+// exemption. Read once at start; ts3fixes asks it through q 14 (PlayerSims.cs HouseholdExempt). Since 2026-12-17 (Rodney,
+// docs/1024) no native realistic site exempts household Sims any more, so the native predicate HhExempt is gone (hhTooLift stays 0).
 static int g_hhToo;
-// the shared native predicate: hh = this ask is household, selected or unknown scope. true = keep the exemption (vanilla);
-// flag on: false, counted. New household-exempt sites that stay realistic with the flag on call this; others keep their own test.
-static bool HhExempt(bool hh) {
-    if (!hh) return false;
-    if (g_hhToo != 1) return true;
-    InterlockedIncrement(&ts3native_counters.hhTooLift);
-    return false;
-}
 static int g_ipOn;  // docs/325 [InstProbe] Enabled (default 0): ts3fixes instprobe times Sim instantiate / destroy from game start; asked once through q 15
 static int g_rlOn;  // docs/261 §6 L1 [RouteAsync] ReplanLog (default 0): ts3fixes logs own Replan calls; asked once through q 10
 static u8 ArWould(DWORD handle, DWORD q) {
@@ -6246,13 +6275,10 @@ static u8 ArRf3(int idx, bool fgn, DWORD handle, u8 r, int why = -1) {
     return r;
 }
 static bool ReadyDrain(AsyncJob* j);  // [RouteAsync] ReadyDrain, below
-// docs/288 §4: own-task [RouteAsync] Kinds STARTs (kinds 1-3, not WatchdogKind2's tagged one) start only for a route known unseen
-// (ts3fixes scope 2, sent right before the START), and with KindsMode 1 only while H2Ic (all 7 slots, Mode 1) and RefcountGuard
-// (Mode 1) guard the footprint races a job opens (docs/177 §4/§7). Household, selected, seen-NPC, unknown and no-answer routes
-// plan synchronously (vanilla). [Experimental] HouseholdToo lifts the scope part (the worker runs the game's own IC: realistic,
-// docs/271), never the guard part. Set by InstallA10 whenever Kinds has a bit; 0 = ungated (selftest's A10 cases only).
-// The scope is peeked, not taken: a refused START's sync plan still needs it (KdSyncCeilUs), and ts3fixes clears it at every
-// plan end (UfPlan finally, op 12), so a later START of the route never reads a stale unseen answer.
+// docs/288 §4: own-task [RouteAsync] Kinds STARTs (kinds 1-3, not WatchdogKind2's tagged one) start with KindsMode 1 only while
+// H2Ic (all 7 slots, Mode 1) and RefcountGuard (Mode 1) guard the footprint races a job opens (docs/177 §4/§7). No scope part
+// since 2026-12-17 (Rodney, docs/1024): the worker runs the game's own IC, so every router (household, selected, seen, unknown)
+// may start; arScopeRefused stays 0. Set by InstallA10 whenever Kinds has a bit; 0 = ungated (selftest's A10 cases only).
 static int g_arOwnGate;
 static bool ArOwnGateOk(DWORD handle) {
     Ts3nCounters& k = ts3native_counters;
@@ -6261,13 +6287,12 @@ static bool ArOwnGateOk(DWORD handle) {
         InterlockedIncrement(&k.arPrereqRefused);
         return false;
     }
-    if (KdScopePeek(handle) == 2 || !HhExempt(true)) return true;
-    InterlockedIncrement(&k.arScopeRefused);
-    return false;
+    (void)handle;
+    return true;
 }
 static u8 __cdecl GetOptionHook(DWORD handle, DWORD optLo, DWORD optHi, DWORD options2) {
     if ((u8)options2 && optHi == kWouldHi) return ArWould(handle, optLo);
-    if ((u8)options2 && optHi == kJobBusyHi && optLo <= 2) return JyBusy(handle, optLo);  // docs/183
+    if ((u8)options2 && optHi == kJobBusyHi && optLo <= 3) return JyBusy(handle, optLo);  // docs/183; op 3 = docs/664 readyowndone
     if ((u8)options2 && optHi == 0x83000000 && (optLo == 1 || optLo == 2 || optLo == 4)) return UfMsg(handle, optLo);  // docs/202; 4 = VIEW? (KdCutCamRecheck=2)
     if ((u8)options2 && optHi == 0x83000000 && (optLo & 0xFFFF00FF) == 3) return GvuMsg(handle, optLo >> 8 & 0xFF);  // docs/250 §7.3 B2 DEFER?
     if ((u8)options2 && (optHi & 0xFF00FFFF) == 0x83000000 && (optHi >> 16 & 0xFF) >= 3) return UfCamMsg(optLo, optHi);  // docs/202 §2.1
@@ -6693,6 +6718,7 @@ static void SlimNote(const unsigned char* info);
 static void SlimStart(DWORD r);
 static void SlimWait();
 #include "apex.cpp"
+#include "retired.cpp"  // docs/1025: [Cleanup] RetiredModules (needs apex.cpp UserSims3Dir)
 #include "s3mm.cpp"  // docs/291 §6: [Compat] S3mmStandDown (before mintcall, monojit, autshadow)
 #include "savewrite.cpp"
 #include "decompress.cpp"
@@ -6735,6 +6761,8 @@ static void SlimWait();
 #include "p10.cpp"
 #include "a10.cpp"
 #include "simloop.cpp"
+#include "interpdepth.h"  // docs/873: [Interp] Depth128 record base (before monothread, mintcall, monojit)
+#include "interpdepth.cpp"
 #include "monothread.cpp"
 #include "lotstream.cpp"
 #include "jobqueue.cpp"
@@ -6775,12 +6803,12 @@ static_assert(offsetof(Ts3nCounters, aoReady) == 0x56D0 && offsetof(Ts3nCounters
 static_assert(offsetof(Ts3nCounters, rmReady) == 0x5830 && offsetof(Ts3nCounters, rmK) == 0x5840 && offsetof(Ts3nCounters, rmTailN) == 0x5890 &&
               offsetof(Ts3nCounters, rmZoneN) == 0x58C0 && offsetof(Ts3nCounters, rmDeltaN) == 0x5900 &&
               offsetof(Ts3nCounters, rmSlFallback) == 0x5928 && offsetof(Ts3nCounters, rmSpare) == 0x5944 &&
-              sizeof(Ts3nCounters) == 6898 * 4, "v151 layout (docs/registry.md)");
+              sizeof(Ts3nCounters) == 6902 * 4, "v151 layout (docs/registry.md)");
 static_assert(offsetof(Ts3nCounters, utbRowCalc) == 0x5950 && offsetof(Ts3nCounters, utbForced) == 0x5960, "v152 layout (docs/registry.md)");
-static_assert(offsetof(Ts3nCounters, rmSlIns) == 0x5964 && offsetof(Ts3nCounters, rmSlCandFull) == 0x5980 && sizeof(Ts3nCounters) == 6898 * 4,
+static_assert(offsetof(Ts3nCounters, rmSlIns) == 0x5964 && offsetof(Ts3nCounters, rmSlCandFull) == 0x5980 && sizeof(Ts3nCounters) == 6902 * 4,
               "v153 layout (docs/registry.md)");
 static_assert(offsetof(Ts3nCounters, gwMode) == 0x5AE8 && offsetof(Ts3nCounters, gwXmlMaxKB) == 0x5B0C && offsetof(Ts3nCounters, gcCapKB) == 0x5B10 &&
-                  offsetof(Ts3nCounters, gcExpandStreakMax) == 0x5B20 && offsetof(Ts3nCounters, gcSwitchSec) == 0x5B2C && sizeof(Ts3nCounters) == 6898 * 4,
+                  offsetof(Ts3nCounters, gcExpandStreakMax) == 0x5B20 && offsetof(Ts3nCounters, gcSwitchSec) == 0x5B2C && sizeof(Ts3nCounters) == 6902 * 4,
               "v161 + v162 + v163 layout (docs/registry.md)");
 static_assert(offsetof(Ts3nCounters, fsReady) == 0x5B30 && offsetof(Ts3nCounters, fsMode) == 0x5B34 && offsetof(Ts3nCounters, fsNearDiff) == 0x5B74,
               "v901 [FootstepRO] layout");
@@ -6795,44 +6823,46 @@ static_assert(offsetof(Ts3nCounters, icJumpMode) == 0x5C0C && offsetof(Ts3nCount
 static_assert(offsetof(Ts3nCounters, ilpOn) == 0x5C14 && offsetof(Ts3nCounters, ilpFaults) == 0x5C30, "v907 [IlPatch] layout");
 static_assert(offsetof(Ts3nCounters, rrcOn) == 0x5C34 && offsetof(Ts3nCounters, rrcHookNs) == 0x5C50, "v908 [MemDiag] RcRefCallers layout");
 static_assert(offsetof(Ts3nCounters, maOn) == 0x6354 && offsetof(Ts3nCounters, maLines) == 0x6378, "v199 [MemDiag] Access layout");
-static_assert(offsetof(Ts3nCounters, aoOn) == 0x637C && offsetof(Ts3nCounters, aoUntrKB) == 0x63A0 && sizeof(Ts3nCounters) == 6898 * 4, "v200 [MemDiag] AllocSitesOwners layout");
-static_assert(offsetof(Ts3nCounters, dfMode) == 0x6424 && offsetof(Ts3nCounters, frOn) == 0x6524 && offsetof(Ts3nCounters, frTestCalls) == 0x6530 && sizeof(Ts3nCounters) == 6898 * 4, "v203 [MonoJit] FaultRecover layout (docs/registry.md)");
-static_assert(offsetof(Ts3nCounters, hhTooLift) == 0x6534 && sizeof(Ts3nCounters) == 6898 * 4, "v204 [Experimental] HouseholdToo layout (docs/registry.md)");
-static_assert(offsetof(Ts3nCounters, gcgMode) == 0x6538 && offsetof(Ts3nCounters, gcgSpare) == 0x6570 && sizeof(Ts3nCounters) == 6898 * 4, "v205 [GC] IdleGate layout (docs/registry.md)");
-static_assert(offsetof(Ts3nCounters, anxReady) == 0x6590 && offsetof(Ts3nCounters, anxPhUs) == 0x66D4 && offsetof(Ts3nCounters, anxLocoUs) == 0x6770 && offsetof(Ts3nCounters, anxSpare) == 0x677C && sizeof(Ts3nCounters) == 6898 * 4, "v208 [AnimPhase] Split layout (docs/registry.md)");
+static_assert(offsetof(Ts3nCounters, aoOn) == 0x637C && offsetof(Ts3nCounters, aoUntrKB) == 0x63A0 && sizeof(Ts3nCounters) == 6902 * 4, "v200 [MemDiag] AllocSitesOwners layout");
+static_assert(offsetof(Ts3nCounters, dfMode) == 0x6424 && offsetof(Ts3nCounters, frOn) == 0x6524 && offsetof(Ts3nCounters, frTestCalls) == 0x6530 && sizeof(Ts3nCounters) == 6902 * 4, "v203 [MonoJit] FaultRecover layout (docs/registry.md)");
+static_assert(offsetof(Ts3nCounters, hhTooLift) == 0x6534 && sizeof(Ts3nCounters) == 6902 * 4, "v204 [Experimental] HouseholdToo layout (docs/registry.md)");
+static_assert(offsetof(Ts3nCounters, gcgMode) == 0x6538 && offsetof(Ts3nCounters, gcgSpare) == 0x6570 && sizeof(Ts3nCounters) == 6902 * 4, "v205 [GC] IdleGate layout (docs/registry.md)");
+static_assert(offsetof(Ts3nCounters, anxReady) == 0x6590 && offsetof(Ts3nCounters, anxPhUs) == 0x66D4 && offsetof(Ts3nCounters, anxLocoUs) == 0x6770 && offsetof(Ts3nCounters, anxSpare) == 0x677C && sizeof(Ts3nCounters) == 6902 * 4, "v208 [AnimPhase] Split layout (docs/registry.md)");
 static_assert(offsetof(Ts3nCounters, anxTsN) == 0x6790 && offsetof(Ts3nCounters, anxEvN) == 0x67E0 && offsetof(Ts3nCounters, anxLocoPassUs) == 0x67F4 && offsetof(Ts3nCounters, anxSpare2) == 0x67F8, "v209 [AnimPhase] Split part 2 layout (docs/registry.md)");
 static_assert(offsetof(Ts3nCounters, unThunkN) == 0x6810 && offsetof(Ts3nCounters, aaPreUs) == 0x6830 && offsetof(Ts3nCounters, utRateCatchUpUs) == 0x6838 && offsetof(Ts3nCounters, v210Spare) == 0x683C, "v210 unseen measure layout (docs/registry.md)");
 static_assert(offsetof(Ts3nCounters, gctReady) == 0x6850 && offsetof(Ts3nCounters, gctStopN) == 0x6860 && offsetof(Ts3nCounters, gctSweepN) == 0x6878 && offsetof(Ts3nCounters, gctClearUs) == 0x688C && offsetof(Ts3nCounters, thumbCalls) == 0x6890 && offsetof(Ts3nCounters, thumbOffSim) == 0x689C, "v212 [LotStream] Thumb layout (docs/registry.md)");
-static_assert(offsetof(Ts3nCounters, arScopeRefused) == 0x68A0 && offsetof(Ts3nCounters, arPrereqRefused) == 0x68A4 && offsetof(Ts3nCounters, g5Mode) == 0x68A8 && offsetof(Ts3nCounters, g5Donated) == 0x68C0 && offsetof(Ts3nCounters, g5VerifyN) == 0x68E0 && offsetof(Ts3nCounters, g5StateApply) == 0x68F0 && offsetof(Ts3nCounters, g5VerifySub) == 0x68FC && offsetof(Ts3nCounters, g5Spare) == 0x6904 && sizeof(Ts3nCounters) == 6898 * 4, "v214 [GC] MarkHelpers layout (docs/registry.md)");
-static_assert(offsetof(Ts3nCounters, jitHotHeld) == 0x6578 && offsetof(Ts3nCounters, jitHotKB) == 0x657C && sizeof(Ts3nCounters) == 6898 * 4, "v206 [MonoJit] HotReserve layout (docs/registry.md)");
+static_assert(offsetof(Ts3nCounters, arScopeRefused) == 0x68A0 && offsetof(Ts3nCounters, arPrereqRefused) == 0x68A4 && offsetof(Ts3nCounters, g5Mode) == 0x68A8 && offsetof(Ts3nCounters, g5Donated) == 0x68C0 && offsetof(Ts3nCounters, g5VerifyN) == 0x68E0 && offsetof(Ts3nCounters, g5StateApply) == 0x68F0 && offsetof(Ts3nCounters, g5VerifySub) == 0x68FC && offsetof(Ts3nCounters, g5Spare) == 0x6904 && sizeof(Ts3nCounters) == 6902 * 4, "v214 [GC] MarkHelpers layout (docs/registry.md)");
+static_assert(offsetof(Ts3nCounters, jitHotHeld) == 0x6578 && offsetof(Ts3nCounters, jitHotKB) == 0x657C && sizeof(Ts3nCounters) == 6902 * 4, "v206 [MonoJit] HotReserve layout (docs/registry.md)");
 static_assert(offsetof(Ts3nCounters, jitOn) == 0x5CA8 && offsetof(Ts3nCounters, jitCodeKB) == 0x5CDC, "v910 [MonoJit] layout");
 static_assert(offsetof(Ts3nCounters, jitInlined) == 0x5CE0 && offsetof(Ts3nCounters, jitWideNo) == 0x5CEC, "v911 [MonoJit] Inline, Wide layout");
 static_assert(offsetof(Ts3nCounters, jitDirect) == 0x5C6C && offsetof(Ts3nCounters, jitTrapUnknown) == 0x5C94, "v909 [MonoJit] Direct, Trap layout");
 static_assert(offsetof(Ts3nCounters, ctMode) == 0x5CF0 && offsetof(Ts3nCounters, ctOtherThread) == 0x5D14, "v912 [CasTrim] layout");
 static_assert(offsetof(Ts3nCounters, pkMode) == 0x5EC8 && offsetof(Ts3nCounters, pkDeferMax) == 0x5EE4, "v177 [PkgLock] layout");
-static_assert(offsetof(Ts3nCounters, adMode) == 0x6304 && offsetof(Ts3nCounters, ppMode) == 0x6314 && offsetof(Ts3nCounters, ppSpare) == 0x6350 && sizeof(Ts3nCounters) == 6898 * 4, "v919 [AudioStateDup] / [PkgProbe] layout");
+static_assert(offsetof(Ts3nCounters, adMode) == 0x6304 && offsetof(Ts3nCounters, ppMode) == 0x6314 && offsetof(Ts3nCounters, ppSpare) == 0x6350 && sizeof(Ts3nCounters) == 6902 * 4, "v919 [AudioStateDup] / [PkgProbe] layout");
 static_assert(offsetof(Ts3nCounters, dfMode) == 0x6424 && offsetof(Ts3nCounters, dfAnswer) == 0x6428 && offsetof(Ts3nCounters, dfNo) == 0x6444 &&
-                  offsetof(Ts3nCounters, dfAnswered) == 0x6468 && offsetof(Ts3nCounters, dfDoorLocked) == 0x6480 && sizeof(Ts3nCounters) == 6898 * 4,
+                  offsetof(Ts3nCounters, dfAnswered) == 0x6468 && offsetof(Ts3nCounters, dfDoorLocked) == 0x6480 && sizeof(Ts3nCounters) == 6902 * 4,
               "v921a [DoorFast] layout (docs/registry.md)");
 static_assert(offsetof(Ts3nCounters, dfMissRec) == 0x6484 && offsetof(Ts3nCounters, dfInvAll) == 0x64A8 && offsetof(Ts3nCounters, dfType) == 0x64BC &&
-                  offsetof(Ts3nCounters, dfHidN) == 0x64F4 && sizeof(Ts3nCounters) == 6898 * 4,
+                  offsetof(Ts3nCounters, dfHidN) == 0x64F4 && sizeof(Ts3nCounters) == 6902 * 4,
               "v921b [DoorFast] coverage layout (docs/registry.md)");
 static_assert(offsetof(Ts3nCounters, dfPredC) == 0x64FC && offsetof(Ts3nCounters, dfPredG) == 0x650C && offsetof(Ts3nCounters, dfMisC) == 0x6510 &&
-                  offsetof(Ts3nCounters, dfMisG) == 0x6520 && sizeof(Ts3nCounters) == 6898 * 4,
+                  offsetof(Ts3nCounters, dfMisG) == 0x6520 && sizeof(Ts3nCounters) == 6902 * 4,
               "v921c [DoorFast] rules c-g layout (docs/registry.md)");
 static_assert(offsetof(Ts3nCounters, fbApN) == 0x60A8 && offsetof(Ts3nCounters, fbApSpare) == 0x60C4, "v190 FbApplyPending layout");
 static_assert(offsetof(Ts3nCounters, arRf3) == 0x60C8 && offsetof(Ts3nCounters, arRf3Spare) == 0x6170, "v191 arRf3 layout");
 static_assert(offsetof(Ts3nCounters, dsN) == 0x6178 && offsetof(Ts3nCounters, lrsN) == 0x6238 && offsetof(Ts3nCounters, dsSpare) == 0x6250 &&
               DS_N == 16, "v192 drain sites layout");
 static_assert(offsetof(Ts3nCounters, resV215) == 0x6908 && offsetof(Ts3nCounters, jitYbOn) == 0x69C8 && offsetof(Ts3nCounters, jitYbAbandon) == 0x69E4 && offsetof(Ts3nCounters, jitYbcOn) == 0x69E8 && offsetof(Ts3nCounters, jitYbcSpare) == 0x6A04 && offsetof(Ts3nCounters, koMode) == 0x6A08 && offsetof(Ts3nCounters, mdtOn) == 0x6A18 && offsetof(Ts3nCounters, mdtBusyPct) == 0x6A34, "v220 [Diag] ModTime layout");
-static_assert(offsetof(Ts3nCounters, resV221) == 0x6A38 && offsetof(Ts3nCounters, tskOn) == 0x6AF8 && offsetof(Ts3nCounters, tskIters) == 0x6B24 && offsetof(Ts3nCounters, tskSpare) == 0x6B28 && sizeof(Ts3nCounters) == 6898 * 4, "v222 [Diag] TaskSeam layout (docs/registry.md)");
+static_assert(offsetof(Ts3nCounters, resV221) == 0x6A38 && offsetof(Ts3nCounters, tskOn) == 0x6AF8 && offsetof(Ts3nCounters, tskIters) == 0x6B24 && offsetof(Ts3nCounters, tskSpare) == 0x6B28 && sizeof(Ts3nCounters) == 6902 * 4, "v222 [Diag] TaskSeam layout (docs/registry.md)");
 static_assert(offsetof(Ts3nCounters, lhReady) == 0x6B48 && offsetof(Ts3nCounters, lhLotGen) == 0x6B4C && offsetof(Ts3nCounters, lhWorldGen) == 0x6B50 && offsetof(Ts3nCounters, lhFired) == 0x6B5C, "v223 CP-1 lot hub layout (docs/registry.md)");
-static_assert(offsetof(Ts3nCounters, jcsChunks) == 0x6BB8 && offsetof(Ts3nCounters, jcsDrop) == 0x6BC4 && sizeof(Ts3nCounters) == 6898 * 4, "v228 jcs* after v227 (docs/registry.md)");
-static_assert(offsetof(Ts3nCounters, mhcReads) == 0x6B90 && offsetof(Ts3nCounters, mhcCores) == 0x6B98 && offsetof(Ts3nCounters, mhcUs) == 0x6BB4 && sizeof(Ts3nCounters) == 6898 * 4, "v227 main-heap core reader layout (docs/registry.md)");
-static_assert(offsetof(Ts3nCounters, pgFrozenSpans) == 0x6B60 && offsetof(Ts3nCounters, crOn) == 0x6B74 && offsetof(Ts3nCounters, cdwWaitUs) == 0x6B88 && offsetof(Ts3nCounters, hcdAv656277) == 0x6B8C && sizeof(Ts3nCounters) == 6898 * 4, "v226 HeapCall hcdAv656277 layout (docs/registry.md)");
+static_assert(offsetof(Ts3nCounters, yrOn) == 0x6BC8 && offsetof(Ts3nCounters, yrLinesDropped) == 0x6BD4 && sizeof(Ts3nCounters) == 6902 * 4, "v229 yr* after v228 (docs/registry.md)");
+static_assert(offsetof(Ts3nCounters, jcsChunks) == 0x6BB8 && offsetof(Ts3nCounters, jcsDrop) == 0x6BC4 && sizeof(Ts3nCounters) == 6902 * 4, "v228 jcs* after v227 (docs/registry.md)");
+static_assert(offsetof(Ts3nCounters, mhcReads) == 0x6B90 && offsetof(Ts3nCounters, mhcCores) == 0x6B98 && offsetof(Ts3nCounters, mhcUs) == 0x6BB4 && sizeof(Ts3nCounters) == 6902 * 4, "v227 main-heap core reader layout (docs/registry.md)");
+static_assert(offsetof(Ts3nCounters, pgFrozenSpans) == 0x6B60 && offsetof(Ts3nCounters, crOn) == 0x6B74 && offsetof(Ts3nCounters, cdwWaitUs) == 0x6B88 && offsetof(Ts3nCounters, hcdAv656277) == 0x6B8C && sizeof(Ts3nCounters) == 6902 * 4, "v226 HeapCall hcdAv656277 layout (docs/registry.md)");
 #include "ilpatch.cpp"    // docs/506 §2, docs/526: [IlPatch] mid-method core fixes at the IL transform (before autshadow.cpp: satb.cpp's cold site 0 is its client)
 #include "autshadow.cpp"
 #include "monojit.cpp"  // docs/527: [MonoJit] the method compiler (after autshadow.cpp: its stores call Satb; before crashreport.cpp: it names compiled methods)
+#include "yieldrefuse.cpp"  // docs/537 §40: [YieldRefuseDiag] EA yield-refusal cause logger (after monojit.cpp: JitMethodName)
 #include "saveframes.cpp"  // docs/293: [EaCrashFixes] SavedFrameGuard, a saved task frame inside an instruction is repaired or dropped at load
 #include "yielddiag.cpp"  // [MonoDiag] YieldDiag (log only): resume ips and repeat transforms, detector for the McCall+0x42 crash
 #include "mintpairs.cpp"  // docs/139 §3: [MonoFast] PairCount, the in-game mint pair census (TEST-RUN TOOL, default off; needs simloop.cpp)
@@ -6855,6 +6885,8 @@ static_assert(offsetof(Ts3nCounters, pgFrozenSpans) == 0x6B60 && offsetof(Ts3nCo
 #include "placero.cpp"  // docs/670: [PlaceTestRO] (after gvro.cpp: S2's QL, SrEntry / SrCell / SrVisit, AvMayRun, PatchCalls)
 #include "fglprof.cpp"  // docs/671: [FglProf] FindGoodLocation profile, measurement only (after savewrite.cpp: PatchCalls; FbStackText)
 #include "swarmguard.cpp"  // docs/678: [SwarmGuard] Swarm effect update guard (after savewrite.cpp: PatchCalls)
+#include "dirwatch-core.h"  // docs/890: [DirWatchGuard] record walk check (dirwatch-test.h runs it on fakes)
+#include "dirwatch.cpp"  // docs/890: [DirWatchGuard] EA directory-watch record walk bound (Matches, Write)
 #include "epro.cpp"  // docs/670 §8: [EditPathRO] (S2's QL, SrWalk2, SrConsume, AvMayRun, PatchCalls)
 #include "fsro.cpp"  // issue #156: [FootstepRO] footstep surface cache
 #include "idlero.cpp"  // docs/178 §8: [IdleCheckRO] (after fgro.cpp: S2's QL and SrEntry, AvMayRun, PatchCalls)
@@ -6982,6 +7014,9 @@ static void RewindPoolParkInit(const wchar_t* ini) {
 #include "unseenanim.cpp"    // docs/144 §3.4: [UnseenAnim] U-A1 (after unseen.cpp: classifier, household table)
 #include "unseenrm.cpp"      // docs/228: [UnseenRootMotion] (after unseenanim.cpp: pass hook, classifier, visible list)
 #include "unseentable.cpp"   // docs/227 §6: [UnseenTable] (after unseen.cpp: classifier; simloop.cpp SimPumpAdd; autshadow-run.cpp g_asAddIc)
+#include "levelpin.cpp"     // docs/699: [LevelPin] (after unseentable.cpp; routegate.cpp g_rtSimTidSlot, autshadow-run.cpp g_asAddIc)
+#include "clouded.cpp"  // docs/370 P2: [Clouded] Born (after autshadow-run.cpp g_asAddIc, savewrite.cpp, unseen.cpp viewer code 38)
+#include "icguard.inl"  // docs/67 §51: inert AutShadowNative stubs when its real icalls will not register (after autshadow-run.cpp g_asAddIc)
 
 // the world A* cost-function stubs: [RouteBudget] on, or a deadline feature with [RouteBudget] off (budgetMode then stays 0:
 // no global cap). docs/134 SyncCapMs / FbJobCapMs, docs/164 §7 PlanDeadlineMs, docs/197 KindDeadlines, docs/202 UnseenFallback
@@ -7109,7 +7144,7 @@ static void Run(HMODULE self) {
     // file name only: players send this log (docs/188 privacy); PE timestamp + SizeOfImage name the build (Steam 1.67
     // = 52DEC247 / 0xE5A000, EA app 1.69.47 TS3.exe = 6707155C / 0xEB5000) so a SKIP line from another edition is identifiable
     const IMAGE_NT_HEADERS* hostNt = (const IMAGE_NT_HEADERS*)((const u8*)base + ((const IMAGE_DOS_HEADER*)base)->e_lfanew);
-    Log("host %ls base 0x%p pe %08lX size 0x%lX", name ? name + 1 : exe, base, hostNt->FileHeader.TimeDateStamp, hostNt->OptionalHeader.SizeOfImage);
+    Log("host %ls base 0x%p pe %08lX size 0x%lX", name ? name + 1 : exe, base, hostNt->FileHeader.TimeDateStamp, hostNt->OptionalHeader.SizeOfImage);  // log-path: ok host exe base name (after the last backslash)
     if (wrongBuild) {
         g_otherHost = true;  // nothing installed: no exit work either
         Log("unsupported TS3W.exe build %08lX/%lX: all patches off; retail 1.67 needs ts3native-retail167.asi", hostNt->FileHeader.TimeDateStamp, hostNt->OptionalHeader.SizeOfImage);
@@ -7128,11 +7163,13 @@ static void Run(HMODULE self) {
         SeedWaitKeys();
         InstallXcptLog(ini);
         ApexDetect(ini);  // docs/148 §7: before every install (stand-downs, crash report line)
+        ApplyRetiredCleanup(ini, self);  // docs/1025: retired modules out before the game indexes Mods\Packages
         S3mmDetect(ini);  // docs/291 §6: before [MonoFast], [MonoJit], [AutShadow]
         RewindParkInit(ini);  // before the route worker starts
         RewindOfflineInit(ini);  // before the game's online code runs
         InstallCrashReport(ini, log);
         ApplyGc(ini);
+        keepLog = ApplyInterpDepth(ini) || keepLog;  // docs/873: before any script runs and before [MonoThread], [MonoFast], [MonoJit]
         bool cache = ApplyRouteCache(ini);
         bool worker = ApplyRouteWorker(ini);
         g_hhToo = Clamp(GetPrivateProfileIntW(L"Experimental", L"HouseholdToo", 0, ini), 0, 1);  // docs/271
@@ -7173,6 +7210,7 @@ static void Run(HMODULE self) {
         InstallPlaceTestRO(ini);   // docs/670: S2's writer set, like [PlacementRO]
         InstallFglProf(ini);       // docs/671: measurement only; its sites differ from [PlaceTestRO]'s 0xB462B7
         InstallSwarmGuard(ini);    // docs/678: one call site in the main thread's Swarm update, default off
+        InstallDirWatchGuard(ini); // docs/890: one 6-byte site in EA's directory-watch thread, default on (in-game off/on proof, docs/890)
         InstallEditPathRO(ini);    // docs/670 §8: S2's writer set, like [PlaceTestRO]
         InstallConnRoomsRO(ini);   // docs/670 §15: gate 11 + the call at 0x792A55
         InstallFootstepRO(ini);    // issue #156: footstep surface cache
@@ -7184,6 +7222,7 @@ static void Run(HMODULE self) {
         InstallPlanDeadline();     // docs/164 §7: after the plan detour, the cost stubs and InstallAsync (SyncIc); before [RouteJobPhases]
         InstallPlanCand(ini);      // docs/644: after InstallPlanDeadline (chains into its water stub); before [RouteJobPhases]
         keepLog = ApplySaveWrite(ini) || keepLog;
+        keepLog = ApplyClouded(ini) || keepLog;  // docs/370 P2: after [SaveWrite] (its save hook writes the born manifest); default off
         ApplySaveFlush(ini);
         ApplySaveSlim(ini);  // after [SaveFlush] (shares its load-copy hook when that is on)
         keepLog = ApplyUserDiag(ini) || keepLog;  // docs/188: after [SaveWrite] (its save phase sites need the save hooks)
@@ -7220,6 +7259,7 @@ static void Run(HMODULE self) {
         keepLog = ApplyFloat5Free(ini) || keepLog;  // docs/539 §19 (off): after [UafCheck] (shares its EA Free detour)
         keepLog = ApplyFloat5Watch(ini) || keepLog;  // docs/539 §21 (off): [Float5Sticky], [Float5Watch]
         keepLog = ApplyCrash2Diag(ini) || keepLog;  // docs/259 §9 (off): route destination detours, before the game runs
+        keepLog = ApplyYieldRefuseDiag(ini) || keepLog;  // docs/537 §40 (on): EA yield refusal causes, logging only
         keepLog = ApplyMonoSigGuard(ini) || keepLog;  // docs/539 §20 (EA bug fix, default on): before Mono starts
         keepLog = ApplyHostMapIterFix(ini) || keepLog;  // docs/67 §43 (EA bug fix + detector, default off): before the sim thread runs
         keepLog = ApplyExitHooks(ini) || keepLog;  // docs/67 §47 (EA bug fix + detector, code default off): IC slots before Mono registers them
@@ -7282,6 +7322,8 @@ static void Run(HMODULE self) {
         keepLog = ApplyNonSimSplit(ini) || keepLog;  // docs/329: [Diag] NonSimSplit (off; needs the task seam just above)
         keepLog = ApplyUnseenRootMotion(ini) || keepLog;   // docs/228: needs [UnseenAnim]'s pass hook (applied just above)
         keepLog = ApplyUnseenTable(ini) || keepLog;  // docs/227 §6: no call sites; a sim-pump callback and the UnObjClass hook
+        ApplyIcGuard();  // docs/67 §51.4: inert icall stubs at the first Simulate iteration, before any world load
+        keepLog = ApplyLevelPin(ini) || keepLog;  // docs/699: no call sites; a sim-pump callback registers one internal call
         keepLog = ApplyRouteJobPhases(ini) || keepLog;  // docs/150 §7: after every owner of a phase site (observe only)
         keepLog = ApplyCellMemoProbe(ini) || keepLog;   // docs/150 §12: after [RouteJobPhases] (its job window and cell A* frame)
         keepLog = ApplyHitchSum(ini) || keepLog;        // docs/666 §5: after [RouteJobPhases] (SyncPlans) and [HitchAttr] Holders (log only, off)

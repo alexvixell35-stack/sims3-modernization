@@ -88,7 +88,7 @@ static void TestDoorMemoXGrow() {
 static void TestAskLent() {
     static_assert(offsetof(Ts3nCounters, auMode) == 0x4FFC && offsetof(Ts3nCounters, auStaleAfter) == 0x500C &&
                       offsetof(Ts3nCounters, dmxMode) == 0x5014 && offsetof(Ts3nCounters, dmxMismatch) == 0x5028 &&
-                      offsetof(Ts3nCounters, auSpare) == 0x5030 && sizeof(Ts3nCounters) == 6898 * 4,
+                      offsetof(Ts3nCounters, auSpare) == 0x5030 && sizeof(Ts3nCounters) == 6902 * 4,
                   "counters v126 layout (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     assert(k.version == 912);
@@ -291,43 +291,23 @@ static void TestAskLent() {
     g_workerTid = me + 7;
     assert(HcAsk(500) == 2 && g_hcFakeCalls == c0 + 2);
     g_workerTid = me;
-    // household rule (DoorMemoX=3, armed): a valid row for key 600, kept by an unseen job. Household and selected Sims (ts3fixes
-    // op 10 = scope 1) and unknown scope (0, no answer) always get the live ask; a seen NPC (3) and an unseen Sim (2) take the memo
+    // docs/1024 (2026-12-17, DoorMemoX=3, armed): a valid row for key 600, kept by an unseen job. Every scope takes the memo:
+    // household and selected Sims (ts3fixes op 10 = scope 1), unknown scope (0, no answer), a seen NPC (3) and an unseen Sim (2)
     const LONG sArmed = ts3native_doorgen.armed;
     ts3native_doorgen.armed = 1, k.dmxMode = 3;
     t_hcScope = 2, t_hcJob = 30, g_hcFakeAns = 2;
     assert(HcAsk(600) == 2);  // the flip to mode 3 clears; asked, kept
     const LONG ex0 = ts3native_doorgen.exempt, hit0 = k.dmxHit;
-    static const LONG kLive[] = {1, 1, 0};  // household, selected, unknown
-    for (LONG s : kLive) {
-        t_hcScope = s, t_hcJob++, g_dmxSelf = 0;
-        c0 = g_hcFakeCalls;
-        assert(HcAsk(600) == 2 && g_hcFakeCalls == c0 + 1 && k.dmxHit == hit0);
-    }
-    assert(ts3native_doorgen.exempt == ex0 + 3);
-    static const LONG kMemo[] = {3, 2};  // seen NPC, unseen
-    for (LONG s : kMemo) {
-        t_hcScope = s, t_hcJob++, g_dmxSelf = 0, g_hcFakeAns = 1;
-        c0 = g_hcFakeCalls;
-        assert(HcAsk(600) == 2 && g_hcFakeCalls == c0 && ts3native_doorgen.exempt == ex0 + 3);
-    }
-    assert(k.dmxHit == hit0 + 2);
-    // docs/271 [Experimental] HouseholdToo=1: household, selected and unknown scope take the memo as a seen NPC does, each counted
-    // once (hhTooLift); unseen and seen-NPC asks are not counted; flag back off = live asks again (the stale-row case below)
-    g_hhToo = 1;
+    static const LONG kAll[] = {1, 1, 0, 3, 2};  // household, selected, unknown, seen NPC, unseen
     const LONG lift0 = k.hhTooLift;
-    for (LONG s : kLive) {
+    for (LONG s : kAll) {
         t_hcScope = s, t_hcJob++, g_dmxSelf = 0, g_hcFakeAns = 1;
         c0 = g_hcFakeCalls;
-        assert(HcAsk(600) == 2 && g_hcFakeCalls == c0 && ts3native_doorgen.exempt == ex0 + 3);
+        assert(HcAsk(600) == 2 && g_hcFakeCalls == c0 && ts3native_doorgen.exempt == ex0);
     }
-    assert(k.hhTooLift == lift0 + 3 && k.dmxHit == hit0 + 5);
-    t_hcScope = 3, t_hcJob++, g_dmxSelf = 0;
-    assert(HcAsk(600) == 2 && k.hhTooLift == lift0 + 3);
-    g_hhToo = 0;
-    assert(HhExempt(true) && !HhExempt(false) && k.hhTooLift == lift0 + 3);
-    // the sim's answer changed: a household Sim still gets it live (vanilla), and the stale row turns the memo off
-    t_hcScope = 1, t_hcJob++, g_hcFakeAns = 1;
+    assert(k.dmxHit == hit0 + 5 && k.hhTooLift == lift0);  // HouseholdToo is no longer asked here
+    // the sim's answer changed: a household Sim's 1-in-8 re-ask sees it, and the stale row turns the memo off
+    t_hcScope = 1, t_hcJob++, g_hcFakeAns = 1, g_dmxSelf = g_dmxEvery - 1;
     assert(HcAsk(600) == 1 && k.dmxMode == 0);
     // hhsearch-sv-1116: a lot with a privacy / mod door handler (op 36 sub 1) skips the memo: no hit, nothing kept, no compare,
     // so an answer that follows the asking Sim's interaction never turns the memo off; sub 2 frees it, arm (lo 1) clears all

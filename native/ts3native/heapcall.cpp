@@ -22,7 +22,7 @@
 //     report started (g_crBusy): some __except swallowed it and the game went on (one timer-queue timer per logged line);
 //   - counter hcdAv656277 (v226, +0x6B8C): AVs at TS3W 0x656277, the in-module AV of Apex 4.1.0's stale bake lamp (a vtable
 //     +0x20 call on a light deleted in Buy mode, BakeTest via TerrainStamps::Update), so a queue can forbid it
-//     (nativeRequire "@hcdAv656277<=0"). Steam 1.67 only: the three addresses have 0 rows on EA 1.69 / retail.
+//     (nativeRequire "@hcdAv656277<=0"). EA 1.69.47 has the three rows since 2026-12-03 (docs/260 §10); retail has 0 rows.
 #include <dbghelp.h>  // MINIDUMP_* types only; dbghelp.dll is loaded on the helper thread, at the first dump
 
 extern "C" __declspec(dllexport) volatile LONG ts3native_reprostep = 0;  // a harness agent's step counter (profile-world.ts), 0 = none
@@ -30,7 +30,7 @@ static bool g_hcdOn;
 static volatile LONG g_hcdN, g_hcdWildN, g_hcdDumpN, g_hcdDumpBusy;
 static LONG g_hcdMax = 48, g_hcdWildMax = 8, g_hcdDumpMax = 2;
 static wchar_t g_hcdDir[MAX_PATH];  // the log's folder ("" = no dump: [Crash] HeapCallDump=0)
-static const LONG* g_hcdSectN = (const LONG*)(uintptr_t)TS3A(0x011F2FC0);    // GC_n_heap_sects (0 on EA / retail: no tag)
+static const LONG* g_hcdSectN = (const LONG*)(uintptr_t)TS3A(0x011F2FC0);    // GC_n_heap_sects (0 on retail: no tag)
 static const DWORD* g_hcdSects = (const DWORD*)(uintptr_t)TS3A(0x0122D714);  // GC_heap_sects[], {start, bytes} each
 static DWORD g_hcdAvEip = TS3A(0x00656277);  // Apex 4.1.0 stale bake lamp AV site (docs/260 §9); 0 = not counted
 static DWORD g_hcdAliveMs = 3000;            // "handled, continued" check delay; 0 = no timer (selftest)

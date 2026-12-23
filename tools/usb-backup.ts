@@ -120,7 +120,7 @@ function rarSets(sets: Set[], destRoot: string) {
   for (const s of sets) {
     if (!existsSync(s.src)) { console.log(`${s.name}: skipped, ${s.src} not found`); continue; }
     console.log(`${s.name}: archiving...`);
-    try { execFileSync(rar, rarArgs(s, destRoot), { stdio: 'inherit' }); console.log(`${s.name}: done`); }
+    try { execFileSync(rar, rarArgs(s, destRoot), { windowsHide: true, stdio: 'inherit' }); console.log(`${s.name}: done`); }
     catch (e) { process.exitCode = 1; console.log(`${s.name}: FAILED ${(e as Error).message}`); }
   }
 }

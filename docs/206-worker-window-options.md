@@ -489,3 +489,26 @@ Counters: v185 `sb*` at 0x5F80-0x5F8F (docs/registry.md). Expected in game: `sbV
 **Unverified / open.** The exact writer of the garbage class is not caught (no repro); that `AsSimLeave` holds no Mono lock [inferred: native code after `MonoScriptHost_Simulate` returns]; that `OwningThread` covers every lock a cold entry can be nested in (other EA or Boehm locks are covered only by the cap). Selftest `TestSatbColdPark` (nested, already let go, let go by a second thread, sim wait skipped, cap) written, not built. Queue `tools/harness/queues/satbguard-stress-1114.json` (build check + Satb=2 smoke + 8 fresh SV loads) prepared, not started.
 
 **Verdict (2026-11-14, queue satbguard-stress-1114, 12:13-12:52 UTC, build 95988a6a, result file `docs/data/results/2026-11-14-queue-satbguard-stress-1114.md`) [measured]:** 8/8 PASS on fresh SV loads with Satb=2. The cold park was exercised 3-5 times per load (parked == let go every time), park waits 0.5-2.2 ms, worker cap 0, sim cap 0, nested 0. Prior queue satbdiag-stress-1114 (same stress, without the fix): 16/16 PASS; the crash never reproduced locally, so the cause stays [inferred] (section above), and the fix is judged on the guard working and costing nothing visible, not on a before/after crash. Decision (project rule: rare crash fix, seen + fix works = default ON): the cold park ships as is, `Satb=2` stays as shipped; the satbdiag cold-site ring and crash line stay in (keep crash logging). Merged to master 2026-11-14 with the jit-bundle-1113 stack under it.
+
+### 18.1 EA app 1.69.47: the cold park runs there too (2026-12-03, `bugfix/swarmguard-ea169-1203`) [verified: static, no game run]
+
+The park reads five Mono `CRITICAL_SECTION` globals (docs/58 §1); four had 0 rows on EA, so the EA asi logged
+`SKIP autshadow satb cold park (site N): no EA 1.69 address` and let the cold call run unparked. Mapped by their `.text`
+xrefs (each xref's masked signature matched once in the EA memory image, the operand at that spot read; every match agrees)
+and the table's own shift for that block of `.data` (`+0x5A090`, as `0x11F4124` -> `0x124E1B4` and `0x11F43A8` -> `0x124E438`):
+
+| Steam 1.67 | EA 1.69.47 | Evidence |
+|---|---|---|
+| `0x11F4130` | `0x124E1C0` | 2 of 3 xrefs match, both `0x124E1C0`; the block `0xE53070` -> `0xE530C0` (185 instructions) is identical with only image addresses masked: `push lock` / `call [IAT]` twice (IAT `0xF9512C` / `0xF95130` -> `0xFDF12C` / `0xFDF130`) |
+| `0x11F43E4` | `0x124E474` | 33 of 47 xrefs match, all agree |
+| `0x11F4574` | `0x124E604` | 5 of 10 match, all agree |
+| `0x11F45A0` | `0x124E630` | 10 of 12 match, all agree |
+
+The row 9 tripwire stubs map too: `0xD79EF0` -> `0xD7A2B0`, `0xD79F50` -> `0xD7A310` (sigmap unique; each function identical
+to `ret`, 37 instructions; the 6 hooked bytes `8B 44 24 08 56 57` are the same, so no bytes row). The fifth lock
+`0x11F43A8` and `mono_domain_get` `0xE75260` -> `0xE752C0` had rows already.
+
+Code: the `ts3a_noaddr` SKIP in `SatbColdPark` is retail-only now. The park has no ini key and no start-up OK line; on EA
+the `SKIP autshadow satb cold park` line is gone and, when a cold give-up happens, `autshadow satb cold park: <what> at
+site N after U us (parked ...)` lines appear (first 32). Tripwire=1 adds `OK   detour satb tripwire host static set int
+0xD79EF0 at 0x00D7A2B0` (and `... set float 0xD79F50 at 0x00D7A310`). Ledger docs/51 §652.

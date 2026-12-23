@@ -73,6 +73,8 @@ namespace Ts3Fixes
             public GameObject Obj; public BuRec Rec; public Route Near; public Vector3 Origin, Goal;
             public RoutePlanResult Saved; public bool OptObjects, OptOverride, OptChecks;
             public bool Seat;  // seatreach (DoorSeat.cs, docs/686 §39): a seat case; grace replan first, snap only with seatsnap, faded on screen
+            public ReachPolicy Assist;  // reachuse2 (ReachAssist.cs, docs/626): a kitchen, food or carry case; the shared grace first, snap 2 m at most
+            public float SnapDist, SnapLen; public bool SnapClip, SnapAtGoal;  // the picked snap, for BuSnapTail's line (the snap itself runs in a frame without this case)
         }
         // a Sim that was let onto a slot
         // Obj: the object whose slot it is (0 = none). Owner: 0 blockeduse, 1 woohoosnap, 2 pairsnap (WooHooSnap.cs)
@@ -248,6 +250,8 @@ namespace Ts3Fixes
             bool blockerSim = pr.mBlockerType == RouteBlockerType.Sim || (pr.mBlockerObjectId != 0 && GameObject.GetObject(new ObjectGuid(pr.mBlockerObjectId)) is Sim);
             bool kind = BlockedUseCore.Kind((int)pr.mType, blockerSim) && BuSimOk(sim) && BuObjOk(obj);
             int d = BlockedUseCore.Decide(kind, IsPlayerSim(sim), ShortcutOn("blockeduse"), ShortcutOn("blockedusehh"));
+            ReachPolicy assist = kind ? RaSlotCase(sim, obj) : null;  // reachuse2 (ReachAssist.cs, docs/626): its order and snap limit, whoever else covers the case
+            if (assist != null) d = BlockedUseCore.kGo;
             if (kind && d != BlockedUseCore.kGo && RuSlotCase(sim, obj)) d = BlockedUseCore.kGo;  // reachuse (ReachUse.cs, docs/686 §12): a chore at its target's own slots
             bool seat = kind && d != BlockedUseCore.kGo && SrSeatCase(sim, obj);  // seatreach (DoorSeat.cs, docs/686 §39): a seat's own slots
             if (seat) d = BlockedUseCore.kGo;
@@ -259,7 +263,7 @@ namespace Ts3Fixes
             { c[kBuCooling]++; return null; }
 
             BuCase k = new BuCase();
-            k.Obj = obj; k.Rec = rec; k.Saved = pr; k.Seat = seat;
+            k.Obj = obj; k.Rec = rec; k.Saved = pr; k.Seat = seat; k.Assist = assist;
             BuSlots s = BuReadSlots(sim, rec, false);
             float nearest = float.MaxValue;
             for (int i = 0; i < s.N; i++) if (s.Usable[i] && s.Dist[i] < nearest) nearest = s.Dist[i];
@@ -305,23 +309,97 @@ namespace Ts3Fixes
 
         // After the walk up. kClip: r holds a plan through objects, options still relaxed (the caller walks it and puts
         // them back). kSnap: the Sim stands on the slot and r answers "arrived". kKeep: r is as it was.
+        // Frozen callers (RouteUse_v035 / _v034) pass the case itself; live code passes the token (docs/873).
         static int BuApproach(Sim sim, Route r, BuCase k)
         {
-            int[] c = PatchCounters();
+            long h = SaveHold.Put(k);
+            try { return BuApproach(sim, r, h); }
+            finally { SaveHold.Drop(h); }
+        }
+
+        // After the snap (BuApproach): the counts, the answer "arrived" and the line. A case lost to a load in between: the Sim already
+        // stands on the slot, so only the answer is set.
+        static int BuSnapTail(Sim sim, Route r, long kt, Vector3 pos, uint name, uint tag, bool fade)
+        {
+            RoutePlanResult ok = new RoutePlanResult();
+            ok.mType = RoutePlanResultType.Succeeded;
+            ok.mDestSlotNameHash = name;
+            ok.mDestination = pos;
+            ok.mDestinationTag = tag;
+            BuCase k = SaveHold.Get<BuCase>(kt);
+            if (k == null) { r.PlanResult = ok; return BlockedUseCore.kSnap; }
             GameObject obj = k.Obj;
-            if (sim.HasBeenDestroyed || !BuObjOk(obj)) return BlockedUseCore.kKeep;
+            if (k.Seat) SrSnapped(fade);
+            if (k.Assist != null) RaSlotStep(sim, obj, k.Assist, BlockedUseCore.kSnap, fade);
+            r.PlanResult = ok;
+            k.Goal = pos;
+            BuRemember(sim, k, true);
+            PatchCounters()[kBuSnapIn]++;
+            string head = BuWho(sim) + " " + sim.FullName + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + " (" + k.Saved.mType + ", blocker " + k.Saved.mBlockerType + ")";
+            BuLine(head + ": snap in " + k.SnapDist.ToString("0.0") + " m to slot 0x" + name.ToString("X") + " at " + BuAt(pos) + " from " + BuAt(k.Origin)
+                + (k.SnapClip ? " (plan through objects " + k.SnapLen.ToString("0.0") + " m" + (k.SnapAtGoal ? ", a Sim at its end" : "") + ")" : " (no plan through objects)") + (k.Near != null ? ", walked up first" : ""));
+            return BlockedUseCore.kSnap;
+        }
+
+        // The sleeping frame keeps only the token: the grace waits run here with game types and a struct, the case is read
+        // again after them (a load between = null = the game's answer, kKeep).
+        static int BuApproach(Sim sim, Route r, long kt)
+        {
+            RoutePlanResult saved;
+            int task;
+            int f = BuApproachPre(sim, r, kt, out saved, out task);
+            if ((f & 4) != 0) return BlockedUseCore.kKeep;
+            if ((f & 1) != 0 && SrGrace(sim, r, kt)) return BlockedUseCore.kClip;  // the slot opened during the grace: walked as planned, options unchanged
+            if ((f & 2) != 0 && RaGraceWait(sim, r, saved)) { PatchCounters()[kRaGrace]++; RpArrived(task); return BlockedUseCore.kClip; }  // reachuse2: the shared grace (HhGraceMs)
+            Vector3 pos, fwd;
+            bool setFwd, fade;
+            uint name, tag;
+            int step = BuApproachRest(sim, r, kt, out pos, out fwd, out setFwd, out fade, out name, out tag);
+            if (step != BlockedUseCore.kSnap) return step;
+            // The faded snap sleeps (FadeOut): this frame holds the token and game values only, the case is read again after it (review 2026-12-20, F2 #1).
+            HhSnap(sim, pos, fwd, setFwd, fade);
+            return BuSnapTail(sim, r, kt, pos, name, tag, fade);
+        }
+
+        // Flags: 1 seat grace, 2 assist grace, 4 keep at once. Never sleeps.
+        static int BuApproachPre(Sim sim, Route r, long kt, out RoutePlanResult saved, out int task)
+        {
+            saved = default(RoutePlanResult);
+            task = 0;
+            BuCase k = SaveHold.Get<BuCase>(kt);
+            if (k == null) return 4;
+            GameObject obj = k.Obj;
+            if (sim.HasBeenDestroyed || !BuObjOk(obj)) return 4;
             bool here = sim.LotCurrent == obj.LotCurrent && sim.Level == obj.Level;
             k.Origin = sim.Position;
             k.OptObjects = r.GetOption(Route.RouteOption.PassThroughObjects);
             k.OptOverride = r.GetOption(Route.RouteOption.UserOverrideSlotObstruction);
             k.OptChecks = r.GetOption(Route.RouteOption.DoSlotObstructionChecksUserOverride);
+            saved = k.Saved;
+            int f = 0;
+            if (k.Seat && here) f |= 1;
+            if (k.Assist != null && k.Assist.Grace && here) { f |= 2; task = k.Assist.Task; }
+            return f;
+        }
+
+        // The rest of the approach after the graces (the Sims is unchanged: the graces only wait and plan).
+        // kSnap = the snap is picked but not made (the caller's token-only frame makes it, then BuSnapTail): pos .. tag say where.
+        static int BuApproachRest(Sim sim, Route r, long kt, out Vector3 snapPos, out Vector3 snapFwd, out bool snapSetFwd, out bool snapFade, out uint snapName, out uint snapTag)
+        {
+            snapPos = snapFwd = default(Vector3); snapSetFwd = snapFade = false; snapName = snapTag = 0;
+            BuCase k = SaveHold.Get<BuCase>(kt);
+            if (k == null) return BlockedUseCore.kKeep;
+            int[] c = PatchCounters();
+            GameObject obj = k.Obj;
+            bool here = sim.LotCurrent == obj.LotCurrent && sim.Level == obj.Level;
             bool clipOk = false, simAtGoal = false;
             float len = 0f;
             RoutePlanResult pr = k.Saved;
-            if (k.Seat && here && SrGrace(sim, r, k)) return BlockedUseCore.kClip;  // the slot opened during the grace: walked as planned, options unchanged
+            if (sim.HasBeenDestroyed || sim.HasExitReason()) return BlockedUseCore.kKeep;  // cancelled or gone during a grace: the game's failure, no clip
+            bool noClip = k.Assist != null && !k.Assist.ClipWalk;  // reachplay's slots (crib, a jig): the goal repair only, a normal walk
             if (here)
             {
-                r.SetOption(Route.RouteOption.PassThroughObjects, true);
+                if (!noClip) r.SetOption(Route.RouteOption.PassThroughObjects, true);
                 r.SetOption(Route.RouteOption.UserOverrideSlotObstruction, true);
                 r.SetOption(Route.RouteOption.DoSlotObstructionChecksUserOverride, false);
                 pr = r.Plan();
@@ -333,15 +411,17 @@ namespace Ts3Fixes
                 }
             }
             BuSlots s = BuReadSlots(sim, k.Rec, true);
-            int pick = BlockedUseCore.PickSlot(s.Dist, s.Dy, s.Usable, s.N, kBuSnapMax, kBuSnapMaxDy);
+            int pick = BlockedUseCore.PickSlot(s.Dist, s.Dy, s.Usable, s.N, k.Assist != null ? ReachAssistCore.SnapLimit(k.Assist.SnapMax) : kBuSnapMax, kBuSnapMaxDy);
             int step = BlockedUseCore.Step(here, clipOk, len, kBuClipMax, simAtGoal, pick);
+            if (step == BlockedUseCore.kSnap && k.Assist != null && ReachAssistCore.SnapLimit(k.Assist.SnapMax) <= 0f) step = BlockedUseCore.kKeep;  // a policy that never snaps
             string head = BuWho(sim) + " " + sim.FullName + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + " (" + k.Saved.mType + ", blocker " + k.Saved.mBlockerType + ")";
             if (step == BlockedUseCore.kClip)
             {
                 k.Goal = pr.mDestination;
                 c[kBuClip]++;
                 if (k.Seat) c[kSrClip]++;
-                BuLine(head + ": clip " + len.ToString("0.0") + " m to slot 0x" + pr.mDestSlotNameHash.ToString("X") + " at " + BuAt(k.Goal) + (k.Near != null ? ", walked up first" : ""));
+                if (k.Assist != null) RaSlotStep(sim, obj, k.Assist, step, false);
+                BuLine(head + ": " + (noClip ? "goal repaired, " : "clip ") + len.ToString("0.0") + " m to slot 0x" + pr.mDestSlotNameHash.ToString("X") + " at " + BuAt(k.Goal) + (k.Near != null ? ", walked up first" : ""));
                 return step;
             }
             BuRestoreOptions(r, k);
@@ -354,24 +434,14 @@ namespace Ts3Fixes
                 GameObject target = s.Obj[pick];
                 Vector3 pos = s.Pos[pick], fwd = target.GetForwardOfSlot(s.Name[pick]);
                 bool fade = HhSnapSeen(sim, pos);  // every snap that can be seen is faded (HhShared.cs, docs/686 §41)
-                HhSnap(sim, pos, fwd, BuValid(fwd), fade);
-                if (k.Seat) SrSnapped(fade);
-                RoutePlanResult ok = new RoutePlanResult();
-                ok.mType = RoutePlanResultType.Succeeded;
-                ok.mDestSlotNameHash = (uint)s.Name[pick];
-                ok.mDestination = pos;
-                ok.mDestinationTag = s.Tag[pick];
-                r.PlanResult = ok;
-                k.Goal = pos;
-                BuRemember(sim, k, true);
-                c[kBuSnapIn]++;
-                BuLine(head + ": snap in " + s.Dist[pick].ToString("0.0") + " m to slot 0x" + ((uint)s.Name[pick]).ToString("X") + " at " + BuAt(pos) + " from " + BuAt(k.Origin)
-                    + (clipOk ? " (plan through objects " + len.ToString("0.0") + " m" + (simAtGoal ? ", a Sim at its end" : "") + ")" : " (no plan through objects)") + (k.Near != null ? ", walked up first" : ""));
+                k.SnapDist = s.Dist[pick]; k.SnapLen = len; k.SnapClip = clipOk; k.SnapAtGoal = simAtGoal;
+                snapPos = pos; snapFwd = fwd; snapSetFwd = BuValid(fwd); snapFade = fade; snapName = (uint)s.Name[pick]; snapTag = s.Tag[pick];
                 return step;
             }
             r.PlanResult = k.Saved;
             c[kBuNoSlot]++;
             BuCoolSet(sim, obj);
+            if (k.Assist != null) RaSlotStep(sim, obj, k.Assist, BlockedUseCore.kKeep, false);
             BuLine(head + ": kept, " + (here ? "no slot within " + kBuSnapMax + " m (" + s.N + " wanted)" : "the Sim is not on the object's level"));
             return step;
         }
@@ -389,6 +459,9 @@ namespace Ts3Fixes
             // route-fail balloon off. Inside RouteBlocked only: next rule, unstuck's look, the game's answer (kStEa: the
             // body before a walk, false after one, which has had it).
             const int kStNo = 0, kStYes = 1, kStOrig = 2, kStQuiet = 3, kStNext = 4, kStStuck = 5, kStEa = 6;
+            // Only between a rule's start and its end helper: a walk to do (kStWalk), the same for a WooHoo case (kStWhs). The rule's case lives in
+            // SaveHold, never in the sleeping frame (docs/873): a frame that holds a class of ours fails the Sim's save.
+            const int kStWalk = 7, kStWhs = 8;
 
             public bool RouteHook(Route r)
             {
@@ -396,8 +469,15 @@ namespace Ts3Fixes
                 if (r.PlanResult.mType != RoutePlanResultType.Succeeded) PrxPlanFailed(OwnerSim, r);  // petrelax (PetRelax.cs) may plan again
                 int s;
                 if (r.PlanResult.mType != RoutePlanResultType.Succeeded) s = RouteBlocked(r, false);
-                else if (AlwRoute(r)) return true;  // alibiwalk (AlibiWalk.cs, docs/691): an unseen NPC's long walk cut to its tail first, off by default
-                else s = RouteEnded(r);
+                else
+                {
+                    // alibiwalk (AlibiWalk.cs, docs/691): an unseen NPC's long walk cut to its tail first, off by default. Called
+                    // here, not in a helper that runs the body: a helper frame under every walk hit the 63-frame interpreter
+                    // limit (docs/130 §11, v0.3.3 gate 2026-12-03).
+                    AlwBefore(OwnerSim, r);
+                    if (RouteOrig(r)) return true;
+                    s = RouteEnded(r);
+                }
                 if (s == kStOrig) return RouteOrig(r);
                 if (s != kStQuiet) return s == kStYes;
                 bool show = r.DoRouteFail;  // viewlenient: the game's answer for a failed plan, its balloon switched off
@@ -407,8 +487,6 @@ namespace Ts3Fixes
             }
 
             public bool RouteOrig(Route r) { return false; }  // receives DoRoute's original body
-
-            bool AlwRoute(Route r) { AlwBefore(OwnerSim, r); return RouteOrig(r); }
 
             // The walk answered false. A plan that failed on the way (a replan) with no exit reason on the Sim gets the
             // rules of a failed first plan; a walk that was cancelled or interrupted keeps its answer.
@@ -423,8 +501,10 @@ namespace Ts3Fixes
             int RouteBlocked(Route r, bool afterWalk)
             {
                 Sim sim = OwnerSim;
-                int s = RouteUse(sim, r, afterWalk);
+                int s = RouteJig(sim, r, afterWalk);
+                if (s == kStNext) s = RouteUse(sim, r, afterWalk);
                 if (s == kStNext) s = RouteReach(sim, r, afterWalk);
+                if (s == kStNext) s = RouteReach2(sim, r, afterWalk);
                 if (s == kStNext) s = RouteView(sim, r, afterWalk);
                 if (s == kStNext) s = RouteSocial(sim, r, afterWalk);
                 if (s == kStStuck) s = RouteStuck(r);  // a failed plan the rules above leave to the game: unstuck's look first (Unstuck.cs)
@@ -432,8 +512,261 @@ namespace Ts3Fixes
                 return s;
             }
 
+            // BuRouteHook.RouteBlocked as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            int RouteBlocked_v034(Route r, bool afterWalk)
+            {
+                Sim sim = OwnerSim;
+                int s = RouteUse(sim, r, afterWalk);
+                if (s == kStNext) s = RouteReach(sim, r, afterWalk);
+                if (s == kStNext) s = RouteReach2(sim, r, afterWalk);
+                if (s == kStNext) s = RouteView(sim, r, afterWalk);
+                if (s == kStNext) s = RouteSocial(sim, r, afterWalk);
+                if (s == kStStuck) s = RouteStuck(r);  // a failed plan the rules above leave to the game: unstuck's look first (Unstuck.cs)
+                if (s == kStEa) s = afterWalk ? kStNo : kStOrig;
+                return s;
+            }
+
+            // socialjigclip (SocialJigClip.cs, docs/761): a plan that only another pair's social jig blocks. After the grace
+            // the Sim walks with that jig's footprint ignored (Sims, objects, walls and doors still block); a goal inside
+            // the jig keeps the game's answer. No catch round the walk.
+            // Released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen.
+            int RouteJig_v035(Sim sim, Route r, bool afterWalk)
+            {
+                SjcCase j = new SjcCase();
+                bool hit = false;
+                try { hit = SjcBegin(sim, r, j); }
+                catch (ResetException) { SjcUnignore(r, j); throw; }
+                catch (Exception e)
+                {
+                    SjcError(e);
+                    try { if (j.Ignored.Count > 0) { SjcUnignore(r, j); r.PlanResult = j.Saved; } } catch (Exception) { }  // the game's answer
+                }
+                if (!hit) return kStNext;
+                if (j.Step == SocialJigClipCore.kKeep) return j.InJig ? kStEa : kStNext;
+                bool walked;
+                try { walked = RouteOrig(r); }
+                finally { SjcUnignore(r, j); }
+                if (!walked) PatchCounters()[kSjcStopped]++;
+                return walked ? kStYes : kStNo;
+            }
+            int RouteJig(Sim sim, Route r, bool afterWalk)
+            {
+                long h;
+                int s = JigStart(sim, r, out h);
+                if (s != kStWalk) return s;
+                bool walked = false;
+                try { walked = RouteOrig(r); }
+                finally { JigEnd(r, h); }
+                if (!walked) PatchCounters()[kSjcStopped]++;
+                return walked ? kStYes : kStNo;
+            }
+            // The grace sleeps inside SjcBegin: the frames over it hold the token only (docs/873).
+            int JigStart(Sim sim, Route r, out long h)
+            {
+                h = 0;
+                long jt = SaveHold.Put(new SjcCase());
+                bool keep = false;
+                try
+                {
+                    int s = JigBegin(sim, r, jt);
+                    keep = s == kStWalk;
+                    if (keep) h = jt;
+                    return s;
+                }
+                finally { if (!keep) SaveHold.Drop(jt); }
+            }
+            int JigBegin(Sim sim, Route r, long jt)
+            {
+                bool hit = false;
+                try { hit = SjcBegin(sim, r, jt); }
+                catch (ResetException) { JigUndo(r, jt, false); throw; }
+                catch (Exception e)
+                {
+                    SjcError(e);
+                    JigUndo(r, jt, true);  // the game's answer
+                }
+                return JigAnswer(jt, hit);
+            }
+            void JigUndo(Route r, long jt, bool plan)
+            {
+                try
+                {
+                    SjcCase j = SaveHold.Get<SjcCase>(jt);
+                    if (j == null || (plan && j.Ignored.Count == 0)) return;
+                    SjcUnignore(r, j);
+                    if (plan) r.PlanResult = j.Saved;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { }
+            }
+            int JigAnswer(long jt, bool hit)
+            {
+                SjcCase j = SaveHold.Get<SjcCase>(jt);
+                if (j == null) return kStEa;  // a record lost to a load: the game's answer, not another rule on a failed plan (review 2026-12-20, F2 #5)
+                if (!hit) return kStNext;
+                if (j.Step == SocialJigClipCore.kKeep) return j.InJig ? kStEa : kStNext;
+                return kStWalk;
+            }
+            void JigEnd(Route r, long h)
+            {
+                SjcCase j = SaveHold.Get<SjcCase>(h);  // null after a load: nothing to undo here
+                try { if (j != null) SjcUnignore(r, j); }
+                finally { SaveHold.Drop(h); }
+            }
+
             // No catch round a walk: a reset must unwind the Sim's stack.
+            // Released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen.
+            int RouteUse_v035(Sim sim, Route r, bool afterWalk)
+            {
+                // woohoosnap / pairsnap (WooHooSnap.cs, docs/686 §20): a WooHoo partner's or a paired social's failed plan
+                WhsCase w = null;
+                try { w = WhsBegin(sim, r, afterWalk); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { WhsError(false, 0, e); }
+                if (w != null) return RouteSnap(sim, r, w);
+                BuCase k = null;
+                try { k = BuBegin(sim, r); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { BuError(0, e); }
+                if (k == null) return kStNext;
+                if (k.Near != null && !RouteOrig(k.Near))
+                {
+                    PatchCounters()[kBuNearStopped]++;  // cancelled or stopped on the way: the game's answer for the failed plan
+                    return kStStuck;
+                }
+                int step = BlockedUseCore.kKeep;
+                try { step = BuApproach(sim, r, k); }
+                catch (ResetException) { throw; }
+                catch (Exception e)
+                {
+                    BuError(1, e);
+                    try { BuRestoreOptions(r, k); r.PlanResult = k.Saved; } catch (Exception) { }
+                }
+                if (step == BlockedUseCore.kSnap) return kStYes;
+                if (step != BlockedUseCore.kClip) return kStStuck;
+                bool walked;
+                try { walked = RouteOrig(r); }
+                finally { BuRestoreOptions(r, k); }
+                try
+                {
+                    if (walked && (k.Assist == null || k.Assist.ClipWalk)) BuRemember(sim, k, false);  // a normal walk (reachplay's no-clip slots) needs no way out
+                    else PatchCounters()[kBuClipStopped]++;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { BuError(4, e); }
+                return walked ? kStYes : kStNo;
+            }
             int RouteUse(Sim sim, Route r, bool afterWalk)
+            {
+                long h;
+                Route walk;
+                int s = UseStart(sim, r, afterWalk, out h, out walk);
+                if (s != kStWhs && s != kStWalk) return s;
+                bool ok = true, done = false;
+                try { if (walk != null) ok = RouteOrig(walk); done = true; }
+                finally { if (!done) SaveHold.Drop(h); }
+                if (s == kStWhs) return WhsFinish(sim, r, h, ok);
+                s = BuNear(sim, r, h, ok);
+                if (s != kStWalk) return s;
+                bool walked = false;
+                done = false;
+                try { walked = RouteOrig(r); done = true; }
+                finally { BuRestore(r, h, !done); }
+                return BuEnd(sim, h, walked);
+            }
+            // The cases of RouteUse, none of these walks: the held case comes back by its token, a miss (a load between) is the game's answer.
+            int UseStart(Sim sim, Route r, bool afterWalk, out long h, out Route walk)
+            {
+                h = 0;
+                walk = null;
+                // woohoosnap / pairsnap (WooHooSnap.cs, docs/686 §20): a WooHoo partner's or a paired social's failed plan
+                WhsCase w = null;
+                try { w = WhsBegin(sim, r, afterWalk); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { WhsError(false, 0, e); }
+                if (w != null) { walk = w.Near; h = SaveHold.Put(w); return kStWhs; }
+                BuCase k = null;
+                try { k = BuBegin(sim, r); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { BuError(0, e); }
+                if (k == null) return kStNext;
+                walk = k.Near;
+                h = SaveHold.Put(k);
+                return kStWalk;
+            }
+            int WhsFinish(Sim sim, Route r, long h, bool ok)
+            {
+                WhsCase w = SaveHold.Get<WhsCase>(h);
+                SaveHold.Drop(h);
+                if (w == null) return kStEa;
+                if (!ok && (sim.HasBeenDestroyed || sim.HasExitReason()))
+                {
+                    try { WhsKeep(WooHooSnapCore.kWhyStopped, w.Head); } catch (Exception) { }
+                    return kStEa;
+                }
+                bool arrived = false;
+                try { arrived = w.Pair ? PrsArrive(sim, r, w) : WhsArrive(sim, r, w); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { WhsError(w.Pair, 1, e); }
+                return arrived ? kStYes : kStStuck;
+            }
+            int BuNear(Sim sim, Route r, long h, bool ok)
+            {
+                bool keep = false;
+                try
+                {
+                    if (SaveHold.Get<BuCase>(h) == null) return kStEa;
+                    if (!ok)
+                    {
+                        PatchCounters()[kBuNearStopped]++;  // cancelled or stopped on the way: the game's answer for the failed plan
+                        return kStStuck;
+                    }
+                    int step = BlockedUseCore.kKeep;
+                    try { step = BuApproach(sim, r, h); }
+                    catch (ResetException) { throw; }
+                    catch (Exception e)
+                    {
+                        BuError(1, e);
+                        BuFailRestore(r, h);
+                    }
+                    if (step == BlockedUseCore.kSnap) return kStYes;
+                    if (step != BlockedUseCore.kClip) return kStStuck;
+                    keep = true;
+                    return kStWalk;
+                }
+                finally { if (!keep) SaveHold.Drop(h); }
+            }
+            void BuFailRestore(Route r, long h)
+            {
+                try { BuCase k = SaveHold.Get<BuCase>(h); if (k != null) { BuRestoreOptions(r, k); r.PlanResult = k.Saved; } } catch (Exception) { }
+            }
+            void BuRestore(Route r, long h, bool drop)
+            {
+                try { BuCase k = SaveHold.Get<BuCase>(h); if (k != null) BuRestoreOptions(r, k); }
+                finally { if (drop) SaveHold.Drop(h); }
+            }
+            int BuEnd(Sim sim, long h, bool walked)
+            {
+                BuCase k = SaveHold.Get<BuCase>(h);
+                try
+                {
+                    if (k == null) return walked ? kStYes : kStNo;
+                    try
+                    {
+                        if (walked && (k.Assist == null || k.Assist.ClipWalk)) BuRemember(sim, k, false);  // a normal walk (reachplay's no-clip slots) needs no way out
+                        else PatchCounters()[kBuClipStopped]++;
+                    }
+                    catch (ResetException) { throw; }
+                    catch (Exception e) { BuError(4, e); }
+                    return walked ? kStYes : kStNo;
+                }
+                finally { SaveHold.Drop(h); }
+            }
+
+            // BuRouteHook.RouteUse as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            int RouteUse_v034(Sim sim, Route r, bool afterWalk)
             {
                 // woohoosnap / pairsnap (WooHooSnap.cs, docs/686 §20): a WooHoo partner's or a paired social's failed plan
                 WhsCase w = null;
@@ -492,7 +825,8 @@ namespace Ts3Fixes
 
             // reachuse (ReachUse.cs, docs/686 §12): a failed plan that blockeduse left alone. A chore whose route has no
             // slot destination is done from within reach of its target; anything else gets the game's answer.
-            int RouteReach(Sim sim, Route r, bool afterWalk)
+            // Released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen.
+            int RouteReach_v035(Sim sim, Route r, bool afterWalk)
             {
                 RuCase q = null;
                 try { q = RuBegin(sim, r, afterWalk); }
@@ -510,11 +844,137 @@ namespace Ts3Fixes
                 catch (Exception e) { RuError(1, e); }
                 return arrived ? kStYes : kStStuck;
             }
+            int RouteReach(Sim sim, Route r, bool afterWalk)
+            {
+                long h;
+                Route walk;
+                int s = RuStart(sim, r, afterWalk, out h, out walk);
+                if (s != kStWalk) return s;
+                bool ok = true, done = false;
+                try { if (walk != null) ok = RouteOrig(walk); done = true; }
+                finally { if (!done) SaveHold.Drop(h); }
+                return RuEnd(sim, r, h, ok);
+            }
+            int RuStart(Sim sim, Route r, bool afterWalk, out long h, out Route walk)
+            {
+                h = 0;
+                walk = null;
+                RuCase q = null;
+                try { q = RuBegin(sim, r, afterWalk); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { RuError(0, e); }
+                if (q == null) return kStNext;
+                walk = q.Near;
+                h = SaveHold.Put(q);
+                return kStWalk;
+            }
+            int RuEnd(Sim sim, Route r, long h, bool ok)
+            {
+                RuCase q = SaveHold.Get<RuCase>(h);
+                SaveHold.Drop(h);
+                if (q == null) return kStEa;
+                if (!ok)
+                {
+                    PatchCounters()[kRuStopped]++;  // cancelled or stopped on the way: the game's answer for the failed plan
+                    return kStStuck;
+                }
+                bool arrived = false;
+                try { arrived = RuArrive(sim, r, q); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { RuError(1, e); }
+                return arrived ? kStYes : kStStuck;
+            }
+
+            // reachuse2 (ReachAssist.cs, docs/626): a failed point plan of a kitchen, food or carry task that reachuse left
+            // alone goes through ReachAssist: the grace, the goal repair, the clip walk, the near spot, the faded snap; else the
+            // game's answer. The walk runs here, one frame under RouteHook, as reachuse's.
+            // Released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen.
+            int RouteReach2_v035(Sim sim, Route r, bool afterWalk)
+            {
+                ReachPolicy p = null;
+                try { p = RaPointCase(sim, r); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { RaError(4, e); }
+                if (p == null) return kStNext;
+                ReachResult res = ReachAssist.TryResolve(sim, r, sim.CurrentInteraction, sim.CurrentInteraction != null ? sim.CurrentInteraction.Target : null, Vector3.Invalid, p);
+                if (res.Step == ReachAssistCore.kKeep) return res.Tried ? kStStuck : kStNext;  // kept: unstuck's look, then the game; not tried: the next rule
+                bool walked = true;
+                if (res.Walk != null)
+                {
+                    try { walked = RouteOrig(res.Walk); }
+                    finally { RaRestore(r, res); }  // the clip walk's options off again at once
+                }
+                bool done = ReachAssist.Finish(sim, r, res, walked);
+                return done ? kStYes : walked ? kStStuck : kStNo;
+            }
+            int RouteReach2(Sim sim, Route r, bool afterWalk)
+            {
+                long h;
+                Route walk;
+                int s = RaStart(sim, r, out h, out walk);
+                if (s != kStWalk) return s;
+                bool walked = true, done = false;
+                try { if (walk != null) walked = RouteOrig(walk); done = true; }
+                finally
+                {
+                    try { if (walk != null) RaRestoreHeld(r, h); }  // the clip walk's options off again at once
+                    finally { if (!done) SaveHold.Drop(h); }
+                }
+                return RaEnd(sim, r, h, walked);
+            }
+            // The sleeping frames (the grace) hold tokens only: the policy goes in as one, the result comes back as one (docs/873).
+            int RaStart(Sim sim, Route r, out long h, out Route walk)
+            {
+                h = 0;
+                walk = null;
+                long pt = RaPointHold(sim, r);
+                if (pt == 0) return kStNext;
+                long rt = 0;
+                try { rt = ReachAssist.TryResolveHeld(sim, r, sim.CurrentInteraction, sim.CurrentInteraction != null ? sim.CurrentInteraction.Target : null, Vector3.Invalid, pt); }
+                finally { SaveHold.Drop(pt); }
+                int s = RaStartTail(rt, out walk);
+                if (s == kStWalk) h = rt; else SaveHold.Drop(rt);
+                return s;
+            }
+            long RaPointHold(Sim sim, Route r)
+            {
+                ReachPolicy p = null;
+                try { p = RaPointCase(sim, r); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { RaError(4, e); }
+                return SaveHold.Put(p);
+            }
+            // After the grace, never sleeps. A result lost to a load (Get answers null) leaves the game's own answer.
+            int RaStartTail(long rt, out Route walk)
+            {
+                walk = null;
+                ReachResult res = SaveHold.Get<ReachResult>(rt);
+                if (res == null) return kStEa;
+                if (res.Step == ReachAssistCore.kKeep) return res.Tried ? kStStuck : kStNext;  // kept: unstuck's look, then the game; not tried: the next rule
+                walk = res.Walk;
+                return kStWalk;
+            }
+            void RaRestoreHeld(Route r, long h)
+            {
+                ReachResult res = SaveHold.Get<ReachResult>(h);
+                if (res != null) RaRestore(r, res);
+            }
+            int RaEnd(Sim sim, Route r, long h, bool walked)
+            {
+                try
+                {
+                    int st = ReachAssist.FinishHeld(sim, r, h, walked);  // the record stays in SaveHold: the faded snap inside sleeps
+                    if (st < 0) return kStEa;
+                    return st == 1 ? kStYes : walked ? kStStuck : kStNo;
+                }
+                finally { SaveHold.Drop(h); }
+            }
 
             // viewlenient (ViewLenient.cs, docs/686 §16): a failed plan that blockeduse and reachuse left alone. A Sim that
             // only looks at something (contemplate, view, watch) looks from where it stands or from the nearest place
             // with a view; with no such place the interaction ends without the route-fail balloon.
-            int RouteView(Sim sim, Route r, bool afterWalk)
+            // Released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen.
+            int RouteView_v035(Sim sim, Route r, bool afterWalk)
             {
                 VlCase v = null;
                 try { v = VlBegin(sim, r, afterWalk); }
@@ -536,11 +996,56 @@ namespace Ts3Fixes
                 // the game's own answer for a failed plan (exit reason RouteFailed, false), its balloon switched off (RouteHook)
                 return afterWalk ? kStNo : kStQuiet;
             }
+            int RouteView(Sim sim, Route r, bool afterWalk)
+            {
+                long h;
+                Route walk;
+                int s = VlStart(sim, r, afterWalk, out h, out walk);
+                if (s != kStWalk) return s;
+                bool ok = true, done = false;
+                try { if (walk != null) ok = RouteOrig(walk); done = true; }
+                finally { if (!done) SaveHold.Drop(h); }
+                return VlEnd(sim, r, h, afterWalk, ok);
+            }
+            int VlStart(Sim sim, Route r, bool afterWalk, out long h, out Route walk)
+            {
+                h = 0;
+                walk = null;
+                VlCase v = null;
+                try { v = VlBegin(sim, r, afterWalk); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { VlError(0, e); }
+                if (v == null) return kStNext;
+                if (!v.Quiet) walk = v.Near;
+                h = SaveHold.Put(v);
+                return kStWalk;
+            }
+            int VlEnd(Sim sim, Route r, long h, bool afterWalk, bool ok)
+            {
+                VlCase v = SaveHold.Get<VlCase>(h);
+                SaveHold.Drop(h);
+                if (v == null) return kStEa;
+                bool arrived = false;
+                if (!v.Quiet && ok)
+                {
+                    try { arrived = VlArrive(sim, r, v); }
+                    catch (ResetException) { throw; }
+                    catch (Exception e) { VlError(1, e); }
+                }
+                else if (!v.Quiet) PatchCounters()[kVlStopped]++;  // cancelled or stopped on the way
+                if (arrived) return kStYes;
+                try { VlQuietEnd(sim, v, afterWalk); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { VlError(2, e); }
+                // the game's own answer for a failed plan (exit reason RouteFailed, false), its balloon switched off (RouteHook)
+                return afterWalk ? kStNo : kStQuiet;
+            }
 
             // socialreach (SocialReach.cs, docs/686 §17): a failed plan of a Sim in a talk social that the rules above
             // left alone. Within reach of the partner the Sim talks from where it stands; the starter otherwise walks
             // to the nearest place near the partner.
-            int RouteSocial(Sim sim, Route r, bool afterWalk)
+            // Released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen.
+            int RouteSocial_v035(Sim sim, Route r, bool afterWalk)
             {
                 SrCase s = null;
                 try { s = SrBegin(sim, r, afterWalk); }
@@ -558,11 +1063,52 @@ namespace Ts3Fixes
                 catch (Exception e) { SrError(1, e); }
                 return arrived ? kStYes : kStEa;
             }
+            int RouteSocial(Sim sim, Route r, bool afterWalk)
+            {
+                long h;
+                Route walk;
+                int s = SrStart(sim, r, afterWalk, out h, out walk);
+                if (s != kStWalk) return s;
+                bool ok = true, done = false;
+                try { if (walk != null) ok = RouteOrig(walk); done = true; }
+                finally { if (!done) SaveHold.Drop(h); }
+                return SrEnd(sim, r, h, ok);
+            }
+            int SrStart(Sim sim, Route r, bool afterWalk, out long h, out Route walk)
+            {
+                h = 0;
+                walk = null;
+                SrCase s = null;
+                try { s = SrBegin(sim, r, afterWalk); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { SrError(0, e); }
+                if (s == null) return kStStuck;
+                walk = s.Near;
+                h = SaveHold.Put(s);
+                return kStWalk;
+            }
+            int SrEnd(Sim sim, Route r, long h, bool ok)
+            {
+                SrCase s = SaveHold.Get<SrCase>(h);
+                SaveHold.Drop(h);
+                if (s == null) return kStEa;
+                if (!ok)
+                {
+                    PatchCounters()[kSrStopped]++;  // cancelled or stopped on the way: the game's answer for the failed plan
+                    return kStEa;
+                }
+                bool arrived = false;
+                try { arrived = SrArrive(sim, r, s); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { SrError(1, e); }
+                return arrived ? kStYes : kStEa;
+            }
 
             // unstuck (Unstuck.cs, docs/686 §18): every failed plan the rules above leave to the game is counted per
             // Sim and spot. A Sim found boxed in walks out through the objects (a real walk, walls count), its route is
             // planned again and walked when it now has a plan; anything else gets the game's answer.
-            int RouteStuck(Route r)
+            // Released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen.
+            int RouteStuck_v035(Route r)
             {
                 Sim sim = OwnerSim;
                 UnCase k = null;
@@ -577,60 +1123,117 @@ namespace Ts3Fixes
                 catch (Exception e) { UnError(1, e); }
                 return again ? kStOrig : kStEa;
             }
+            int RouteStuck(Route r)
+            {
+                long h;
+                Route walk;
+                int s = UnStart(r, out h, out walk);
+                if (s != kStWalk) return s;
+                bool walked = false, done = false;
+                try { walked = RouteOrig(walk); done = true; }
+                finally { if (!done) SaveHold.Drop(h); }
+                return UnEnd(r, h, walked);
+            }
+            int UnStart(Route r, out long h, out Route walk)
+            {
+                h = 0;
+                walk = null;
+                UnCase k = null;
+                try { k = UnBegin(OwnerSim, r); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { UnError(0, e); }
+                if (k == null) return kStEa;
+                walk = k.Out;
+                h = SaveHold.Put(k);
+                return kStWalk;
+            }
+            int UnEnd(Route r, long h, bool walked)
+            {
+                UnCase k = SaveHold.Get<UnCase>(h);
+                SaveHold.Drop(h);
+                if (k == null) return kStEa;
+                bool again = false;
+                try { again = UnAfter(OwnerSim, r, k, walked); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { UnError(1, e); }
+                return again ? kStOrig : kStEa;
+            }
         }
 
         // ---- out again: called after every Plan / Replan (RouteBackoff.cs); one count test when nobody is remembered ----
 
+        // Save stack (review 2026-12-20): the faded snap out sleeps (FadeOut), so this frame holds game values only; BuOutPre reads the
+        // remembered exit (BuExit, ours) and BuOutTail works with plain values.
         internal static RoutePlanResult BuAfterPlan(ScriptCore.Route route, int kind, RoutePlanResult r)
         {
+            if (sRpTagOn && !r.Succeeded() && kind <= 1) r = RpTagPlan(route, r);  // reachplay (ReachPlay.cs, docs/733): a tag hunter's near place
             if (sUnRecs.Count != 0) UnPlanSeen(route, kind, r);  // unstuck (Unstuck.cs, docs/686 §18): a plan that leads away clears the Sim's count
             if (sBuExits.Count == 0 || sBuBusy) return r;
             try
             {
-                IScriptProxy f = route.Follower;
-                Sim sim = f != null ? f.Target as Sim : null;
-                BuExit x;
-                if (sim == null || !sBuExits.TryGetValue(sim.ObjectId.Value, out x)) return r;
-                int[] c = PatchCounters();
-                ulong id = sim.ObjectId.Value;
-                Posture p = sim.Posture;
-                bool inPosture = p != null && p.Container != null && !ReferenceEquals(p.Container, sim);
-                object ia = x.Ia != null ? x.Ia.Target : null;
-                int look = BlockedUseCore.ExitLook(ia != null && ReferenceEquals(ia, sim.CurrentInteraction), inPosture, BuFlat(sim.Position, x.Slot), kBuLeftDist,
-                    SimClock.CurrentTicks - x.At, SimClock.ConvertToTicks(kBuExitMaxHours, TimeUnit.Hours));
-                if (look == BlockedUseCore.kExitWait) return r;
-                if (look == BlockedUseCore.kExitGone || r.Succeeded()) { sBuExits.Remove(id); c[kBuWalkedOut]++; return r; }
-                if (kind > 1) return r;  // a plan from a point the caller named says nothing about where the Sim stands
-                sBuBusy = true;
-                try
-                {
-                    Route probe = sim.CreateRoute();
-                    probe.DoRouteFail = false;
-                    bool probeOk = BuValid(x.Origin) && probe.PlanToPoint(x.Origin).Succeeded();
-                    sBuExits.Remove(id);
-                    if (!BlockedUseCore.ExitSnap(false, true, probeOk)) { c[kBuWalkedOut]++; return r; }  // it can walk: the plan failed for its own reasons
-                    Vector3 to = x.Origin, fwd = sim.ForwardVector;
-                    bool found = false;
-                    if (!BuValid(to) || !probe.IsPointRoutable(to))
-                    {
-                        Vector3 fp, ff;
-                        if (Sims3.Gameplay.GlobalFunctions.FindGoodLocation(sim, new World.FindGoodLocationParams(BuValid(to) ? to : sim.Position), out fp, out ff)) { to = fp; fwd = ff; found = true; }
-                    }
-                    if (!BuValid(to)) return r;
-                    Vector3 from = sim.Position;
-                    HhSnap(sim, to, fwd, found && BuValid(fwd), x.Owner == 0 && HhSnapSeen(sim, to));  // faded when seen; a woohoosnap / pairsnap exit keeps its own timing
-                    c[kBuSnapOut]++;
-                    if (found) c[kBuOutFound]++;
-                    if (x.Owner != 0) WhsOut(sim, x.Owner, from, to);  // woohoosnap / pairsnap (WooHooSnap.cs, docs/686 §20)
-                    BuLine(BuWho(sim) + " " + sim.FullName + ": snap out from " + BuAt(from) + " to " + BuAt(to) + (found ? " (a spot found near the one it came from)" : " (the spot it came from)")
-                        + ", came by " + (x.Snap ? "snap" : "clip"));
-                    r = kind == 0 ? route.Plan() : route.Replan();
-                }
-                finally { sBuBusy = false; }
+                Sim sim;
+                Vector3 to, fwd, from;
+                bool setFwd, found, fade, snapIn;
+                int owner;
+                if (!BuOutPre(route, kind, r, out sim, out to, out fwd, out from, out setFwd, out found, out fade, out owner, out snapIn)) return r;
+                HhSnap(sim, to, fwd, setFwd, fade);  // faded when seen; a woohoosnap / pairsnap exit keeps its own timing
+                BuOutTail(sim, owner, from, to, found, snapIn);
+                r = kind == 0 ? route.Plan() : route.Replan();
             }
             catch (ResetException) { throw; }
-            catch (Exception e) { BuError(2, e); }
+            catch (Exception e) { sBuBusy = false; BuError(2, e); }
+            finally { sBuBusy = false; }  // BuOutPre sets it before its probe plan; it was false on entry
             return r;
+        }
+
+        // The look at the remembered exit. True: the Sim is to be snapped out (sBuBusy is set, the caller clears it); false: the plan stands.
+        static bool BuOutPre(ScriptCore.Route route, int kind, RoutePlanResult r, out Sim sim, out Vector3 to, out Vector3 fwd, out Vector3 from,
+            out bool setFwd, out bool found, out bool fade, out int owner, out bool snapIn)
+        {
+            sim = null; to = fwd = from = default(Vector3); setFwd = found = fade = snapIn = false; owner = 0;
+            IScriptProxy f = route.Follower;
+            sim = f != null ? f.Target as Sim : null;
+            BuExit x;
+            if (sim == null || !sBuExits.TryGetValue(sim.ObjectId.Value, out x)) return false;
+            int[] c = PatchCounters();
+            ulong id = sim.ObjectId.Value;
+            Posture p = sim.Posture;
+            bool inPosture = p != null && p.Container != null && !ReferenceEquals(p.Container, sim);
+            object ia = x.Ia != null ? x.Ia.Target : null;
+            int look = BlockedUseCore.ExitLook(ia != null && ReferenceEquals(ia, sim.CurrentInteraction), inPosture, BuFlat(sim.Position, x.Slot), kBuLeftDist,
+                SimClock.CurrentTicks - x.At, SimClock.ConvertToTicks(kBuExitMaxHours, TimeUnit.Hours));
+            if (look == BlockedUseCore.kExitWait) return false;
+            if (look == BlockedUseCore.kExitGone || r.Succeeded()) { sBuExits.Remove(id); c[kBuWalkedOut]++; return false; }
+            if (kind > 1) return false;  // a plan from a point the caller named says nothing about where the Sim stands
+            sBuBusy = true;
+            Route probe = sim.CreateRoute();
+            probe.DoRouteFail = false;
+            bool probeOk = BuValid(x.Origin) && probe.PlanToPoint(x.Origin).Succeeded();
+            sBuExits.Remove(id);
+            if (!BlockedUseCore.ExitSnap(false, true, probeOk)) { c[kBuWalkedOut]++; return false; }  // it can walk: the plan failed for its own reasons
+            to = x.Origin; fwd = sim.ForwardVector;
+            if (!BuValid(to) || !probe.IsPointRoutable(to))
+            {
+                Vector3 fp, ff;
+                if (Sims3.Gameplay.GlobalFunctions.FindGoodLocation(sim, new World.FindGoodLocationParams(BuValid(to) ? to : sim.Position), out fp, out ff)) { to = fp; fwd = ff; found = true; }
+            }
+            if (!BuValid(to)) return false;
+            from = sim.Position;
+            setFwd = found && BuValid(fwd);
+            owner = x.Owner;
+            fade = owner == 0 && HhSnapSeen(sim, to);
+            snapIn = x.Snap;
+            return true;
+        }
+
+        static void BuOutTail(Sim sim, int owner, Vector3 from, Vector3 to, bool found, bool snapIn)
+        {
+            int[] c = PatchCounters();
+            c[kBuSnapOut]++;
+            if (found) c[kBuOutFound]++;
+            if (owner != 0) WhsOut(sim, owner, from, to);  // woohoosnap / pairsnap (WooHooSnap.cs, docs/686 §20)
+            BuLine(BuWho(sim) + " " + sim.FullName + ": snap out from " + BuAt(from) + " to " + BuAt(to) + (found ? " (a spot found near the one it came from)" : " (the spot it came from)")
+                + ", came by " + (snapIn ? "snap" : "clip"));
         }
 
         // ---- check ----

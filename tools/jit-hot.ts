@@ -529,7 +529,7 @@ if (process.argv[1] && /jit-hot\.ts$/.test(process.argv[1])) {
     // mod's copy): per method id in both, shape equal must mean normalized hash equal, and the other way round
     const [eaPath, altPath] = [arg('--norm-check')!, process.argv[process.argv.indexOf('--norm-check') + 2]];
     const tool = resolve(ROOT, arg('--norm-tool') ?? 'native/ts3native/out/selftest.exe');
-    const all = (p: string) => new Map(execFileSync(tool, ['--jitnorm', p], { encoding: 'utf8', maxBuffer: 1 << 28, timeout: 300000 }).split(/\r?\n/)
+    const all = (p: string) => new Map(execFileSync(tool, ['--jitnorm', p], { windowsHide: true, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 300000 }).split(/\r?\n/)
       .map(l => l.trim().split(' ')).filter(f => f.length === 4).map(f => [parseInt(f[1], 16), f[3]] as [number, string]));
     const ea = loadStandalone(eaPath, 'ea'), alt = loadStandalone(altPath, 'alt'), nEa = all(eaPath), nAlt = all(altPath);
     const byId = (a: Asm) => new Map(a.types.flatMap(t => t.methods.filter(m => m.rva).map(m => [m.id, rva(a, m.rva)] as [string, number])));
@@ -590,7 +590,7 @@ if (process.argv[1] && /jit-hot\.ts$/.test(process.argv[1])) {
         byDll.get(r.dll)!.set(r.at, r);
       }
       for (const [dll, byAt] of byDll)
-        res.push(...normRows(execFileSync(tool, ['--jitnorm', dll, ...[...byAt.keys()].map(a => a.toString(16))], { encoding: 'utf8', timeout: 120000 }), byAt));
+        res.push(...normRows(execFileSync(tool, ['--jitnorm', dll, ...[...byAt.keys()].map(a => a.toString(16))], { windowsHide: true, encoding: 'utf8', timeout: 120000 }), byAt));
       return res;
     };
     const normR = norm(rows), normY = norm(yRows), normL = norm(lrvRows);

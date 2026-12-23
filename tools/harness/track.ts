@@ -22,6 +22,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
+import { stopState } from './chain-resume.ts';
 import { GAME_EXE } from './game-exe.ts';
 import { CHECKOUT, MAIN_ROOT, QUEUE_DIR, holdOwner, holdText, mayRelease, readOwners, samePath } from './hold.ts';
 import { pending as modsPending, restoreMods, snapshotMods } from './mods-restore.ts';
@@ -40,9 +41,11 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 export function realProcs(): Proc[] {
   const ps = `Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine,@{n='S';e={$_.CreationDate.ToString('s')}} | ConvertTo-Json -Compress`;
-  const out = execFileSync('powershell', ['-NoProfile', '-Command', ps], { timeout: 30000, maxBuffer: 64 << 20 }).toString();
+  const out = execFileSync('powershell', ['-NoProfile', '-Command', ps], { windowsHide: true, timeout: 30000, maxBuffer: 64 << 20 }).toString();
   const mp = msysParents();
-  return (JSON.parse(out) as any[]).map(p => ({ pid: p.ProcessId, ppid: p.ParentProcessId, name: p.Name ?? '', cmd: p.CommandLine ?? '', start: p.S, mppid: mp.get(p.ProcessId) }));
+  // Windows PowerShell's ConvertTo-Json leaves some control characters raw inside strings, and a process whose command line holds
+  // one (2026-12-04: an agent's bash -c) made JSON.parse throw, so cleanup.ts gate refused three queues for "disk space". Blank them.
+  return (JSON.parse(out.replace(/[\u0000-\u001f]/g, ' ')) as any[]).map(p => ({ pid: p.ProcessId, ppid: p.ParentProcessId, name: p.Name ?? '', cmd: p.CommandLine ?? '', start: p.S, mppid: mp.get(p.ProcessId) }));
 }
 // 2026-11-18 chain-1117j deadlock: `$(timeout 30 node track.ts status)` in a child chain: the $( ) subshell forks, execs timeout and
 // exits, so timeout.exe's Windows parent is dead and the Windows walk never reached the chain scripts. MSYS ps keeps the parent link.
@@ -53,11 +56,16 @@ export function parseMsysPs(out: string) {
   return m;
 }
 function msysParents() {
-  try { return parseMsysPs(execFileSync('ps', [], { timeout: 15000 }).toString()); } catch { return new Map<number, number>(); }   // no Git Bash ps: Windows links only
+  try { return parseMsysPs(execFileSync('ps', [], { windowsHide: true, timeout: 15000 }).toString()); } catch { return new Map<number, number>(); }   // no Git Bash ps: Windows links only
 }
-const realKill = (pid: number) => { try { execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { stdio: 'ignore', timeout: 15000 }); } catch { /* gone */ } };
+const realKill = (pid: number) => { try { execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); } catch { /* gone */ } };
 // Git Bash kill -W: SIGTERM to an MSYS bash by Windows pid; bash runs its EXIT trap at once, also while it waits on a pipeline [verified 11-27]
-const realTerm = (pid: number) => { try { execFileSync('kill', ['-W', '-s', 'TERM', String(pid)], { stdio: 'ignore', timeout: 15000 }); return true; } catch { return false; } };
+// Git's usr/bin by absolute path: a scheduled task (experimental.ts) runs node with the Windows PATH only (no kill, no MSYS bash; 2026-12-12)
+const GIT_USR = 'C:\\Program Files\\Git\\usr\\bin', msys = (exe: string) => (process.platform === 'win32' && existsSync(join(GIT_USR, `${exe}.exe`)) ? join(GIT_USR, `${exe}.exe`) : exe);
+// MSYS tools started by a native node also need usr/bin on their PATH (bash's own sleep, echo...)
+const msysEnv = (): NodeJS.ProcessEnv => { const e = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^path$/i.test(k))); return { ...e, Path: `${GIT_USR};${process.env.PATH ?? ''}` }; };
+// mutant: ["kill from PATH", "execFileSync(msys('kill'), [", "execFileSync('kill', ["]
+const realTerm = (pid: number) => { try { execFileSync(msys('kill'), ['-W', '-s', 'TERM', String(pid)], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); return true; } catch { return false; } };
 const isQueue = (p: Proc) => /^node(\.exe)?$/i.test(p.name) && /harness[\\/]queue\.ts/.test(p.cmd) && !/--self-check|--dry-run/.test(p.cmd);
 // pids under root by Windows or MSYS parent (a subshell's exec breaks the Windows link); a "child" started before its parent is a reused pid
 export function descendants(all: Proc[], root: number) {
@@ -69,7 +77,14 @@ export function descendants(all: Proc[], root: number) {
 }
 
 // classification (exported for the self-check)
-const CHAIN = /([\w.-]*(?:chain-[\w.-]*|mono-loop[\w.-]*|probe-out[\\/]queue[\\/][\w.-]+)\.sh)\b/;
+// backlog/ and backlog/started/: waiters run in place from backlog/, the watchdog's own starts from started/ (idle-watchdog.ts, docs/409)
+// mutant: ["wait-chain shell counted as chain", " && !/\\bwait-chain\\b/.test(p.cmd));", ");"]
+// mutant: ["nohup parent via mppid ignored", "q.pid === p.ppid || (!!p.mppid && q.pid === p.mppid)", "q.pid === p.ppid"]
+// mutant: ["queue self-check counted", " && !/--self-check|--dry-run/.test(p.cmd);", ";"]
+// mutant: ["tail parent not a shell", "q.pid === p.ppid && /bash|sh|node/i.test(q.name)", "q.pid === p.ppid"]
+// mutant: ["ancestor mppid not walked", "todo.push(q.ppid, q.mppid ?? 0)", "todo.push(q.ppid)"]
+// mutant: ["tail filter dropped", "/^tail(\\.exe)?$/i.test(p.name) && /-F/.test(p.cmd)", "/^tail(\\.exe)?$/i.test(p.name)"]
+const CHAIN = /([\w.-]*(?:chain-[\w.-]*|mono-loop[\w.-]*|probe-out[\\/]queue[\\/](?:backlog[\\/](?:started[\\/])?)?[\w.-]+)\.sh)(?![\w.-])/;
 export function classify(all: Proc[], self = process.pid) {
   // never list or kill ourselves or our ancestors (the calling shell's command line names the chain script too)
   const byPid = new Map(all.map(p => [p.pid, p])), mine = new Set<number>();
@@ -79,7 +94,10 @@ export function classify(all: Proc[], self = process.pid) {
   // a shell that only waits on a chain (an agent's `... track.ts wait-chain <chain>.sh`) is not that chain: counting it made waiters wait on each other forever
   const bashes = ps.filter(p => /^(bash|sh)(\.exe)?$/i.test(p.name) && CHAIN.test(p.cmd) && !/\bwait-chain\b/.test(p.cmd));
   // nohup'd scripts show as a bash with a bash parent running the same script: keep the outermost; an exec'd subshell has only an MSYS parent link
-  const chains = bashes.filter(p => !bashes.some(q => q.pid === p.ppid || (!!p.mppid && q.pid === p.mppid))).map(p => ({ ...p, script: basename(CHAIN.exec(p.cmd)![1].replace(/\\/g, '/')) }));
+  // chain.ts (docs/283): a detached `node chain.ts run <name>` is a chain too, listed as chain-<name>.ts
+  const nodeChains = ps.filter(p => /^node(\.exe)?$/i.test(p.name) && /harness[\\/]chain\.ts"?\s+run\s+[\w.-]+/.test(p.cmd)).map(p => ({ ...p, script: `chain-${/chain\.ts"?\s+run\s+([\w.-]+)/.exec(p.cmd)![1]}.ts` }));
+  const shChains = bashes.filter(p => !bashes.some(q => q.pid === p.ppid || (!!p.mppid && q.pid === p.mppid))).map(p => ({ ...p, script: basename(CHAIN.exec(p.cmd)![1].replace(/\\/g, '/')) }));
+  const chains = [...shChains, ...nodeChains];
   const queues = ps.filter(p => p.pid !== self && isQueue(p))
     .map(p => ({ ...p, queue: /--queue[ =]"?([^\s"]+)/.exec(p.cmd)?.[1] ?? /([^\s"\\/]+\.json)/.exec(p.cmd)?.[1] ?? '?' }));
   const tails = ps.filter(p => /^tail(\.exe)?$/i.test(p.name) && /-F/.test(p.cmd) && /probe-out[\\/]queue/.test(p.cmd))
@@ -191,12 +209,12 @@ export async function waitChain(e: Env, script: string) {
 // without an error (echo, tee), native ones (node, python) succeed, so the .out only had node lines [verified: repro in the
 // self-check]. bash now opens the .out itself (>>, MSYS append) and every child inherits that handle. TS3_CHAIN names the chain
 // for `track.ts marker`.
-export const chainName = (script: string) => basename(script).replace(/\.sh$/, '');
-export function startChain(script: string, outF: string, cwd: string) {
+export const chainName = (script: string) => basename(script).replace(/\.(sh|ts)$/, '');
+export function startChain(script: string, outF: string, cwd: string, name = chainName(script)) {
   const git = 'C:\\Program Files\\Git\\bin\\bash.exe'; // not System32 bash.exe (WSL)
   const fwd = (p: string) => p.replace(/\\/g, '/');
   return spawn(existsSync(git) ? git : 'bash', ['-c', 'exec >>"$0" 2>&1 </dev/null; exec bash "$1"', fwd(outF), fwd(script)],
-    { cwd, detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, TS3_CHAIN: chainName(script) } });
+    { cwd, detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, TS3_CHAIN: name } });
 }
 // a marker: "<UTC time> <text>" appended to probe-out/queue/<chain>.markers (waiters read this file, not the .out)
 export function writeMarker(dir: string, chain: string, text: string, now = new Date()) {
@@ -258,7 +276,7 @@ async function termChain(e: Env, ch: Proc & { script: string }) {
 function realRescue(n: string) {
   const D = join(QUEUE_DIR, '..', n), out: string[] = [];
   if (!existsSync(D)) return `no snapshot ${D}: not a night-plan chain, nothing restored`;
-  const run = (args: string[]) => { try { execFileSync('node', ['--no-warnings', ...args], { cwd: MAIN_ROOT, timeout: 300000, stdio: 'ignore' }); return true; } catch { return false; } };
+  const run = (args: string[]) => { try { execFileSync('node', ['--no-warnings', ...args], { windowsHide: true, cwd: MAIN_ROOT, timeout: 300000, stdio: 'ignore' }); return true; } catch { return false; } };
   out.push(run(['tools/turbo-compat.ts', 'restore', D]) ? 'track restored Bin from the snapshot' : `BIN RESTORE FAILED: node tools/turbo-compat.ts restore ${D}`);
   for (const f of readdirSync(D).filter(f => /^agent-.*\.bak$/.test(f))) {
     const wt = join(D, f.replace(/\.bak$/, '.wt'));
@@ -292,7 +310,8 @@ export async function stop(e: Env, afterJob: boolean, forceHold = false, everyth
   const all = new Set([...kids].flatMap(k => [k, ...descendants(psK, k)]).filter(pid => !c.self.has(pid)));
   for (const pid of all) e.kill(pid);
   for (const p of queues) e.kill(p.pid);
-  const reaped = reapWatchers(e, { names: queues.map(p => p.queue.replace(/\.json$/i, '')).filter(n => n !== '?') }, Date.now(), ps0);
+  for (const ch of chains) { const m = stopState(e.dir, ch.script, new Date().toISOString().replace('T', ' ').slice(0, 19)); if (m) did.push(m); } // a deliberate stop: never auto-resumed (chain-resume.ts)
+  const reaped =reapWatchers(e, { names: queues.map(p => p.queue.replace(/\.json$/i, '')).filter(n => n !== '?') }, Date.now(), ps0);
   if (reaped.length) did.push(`killed ${reaped.length} leftover tail/grep watcher(s) of the stopped queue(s) (by pid)`);
   if (chains.length || queues.length) did.push(`${afterJob ? 'stopped' : 'killed'} ${chains.map(p => `${p.script}(${p.pid})`).concat(queues.map(p => `queue ${p.queue}(${p.pid})`)).join(', ')}${all.size ? ` (${all.size} process(es) under the chains)` : ''}`);
   did.push(...trapped);
@@ -323,7 +342,10 @@ export function status(e: Env) {
   L.push(`hold:        ${h ? `${h} (${ageMin(holdFile(e)).toFixed(0)} min)` : '-'}`);
   if (h) L.push(`hold owner:  ${holdOwner(h) ?? 'NONE (old hold without owner=: counts as the main checkout; a worktree releases it only with --force-hold)'}`);
   const j = jobState(e, c.alive);
-  L.push(`job:         ${j ? `${j.id} pid ${j.pid} ${j.alive ? 'alive' : 'DEAD (stale marker)'}${j.owner ? ` owner ${j.owner}` : ''}` : '-'}`);
+  // a dead marker is not a job: 'job: -' (busy checks of backlog scripts test this line), the stale marker on its own line
+  const live = j?.alive ? j : null;
+  L.push(`job:         ${live ? `${live.id} pid ${live.pid} alive${live.owner ? ` owner ${live.owner}` : ''}` : '-'}`);
+  if (j && !j.alive) L.push(`stale job:   ${j.id} pid ${j.pid} DEAD (stale marker; hold.ts wait-job-end or the reaper removes it)`);
   L.push(`game:        ${c.game.length ? `${GAME_EXE} ${c.game.map(g => g.pid).join(', ')}` : '-'}`);
   L.push(`chains:      ${c.chains.length ? c.chains.map(p => `${p.script} pid ${p.pid} since ${p.start ?? '?'}`).join('; ') : '-'}`);
   L.push(`queues:      ${c.queues.length ? c.queues.map(p => `${p.queue} pid ${p.pid}`).join('; ') : '-'}`);
@@ -337,7 +359,7 @@ export function status(e: Env) {
 }
 
 function worktreeRoots() {
-  try { return execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: MAIN_ROOT, timeout: 15000 }).toString().split(/\r?\n/).filter(l => l.startsWith('worktree ')).map(l => resolve(l.slice(9))); }
+  try { return execFileSync('git', ['worktree', 'list', '--porcelain'], { windowsHide: true, cwd: MAIN_ROOT, timeout: 15000 }).toString().split(/\r?\n/).filter(l => l.startsWith('worktree ')).map(l => resolve(l.slice(9))); }
   catch { return [MAIN_ROOT]; }
 }
 function env(): Env {
@@ -367,7 +389,12 @@ if (import.meta.main) {
       const c = classify(ps, 0);
       assert.deepEqual(c.chains.map(p => [p.pid, p.script]), [[10, 'chain-mono.sh']], 'outermost chain bash only');
       assert.deepEqual(c.queues.map(p => p.queue), ['mono-x']);
+      assert.deepEqual(classify([{ pid: 90, ppid: 1, name: 'bash.exe', cmd: 'bash C:/r/probe-out/queue/backlog/started/20261211T150000Z-10-night.sh' }, { pid: 91, ppid: 1, name: 'bash.exe', cmd: 'bash probe-out/queue/backlog/10-night.sh.txt' }], 0).chains.map(p => [p.pid, p.script]), [[90, '20261211T150000Z-10-night.sh']], 'watchdog-started backlog chain counts');
+      assert.deepEqual(classify([{ pid: 92, ppid: 1, name: 'bash.exe', cmd: 'bash probe-out/queue/backlog/05-rc-rerun.sh' }], 0).chains.map(p => [p.pid, p.script]), [[92, '05-rc-rerun.sh']], 'waiter run in place from backlog/ counts');
       assert.deepEqual(c.tails.map(t => t.orphan), [true, false]);
+      assert.deepEqual(classify([{ pid: 83, ppid: 1, name: 'node.exe', cmd: 'node tools/harness/queue.ts --queue q --self-check' }, { pid: 84, ppid: 1, name: 'node.exe', cmd: 'node tools/harness/queue.ts --queue q --dry-run' }], 0).queues, [], 'queue.ts self-check/dry-run is not a queue');
+      assert.deepEqual(classify([{ pid: 85, ppid: 1, name: 'tail.exe', cmd: 'tail -n 5 probe-out/queue/a.log' }, { pid: 86, ppid: 1, name: 'tail.exe', cmd: 'tail -n 0 -F other/a.log' }], 0).tails, [], 'only tail -F on probe-out/queue');
+      assert.deepEqual(classify([{ pid: 87, ppid: 88, name: 'cmd.exe', cmd: 'cmd' }, { pid: 89, ppid: 87, name: 'tail.exe', cmd: 'tail -n 0 -F probe-out/queue/a.log' }], 0).tails.map(t => t.orphan), [true], 'parent that is no shell: orphan');
       // caller chain: bash 30 (cmd names the script) -> node 31 = self: neither listed
       const caller = [...ps, { pid: 30, ppid: 1, name: 'bash.exe', cmd: 'bash -c "node track.ts switch probe-out/queue/mono-loop.sh"' }, { pid: 31, ppid: 30, name: 'node.exe', cmd: 'node track.ts' }];
       assert.deepEqual(classify(caller, 31).chains.map(p => p.pid), [10], 'self and ancestors excluded');
@@ -382,9 +409,12 @@ if (import.meta.main) {
       // another process's shell waiting on the chain is not the chain (two waiters used to wait on each other forever)
       const waiter = [...ps, { pid: 40, ppid: 1, name: 'bash.exe', cmd: 'bash -c "source x.sh && timeout 7000 node tools/harness/track.ts wait-chain probe-out/queue/chain-mono.sh"' }];
       assert.deepEqual(classify(waiter, 0).chains.map(p => p.pid), [10], 'wait-chain shells are not chains');
+      // chain.ts run <name> (detached node) is a chain named chain-<name>.ts; its self-test / start / status calls are not
+      const nc = classify([...ps, { pid: 70, ppid: 1, name: 'node.exe', cmd: 'node C:/r/tools/harness/chain.ts run night1' }, { pid: 71, ppid: 1, name: 'node.exe', cmd: 'node tools/harness/chain.ts status night1' }], 0).chains;
+      assert.deepEqual(nc.filter(p => p.pid >= 70).map(p => [p.pid, p.script]), [[70, 'chain-night1.ts']]); assert.equal(chainName('chain-night1.ts'), 'chain-night1');
       // stale job-running (dead pid) + stale main.lock (no build process)
       writeFileSync(join(d, 'job-running'), 'j1 777'); mkdirSync(join(d, 'main.lock'));
-      assert.ok(status(e).some(l => /DEAD/.test(l)) && status(e).some(l => /main\.lock: .*STALE/.test(l)));
+      assert.ok(status(e).some(l => /^job:\s+-$/.test(l)) && status(e).some(l => /^stale job:.*DEAD/.test(l)) && status(e).some(l => /main\.lock: .*STALE/.test(l)));
       const did = clean(e);
       assert.ok(!existsSync(join(d, 'job-running')) && !existsSync(join(d, 'main.lock')), 'stale markers removed');
       assert.ok(did.some(l => /orphan tail/.test(l)) && killed.includes(13) && !killed.includes(14));
@@ -425,7 +455,7 @@ if (import.meta.main) {
       writeFileSync(join(d, 'job-running'), 'j4 12');
       const kept = await stop({ ...e, me: oWt, roots: oRoots }, false);
       assert.deepEqual(killed.filter(p => [10, 12, 15].includes(p)), [], 'unknown owner: nothing killed');
-      assert.ok(kept.some(l => /^not killed .*--all kills them\): chain-mono\.sh\(10\) owner unknown, queue mono-x\(12\) owner unknown, job j4\(12\) owner unknown, TS3W\.exe\(15\) owner unknown$/i.test(l)), kept.join(' | '));
+      assert.ok(kept.some(l => /^not killed .*--all kills them\): chain-mono\.sh\(10\) owner unknown, queue mono-x\(12\) owner unknown, job j4\(12\) owner unknown, \S+\.exe\(15\) owner unknown$/i.test(l)), kept.join(' | '));
       mkdirSync(join(d, 'owners'), { recursive: true }); writeFileSync(join(d, 'owners', '10'), oMain);
       writeFileSync(join(d, 'owners', '777'), oMain);
       const other = await stop({ ...e, me: oWt, roots: oRoots }, false);
@@ -444,6 +474,11 @@ if (import.meta.main) {
       const out = await stop(e, false);
       assert.ok([10, 12, 15].every(pid => killed.includes(pid)) && !killed.includes(16), 'unrelated bash untouched');
       assert.ok(!existsSync(holdFile(e)) && out.some(l => /released hold/.test(l)) && !existsSync(join(d, 'job-running')));
+      // a killed chain.ts chain is marked stopped, so the idle-watchdog never resumes it (chain-resume.ts)
+      const ps1 = ps; ps = [{ pid: 70, ppid: 1, name: 'node.exe', cmd: 'node C:/r/tools/harness/chain.ts run night1' }]; writeFileSync(join(d, 'owners', '70'), CHECKOUT);
+      writeFileSync(join(d, 'chain-night1.json'), JSON.stringify({ name: 'night1', pid: 70, stopOnFail: false, started: 'x', queues: [{ spec: 'a', cwd: '/r', queue: 'a.json', status: 'run' }] }));
+      assert.ok((await stop(e, false)).includes('chain night1 marked stopped (never auto-resumed)') && JSON.parse(readFileSync(join(d, 'chain-night1.json'), 'utf8')).queues[0].exit === 130, 'track stop marks a chain.ts chain stopped');
+      ps = ps1;
       // stop from a worktree keeps a hold the main checkout (or no owner) set; owner, main and --force-hold release it (2026-11-23)
       const mainD = join(d, 'main'), ew: Env = { ...e, me: join(mainD, '.claude', 'worktrees', 'lc'), main: mainD };
       writeFileSync(holdFile(e), `${holdText('build-window: merge', mainD)}\n`);
@@ -515,17 +550,26 @@ if (import.meta.main) {
       // the trap's sleep does not cut it (the chain template's restore() starts with trap '' INT TERM HUP)
       if (process.platform === 'win32') {
         const tsh = join(d, 'trap.sh'), tf = join(d, 'trap.out');
-        writeFileSync(tsh, [`restore() { trap '' INT TERM HUP; sleep 3; echo restored > '${tf.replace(/\\/g, '/')}'; }`, 'trap restore EXIT',
+        writeFileSync(tsh, [`restore() { trap '' INT TERM HUP; : > '${tf.replace(/\\/g, '/')}.in'; sleep 3; echo restored > '${tf.replace(/\\/g, '/')}'; }`, 'trap restore EXIT', `: > '${tf.replace(/\\/g, '/')}.ready'`,
           'echo x | while read -r l; do sleep 60; done', ''].join('\n'));
-        const b = spawn('bash', [tsh], { stdio: 'ignore' });
+        const b = spawn(msys('bash'), [tsh], { windowsHide: true, stdio: 'ignore', env: msysEnv() });
         const gone = new Promise(r => b.on('exit', r));
-        await sleep(1500);
+        const until = async (p: string) => { for (let i = 0; i < 150 && !existsSync(p); i++) await sleep(100); };   // a file, not a fixed sleep: load-proof
+        await until(`${tf}.ready`);   // trap installed
         assert.ok(realTerm(b.pid!), 'TERM sent');
-        await sleep(1000);
+        await until(`${tf}.in`);   // inside the trap (its sleep 3)
         realTerm(b.pid!);   // second TERM inside the trap's sleep
         await Promise.race([gone, sleep(20000)]);
         assert.equal(existsSync(tf) && readFileSync(tf, 'utf8').trim(), 'restored', 'EXIT trap ran to its end under two TERMs');
-        try { execFileSync('taskkill', ['/T', '/F', '/PID', String(b.pid)], { stdio: 'ignore' }); } catch { /* gone */ }
+        try { execFileSync('taskkill', ['/T', '/F', '/PID', String(b.pid)], { windowsHide: true, stdio: 'ignore' }); } catch { /* gone */ }
+        // the scheduled task's PATH (Windows only, no Git usr/bin): realTerm must find kill by its absolute path (mutant: kill from PATH)
+        const b2 = spawn(msys('bash'), ['-c', 'sleep 60; true'], { windowsHide: true, stdio: 'ignore', env: msysEnv() });
+        const gone2 = new Promise(r => b2.on('exit', r)), savedPath = Object.fromEntries(['PATH', 'Path'].map(k => [k, process.env[k]]));
+        await sleep(500);
+        try { process.env.PATH = process.env.Path = 'C:\\Windows\\System32'; assert.ok(realTerm(b2.pid!), 'TERM sent under a Windows-only PATH'); } finally { for (const [k, v] of Object.entries(savedPath)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } }
+        await Promise.race([gone2, sleep(20000)]);
+        assert.ok(b2.exitCode !== null || b2.signalCode !== null, 'bash ended after the TERM from a Windows-only PATH');
+        try { execFileSync('taskkill', ['/T', '/F', '/PID', String(b2.pid)], { windowsHide: true, stdio: 'ignore' }); } catch { /* gone */ }
       }
       // the real start path: echo, tee and node lines of the chain all land in the .out (2026-11-16: echo and tee lines were lost)
       const sh = join(d, 'chain-echo.sh'), chOut = join(d, 'chain-echo.out');

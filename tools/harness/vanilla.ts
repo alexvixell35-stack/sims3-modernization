@@ -19,7 +19,7 @@ import { QUEUE_DIR } from './hold.ts';
 
 export const vanilla = () => process.env.TS3_VANILLA === '1';
 const ROOT = resolve(import.meta.dirname, '..', '..');
-export interface Spec { bin: string; user: string; stash: string; agent?: string; ourModsOnly?: boolean }
+export interface Spec { bin: string; user: string; stash: string; agent?: string; ourModsOnly?: boolean; queueDir?: string }
 const USER = process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3');
 export const defaultSpec = (): Spec => ({ bin: BIN, user: USER, stash: process.env.TS3_VANILLA_STASH ?? `${USER} vanilla-stash`, agent: process.env.TS3_AGENT_PACKAGE });
 export const ourModsSpec = (): Spec => ({ bin: BIN, user: USER, stash: process.env.TS3_OURMODS_STASH ?? `${USER} ourmods-stash`, ourModsOnly: true });
@@ -63,7 +63,8 @@ export function install(s: Spec) {
   const pre = problems({ ...s, stash: join(s.stash, 'none') }).filter(p => /not a game Bin/.test(p));
   if (pre.length) throw new Error(pre[0]);
   if (existsSync(mfile(s))) throw new Error(`stash manifest exists (${mfile(s)}): restore first`);
-  if (!s.ourModsOnly && existsSync(join(QUEUE_DIR, 'job-running'))) throw new Error(`${join(QUEUE_DIR, 'job-running')} exists`); // ourModsOnly: the running job is the caller
+  const running = join(s.queueDir ?? QUEUE_DIR, 'job-running');
+  if (!s.ourModsOnly && existsSync(running)) throw new Error(`${running} exists`); // ourModsOnly: the running job is the caller
   const list = items(s), entries: Entry[] = [];
   const manifest: Manifest = { entries, time: new Date().toISOString() };
   for (const i of list) entries.push({ rel: i.rel, from: i.from, to: join(s.stash, i.rel), size: statSync(i.from).size, sha: sha(i.from) });
@@ -115,7 +116,7 @@ export function rmSave(saves: string, name: string) {
 }
 
 const robo = (a: string, b: string) => { // robocopy exit codes 0-7 are fine
-  try { execFileSync('robocopy', [a, b, '/MIR', '/R:1', '/W:1', '/NFL', '/NDL', '/NJH', '/NP', '/MT:8'], { stdio: 'ignore' }); } catch (e: any) { if (e.status > 7) throw new Error(`robocopy ${a} -> ${b} exit ${e.status}`); }
+  try { execFileSync('robocopy', [a, b, '/MIR', '/R:1', '/W:1', '/NFL', '/NDL', '/NJH', '/NP', '/MT:8'], { windowsHide: true, stdio: 'ignore' }); } catch (e: any) { if (e.status > 7) throw new Error(`robocopy ${a} -> ${b} exit ${e.status}`); }
 };
 const savesCopy = (s: Spec) => join(`${s.stash} saves`, 'Saves'); // outside the stash: restore() deletes the stash
 export const savesBackup = (s: Spec) => robo(join(s.user, 'Saves'), savesCopy(s));
@@ -134,7 +135,8 @@ function status(s: Spec, tag?: string) {
 function selfCheck() {
   const t = mkdtempSync(join(tmpdir(), 'vanilla-')), mk = (f: string, c: string) => { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, c); };
   try {
-    const s: Spec = { bin: join(t, 'Bin'), user: join(t, 'U'), stash: join(t, 'U vanilla-stash'), agent: join(t, 'new-agent.package') };
+    // queueDir: a temp one, so a game job running on this machine (probe-out/queue/job-running) does not fail the check
+    const s: Spec = { bin: join(t, 'Bin'), user: join(t, 'U'), stash: join(t, 'U vanilla-stash'), agent: join(t, 'new-agent.package'), queueDir: join(t, 'queue') };
     const pk = (f: string) => join(s.user, 'Mods', 'Packages', f);
     mk(join(s.bin, 'TS3W.exe'), 'exe'); mk(join(s.bin, 'ts3native.asi'), 'asi'); mk(join(s.bin, 'ts3native.ini'), 'ini'); mk(join(s.bin, 'ts3native.asi.pre-7k'), 'old'); mk(join(s.bin, 'wininet.dll'), 'ual');
     mk(pk('ts3fixes.package'), 'fx'); mk(pk('ts3agent.package'), 'old-agent'); mk(pk('ts3-nointro.package'), 'ni'); mk(join(s.user, 'scriptCache.package'), 'cache'); mk(s.agent!, 'new-agent');

@@ -333,3 +333,18 @@ lines. The basis path of §9 is gone; the 2 lines left have no `BasisStep` frame
   Apex-alone control (asi none, ourMods false, same repro once) to rule out our P5c object parking; it judges game alive /
   no crash only (our detector is not loaded). Chain `probe-out/queue/chain-apex-staleobj-1125.sh` in worktree
   agent-a01d7b6743bc600ac, follower of chain-wdstuck3-m1124d. Pass: 5 PASS, 0 `heapcall:` lines, counter 0, control alive.
+
+## 10. `[Crash] HeapCall` EA app 1.69.47 rows (2026-12-03, `bugfix/swarmguard-ea169-1203`) [verified: static, no game run]
+
+Until now the EA asi ran the detector without its two m1124g extras (the three rows were 0): no ` in GC heap sect N` tag and
+no `hcdAv656277` count. Mapped with `tools/sigmap.ts` (masked signatures matched in the EA memory image) and dumpbin
+listings diffed with 6-8 digit operands masked:
+
+| Steam 1.67 | EA 1.69.47 | What | Evidence |
+|---|---|---|---|
+| `0x656277` | `0x657517` | Apex stale bake lamp AV site (`mov ecx, [esi+8]`) | sigmap unique; the enclosing function `0x656250` -> `0x6574F0` (sigmap unique) identical up to its `ret 8`, and the next function too |
+| `0x11F2FC0` | `0x124D050` | `GC_n_heap_sects` | 9 Steam `.text` xrefs: 7 match once in EA and all 7 carry `0x124D050` at the same spot (`GC_add_to_heap` `0xE49B3D` -> `0xE49B8D` and others), 2 have no signature; neighbours in the table shift by the same `0x5A090` |
+| `0x122D714` | `0x1287A94` | `GC_heap_sects` | 5 xrefs: 4 match once and all carry `0x1287A94` (`mov [ecx*8+GC_heap_sects], esi` in `GC_add_to_heap` on both), 1 has no signature |
+
+No code change: the detector already ran on EA and reads the rows at run time (0 = extra off). EA read-back:
+`OK   crash log: heapcall detector (docs/51 §948): ... AV count at 0x00657517`. Ledger docs/51 §650.
