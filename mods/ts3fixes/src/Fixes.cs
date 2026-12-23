@@ -130,6 +130,7 @@ namespace Ts3Fixes
             ApplyBuyIconLeak();
             ApplyCasRowLeak();  // back 2026-11-11: the two CAS crashes (TS3W 0x00EBAB5B) were its [ThreadStatic] depth field (EA's Mono has no thread statics), now a plain static
             ApplyCompositorLeak();
+            ApplyPetBedScore();  // PetSmallFixes.cs (docs/8900): petbedghost, pass-through while off
             ApplyGenealogyGuard();
             ApplyRelRemoveSafe();
             ApplyFamilyInvGhost();

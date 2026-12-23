@@ -74,11 +74,17 @@ namespace Ts3Fixes
             sPsfOver = sPsfWatch == null ? null : sPsfWatch.GetField("mTrickExhibitionFinished", kPsfAll);
         static readonly MethodInfo sPsfClose = sPsfPortals == null ? null : sPsfPortals.GetMethod("RemovePortals", kPsfAll);
 
+        // From Apply, not ApplyTuned: at app startup EA builds its delegates for the scoring functions, and Patch refuses a method that is
+        // compiled by then (seen in game). The hook is always in and reads its switch per call.
+        static void ApplyPetBedScore()
+        {
+            Patch(typeof(PetBed), "PetBedSnuggleScoringFunction", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(PsfBedHook), "ScoreHook", "ScoreOrig");
+        }
+
         static void ApplyPetSmallFixes()
         {
             if (ShortcutOn("petbedghost") && PsfHave("petbedghost", sPsfBedX, "PetBed.mActorX") && PsfHave("petbedghost", sPsfBedY, "PetBed.mActorY"))
             {
-                Patch(typeof(PetBed), "PetBedSnuggleScoringFunction", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(PsfBedHook), "ScoreHook", "ScoreOrig");
                 World.OnWorldLoadFinishedEventHandler -= PsfWorldLoaded;
                 World.OnWorldLoadFinishedEventHandler += PsfWorldLoaded;
             }

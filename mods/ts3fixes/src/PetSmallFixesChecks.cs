@@ -32,7 +32,8 @@ namespace Ts3Fixes
             bool rows = PsfGhost(true, false, false) && PsfGhost(false, false, false) && !PsfGhost(false, true, false) && !PsfGhost(false, false, true)
                 && PsfRestore(false, 0, false) && !PsfRestore(true, 0, false) && !PsfRestore(false, 1, false) && !PsfRestore(false, 0, true)
                 && PsfLegsRun(1) == 1 && PsfLegsRun(2) == 1 && PsfLegsRun(9) == 8;
-            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
+            string live = sw == "petbedghost" ? EpLive(typeof(PsfBedHook), 1) : "";  // a hook that Patch refused shows here
+            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows || live.Length > 0 ? "UNEXPECTED" : on ? "FIXED" : "BROKEN") + (live.Length > 0 ? " (live path: " + live + ")" : "");
         }
     }
 }

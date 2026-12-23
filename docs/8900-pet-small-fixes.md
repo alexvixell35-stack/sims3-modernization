@@ -4,6 +4,8 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PetSmallFixe
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
+**The hook of the scoring function (12-23, `petbedghost`).** Installed from `Fixes.Apply`, always, with the switch read per call. Before that it was installed at app startup and refused in game ("already compiled"), because EA builds its delegates for the scoring functions at app startup [the refusal is verified, the reason inferred]. So this part did nothing. `Check run` now says UNEXPECTED when this hook is missing. Not run in game since.
+
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `petbedghost` | on | 76000 / 76001 / 76002 | thinking about a snuggle no longer books the pet bed for the pet that only thought about it |
