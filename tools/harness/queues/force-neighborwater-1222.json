@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro neighborwater-force (2026-12-22): neighborwater off then on (runtime switch, default on): runs EA's daily order for a neighbour to water the garden; off = BROKEN (would 68026), on = FIXED (fixed 68027). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-neighborwater",
+      "note": "[est 8 min] neighborwater off then on (runtime switch, default on): runs EA's daily order for a neighbour to water the garden; off = BROKEN (would 68026), on = FIXED (fixed 68027).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "neighborwater-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNeighborwater(, |$)": 1,
+        "^ts3fixes: neighborwater result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: neighborwater result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: neighborwater result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNeighborwater(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNeighborwater, kZzz",
+            "ts3fixes: settings on: kNeighborwater"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNeighborwaterX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: neighborwater result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: neighborwater result (switch off): would 68026=1, fixed 68027=0, errors 68028=0"
+          ],
+          "noMatch": [
+            "ts3fixes: neighborwater result (switch off): would 68026=0, fixed 68027=0, errors 68028=0",
+            "ts3fixes: neighborwater result (switch on): would 68026=1, fixed 68027=1, errors 68028=0",
+            "neighborwater result (switch off): would 68026=1, fixed 68027=0, errors 68028=0"
+          ]
+        },
+        "^ts3fixes: neighborwater result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: neighborwater result (switch on): would 68026=1, fixed 68027=1, errors 68028=0"
+          ],
+          "noMatch": [
+            "ts3fixes: neighborwater result (switch on): would 68026=1, fixed 68027=0, errors 68028=0",
+            "ts3fixes: neighborwater result (switch off): would 68026=1, fixed 68027=0, errors 68028=0",
+            "neighborwater result (switch on): would 68026=1, fixed 68027=1, errors 68028=0"
+          ]
+        },
+        "^ts3fixes: neighborwater result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: neighborwater result (switch on): would 68026=1, fixed 68027=1, errors 68028=2"
+          ],
+          "noMatch": [
+            "ts3fixes: neighborwater result (switch on): would 68026=1, fixed 68027=1, errors 68028=0",
+            "ts3fixes: neighborwater result (switch off): would 68026=1, fixed 68027=0, errors 68028=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

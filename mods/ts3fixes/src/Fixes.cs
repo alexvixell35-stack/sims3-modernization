@@ -714,6 +714,7 @@ namespace Ts3Fixes
             ApplySchoolTrips();        // SchoolTrips.cs (docs/12202): fieldtripend, failwarnparent; hooks only when on at load
             ApplyBroadcastReset();     // BroadcastReset.cs (docs/12400): simbroadcastreset, simbroadcastold; hooks only when on at load
             ApplyMoneyTree();          // MoneyTree.cs (docs/12200): moneytreeseed, moneytreestuck; hooks only when on at load
+            ApplyGardenFixes();        // GardenFixes.cs (docs/8001): roommatetend, dormantchain, neighborwater, harvestquality, waterkeepmost, waterfloor, seedpickeven, seedhelperall, plantseedkeep, compostquality, roommatemeal; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2060,6 +2061,7 @@ namespace Ts3Fixes
         // [109060-109065] fieldtripend / failwarnparent (SchoolTrips.cs, docs/12202; block 109060-109089): would / fixed / errors each, in that order.
         // [111000-111005] simbroadcastreset / simbroadcastold (BroadcastReset.cs, docs/12400; block 111000-111009): would / fixed / errors each, in that order.
         // [109000-109005] moneytreeseed / moneytreestuck (MoneyTree.cs, docs/12200; block 109000-109029): would / fixed / errors each, in that order.
+        // [68020-68052] roommatetend / dormantchain / neighborwater / harvestquality / waterkeepmost / waterfloor / seedpickeven / seedhelperall / plantseedkeep / compostquality / roommatemeal (GardenFixes.cs, docs/8001; block 68020-68069): would / fixed / errors each, in that order.
         const int kCounterSlots = 111010;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2790,6 +2792,17 @@ namespace Ts3Fixes
                 case "simbroadcastold": return Instantiator.kSimbroadcastold;  // BroadcastReset.cs (docs/12400): the same for a trigger that sits in the save already, off
                 case "moneytreeseed": return Instantiator.kMoneytreeseed;  // MoneyTree.cs (docs/12200): a bonus seed at the harvest of a money tree does not stop the harvest, and the tree grows on, ON (EA bug fix)
                 case "moneytreestuck": return Instantiator.kMoneytreestuck;  // MoneyTree.cs (docs/12200): a money tree that such a harvest left empty grows again after the next load, ON (EA bug fix)
+                case "roommatetend": return Instantiator.kRoommatetend;  // GardenFixes.cs (docs/8001): a roommate asked to tend the plants goes to the nearest plant that needs it, ON (EA bug fix)
+                case "dormantchain": return Instantiator.kDormantchain;  // GardenFixes.cs (docs/8001): tending, watering and fertilizing pass over dormant plants and go on to the next, ON (EA bug fix)
+                case "neighborwater": return Instantiator.kNeighborwater;  // GardenFixes.cs (docs/8001): neighbours water their garden once a day, as EA planned, on lots in view, ON (EA intent)
+                case "harvestquality": return Instantiator.kHarvestquality;  // GardenFixes.cs (docs/8001): the Efficient chip and the Science skill raise the quality of a harvest, as tuned, ON (EA bug fix)
+                case "waterkeepmost": return Instantiator.kWaterkeepmost;  // GardenFixes.cs (docs/8001): rain, the Garden Station and a unicorn never lower the water of a plant, ON (EA bug fix)
+                case "waterfloor": return Instantiator.kWaterfloor;  // GardenFixes.cs (docs/8001): the water of a neglected plant stops at the lowest value of the scale, ON (EA bug fix)
+                case "seedpickeven": return Instantiator.kSeedpickeven;  // GardenFixes.cs (docs/8001): a random seed is picked evenly, and a mushroom roll gives mushrooms only, ON (EA bug fix)
+                case "seedhelperall": return Instantiator.kSeedhelperall;  // GardenFixes.cs (docs/8001): the collection helper shows spawners with Money Tree and Death Flower seeds too, ON (EA bug fix)
+                case "plantseedkeep": return Instantiator.kPlantseedkeep;  // GardenFixes.cs (docs/8001): a planting order that fails gives the seed back, and leaves the seed of another order alone, ON (EA bug fix)
+                case "compostquality": return Instantiator.kCompostquality;  // GardenFixes.cs (docs/8001): the compost of the Garden Station takes the quality of the ingredients into account, ON (EA bug fix)
+                case "roommatemeal": return Instantiator.kRoommatemeal;  // GardenFixes.cs (docs/8001): a roommate asked to cook takes a fridge that is free and works, ON (better logic)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

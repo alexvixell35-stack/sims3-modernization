@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro waterfloor-force (2026-12-22): waterfloor off then on (runtime switch, default on): sets the water far below the scale and runs the daily growth; off = BROKEN (would 68035), on = FIXED (fixed 68036). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-waterfloor",
+      "note": "[est 8 min] waterfloor off then on (runtime switch, default on): sets the water far below the scale and runs the daily growth; off = BROKEN (would 68035), on = FIXED (fixed 68036).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "waterfloor-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWaterfloor(, |$)": 1,
+        "^ts3fixes: waterfloor result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: waterfloor result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: waterfloor result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWaterfloor(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWaterfloor, kZzz",
+            "ts3fixes: settings on: kWaterfloor"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWaterfloorX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: waterfloor result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: waterfloor result (switch off): would 68035=1, fixed 68036=0, errors 68037=0"
+          ],
+          "noMatch": [
+            "ts3fixes: waterfloor result (switch off): would 68035=0, fixed 68036=0, errors 68037=0",
+            "ts3fixes: waterfloor result (switch on): would 68035=1, fixed 68036=1, errors 68037=0",
+            "waterfloor result (switch off): would 68035=1, fixed 68036=0, errors 68037=0"
+          ]
+        },
+        "^ts3fixes: waterfloor result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: waterfloor result (switch on): would 68035=1, fixed 68036=1, errors 68037=0"
+          ],
+          "noMatch": [
+            "ts3fixes: waterfloor result (switch on): would 68035=1, fixed 68036=0, errors 68037=0",
+            "ts3fixes: waterfloor result (switch off): would 68035=1, fixed 68036=0, errors 68037=0",
+            "waterfloor result (switch on): would 68035=1, fixed 68036=1, errors 68037=0"
+          ]
+        },
+        "^ts3fixes: waterfloor result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: waterfloor result (switch on): would 68035=1, fixed 68036=1, errors 68037=2"
+          ],
+          "noMatch": [
+            "ts3fixes: waterfloor result (switch on): would 68035=1, fixed 68036=1, errors 68037=0",
+            "ts3fixes: waterfloor result (switch off): would 68035=1, fixed 68036=0, errors 68037=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
