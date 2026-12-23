@@ -51,7 +51,7 @@ namespace Ts3Fixes
                     && !s.SimDescription.IsPregnant && s.Parent == null && s.Household != null)
                 {
                     s.InteractionQueue.CancelAllInteractions();
-                    if (Sims3.Gameplay.Utilities.GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(me.Position), false)) return s;
+                    if (Sims3.Gameplay.GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(me.Position), false)) return s;
                 }
             return null;
         }
