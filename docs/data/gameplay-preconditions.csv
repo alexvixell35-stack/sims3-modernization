@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+betrayaltrip_force,ForceMoodlets6Handlers,Live,none: a betrayal between two townspeople is made and run out with and without a travel record in it (docs/12255 repro),stress,,handler,none
+heartbrokentrip_force,ForceMoodlets6Handlers,Live,none: Heartbroken is given and EA's steps of a departure and an arrival are called for one townsperson (docs/12255 repro),stress,,handler,none
+royalthumb_force,ForceMoodlets6Handlers,Live,none: EA's step of the Sultan's tent is called on a Well Rested moodlet nobody has (docs/12255 repro),stress,,handler,none
+caravanpartner_force,ForceMoodlets6Handlers,Live,none: Singed is given and EA's change to sleepwear is called with a caravan order at the head of the queue (docs/12255 repro),stress,,handler,none

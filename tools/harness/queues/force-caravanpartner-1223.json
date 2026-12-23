@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro caravanpartner-force (2026-12-23): caravanpartner off then on (runtime switch, default on): EA's change to sleepwear runs for a townsperson who is in the caravan: healthy, singed by fire, singed by electricity as partner and as starter; off = BROKEN (would 115349), on = FIXED (fixed 115350). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-caravanpartner",
+      "note": "[est 8 min] caravanpartner off then on (runtime switch, default on): EA's change to sleepwear runs for a townsperson who is in the caravan: healthy, singed by fire, singed by electricity as partner and as starter; off = BROKEN (would 115349), on = FIXED (fixed 115350).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "caravanpartner-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCaravanpartner(, |$)": 1,
+        "^ts3fixes: caravanpartner result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: caravanpartner result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: caravanpartner result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCaravanpartner(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCaravanpartner, kZzz",
+            "ts3fixes: settings on: kCaravanpartner"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCaravanpartnerX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: caravanpartner result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: caravanpartner result (switch off): would 115349=1, fixed 115350=0, errors 115351=0"
+          ],
+          "noMatch": [
+            "ts3fixes: caravanpartner result (switch off): would 115349=0, fixed 115350=0, errors 115351=0",
+            "ts3fixes: caravanpartner result (switch on): would 115349=1, fixed 115350=1, errors 115351=0",
+            "caravanpartner result (switch off): would 115349=1, fixed 115350=0, errors 115351=0"
+          ]
+        },
+        "^ts3fixes: caravanpartner result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: caravanpartner result (switch on): would 115349=1, fixed 115350=1, errors 115351=0"
+          ],
+          "noMatch": [
+            "ts3fixes: caravanpartner result (switch on): would 115349=1, fixed 115350=0, errors 115351=0",
+            "ts3fixes: caravanpartner result (switch off): would 115349=1, fixed 115350=0, errors 115351=0",
+            "caravanpartner result (switch on): would 115349=1, fixed 115350=1, errors 115351=0"
+          ]
+        },
+        "^ts3fixes: caravanpartner result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: caravanpartner result (switch on): would 115349=1, fixed 115350=1, errors 115351=2"
+          ],
+          "noMatch": [
+            "ts3fixes: caravanpartner result (switch on): would 115349=1, fixed 115350=1, errors 115351=0",
+            "ts3fixes: caravanpartner result (switch off): would 115349=1, fixed 115350=0, errors 115351=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro royalthumb-force (2026-12-23): royalthumb off then on (runtime switch, default on): EA's step of the Sultan's tent runs on a Well Rested moodlet; off = BROKEN (would 115346), on = FIXED (fixed 115347). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-royalthumb",
+      "note": "[est 8 min] royalthumb off then on (runtime switch, default on): EA's step of the Sultan's tent runs on a Well Rested moodlet; off = BROKEN (would 115346), on = FIXED (fixed 115347).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "royalthumb-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRoyalthumb(, |$)": 1,
+        "^ts3fixes: royalthumb result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: royalthumb result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: royalthumb result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRoyalthumb(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRoyalthumb, kZzz",
+            "ts3fixes: settings on: kRoyalthumb"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRoyalthumbX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: royalthumb result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: royalthumb result (switch off): would 115346=1, fixed 115347=0, errors 115348=0"
+          ],
+          "noMatch": [
+            "ts3fixes: royalthumb result (switch off): would 115346=0, fixed 115347=0, errors 115348=0",
+            "ts3fixes: royalthumb result (switch on): would 115346=1, fixed 115347=1, errors 115348=0",
+            "royalthumb result (switch off): would 115346=1, fixed 115347=0, errors 115348=0"
+          ]
+        },
+        "^ts3fixes: royalthumb result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: royalthumb result (switch on): would 115346=1, fixed 115347=1, errors 115348=0"
+          ],
+          "noMatch": [
+            "ts3fixes: royalthumb result (switch on): would 115346=1, fixed 115347=0, errors 115348=0",
+            "ts3fixes: royalthumb result (switch off): would 115346=1, fixed 115347=0, errors 115348=0",
+            "royalthumb result (switch on): would 115346=1, fixed 115347=1, errors 115348=0"
+          ]
+        },
+        "^ts3fixes: royalthumb result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: royalthumb result (switch on): would 115346=1, fixed 115347=1, errors 115348=2"
+          ],
+          "noMatch": [
+            "ts3fixes: royalthumb result (switch on): would 115346=1, fixed 115347=1, errors 115348=0",
+            "ts3fixes: royalthumb result (switch off): would 115346=1, fixed 115347=0, errors 115348=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

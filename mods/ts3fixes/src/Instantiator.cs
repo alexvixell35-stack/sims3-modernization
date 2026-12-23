@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBetrayaltrip = true;  // ON by default (EA bug fix); betrayaltrip (docs/12255): a betrayal that runs out on a first visit to a world ends as it does at home
+        [Tunable] public static bool kHeartbrokentrip = true;  // ON by default (EA bug fix); heartbrokentrip (docs/12255): the reaction to the ex works again after a trip
+        [Tunable] public static bool kRoyalthumb = true;  // ON by default (EA bug fix); royalthumb (docs/12255): Slept Like A King / Queen shows its own picture
+        [Tunable] public static bool kCaravanpartner = true;  // ON by default (EA bug fix); caravanpartner (docs/12255): after WooHoo in the gypsy caravan each Sim is asked whether his clothes may change
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
