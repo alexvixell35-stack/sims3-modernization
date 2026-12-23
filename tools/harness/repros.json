@@ -270679,6 +270679,194 @@
     ]
   },
   {
+    "id": "discouragetrait-force",
+    "bug": "EA's autonomy scorer never reads InteractionScorer.kDiscourageTraitScore (-50): a Slob Sim scores an interaction that raises the Neat trait commodity like a trait-neutral Sim (docs/2480)",
+    "fix": "ts3fixes DiscourageTrait.cs: discouragetrait (default on, restores EA intent), docs/2480",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: Tradeoff.GetScore calls InteractionScorer.ScoreList(mOutputs, kOutput, ...); ScoreList keeps only the best trait output and the most negative one and never checks a conflict, so there is no fallback that applies the penalty. The force step calls that same ScoreList on an NPC's own Autonomy.InteractionScorer with one TraitNeat +10 output while the NPC has a trait that conflicts with Neat (Slob, added with EA's TraitManager.AddElement only if no NPC has one), and counts the hook's counters around that one synchronous call. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 14000 up; on fixed 13110 (NPC) up; errors 13112 = 0.",
+    "switches": [
+      "discouragetrait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "discouragetrait": false
+        },
+        "mustMatch": "\"discouragetrait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "discouragetrait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC whose trait conflicts with Neat (Slob added if none has one)"
+      },
+      {
+        "cmd": "discouragetrait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's InteractionScorer.ScoreList, output TraitNeat +10"
+      },
+      {
+        "cmd": "discouragetrait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiscourageTraitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "discouragetrait": true
+        },
+        "mustMatch": "\"discouragetrait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "discouragetrait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC whose trait conflicts with Neat (Slob added if none has one)"
+      },
+      {
+        "cmd": "discouragetrait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's InteractionScorer.ScoreList, output TraitNeat +10"
+      },
+      {
+        "cmd": "discouragetrait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiscourageTraitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "discouragetrait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "discouragetrait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "discouragetrait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the Slob trait if setup added one"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"discouragetrait force (switch off): Ann Lee (conflicts with Neat), ScoreList TraitNeat +10 output = 0, kDiscourageTraitScore -50; conflict seen and EA's score kept 1, penalty added 0, errors 0; verdict: BROKEN\",\"would_14000\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"discouragetrait force (switch on): Ann Lee (conflicts with Neat), ScoreList TraitNeat +10 output = -50, kDiscourageTraitScore -50; conflict seen and EA's score kept 0, penalty added 1, errors 0; verdict: FIXED\",\"would_14000\":1}",
+          "{\"line\":\"discouragetrait force (switch off): Ann Lee (conflicts with Neat), ScoreList TraitNeat +10 output = 0, kDiscourageTraitScore -50; conflict seen and EA's score kept 1, penalty added 0, errors 0; verdict: NOBUG\",\"would_14000\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"discouragetrait force (switch on): Ann Lee (conflicts with Neat), ScoreList TraitNeat +10 output = -50, kDiscourageTraitScore -50; conflict seen and EA's score kept 0, penalty added 1, errors 0; verdict: FIXED\",\"would_14000\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"discouragetrait force (switch off): Ann Lee (conflicts with Neat), ScoreList TraitNeat +10 output = 0, kDiscourageTraitScore -50; conflict seen and EA's score kept 1, penalty added 0, errors 0; verdict: BROKEN\",\"would_14000\":1}",
+          "{\"line\":\"discouragetrait force (switch on): Ann Lee (conflicts with Neat), ScoreList TraitNeat +10 output = -50, kDiscourageTraitScore -50; conflict seen and EA's score kept 0, penalty added 1, errors 0; verdict: NOBUG\",\"would_14000\":1}"
+        ]
+      },
+      "\"discouragetrait\":false": {
+        "match": [
+          "{\"discouragetrait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"discouragetrait\":true}"
+        ]
+      },
+      "\"discouragetrait\":true": {
+        "match": [
+          "{\"discouragetrait\":true}"
+        ],
+        "noMatch": [
+          "{\"discouragetrait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "discouragetrait result (switch off): would 14000=1, fixed 13110=0, fixed hh 13111=0, errors 13112=0"
+        ],
+        "noMatch": [
+          "discouragetrait result (switch on): would 14000=1, fixed 13110=1, fixed hh 13111=0, errors 13112=0",
+          "discouragetrait result (switch off): would 14000=0, fixed 13110=0, fixed hh 13111=0, errors 13112=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "discouragetrait result (switch on): would 14000=1, fixed 13110=1, fixed hh 13111=0, errors 13112=0"
+        ],
+        "noMatch": [
+          "discouragetrait result (switch off): would 14000=1, fixed 13110=0, fixed hh 13111=0, errors 13112=0",
+          "discouragetrait result (switch on): would 14000=1, fixed 13110=1, fixed hh 13111=0, errors 13112=2",
+          "discouragetrait result (switch on): would 14000=1, fixed 13110=0, fixed hh 13111=0, errors 13112=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,193 +274051,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "discouragetrait-force",
-    "bug": "EA's autonomy scorer never reads InteractionScorer.kDiscourageTraitScore (-50): a Slob Sim scores an interaction that raises the Neat trait commodity like a trait-neutral Sim (docs/2480)",
-    "fix": "ts3fixes DiscourageTrait.cs: discouragetrait (default on, restores EA intent), docs/2480",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
-    "note": "Case trace: Tradeoff.GetScore calls InteractionScorer.ScoreList(mOutputs, kOutput, ...); ScoreList keeps only the best trait output and the most negative one and never checks a conflict, so there is no fallback that applies the penalty. The force step calls that same ScoreList on an NPC's own Autonomy.InteractionScorer with one TraitNeat +10 output while the NPC has a trait that conflicts with Neat (Slob, added with EA's TraitManager.AddElement only if no NPC has one), and counts the hook's counters around that one synchronous call. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 14000 up; on fixed 13110 (NPC) up; errors 13112 = 0.",
-    "switches": [
-      "discouragetrait"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "discouragetrait": false
-        },
-        "mustMatch": "\"discouragetrait\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "discouragetrait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC whose trait conflicts with Neat (Slob added if none has one)"
-      },
-      {
-        "cmd": "discouragetrait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's InteractionScorer.ScoreList, output TraitNeat +10"
-      },
-      {
-        "cmd": "discouragetrait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DiscourageTraitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "discouragetrait": true
-        },
-        "mustMatch": "\"discouragetrait\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "discouragetrait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC whose trait conflicts with Neat (Slob added if none has one)"
-      },
-      {
-        "cmd": "discouragetrait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's InteractionScorer.ScoreList, output TraitNeat +10"
-      },
-      {
-        "cmd": "discouragetrait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DiscourageTraitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "discouragetrait": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "discouragetrait": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "discouragetrait_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "remove the Slob trait if setup added one"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"discouragetrait force (switch off): Ann Lee (conflicts with Neat), ScoreList TraitNeat +10 output = 0, kDiscourageTraitScore -50; conflict seen and EA's score kept 1, penalty added 0, errors 0; verdict: BROKEN\",\"would_14000\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"discouragetrait force (switch on): Ann Lee (conflicts with Neat), ScoreList TraitNeat +10 output = -50, kDiscourageTraitScore -50; conflict seen and EA's score kept 0, penalty added 1, errors 0; verdict: FIXED\",\"would_14000\":1}",
-          "{\"line\":\"discouragetrait force (switch off): Ann Lee (conflicts with Neat), ScoreList TraitNeat +10 output = 0, kDiscourageTraitScore -50; conflict seen and EA's score kept 1, penalty added 0, errors 0; verdict: NOBUG\",\"would_14000\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"discouragetrait force (switch on): Ann Lee (conflicts with Neat), ScoreList TraitNeat +10 output = -50, kDiscourageTraitScore -50; conflict seen and EA's score kept 0, penalty added 1, errors 0; verdict: FIXED\",\"would_14000\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"discouragetrait force (switch off): Ann Lee (conflicts with Neat), ScoreList TraitNeat +10 output = 0, kDiscourageTraitScore -50; conflict seen and EA's score kept 1, penalty added 0, errors 0; verdict: BROKEN\",\"would_14000\":1}",
-          "{\"line\":\"discouragetrait force (switch on): Ann Lee (conflicts with Neat), ScoreList TraitNeat +10 output = -50, kDiscourageTraitScore -50; conflict seen and EA's score kept 0, penalty added 1, errors 0; verdict: NOBUG\",\"would_14000\":1}"
-        ]
-      },
-      "\"discouragetrait\":false": {
-        "match": [
-          "{\"discouragetrait\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"discouragetrait\":true}"
-        ]
-      },
-      "\"discouragetrait\":true": {
-        "match": [
-          "{\"discouragetrait\":true}"
-        ],
-        "noMatch": [
-          "{\"discouragetrait\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "discouragetrait result (switch off): would 14000=1, fixed 13110=0, fixed hh 13111=0, errors 13112=0"
-        ],
-        "noMatch": [
-          "discouragetrait result (switch on): would 14000=1, fixed 13110=1, fixed hh 13111=0, errors 13112=0",
-          "discouragetrait result (switch off): would 14000=0, fixed 13110=0, fixed hh 13111=0, errors 13112=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "discouragetrait result (switch on): would 14000=1, fixed 13110=1, fixed hh 13111=0, errors 13112=0"
-        ],
-        "noMatch": [
-          "discouragetrait result (switch off): would 14000=1, fixed 13110=0, fixed hh 13111=0, errors 13112=0",
-          "discouragetrait result (switch on): would 14000=1, fixed 13110=1, fixed hh 13111=0, errors 13112=2",
-          "discouragetrait result (switch on): would 14000=1, fixed 13110=0, fixed hh 13111=0, errors 13112=0"
-        ]
-      }
-    }
   }
 ]
