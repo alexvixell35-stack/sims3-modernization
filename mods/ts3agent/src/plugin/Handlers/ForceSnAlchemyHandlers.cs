@@ -55,6 +55,7 @@ namespace Ts3Agent
         static AlchemyPotion sFsaPotion;
         static AlchemyStation sFsaStation;
         static ObjectSpawner sFsaSpawner;
+        static string sFsaDrink;
         static bool sFsaSkill, sFsaToad, sFsaWitch, sFsaJobSet, sFsaReset, sFsaTip;
         static int sFsaCount, sFsaHad;
         static Occupation sFsaJob;
@@ -140,7 +141,7 @@ namespace Ts3Agent
                     broken = sFsaReset && !sFsaPotion.HasBeenDestroyed && !sFsaPotion.InInventory; ok = sFsaReset && sFsaPotion.InInventory;
                     detail = "reset in the drink " + sFsaReset + ", elixir in the inventory " + (!sFsaPotion.HasBeenDestroyed && sFsaPotion.InInventory); break;
                 case 1: broken = !sFsaTip; ok = sFsaTip; detail = "the greyed-out text is the test function's " + sFsaTip; break;
-                case 2: broken = sFsaCount == 0; ok = sFsaCount == 1; detail = "turned-through-alchemy events of the maker " + sFsaCount; break;
+                case 2: broken = sFsaCount == 0; ok = sFsaCount == 1; detail = "the drink " + sFsaDrink + ", turned-through-alchemy events of the maker " + sFsaCount; broken = broken && sFsaDrink == "worked"; break;
                 case 3: sFsaHad = (int)FsaField(typeof(SkillBasedCareer), "mMoneyEarned").GetValue(sFsaTestJob); broken = sFsaHad == 20; ok = sFsaHad == 10; detail = "sale of 10, career earnings " + sFsaHad; break;
                 case 4: broken = sFsaTraits.Count < 2; ok = sFsaTraits.Count == 2; detail = "traits before 2, after " + sFsaTraits.Count; break;
                 case 5:
@@ -237,7 +238,15 @@ namespace Ts3Agent
                     break;
                 case 2:
                     sFsaWitch = true;
-                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { sFsaPotion.DoDrinkBehavior(sFsaA, sFsaA, null); }));  // the change of occult can yield
+                    // EA locks saving under the interaction that drinks and throws without one: any will do
+                    InteractionInstance drink = Sims3.Gameplay.Core.VisitCommunityLot.Singleton.CreateInstance(sFsaA.LotCurrent, sFsaA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    sFsaDrink = "not over yet";
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate  // the change of occult can yield
+                    {
+                        try { sFsaDrink = sFsaPotion.DoDrinkBehavior(sFsaA, sFsaA, drink) ? "worked" : "had no effect"; }
+                        catch (ResetException) { throw; }
+                        catch (Exception e) { sFsaDrink = "failed with " + e.GetType().Name; }
+                    }));
                     break;
                 case 3:
                     ((FsaShareFn)Delegate.CreateDelegate(typeof(FsaShareFn), typeof(PotionShopConsignmentRegister).GetMethod("RewardAlchemistForConsignmentSell", kFsaAll)))(10f);  // static
