@@ -190,7 +190,7 @@ namespace Ts3Agent
             {
                 // two toddlers at once in EA's code: the second circle takes the place of the first in the playpen's memory
                 MethodInfo make = typeof(PlaypenClassic).GetMethod("CreateLearnToTalkBroadcaster", kRpwfAll);
-                ((RpwfVoidFn)Delegate.CreateDelegate(typeof(RpwfVoidFn), sRpwfPen, make))();
+                ((RpwfVoidFn)Delegate.CreateDelegate(typeof(RpwfVoidFn), sRpwfPen, make))();  // bind-ok: a concrete method of the playpen
                 RpwfF(typeof(PlaypenClassic), "mLearnToTalkBroadcaster").SetValue(sRpwfPen, null);
                 RpwfLoadPass();
             }
