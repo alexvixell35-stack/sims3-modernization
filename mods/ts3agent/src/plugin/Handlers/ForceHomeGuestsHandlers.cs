@@ -76,7 +76,7 @@ namespace Ts3Agent
             if (sFhguGuest == null) throw new McpException("setup: no idle NPC for a guest");
             foreach (Sim s in new Sim[] { sFhguHost, sFhguGuest })
             {
-                s.InteractionQueue.CancelAllInteractions();
+                TstgHold(s, true);  // or he goes on to where he was going
                 if ((s == sFhguGuest || s.LotCurrent != sFhguLot) && !GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(sFhguLot.EntryPoint()), false)) throw new McpException("setup: no room for a test Sim at the house");
             }
             sFhguGuest.GreetSimOnLot(sFhguLot);
@@ -148,6 +148,8 @@ namespace Ts3Agent
             if (c == null || c.Length <= 119319) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger")
             {
+                if (sFhguGuest.LotCurrent != sFhguLot) TstgPlace(sFhguGuest, sFhguLot);
+                TstgWake(sFhguHost); TstgWake(sFhguGuest);  // the tests ask EA's autonomy
                 if (sFhguGuest.LotCurrent != sFhguLot) throw new McpException("setup: the guest is not at the house");
                 sFhguVisit = VisitSituation.Create(sFhguGuest, sFhguLot);
                 if (sFhguVisit == null) throw new McpException("setup: EA opened no visit");
@@ -265,6 +267,7 @@ namespace Ts3Agent
         static void FhguUndo()
         {
             sFhguSet = false;
+            TstgBack();
             sFhguBase = null;
             sFhguLine = null;
             try { if (sFhguParty != null) sFhguParty.Exit(); } catch (ResetException) { throw; } catch (Exception) { }
