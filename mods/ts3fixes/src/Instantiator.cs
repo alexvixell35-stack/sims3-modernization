@@ -1692,6 +1692,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kTranceSleepPlaces = true;  // ON by default; trancesleepplaces (docs/12356): Meditative Trance Sleep and the Sleeping Elixir count in the tree house and the resort room too
+        [Tunable] public static bool kHypnoReset = true;  // ON by default; hypnoreset (docs/12356): a Sim reset during a hypnotizer trick no longer leaves the onlookers reacting to an idle machine
+        [Tunable] public static bool kTentWooHooReset = true;  // ON by default; tentwoohooreset (docs/12356): a Sim reset during WooHoo in a tent or igloo no longer leaves it making Sims nearby react
 
         public const string Version = "0.1.1";
 
