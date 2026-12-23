@@ -888,6 +888,7 @@ namespace Ts3Fixes
             ApplyShowGigs();           // ShowGigs.cs (docs/8601): steadygigowner, steadygigvenue, steadygigday, steadygigskip, steadygigtime, gigoldalarm, stagelayoutown; hooks only when on at load
             ApplyGenieLampFix();       // GenieLampFix.cs (docs/7200): lampkeep, itemstatekeep, showlampgift, lampquestagain, raisedeadlist, ltrorder, geniefreehome; hooks only when on at load
             ApplyTermFixes();          // TermFixes.cs (docs/8500): gradestuck, techgown, latestgown, gradfinale, gradcleanup, degreeage, examskipped, classtoolate; hooks only when on at load, the last two always
+            ApplyProclaim();           // ProclaimFix.cs (docs/12315): proclaimwait, proclaimaway, lecturelisten; hooks always go in, the switches are read per call
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2351,7 +2352,8 @@ namespace Ts3Fixes
         // [116713-116716] petadoptteen (PetAdoptTeen.cs, docs/12313; block 116713-116732): would / fixed / errors / fixed with nobody named.
         // [116683-116694] minifridgeline / deskline / (116689-116691 unused) / facepainttrip (FestLines.cs, docs/12312; block 116683-116712): would / fixed / errors each, in that order.
         // [116573-116602] docs/12306: used: 116587-116591 tubboombox, 116597-116601 woohoopartnernext (TubWooHoo.cs); reserved for the sauna switches: 116573-116586, 116592-116596 and 116602
-        const int kCounterSlots = 116753;
+        // [116756-116765] proclaimwait / proclaimaway / lecturelisten (ProclaimFix.cs, docs/12315; block 116753-116782): would / fixed / errors each, in that order; 116765 proclaimwait: no answer came
+        const int kCounterSlots = 116783;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3674,6 +3676,9 @@ namespace Ts3Fixes
                 case "minifridgeline": return Instantiator.kMinifridgeline;  // FestLines.cs (docs/12312): a snack at the mini fridge that ends early gives the place in line back, ON (EA bug fix)
                 case "deskline": return Instantiator.kDeskline;  // FestLines.cs (docs/12312): a customer of the kissing booth or the resort front desk whose attendant left gives the place in line back, ON (EA bug fix)
                 case "facepainttrip": return Instantiator.kFacepainttrip;  // FestLines.cs (docs/12312): face paint keeps its timer, with the time that was left, over a trip, ON (EA bug fix)
+                case "proclaimwait": return Instantiator.kProclaimwait;  // ProclaimFix.cs (docs/12315): Proclaim Love reads the answer once the listener has given it, at most kMaxSyncTime longer, ON (EA bug fix)
+                case "proclaimaway": return Instantiator.kProclaimaway;  // ProclaimFix.cs (docs/12315): Proclaim Love offers only Sims on the lot of the megaphone, ON (EA bug fix)
+                case "lecturelisten": return Instantiator.kLecturelisten;  // ProclaimFix.cs (docs/12315): only Sims who are watching now stay on the watcher list of a podium or of training posts, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

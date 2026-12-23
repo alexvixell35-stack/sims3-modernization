@@ -2759,3 +2759,9 @@ FsqLeaveHook.LeaveHook,Bin,ExportHouseholdForTravel,FestLines.cs,LeaveOrig,no,no
 FsqArriveHook.ArriveHook,GameStates,ImportTravellingHousehold,FestLines.cs,ArriveOrig,no,not recomputed (no call graph here),facepainttrip: sets the face paint timers again after the family arrived (docs/12312),keep
 TwhOutHook.Hook,HotTubBase.GetOut,Cleanup,TubWooHoo.cs,Orig,yes,HotTubBase+GetOut::Cleanup > InteractionInstance::Cleanup > .. 2 .. > StateMachineClient::RequestState,TubWooHoo,"keep, stub remap (SavedStacks.cs)"
 TwhAddHook.Hook,InteractionQueue,Add,TubWooHoo.cs,Orig,yes,InteractionQueue::Add > InteractionQueue::AddInteraction > .. 5 .. > StateMachineClient::RequestState,TubWooHoo,"keep, stub remap (SavedStacks.cs)"
+SpkgWaitHook.WaitHook,sSpkgProclaim,HandleJealousSimReactions,ProclaimFix.cs,WaitOrig,yes,not recomputed (no call graph here),proclaimwait: Proclaim Love waits for the answer before EA reads it (docs/12315),keep
+SpkgTestHook.TestHook,def,Test,ProclaimFix.cs,TestOrig,no,not recomputed (no call graph here),proclaimaway: no such order with nobody on the lot (docs/12315),keep
+SpkgMenuHook.MenuHook,def,PopulatePieMenuPicker,ProclaimFix.cs,MenuOrig,no,not recomputed (no call graph here),proclaimaway: remembers the megaphone while the list is made (docs/12315),keep
+SpkgListHook.ListHook,def,GetSims,ProclaimFix.cs,ListOrig,no,not recomputed (no call graph here),proclaimaway: only Sims on the lot are listed (docs/12315),keep
+SpkgLectureHook.LectureHook,sSpkgLecture,LectureLoop,ProclaimFix.cs,LectureOrig,yes,not recomputed (no call graph here),lecturelisten: drops watchers who left before the list is used (docs/12315),keep
+SpkgProdHook.ProdHook,TrainingPosts,ProdWatchers,ProclaimFix.cs,ProdOrig,no,not recomputed (no call graph here),lecturelisten: the same for training posts (docs/12315),keep

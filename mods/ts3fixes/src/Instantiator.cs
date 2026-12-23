@@ -586,6 +586,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kMinifridgeline = true;  // ON (EA bug fix); minifridgeline (docs/12312): a snack at the mini fridge that ends early gives the place in line back
         [Tunable] public static bool kDeskline = true;  // ON (EA bug fix); deskline (docs/12312): a customer of the kissing booth or the resort front desk whose attendant left gives the place in line back
         [Tunable] public static bool kFacepainttrip = true;  // ON (EA bug fix); facepainttrip (docs/12312): face paint keeps its timer, with the time that was left, over a trip
+        [Tunable] public static bool kProclaimwait = true;  // ON by default (EA bug fix); proclaimwait (docs/12315): Proclaim Love reads the answer once the listener has given it, at most kMaxSyncTime longer
+        [Tunable] public static bool kProclaimaway = true;  // ON by default (EA bug fix); proclaimaway (docs/12315): Proclaim Love offers only Sims on the lot of the megaphone
+        [Tunable] public static bool kLecturelisten = true;  // ON by default (EA bug fix); lecturelisten (docs/12315): only Sims who are watching now stay on the watcher list of a podium or of training posts
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

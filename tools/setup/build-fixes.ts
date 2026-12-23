@@ -590,6 +590,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kClasstoolate value="True" />
     <kExamskipped value="True" />
     <kPetadoptteen value="True" />
+    <kProclaimwait value="True" />
+    <kProclaimaway value="True" />
+    <kLecturelisten value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

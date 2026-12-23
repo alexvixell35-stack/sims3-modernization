@@ -17605,6 +17605,26 @@
       "what": "used: tubboombox 116587-116591, woohoopartnernext 116597-116601; reserved for the sauna switches: 116573-116586, 116592-116596 and 116602",
       "at": "2026-12-23T20:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12315",
+      "kind": "doc",
+      "from": 12315,
+      "to": 12315,
+      "by": "sellpick1223",
+      "what": "proclaimwait, proclaimaway, lecturelisten",
+      "at": "2026-12-23T20:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-116753",
+      "kind": "fixes",
+      "from": 116753,
+      "to": 116782,
+      "by": "sellpick1223",
+      "what": "proclaimwait 116756-116758 and 116765, proclaimaway 116759-116761, lecturelisten 116762-116764 (would / fixed / errors; 116765 = no answer came), the rest spare",
+      "at": "2026-12-23T20:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
