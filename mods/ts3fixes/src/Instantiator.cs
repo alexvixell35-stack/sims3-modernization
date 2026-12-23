@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMassagebackache = true;  // ON by default (EA bug fix, as EA's day spa does); massagebackache (docs/12245): a Deep Tissue or Swedish massage on the massage table also cures Backache and Overworked when the Sim is not Sore
+        [Tunable] public static bool kVibrateamused = true;  // ON by default (EA bug fix, moodlet and duration EA's); vibrateamused (docs/12245): a Childish or Insane Sim keeps the Amused moodlet of the vibrating bed for EA's time
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
