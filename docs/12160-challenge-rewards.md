@@ -1,22 +1,22 @@
 # 12160. Skill challenges whose promised benefit never arrives (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ChallengeRewards.cs`, checks in `ChallengeRewardsChecks.cs`. A swap is installed, with an
+Status: `muralmaster` proven in game 2026-12-23 (off 27 percent masterpieces with and without the challenge, on 41 percent with it, 4000 rolls each, errors 0). The results of the other switches are in the PR. Source `mods/ts3fixes/src/ChallengeRewards.cs`, checks in `ChallengeRewardsChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-Where the number of each benefit comes from: first a number in EA's own text, then a shipped number for this very benefit that no code reads, then EA's number for the same kind of benefit in the nearest sibling. A challenge with none of these is not built. A switch is on by default only when the number is EA's own for this very benefit, or when no number is needed. `muralmaster` is off by default: EA gives no number for it, and using Painting's bonus for murals is our own choice. EA's own counters decide whether a challenge is complete, so one that is complete in a save counts at once.
+Where the number of each benefit comes from: first a number in EA's own text, then a shipped number for this very benefit that no code reads, then EA's number for the same kind of benefit in the nearest sibling. A challenge with none of these is not built. All switches are on by default. For `muralmaster` EA gives no number: its text promises more masterpieces, and using Painting's bonus for murals is our own choice (on since 2026-12-23). EA's own counters decide whether a challenge is complete, so one that is complete in a save counts at once.
 
 | Benefit | Number | Source |
 |---|---|---|
 | Precision Sprayer | 15 percent | EA's text: "all future Street Art projects will complete 15 percent faster" |
-| Master Muralist | weight +25 for the masterpiece row | no number for it in text or tuning. OUR CHOICE, so off by default: Painting's Proficient Painter bonus, shipped 35 against 10, read live. EA adds the Avant Garde bonus to the same row in the same way |
+| Master Muralist | weight +25 for the masterpiece row | no number for it in text or tuning. OUR CHOICE: Painting's Proficient Painter bonus, shipped 35 against 10, read live. EA adds the Avant Garde bonus to the same row in the same way |
 | Free Range Scientist | half the wait | EA's `kExperiencedExperimentalistCooldownScaler`, shipped 0.5, the only number for a shorter wait |
 | Homing Whiskers | none needed | only the count changes; the limit stays EA's 20 |
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `sprayerfast` | on | 109900 / 109901 / 109902 | Precision Sprayer: street art takes 15 percent less time, and tags count as projects |
-| `muralmaster` | off | 109903 / 109904 / 109905 | Master Muralist: a mural is a masterpiece more often |
+| `muralmaster` | on | 109903 / 109904 / 109905 | Master Muralist: a mural is a masterpiece more often |
 | `freerangewait` | on | 109906 / 109907 / 109908 | Free Range Scientist: shorter wait before the next Correlate Scientific Data |
 | `homingrarest` | on | 109909 / 109910 / 109911 | Homing Whiskers: the very rarest catches count as rare prey |
 
@@ -32,7 +32,7 @@ Where the number of each benefit comes from: first a number in EA's own text, th
 
 - Cause: no code asks for the finished challenge, so the chance for a masterpiece stays that of the skill level.
 - When: A Sim completes Master Muralist and makes murals.
-- Fix: when EA's roll gave no masterpiece, a second roll turns it into one, with exactly the chance that comes out as if 25 had been added to the masterpiece's weight. For a wall mural at level 10 that is 25 of 95 (26 percent) before and 50 of 120 (42 percent) after. Quality, picture and time then come from EA's masterpiece row. Where EA's table gives no chance at all at a skill level (wall murals below level 9, ground murals below level 7), there is still none, and tags stay as they are.
+- Fix: when EA's roll gave no masterpiece, a second roll turns it into one, with exactly the chance that comes out as if 25 had been added to the masterpiece's weight. For a wall mural at level 10 that is 25 of 95 (26 percent) before and 50 of 120 (42 percent) after. Quality, picture and time then come from EA's masterpiece row. Where EA's table gives no chance at all at a skill level (wall murals below level 9, ground murals below level 7), there is still none, and tags stay as they are. For the player only this chance gets bigger; nothing gets smaller.
 
 ## freerangewait
 

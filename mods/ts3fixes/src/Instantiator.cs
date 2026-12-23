@@ -11,7 +11,7 @@ namespace Ts3Fixes
     {
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kSprayerfast = true;  // ON by default (EA's text gives the number); sprayerfast (docs/12160): Precision Sprayer: street art takes 15 percent less time, and tags count as projects
-        [Tunable] public static bool kMuralmaster = false;  // off by default; muralmaster (docs/12160): Master Muralist: a mural is a masterpiece more often
+        [Tunable] public static bool kMuralmaster = true;  // muralmaster (docs/12160): Master Muralist: a mural is a masterpiece more often
         [Tunable] public static bool kFreerangewait = true;  // ON by default (EA bug fix); freerangewait (docs/12160): Free Range Scientist: shorter wait before the next Correlate Scientific Data
         [Tunable] public static bool kHomingrarest = true;  // ON by default (EA bug fix); homingrarest (docs/12160): Homing Whiskers: the very rarest catches count as rare prey
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk

@@ -28,7 +28,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
     <kSprayerfast value="True" />
-    <kMuralmaster value="False" />
+    <kMuralmaster value="True" />
     <kFreerangewait value="True" />
     <kHomingrarest value="True" />
     <kInstantiator value="True" />

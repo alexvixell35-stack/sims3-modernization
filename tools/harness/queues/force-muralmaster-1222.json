@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro muralmaster-force (2026-12-22): muralmaster off then on (runtime switch, default off, turned on at load for the job): EA's GetMuralData is asked 4000 times without and 4000 times with the challenge complete; off = BROKEN (would 109903), on = FIXED (fixed 109904). Built from code, not yet run in game.",
+  "note": "Forced repro muralmaster-force (2026-12-22): muralmaster off then on (runtime switch, default on): EA's GetMuralData is asked 4000 times without and 4000 times with the challenge complete; off = BROKEN (would 109903), on = FIXED (fixed 109904). Run in the game 2026-12-23: off 27 percent masterpieces with and without the challenge, on 41 percent with it, 4000 rolls each, errors 0.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-muralmaster",
-      "note": "[est 8 min] muralmaster off then on (runtime switch, default off, turned on at load for the job): EA's GetMuralData is asked 4000 times without and 4000 times with the challenge complete; off = BROKEN (would 109903), on = FIXED (fixed 109904).",
+      "note": "[est 8 min] muralmaster off then on (runtime switch, default on): EA's GetMuralData is asked 4000 times without and 4000 times with the challenge complete; off = BROKEN (would 109903), on = FIXED (fixed 109904).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -75,9 +75,7 @@
             "SKIP uaf check: x"
           ]
         }
-      },
-      "fixesPackage": "game-copy/ts3fixes.package.muralmaster",
-      "pinReason": "muralmaster is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kMuralmaster"
+      }
     }
   ]
 }

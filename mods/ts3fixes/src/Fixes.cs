@@ -2776,7 +2776,7 @@ namespace Ts3Fixes
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
                 case "sprayerfast": return Instantiator.kSprayerfast;  // ChallengeRewards.cs (docs/12160): Precision Sprayer: street art takes 15 percent less time, and tags count as projects, ON (EA's text gives the number)
-                case "muralmaster": return Instantiator.kMuralmaster;  // ChallengeRewards.cs (docs/12160): Master Muralist: a mural is a masterpiece more often, off
+                case "muralmaster": return Instantiator.kMuralmaster;  // ChallengeRewards.cs (docs/12160): Master Muralist: a mural is a masterpiece more often, on
                 case "freerangewait": return Instantiator.kFreerangewait;  // ChallengeRewards.cs (docs/12160): Free Range Scientist: shorter wait before the next Correlate Scientific Data, ON (EA bug fix)
                 case "homingrarest": return Instantiator.kHomingrarest;  // ChallengeRewards.cs (docs/12160): Homing Whiskers: the very rarest catches count as rare prey, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)

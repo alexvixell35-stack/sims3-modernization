@@ -14,12 +14,12 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Skill challenges whose promised benefit nothing in EA's code asks for (docs/12160). One switch per challenge, ON by default except muralmaster.
+    // Skill challenges whose promised benefit nothing in EA's code asks for (docs/12160). One switch per challenge, all ON by default.
     // [verified, decompiled]. No tuning value changes. Counters are would / fixed / errors. EA's own counters decide, so challenges
     // that are complete in a save count at once.
     //
     //   sprayerfast    [109900-109902] Precision Sprayer: street art takes 15 percent less time (the number in EA's text), and tags count as projects, as the text says
-    //   muralmaster    [109903-109905] OFF by default (the number is our choice: Painting's Proficient Painter bonus). Master Muralist: murals are more often a masterpiece
+    //   muralmaster    [109903-109905] (the number is our choice: Painting's Proficient Painter bonus) Master Muralist: murals are more often a masterpiece
     //   freerangewait  [109906-109908] Free Range Scientist: shorter wait for Correlate Scientific Data (EA's scaler for it)
     //   homingrarest   [109909-109911] Homing Whiskers: the very rarest catches count as rare prey too
     public static partial class Fixes
