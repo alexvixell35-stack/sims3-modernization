@@ -27,6 +27,10 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kArcadefx value="True" />
+    <kGumballexact value="True" />
+    <kMummybearname value="True" />
+    <kNanitescreen value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

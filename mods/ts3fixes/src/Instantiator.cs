@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kArcadefx = true;  // ON by default (EA bug fix); arcadefx (docs/12321): the arcade tables show the win effect on a win and the lose effect on a loss
+        [Tunable] public static bool kGumballexact = true;  // ON by default (EA bug fix); gumballexact (docs/12321): refilling the gumball machine works with exactly the price in the funds
+        [Tunable] public static bool kMummybearname = true;  // ON by default (EA bug fix); mummybearname (docs/12321): the mummy teddy bear from the display case gets its name
+        [Tunable] public static bool kNanitescreen = true;  // ON by default (EA bug fix); nanitescreen (docs/12321): the bot station's screen goes off when an order there ends early
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
