@@ -1456,6 +1456,7 @@ namespace Ts3Fixes
                 case "swkin": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(UrkCleanHook), 0), EpLive(typeof(UrkGhostHook), 0, "sUrkGhostHouse", sUrkGhostHouse, null)), EpLive(typeof(UrkHouseHook), 0)), EpLive(typeof(UrkKidHook), 0)), EpLive(typeof(UrkLastHook), 0)), EpLive(typeof(UrkSpecHook), 0));
                 case "swurnkeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(UrkCleanHook), 0), EpLive(typeof(UrkGhostHook), 0, "sUrkGhostHouse", sUrkGhostHouse, null)), EpLive(typeof(UrkHouseHook), 0)), EpLive(typeof(UrkKidHook), 0)), EpLive(typeof(UrkLastHook), 0));
                 case "synctime": return EpLive(typeof(SfHook), 1);
+                case "synthwaiter": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PdnChairHook), 0), EpLive(typeof(PdnServeHook), 0)), EpLive(typeof(PdnSitHook), 0)), EpLive(typeof(PdnTattooEndHook), 1)), EpLive(typeof(PdnWaitHook), 0, "sPdnMaxWait", sPdnMaxWait, typeof(float), "sPdnMaxWait", sPdnMaxWait, "static"));
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
                 case "talkcastghost": return EpJoin(EpJoin(EpJoin(EpLive(typeof(RpwReportHook), 0), EpLive(typeof(RpwReviewHook), 0)), EpLive(typeof(RpwStakeoutHook), 0)), EpLive(typeof(RpwTalkHook), 0));
@@ -1463,6 +1464,7 @@ namespace Ts3Fixes
                 case "techgown": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrmAgeHook), 0), EpLive(typeof(TrmCleanHook), 0)), EpLive(typeof(TrmExamHook), 0, "sTrmTimed", sTrmTimed, null)), EpLive(typeof(TrmGownHook), 0)), EpLive(typeof(TrmGradeHook), 0)), EpLive(typeof(TrmTermsHook), 0));
                 case "teddylimit": return EpJoin(EpJoin(EpLive(typeof(LngElderHook), 0), EpLive(typeof(LngMetalHook), 0, "sLngLimits", sLngLimits, null)), EpLive(typeof(LngPregnancyHook), 0));
                 case "teenschoolstarve": return EpLive(typeof(FedSchoolHook), 0);
+                case "tattoofunds": return EpJoin(EpJoin(EpLive(typeof(PdnTattooEndHook), 1), EpLive(typeof(PdnTattooPayHook), 1)), EpLive(typeof(PdnTattooTestHook), 1));
                 case "teleportcommunitylot": return EpLive(typeof(BTcHook), 1);
                 case "telescopequeued": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BkoBeamHook), 0), EpLive(typeof(BkoBoothHook), 0, "sBkoHooer", sBkoHooer, null)), EpLive(typeof(BkoCosmicHook), 0)), EpLive(typeof(BkoDominoHook), 0)), EpLive(typeof(BkoDrillHook), 0)), EpLive(typeof(BkoGazeHook), 0)), EpLive(typeof(BkoPetsHook), 0)), EpLive(typeof(BkoPutOutHook), 0)), EpLive(typeof(BkoSearchHook), 0));
                 case "tempforecast": return EpLive(typeof(B13TfHook), 1, "sTfMin", sTfMin, null, "sTfMin", sTfMin, "static", "sTfMax", sTfMax, null, "sTfMax", sTfMax, "static", "sTfWeight", sTfWeight, 1, "sTfGet", sTfGet, 2);

@@ -2378,6 +2378,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kMoundTwo = true;  // ON by default; moundtwo (docs/12320): a second Sim at a rainbow mound in use or dug out ends its order after the walk
         [Tunable] public static bool kPedestalWalk = true;  // ON by default; pedestalwalk (docs/12320): PlumBot pedestal: in use is refused, and the buy order asks for room and money again after the walk
 
+        [Tunable] public static bool kSynthWaiter = true;  // ON by default; synthwaiter (docs/12326): a meal ordered from a synthesizer waiter is not mistaken for an old plate, and is paid when served
+        [Tunable] public static bool kTattooFunds = true;  // ON by default; tattoofunds (docs/12326): a tattoo from another Sim needs the money it costs
+
         public const string Version = "0.1.1";
 
         // True once the tuning loader has written the fields (every ts3fixes tuning sets kInstantiator True). The static

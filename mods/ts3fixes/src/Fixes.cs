@@ -947,6 +947,7 @@ namespace Ts3Fixes
             ApplyEarlyConsign();   // docs/12308 (EarlyConsign.cs): earlyconsign; guards the trip-home event, the four register hooks above call EcnBefore
             ApplyPetOrders();  // PetOrders.cs (docs/12316): borrowhorse, guardasleep, guardhouseroute, lureempty, all ON, read per call
             ApplySmallFinds();  // SmallFinds.cs (docs/12320): callpetpass, tipexact, moundtrout, moundtwo, pedestalwalk, all ON, read per call
+            ApplyPaidNothing();  // PaidNothing.cs (docs/12326): synthwaiter, tattoofunds, both ON, read per call
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -2253,7 +2254,8 @@ namespace Ts3Fixes
         // [114350-114361] occultbabypool 114350 / prefbikegroup 114356 / swimwearplaces 114359 (CrossPack.cs, docs/12227; block 114350-114399): would / fixed / errors each; 114353-114355 unused.
         // [116643-116652] departguard (DepartGuard.cs, docs/12309): 116643 would (switch off: a step of the loop over all Sims threw), 116644 fixed (that Sim skipped), 116645 errors, 116646 mini record threw, 116647 baby step threw, 116648 mother without a Sim object, 116649 empty parent entries met, 116650 export of the family threw, 116651 Sims seen by the loop; 116652 spare
         // [116603-116611] examcheatfreeze / termdonefee / dropoutfail (UniEnd.cs, docs/12307; block 116603-116629): would / fixed / errors each, in that order.
-        const int kCounterSlots = 117056;
+        // [117056-117085] docs/12326: used: 117056-117062 and 117068-117069 synthwaiter, 117063-117067 tattoofunds (PaidNothing.cs)
+        const int kCounterSlots = 117086;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -4743,6 +4745,8 @@ namespace Ts3Fixes
                 case "lunacychance": return Instantiator.kLunacyChance;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DeadTuning.cs, docs/2024)
                 case "lunacychancehh": return Instantiator.kLunacyChanceHh;  // the same for household and selected Sims, on (EA bug, EA's own tunables)
                 case "dancefloorlistguard": return Instantiator.kDanceFloorListGuard;  // EA bug fix, ON in release (Rodney 2026-11-09; DanceFloorDiag.cs, docs/253 §12)
+                case "synthwaiter": return Instantiator.kSynthWaiter;  // PaidNothing.cs (docs/12326): a meal ordered from a synthesizer waiter is not mistaken for an old plate, and is paid when served, ON
+                case "tattoofunds": return Instantiator.kTattooFunds;  // PaidNothing.cs (docs/12326): a tattoo from another Sim needs the money it costs, ON
                 case "basementgreet": return Instantiator.kBasementGreet;  // BasementSweep.cs (docs/748): EA's walk-in greeting (Sim.RoomChanged) also on a basement level, NPC visitors, off
                 case "basementgreethh": return Instantiator.kBasementGreetHh;  // BasementSweep.cs (docs/748): the same for household Sims, off
                 case "callpetpass": return Instantiator.kCallPetPass;  // SmallFinds.cs (docs/12320): a pet called through a locked door keeps its pass when a second, waiting order is cancelled, ON

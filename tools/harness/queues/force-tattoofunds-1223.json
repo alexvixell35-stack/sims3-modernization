@@ -1,0 +1,71 @@
+{
+  "note": "Forced repro tattoofunds-force (2026-12-23): tattoofunds off then on (runtime switch, default on): the row with exactly the money and a session of two residents (controls), then the row and a session with one less than the price; off = BROKEN (would 117063), on = FIXED (117064). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tattoofunds",
+      "note": "[est 15 min] tattoofunds off then on (runtime switch, default on): the row with exactly the money and a session of two residents (controls), then the row and a session with one less than the price; off = BROKEN (would 117063), on = FIXED (117064).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tattoofunds-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTattooFunds(, |$)": 1,
+        "^ts3fixes: tattoofunds result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: tattoofunds result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTattooFunds(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTattooFunds, kZzz",
+            "ts3fixes: settings on: kTattooFunds"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTattooFundsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tattoofunds result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: tattoofunds result (switch off): would 117063=1, fixed 117064=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tattoofunds result (switch off): would 117063=0, fixed 117064=0",
+            "ts3fixes: tattoofunds result (switch on): would 117063=1, fixed 117064=1",
+            "tattoofunds result (switch off): would 117063=1, fixed 117064=0"
+          ]
+        },
+        "^ts3fixes: tattoofunds result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: tattoofunds result (switch on): would 117063=1, fixed 117064=1"
+          ],
+          "noMatch": [
+            "ts3fixes: tattoofunds result (switch on): would 117063=1, fixed 117064=0",
+            "ts3fixes: tattoofunds result (switch off): would 117063=1, fixed 117064=1",
+            "tattoofunds result (switch on): would 117063=1, fixed 117064=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

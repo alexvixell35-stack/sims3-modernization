@@ -653,3 +653,4 @@ reachmemofirehh
 # arcadefx, arcadeseat, gumballexact, mummybearname, nanitescreen (docs/12321), built 2026-12-23: default ON, so not listed.
 # borrowhorse guardasleep guardhouseroute lureempty (docs/12316), built 2026-12-23: default ON, so not listed.
 # examcheatfreeze, termdonefee, dropoutfail (docs/12307), built 2026-12-23: default ON, so not listed.
+# synthwaiter, tattoofunds (docs/12326), built 2026-12-23: default ON, so not listed.
