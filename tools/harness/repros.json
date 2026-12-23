@@ -271089,9 +271089,9 @@
   {
     "id": "teddyauto-force",
     "bug": "the row advertises Fun 40, Social 40 and 200 for Childish Sims, but is marked as not autonomous. The same action on the imaginary friend doll is open (docs/12180)",
-    "fix": "ts3fixes EmptyRows.cs: teddyauto (default off), docs/12180",
+    "fix": "ts3fixes EmptyRows.cs: teddyauto (default on, proven in game (r22-new2e: off BROKEN, on FIXED)), docs/12180",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every teddy bear. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Every teddy bear. Built 2026-12-22 from code, proven in game (r22-new2e: off BROKEN, on FIXED).",
     "expect": "off: 'verdict: BROKEN' (would 112106 up). on: 'verdict: FIXED' (fixed 112107 up). errors 112108 = 0.",
     "switches": [
       "teddyauto"
@@ -271213,7 +271213,7 @@
       {
         "cmd": "patches",
         "args": {
-          "teddyauto": false
+          "teddyauto": true
         },
         "note": "switch back to the default"
       }
@@ -271222,7 +271222,7 @@
       {
         "cmd": "patches",
         "args": {
-          "teddyauto": false
+          "teddyauto": true
         },
         "note": "switch back to the default"
       },

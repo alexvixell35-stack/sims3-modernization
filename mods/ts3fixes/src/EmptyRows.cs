@@ -16,7 +16,7 @@ namespace Ts3Fixes
     //   futuretub (ON): the three bath rows of BathtubFuture have no outputs, so nobody bathes in it by himself and a bath gives no
     //     Hygiene while it runs. An empty row takes over EA's row of BathtubModern (same action, same parent class).
     //   holoforum (ON): the inappropriate forum post of HoloComputer lacks the two adverts that the row of Computer has.
-    //   teddyauto (OFF: EA closed it, the reason is not known): "Play With" of the teddy bear, open to toddlers and children.
+    //   teddyauto (ON by the user's decision, 2026-12-23; why EA closed it is not known): "Play With" of the teddy bear, open to toddlers and children.
     // A row that a mod has filled or opened is left alone. The InteractionTuning object stays the same one: pairs that hold it see the
     // change at once, and only the commodity maps of objects that exist already have to be filled again.
     // Counters: would / fixed / errors each, one per pass: [112100-112102] futuretub, [112103-112105] holoforum,

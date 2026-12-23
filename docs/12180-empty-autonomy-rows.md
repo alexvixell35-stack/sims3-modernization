@@ -1,6 +1,6 @@
 # 12180. Autonomy rows that keep free will away from an object (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/EmptyRows.cs`, checks in `EmptyRowsChecks.cs`. No number of its own: rows of EA are copied or opened in memory, no file changes. All code claims are [verified, decompiled] unless marked
+Status: built from code, runs in game see Repros. Source `mods/ts3fixes/src/EmptyRows.cs`, checks in `EmptyRowsChecks.cs`. No number of its own: rows of EA are copied or opened in memory, no file changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
 **How a row is found.** `AutonomyTuning.GetTuning` takes the first row going up from the object's own class. An empty row of the class
@@ -22,7 +22,7 @@ allows it for teens and older only, so nobody can play it there. That is the unt
 |---|---|---|---|
 | `futuretub` | on | 112100 / 112101 / 112102 | Sims bathe in the Into the Future bathtub by themselves, and a bath there fills Hygiene while it runs |
 | `holoforum` | on | 112103 / 112104 / 112105 | the inappropriate forum post at the holo computer has the adverts it has at the normal computer |
-| `teddyauto` | off | 112106 / 112107 / 112108 | children and toddlers may pick Play With at the teddy bear by themselves |
+| `teddyauto` | on | 112106 / 112107 / 112108 | children and toddlers may pick Play With at the teddy bear by themselves |
 
 112109-112119 are spare.
 
@@ -54,9 +54,11 @@ allows it for teens and older only, so nobody can play it there. That is the unt
 
 - `LaserHarp` "Dance" has an empty row too, but EA's note there says it is not believed to be in use.
 - The trait outings (library, gallery, gym and others) advertise 200 but refuse free will in code. That is explicit, so it stays.
-- Why EA closed the teddy bear is not known; there is no note in the file. That is why `teddyauto` is off by default. Possible effects when on: children and toddlers with low Fun or Social pick the teddy bear instead of another toy or a talk.
+- Why EA closed the teddy bear is not known; there is no note in the file. The user of this fork decided on 2026-12-23 that the game should work this way, so `teddyauto` is ON by default. What changes for the player: children and toddlers with low Fun or Social pick the teddy bear instead of another toy or a talk.
 
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`teddyauto-force`: Run r22-new2e (2026-12-23) with the old default: off BROKEN, on FIXED.

@@ -2777,7 +2777,7 @@ namespace Ts3Fixes
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
                 case "futuretub": return Instantiator.kFuturetub;  // EmptyRows.cs (docs/12180): Sims bathe in the Into the Future bathtub by themselves, and a bath there fills Hygiene while it runs, ON (EA bug fix)
                 case "holoforum": return Instantiator.kHoloforum;  // EmptyRows.cs (docs/12180): the inappropriate forum post at the holo computer has the adverts it has at the normal computer, ON (EA bug fix)
-                case "teddyauto": return Instantiator.kTeddyauto;  // EmptyRows.cs (docs/12180): children and toddlers may pick Play With at the teddy bear by themselves, off
+                case "teddyauto": return Instantiator.kTeddyauto;  // EmptyRows.cs (docs/12180): children and toddlers may pick Play With at the teddy bear by themselves, on
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

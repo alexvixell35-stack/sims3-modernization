@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro teddyauto-force (2026-12-22): teddyauto off then on (runtime switch, default off, turned on at load for the job): the pass that follows a load is run, then the child asks EA's own test whether he may play with it by himself; off = BROKEN (would 112106), on = FIXED (fixed 112107). Built from code, not yet run in game.",
+  "note": "Forced repro teddyauto-force (2026-12-22): teddyauto off then on (runtime switch, default on): the pass that follows a load is run, then the child asks EA's own test whether he may play with it by himself; off = BROKEN (would 112106), on = FIXED (fixed 112107). Built from code, proven in game (r22-new2e: off BROKEN, on FIXED).",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-teddyauto",
-      "note": "[est 8 min] teddyauto off then on (runtime switch, default off, turned on at load for the job): the pass that follows a load is run, then the child asks EA's own test whether he may play with it by himself; off = BROKEN (would 112106), on = FIXED (fixed 112107).",
+      "note": "[est 8 min] teddyauto off then on (runtime switch, default on): the pass that follows a load is run, then the child asks EA's own test whether he may play with it by himself; off = BROKEN (would 112106), on = FIXED (fixed 112107).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -75,9 +75,7 @@
             "SKIP uaf check: x"
           ]
         }
-      },
-      "fixesPackage": "game-copy/ts3fixes.package.teddyauto",
-      "pinReason": "teddyauto is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kTeddyauto"
+      }
     }
   ]
 }
