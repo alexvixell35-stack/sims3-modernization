@@ -36,14 +36,17 @@ namespace Ts3Agent
             Dispatcher.Register("social_jig", SocialJigAt);
         }
 
-        // The place `forward` metres along the target's facing (negative = behind) and `right` metres to its right.
+        // The place `forward` metres along the target's facing (negative = behind) and `right` metres to its right (world: true =
+        // along the world axes instead).
         // from_wall: true measures forward from the wall line the target (a door) stands in front of, not from its Position:
         // a built door's Position lies about 0.5 m out from its wall line (s2848: 18 Maywood Lane door at 1193.5, wall at 1194.0,
         // the plant at the closet tile's centre 1195.5 in room 1; s2842 the stereo 0.4 m inside that wall in room 1).
         static Vector3 PlaceNear(Args a)
         {
             GameObject t = FindTarget(a, "near");
-            Vector3 f = Facing(t);
+            // world: true = forward is world +z, right world -x, whatever the target faces (strandr1211c: a Sim's own turns between
+            // orders put 4 facing-relative goals in 2 places)
+            Vector3 f = a.Bool("world", false) ? new Vector3(0f, 0f, 1f) : Facing(t);
             Vector3 right = new Vector3(-f.z, 0f, f.x);
             Vector3 o = a.Bool("from_wall", false) ? WallLine(t, f) : t.Position;
             return o + f * (float)a.Double("forward", 0) + right * (float)a.Double("right", 0);
@@ -153,7 +156,7 @@ namespace Ts3Agent
             throw new McpException("the active household has no pet in the world");
         }
 
-        // go_at {near: target, forward?, right?, sim?: as order_at, exact?: true}: go_here to the place given from a target
+        // go_at {near: target, forward?, right?, world?: false, sim?: as order_at, exact?: true}: go_here to the place given from a target
         //   (the door of a built layout), the same Go Here order.
         static object GoAt(Args a)
         {
