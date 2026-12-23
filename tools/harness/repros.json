@@ -270679,6 +270679,423 @@
     ]
   },
   {
+    "id": "tnsqueue-force",
+    "bug": "when a message arrives while the window is open, the game only raises the page count and lets the tab glow. The time belongs to the message on screen; when it is up, the window slides away and every glow is cleared, read or not (docs/10500)",
+    "fix": "ts3fixes UiMessages.cs: tnsqueue (default on, EA bug fix), docs/10500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: \"Bill arrived\" is open, \"Your Sim got promoted\" comes in, the window closes a moment later. The second message was never on screen and nothing says so. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92000 up). on: 'verdict: FIXED' (fixed 92001 up). errors 92002 = 0.",
+    "switches": [
+      "tnsqueue"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the time of a message only runs while the game runs"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tnsqueue": false
+        },
+        "mustMatch": "\"tnsqueue\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tnsqueue_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: no messages of the test left"
+      },
+      {
+        "cmd": "tnsqueue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: opens a message and sends two more while it is open, one in the same tab and one in another"
+      },
+      {
+        "cmd": "tnsqueue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TnsqueueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tnsqueue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tnsqueue": true
+        },
+        "mustMatch": "\"tnsqueue\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tnsqueue_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: no messages of the test left"
+      },
+      {
+        "cmd": "tnsqueue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: opens a message and sends two more while it is open, one in the same tab and one in another"
+      },
+      {
+        "cmd": "tnsqueue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TnsqueueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tnsqueue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tnsqueue": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tnsqueue": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tnsqueue_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tnsqueue force (switch off): a message that came while another was open was never on screen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tnsqueue force (switch on): a message that came while another was open was never on screen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tnsqueue force (switch off): a message that came while another was open was never on screen True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tnsqueue force (switch on): a message that came while another was open was never on screen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tnsqueue force (switch off): a message that came while another was open was never on screen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tnsqueue force (switch on): a message that came while another was open was never on screen True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tnsqueue\":false": {
+        "match": [
+          "{\"tnsqueue\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tnsqueue\":true}"
+        ]
+      },
+      "\"tnsqueue\":true": {
+        "match": [
+          "{\"tnsqueue\":true}"
+        ],
+        "noMatch": [
+          "{\"tnsqueue\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tnsqueue result (switch off): would 92000=1, fixed 92001=0, errors 92002=0"
+        ],
+        "noMatch": [
+          "tnsqueue result (switch on): would 92000=1, fixed 92001=1, errors 92002=0",
+          "tnsqueue result (switch off): would 92000=0, fixed 92001=0, errors 92002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tnsqueue result (switch on): would 92000=1, fixed 92001=1, errors 92002=0"
+        ],
+        "noMatch": [
+          "tnsqueue result (switch off): would 92000=1, fixed 92001=0, errors 92002=0",
+          "tnsqueue result (switch on): would 92000=1, fixed 92001=1, errors 92002=2",
+          "tnsqueue result (switch on): would 92000=1, fixed 92001=0, errors 92002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tnsclickinv-force",
+    "bug": "the code compares the inventory with the family inventory of the lot in view, and that is empty when nobody lives there: the click ends in a script error. An item in the pocket of another family member is not handled at all (docs/10500)",
+    "fix": "ts3fixes UiMessages.cs: tnsclickinv (default on, EA bug fix), docs/10500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The camera is over a park and the player clicks on a message about something in a fridge or chest at home, or about something another family member carries. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92003 up). on: 'verdict: FIXED' (fixed 92004 up). errors 92005 = 0.",
+    "switches": [
+      "tnsclickinv"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tnsclickinv": false
+        },
+        "mustMatch": "\"tnsclickinv\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tnsclickinv_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: food in the family fridge"
+      },
+      {
+        "cmd": "tnsclickinv_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: clicks on a message about it while the camera is over a park"
+      },
+      {
+        "cmd": "tnsclickinv_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TnsclickinvCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tnsclickinv_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tnsclickinv": true
+        },
+        "mustMatch": "\"tnsclickinv\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tnsclickinv_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: food in the family fridge"
+      },
+      {
+        "cmd": "tnsclickinv_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: clicks on a message about it while the camera is over a park"
+      },
+      {
+        "cmd": "tnsclickinv_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TnsclickinvCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tnsclickinv_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tnsclickinv": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tnsclickinv": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tnsclickinv_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tnsclickinv force (switch off): over a park, a click on a message about food in the fridge gives nothing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tnsclickinv force (switch on): over a park, a click on a message about food in the fridge gives nothing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tnsclickinv force (switch off): over a park, a click on a message about food in the fridge gives nothing True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tnsclickinv force (switch on): over a park, a click on a message about food in the fridge gives nothing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tnsclickinv force (switch off): over a park, a click on a message about food in the fridge gives nothing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tnsclickinv force (switch on): over a park, a click on a message about food in the fridge gives nothing True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tnsclickinv\":false": {
+        "match": [
+          "{\"tnsclickinv\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tnsclickinv\":true}"
+        ]
+      },
+      "\"tnsclickinv\":true": {
+        "match": [
+          "{\"tnsclickinv\":true}"
+        ],
+        "noMatch": [
+          "{\"tnsclickinv\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tnsclickinv result (switch off): would 92003=1, fixed 92004=0, errors 92005=0"
+        ],
+        "noMatch": [
+          "tnsclickinv result (switch on): would 92003=1, fixed 92004=1, errors 92005=0",
+          "tnsclickinv result (switch off): would 92003=0, fixed 92004=0, errors 92005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tnsclickinv result (switch on): would 92003=1, fixed 92004=1, errors 92005=0"
+        ],
+        "noMatch": [
+          "tnsclickinv result (switch off): would 92003=1, fixed 92004=0, errors 92005=0",
+          "tnsclickinv result (switch on): would 92003=1, fixed 92004=1, errors 92005=2",
+          "tnsclickinv result (switch on): would 92003=1, fixed 92004=0, errors 92005=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,422 +274280,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "tnsqueue-force",
-    "bug": "when a message arrives while the window is open, the game only raises the page count and lets the tab glow. The time belongs to the message on screen; when it is up, the window slides away and every glow is cleared, read or not (docs/10500)",
-    "fix": "ts3fixes UiMessages.cs: tnsqueue (default on, EA bug fix), docs/10500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: \"Bill arrived\" is open, \"Your Sim got promoted\" comes in, the window closes a moment later. The second message was never on screen and nothing says so. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 92000 up). on: 'verdict: FIXED' (fixed 92001 up). errors 92002 = 0.",
-    "switches": [
-      "tnsqueue"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "the time of a message only runs while the game runs"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tnsqueue": false
-        },
-        "mustMatch": "\"tnsqueue\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "tnsqueue_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: no messages of the test left"
-      },
-      {
-        "cmd": "tnsqueue_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 45,
-        "note": "off arm: opens a message and sends two more while it is open, one in the same tab and one in another"
-      },
-      {
-        "cmd": "tnsqueue_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TnsqueueCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tnsqueue_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tnsqueue": true
-        },
-        "mustMatch": "\"tnsqueue\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "tnsqueue_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: no messages of the test left"
-      },
-      {
-        "cmd": "tnsqueue_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 45,
-        "note": "on arm: opens a message and sends two more while it is open, one in the same tab and one in another"
-      },
-      {
-        "cmd": "tnsqueue_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TnsqueueCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tnsqueue_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tnsqueue": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "tnsqueue": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "tnsqueue_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"tnsqueue force (switch off): a message that came while another was open was never on screen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tnsqueue force (switch on): a message that came while another was open was never on screen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"tnsqueue force (switch off): a message that came while another was open was never on screen True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"tnsqueue force (switch on): a message that came while another was open was never on screen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tnsqueue force (switch off): a message that came while another was open was never on screen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"tnsqueue force (switch on): a message that came while another was open was never on screen True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"tnsqueue\":false": {
-        "match": [
-          "{\"tnsqueue\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"tnsqueue\":true}"
-        ]
-      },
-      "\"tnsqueue\":true": {
-        "match": [
-          "{\"tnsqueue\":true}"
-        ],
-        "noMatch": [
-          "{\"tnsqueue\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "tnsqueue result (switch off): would 92000=1, fixed 92001=0, errors 92002=0"
-        ],
-        "noMatch": [
-          "tnsqueue result (switch on): would 92000=1, fixed 92001=1, errors 92002=0",
-          "tnsqueue result (switch off): would 92000=0, fixed 92001=0, errors 92002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "tnsqueue result (switch on): would 92000=1, fixed 92001=1, errors 92002=0"
-        ],
-        "noMatch": [
-          "tnsqueue result (switch off): would 92000=1, fixed 92001=0, errors 92002=0",
-          "tnsqueue result (switch on): would 92000=1, fixed 92001=1, errors 92002=2",
-          "tnsqueue result (switch on): would 92000=1, fixed 92001=0, errors 92002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "tnsclickinv-force",
-    "bug": "the code compares the inventory with the family inventory of the lot in view, and that is empty when nobody lives there: the click ends in a script error. An item in the pocket of another family member is not handled at all (docs/10500)",
-    "fix": "ts3fixes UiMessages.cs: tnsclickinv (default on, EA bug fix), docs/10500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The camera is over a park and the player clicks on a message about something in a fridge or chest at home, or about something another family member carries. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 92003 up). on: 'verdict: FIXED' (fixed 92004 up). errors 92005 = 0.",
-    "switches": [
-      "tnsclickinv"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tnsclickinv": false
-        },
-        "mustMatch": "\"tnsclickinv\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "tnsclickinv_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: food in the family fridge"
-      },
-      {
-        "cmd": "tnsclickinv_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: clicks on a message about it while the camera is over a park"
-      },
-      {
-        "cmd": "tnsclickinv_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TnsclickinvCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tnsclickinv_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tnsclickinv": true
-        },
-        "mustMatch": "\"tnsclickinv\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "tnsclickinv_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: food in the family fridge"
-      },
-      {
-        "cmd": "tnsclickinv_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: clicks on a message about it while the camera is over a park"
-      },
-      {
-        "cmd": "tnsclickinv_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TnsclickinvCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tnsclickinv_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tnsclickinv": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "tnsclickinv": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "tnsclickinv_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"tnsclickinv force (switch off): over a park, a click on a message about food in the fridge gives nothing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tnsclickinv force (switch on): over a park, a click on a message about food in the fridge gives nothing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"tnsclickinv force (switch off): over a park, a click on a message about food in the fridge gives nothing True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"tnsclickinv force (switch on): over a park, a click on a message about food in the fridge gives nothing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tnsclickinv force (switch off): over a park, a click on a message about food in the fridge gives nothing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"tnsclickinv force (switch on): over a park, a click on a message about food in the fridge gives nothing True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"tnsclickinv\":false": {
-        "match": [
-          "{\"tnsclickinv\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"tnsclickinv\":true}"
-        ]
-      },
-      "\"tnsclickinv\":true": {
-        "match": [
-          "{\"tnsclickinv\":true}"
-        ],
-        "noMatch": [
-          "{\"tnsclickinv\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "tnsclickinv result (switch off): would 92003=1, fixed 92004=0, errors 92005=0"
-        ],
-        "noMatch": [
-          "tnsclickinv result (switch on): would 92003=1, fixed 92004=1, errors 92005=0",
-          "tnsclickinv result (switch off): would 92003=0, fixed 92004=0, errors 92005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "tnsclickinv result (switch on): would 92003=1, fixed 92004=1, errors 92005=0"
-        ],
-        "noMatch": [
-          "tnsclickinv result (switch off): would 92003=1, fixed 92004=0, errors 92005=0",
-          "tnsclickinv result (switch on): would 92003=1, fixed 92004=1, errors 92005=2",
-          "tnsclickinv result (switch on): would 92003=1, fixed 92004=0, errors 92005=0"
-        ]
-      }
-    }
   }
 ]
