@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "simfestwishtown-force",
+    "bug": "the test whether the town has a place for a SimFest answers no in every town but Starlight Shores, although the SimFest plan of the week runs in every town with a show stage on such a lot (docs/12141)",
+    "fix": "ts3fixes AnyTown.cs: simfestwishtown (default on, EA bug fix), docs/12141",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with a stage career in any other town that has a park, bistro or hangout with a stage and a proprietor. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112800 up). on: 'verdict: FIXED' (fixed 112801 up). errors 112802 = 0.",
+    "switches": [
+      "simfestwishtown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simfestwishtown": false
+        },
+        "mustMatch": "\"simfestwishtown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "simfestwishtown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the test says that the place is not in town (all three wishes must be dropped), then that it is"
+      },
+      {
+        "cmd": "simfestwishtown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own check functions of the three SimFest wishes are asked while the test says that the place is in town"
+      },
+      {
+        "cmd": "simfestwishtown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimfestwishtownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simfestwishtown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simfestwishtown": true
+        },
+        "mustMatch": "\"simfestwishtown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "simfestwishtown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the test says that the place is not in town (all three wishes must be dropped), then that it is"
+      },
+      {
+        "cmd": "simfestwishtown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own check functions of the three SimFest wishes are asked while the test says that the place is in town"
+      },
+      {
+        "cmd": "simfestwishtown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimfestwishtownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simfestwishtown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simfestwishtown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simfestwishtown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "simfestwishtown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"simfestwishtown force (switch off): the wishes for a SimFest in a park, a bistro and a hangout, the place is in town: kThrowAway kThrowAway kThrowAway; no place: kThrowAway kThrowAway kThrowAway; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simfestwishtown force (switch on): the wishes for a SimFest in a park, a bistro and a hangout, the place is in town: kThrowAway kThrowAway kThrowAway; no place: kThrowAway kThrowAway kThrowAway; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"simfestwishtown force (switch off): the wishes for a SimFest in a park, a bistro and a hangout, the place is in town: kThrowAway kThrowAway kThrowAway; no place: kThrowAway kThrowAway kThrowAway; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"simfestwishtown force (switch on): the wishes for a SimFest in a park, a bistro and a hangout, the place is in town: kThrowAway kThrowAway kThrowAway; no place: kThrowAway kThrowAway kThrowAway; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simfestwishtown force (switch off): the wishes for a SimFest in a park, a bistro and a hangout, the place is in town: kThrowAway kThrowAway kThrowAway; no place: kThrowAway kThrowAway kThrowAway; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"simfestwishtown force (switch on): the wishes for a SimFest in a park, a bistro and a hangout, the place is in town: kThrowAway kThrowAway kThrowAway; no place: kThrowAway kThrowAway kThrowAway; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"simfestwishtown\":false": {
+        "match": [
+          "{\"simfestwishtown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"simfestwishtown\":true}"
+        ]
+      },
+      "\"simfestwishtown\":true": {
+        "match": [
+          "{\"simfestwishtown\":true}"
+        ],
+        "noMatch": [
+          "{\"simfestwishtown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simfestwishtown result (switch off): would 112800=1, fixed 112801=0, errors 112802=0"
+        ],
+        "noMatch": [
+          "simfestwishtown result (switch on): would 112800=1, fixed 112801=1, errors 112802=0",
+          "simfestwishtown result (switch off): would 112800=0, fixed 112801=0, errors 112802=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simfestwishtown result (switch on): would 112800=1, fixed 112801=1, errors 112802=0"
+        ],
+        "noMatch": [
+          "simfestwishtown result (switch off): would 112800=1, fixed 112801=0, errors 112802=0",
+          "simfestwishtown result (switch on): would 112800=1, fixed 112801=1, errors 112802=2",
+          "simfestwishtown result (switch on): would 112800=1, fixed 112801=0, errors 112802=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wishplaceexists-force",
+    "bug": "EA hides the wishes for many places when the town has none, but eleven wishes have no such test: go to a dive bar, a dance club or a cocktail lounge, eat at a bistro, see a concert, game, movie or symphony, go to a book store, and buy or sell on consignment (docs/12141)",
+    "fix": "ts3fixes AnyTown.cs: wishplaceexists (default on, EA bug fix), docs/12141",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Any town without that building or lot, for example a small base game town with Late Night or Ambitions wishes. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112803 up). on: 'verdict: FIXED' (fixed 112804 up). errors 112805 = 0.",
+    "switches": [
+      "wishplaceexists"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishplaceexists": false
+        },
+        "mustMatch": "\"wishplaceexists\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wishplaceexists_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a wish for a cocktail lounge (or another of these places) that suits the active Sim; the test says that the place is not in town"
+      },
+      {
+        "cmd": "wishplaceexists_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the wish is tested as a new one, then as one that is shown already"
+      },
+      {
+        "cmd": "wishplaceexists_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishplaceexistsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wishplaceexists_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishplaceexists": true
+        },
+        "mustMatch": "\"wishplaceexists\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wishplaceexists_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a wish for a cocktail lounge (or another of these places) that suits the active Sim; the test says that the place is not in town"
+      },
+      {
+        "cmd": "wishplaceexists_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the wish is tested as a new one, then as one that is shown already"
+      },
+      {
+        "cmd": "wishplaceexists_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishplaceexistsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wishplaceexists_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishplaceexists": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishplaceexists": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wishplaceexists_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wishplaceexists force (switch off): wish 171552916, its place is not in town: new kBecomeActive, shown already kBecomeActive; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wishplaceexists force (switch on): wish 171552916, its place is not in town: new kBecomeActive, shown already kBecomeActive; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"wishplaceexists force (switch off): wish 171552916, its place is not in town: new kBecomeActive, shown already kBecomeActive; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wishplaceexists force (switch on): wish 171552916, its place is not in town: new kBecomeActive, shown already kBecomeActive; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wishplaceexists force (switch off): wish 171552916, its place is not in town: new kBecomeActive, shown already kBecomeActive; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"wishplaceexists force (switch on): wish 171552916, its place is not in town: new kBecomeActive, shown already kBecomeActive; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"wishplaceexists\":false": {
+        "match": [
+          "{\"wishplaceexists\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wishplaceexists\":true}"
+        ]
+      },
+      "\"wishplaceexists\":true": {
+        "match": [
+          "{\"wishplaceexists\":true}"
+        ],
+        "noMatch": [
+          "{\"wishplaceexists\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wishplaceexists result (switch off): would 112803=1, fixed 112804=0, errors 112805=0"
+        ],
+        "noMatch": [
+          "wishplaceexists result (switch on): would 112803=1, fixed 112804=1, errors 112805=0",
+          "wishplaceexists result (switch off): would 112803=0, fixed 112804=0, errors 112805=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wishplaceexists result (switch on): would 112803=1, fixed 112804=1, errors 112805=0"
+        ],
+        "noMatch": [
+          "wishplaceexists result (switch off): would 112803=1, fixed 112804=0, errors 112805=0",
+          "wishplaceexists result (switch on): would 112803=1, fixed 112804=1, errors 112805=2",
+          "wishplaceexists result (switch on): would 112803=1, fixed 112804=0, errors 112805=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petgnomedowntown-force",
+    "bug": "the two alarms that bring the cat and dog gnomes are started only in towns of the type Base, and Bridgeport is of the type Downtown, although a family can live there with pets (docs/12141)",
+    "fix": "ts3fixes AnyTown.cs: petgnomedowntown (default off), docs/12141",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A family with a cat or a dog that lives in Bridgeport. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112806 up). on: 'verdict: FIXED' (fixed 112807 up). errors 112808 = 0.",
+    "switches": [
+      "petgnomedowntown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petgnomedowntown": false
+        },
+        "mustMatch": "\"petgnomedowntown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petgnomedowntown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: Bridgeport and Pets"
+      },
+      {
+        "cmd": "petgnomedowntown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the start of the two alarms after a load is run"
+      },
+      {
+        "cmd": "petgnomedowntown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetgnomedowntownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petgnomedowntown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petgnomedowntown": true
+        },
+        "mustMatch": "\"petgnomedowntown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petgnomedowntown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: Bridgeport and Pets"
+      },
+      {
+        "cmd": "petgnomedowntown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the start of the two alarms after a load is run"
+      },
+      {
+        "cmd": "petgnomedowntown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetgnomedowntownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petgnomedowntown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petgnomedowntown": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petgnomedowntown": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petgnomedowntown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petgnomedowntown force (switch off): the start after a load in Bridgeport: alarms for the cat and dog gnomes 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petgnomedowntown force (switch on): the start after a load in Bridgeport: alarms for the cat and dog gnomes 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petgnomedowntown force (switch off): the start after a load in Bridgeport: alarms for the cat and dog gnomes 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petgnomedowntown force (switch on): the start after a load in Bridgeport: alarms for the cat and dog gnomes 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petgnomedowntown force (switch off): the start after a load in Bridgeport: alarms for the cat and dog gnomes 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petgnomedowntown force (switch on): the start after a load in Bridgeport: alarms for the cat and dog gnomes 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petgnomedowntown\":false": {
+        "match": [
+          "{\"petgnomedowntown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petgnomedowntown\":true}"
+        ]
+      },
+      "\"petgnomedowntown\":true": {
+        "match": [
+          "{\"petgnomedowntown\":true}"
+        ],
+        "noMatch": [
+          "{\"petgnomedowntown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petgnomedowntown result (switch off): would 112806=1, fixed 112807=0, errors 112808=0"
+        ],
+        "noMatch": [
+          "petgnomedowntown result (switch on): would 112806=1, fixed 112807=1, errors 112808=0",
+          "petgnomedowntown result (switch off): would 112806=0, fixed 112807=0, errors 112808=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petgnomedowntown result (switch on): would 112806=1, fixed 112807=1, errors 112808=0"
+        ],
+        "noMatch": [
+          "petgnomedowntown result (switch off): would 112806=1, fixed 112807=0, errors 112808=0",
+          "petgnomedowntown result (switch on): would 112806=1, fixed 112807=1, errors 112808=2",
+          "petgnomedowntown result (switch on): would 112806=1, fixed 112807=0, errors 112808=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "simfestwishtown-force",
-    "bug": "the test whether the town has a place for a SimFest answers no in every town but Starlight Shores, although the SimFest plan of the week runs in every town with a show stage on such a lot (docs/12141)",
-    "fix": "ts3fixes AnyTown.cs: simfestwishtown (default on, EA bug fix), docs/12141",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with a stage career in any other town that has a park, bistro or hangout with a stage and a proprietor. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112800 up). on: 'verdict: FIXED' (fixed 112801 up). errors 112802 = 0.",
-    "switches": [
-      "simfestwishtown"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simfestwishtown": false
-        },
-        "mustMatch": "\"simfestwishtown\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "simfestwishtown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the test says that the place is not in town (all three wishes must be dropped), then that it is"
-      },
-      {
-        "cmd": "simfestwishtown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's own check functions of the three SimFest wishes are asked while the test says that the place is in town"
-      },
-      {
-        "cmd": "simfestwishtown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimfestwishtownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simfestwishtown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simfestwishtown": true
-        },
-        "mustMatch": "\"simfestwishtown\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "simfestwishtown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the test says that the place is not in town (all three wishes must be dropped), then that it is"
-      },
-      {
-        "cmd": "simfestwishtown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's own check functions of the three SimFest wishes are asked while the test says that the place is in town"
-      },
-      {
-        "cmd": "simfestwishtown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimfestwishtownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simfestwishtown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simfestwishtown": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "simfestwishtown": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "simfestwishtown_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"simfestwishtown force (switch off): the wishes for a SimFest in a park, a bistro and a hangout, the place is in town: kThrowAway kThrowAway kThrowAway; no place: kThrowAway kThrowAway kThrowAway; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simfestwishtown force (switch on): the wishes for a SimFest in a park, a bistro and a hangout, the place is in town: kThrowAway kThrowAway kThrowAway; no place: kThrowAway kThrowAway kThrowAway; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"simfestwishtown force (switch off): the wishes for a SimFest in a park, a bistro and a hangout, the place is in town: kThrowAway kThrowAway kThrowAway; no place: kThrowAway kThrowAway kThrowAway; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"simfestwishtown force (switch on): the wishes for a SimFest in a park, a bistro and a hangout, the place is in town: kThrowAway kThrowAway kThrowAway; no place: kThrowAway kThrowAway kThrowAway; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simfestwishtown force (switch off): the wishes for a SimFest in a park, a bistro and a hangout, the place is in town: kThrowAway kThrowAway kThrowAway; no place: kThrowAway kThrowAway kThrowAway; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"simfestwishtown force (switch on): the wishes for a SimFest in a park, a bistro and a hangout, the place is in town: kThrowAway kThrowAway kThrowAway; no place: kThrowAway kThrowAway kThrowAway; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"simfestwishtown\":false": {
-        "match": [
-          "{\"simfestwishtown\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"simfestwishtown\":true}"
-        ]
-      },
-      "\"simfestwishtown\":true": {
-        "match": [
-          "{\"simfestwishtown\":true}"
-        ],
-        "noMatch": [
-          "{\"simfestwishtown\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "simfestwishtown result (switch off): would 112800=1, fixed 112801=0, errors 112802=0"
-        ],
-        "noMatch": [
-          "simfestwishtown result (switch on): would 112800=1, fixed 112801=1, errors 112802=0",
-          "simfestwishtown result (switch off): would 112800=0, fixed 112801=0, errors 112802=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "simfestwishtown result (switch on): would 112800=1, fixed 112801=1, errors 112802=0"
-        ],
-        "noMatch": [
-          "simfestwishtown result (switch off): would 112800=1, fixed 112801=0, errors 112802=0",
-          "simfestwishtown result (switch on): would 112800=1, fixed 112801=1, errors 112802=2",
-          "simfestwishtown result (switch on): would 112800=1, fixed 112801=0, errors 112802=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "wishplaceexists-force",
-    "bug": "EA hides the wishes for many places when the town has none, but eleven wishes have no such test: go to a dive bar, a dance club or a cocktail lounge, eat at a bistro, see a concert, game, movie or symphony, go to a book store, and buy or sell on consignment (docs/12141)",
-    "fix": "ts3fixes AnyTown.cs: wishplaceexists (default on, EA bug fix), docs/12141",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Any town without that building or lot, for example a small base game town with Late Night or Ambitions wishes. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112803 up). on: 'verdict: FIXED' (fixed 112804 up). errors 112805 = 0.",
-    "switches": [
-      "wishplaceexists"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishplaceexists": false
-        },
-        "mustMatch": "\"wishplaceexists\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "wishplaceexists_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a wish for a cocktail lounge (or another of these places) that suits the active Sim; the test says that the place is not in town"
-      },
-      {
-        "cmd": "wishplaceexists_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the wish is tested as a new one, then as one that is shown already"
-      },
-      {
-        "cmd": "wishplaceexists_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishplaceexistsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "wishplaceexists_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishplaceexists": true
-        },
-        "mustMatch": "\"wishplaceexists\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "wishplaceexists_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a wish for a cocktail lounge (or another of these places) that suits the active Sim; the test says that the place is not in town"
-      },
-      {
-        "cmd": "wishplaceexists_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the wish is tested as a new one, then as one that is shown already"
-      },
-      {
-        "cmd": "wishplaceexists_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishplaceexistsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "wishplaceexists_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishplaceexists": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "wishplaceexists": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "wishplaceexists_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"wishplaceexists force (switch off): wish 171552916, its place is not in town: new kBecomeActive, shown already kBecomeActive; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"wishplaceexists force (switch on): wish 171552916, its place is not in town: new kBecomeActive, shown already kBecomeActive; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"wishplaceexists force (switch off): wish 171552916, its place is not in town: new kBecomeActive, shown already kBecomeActive; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"wishplaceexists force (switch on): wish 171552916, its place is not in town: new kBecomeActive, shown already kBecomeActive; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"wishplaceexists force (switch off): wish 171552916, its place is not in town: new kBecomeActive, shown already kBecomeActive; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"wishplaceexists force (switch on): wish 171552916, its place is not in town: new kBecomeActive, shown already kBecomeActive; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"wishplaceexists\":false": {
-        "match": [
-          "{\"wishplaceexists\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"wishplaceexists\":true}"
-        ]
-      },
-      "\"wishplaceexists\":true": {
-        "match": [
-          "{\"wishplaceexists\":true}"
-        ],
-        "noMatch": [
-          "{\"wishplaceexists\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "wishplaceexists result (switch off): would 112803=1, fixed 112804=0, errors 112805=0"
-        ],
-        "noMatch": [
-          "wishplaceexists result (switch on): would 112803=1, fixed 112804=1, errors 112805=0",
-          "wishplaceexists result (switch off): would 112803=0, fixed 112804=0, errors 112805=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "wishplaceexists result (switch on): would 112803=1, fixed 112804=1, errors 112805=0"
-        ],
-        "noMatch": [
-          "wishplaceexists result (switch off): would 112803=1, fixed 112804=0, errors 112805=0",
-          "wishplaceexists result (switch on): would 112803=1, fixed 112804=1, errors 112805=2",
-          "wishplaceexists result (switch on): would 112803=1, fixed 112804=0, errors 112805=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "petgnomedowntown-force",
-    "bug": "the two alarms that bring the cat and dog gnomes are started only in towns of the type Base, and Bridgeport is of the type Downtown, although a family can live there with pets (docs/12141)",
-    "fix": "ts3fixes AnyTown.cs: petgnomedowntown (default off), docs/12141",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A family with a cat or a dog that lives in Bridgeport. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112806 up). on: 'verdict: FIXED' (fixed 112807 up). errors 112808 = 0.",
-    "switches": [
-      "petgnomedowntown"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "petgnomedowntown": false
-        },
-        "mustMatch": "\"petgnomedowntown\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "petgnomedowntown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: Bridgeport and Pets"
-      },
-      {
-        "cmd": "petgnomedowntown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the start of the two alarms after a load is run"
-      },
-      {
-        "cmd": "petgnomedowntown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PetgnomedowntownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "petgnomedowntown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "petgnomedowntown": true
-        },
-        "mustMatch": "\"petgnomedowntown\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "petgnomedowntown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: Bridgeport and Pets"
-      },
-      {
-        "cmd": "petgnomedowntown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the start of the two alarms after a load is run"
-      },
-      {
-        "cmd": "petgnomedowntown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PetgnomedowntownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "petgnomedowntown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "petgnomedowntown": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "petgnomedowntown": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "petgnomedowntown_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"petgnomedowntown force (switch off): the start after a load in Bridgeport: alarms for the cat and dog gnomes 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"petgnomedowntown force (switch on): the start after a load in Bridgeport: alarms for the cat and dog gnomes 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"petgnomedowntown force (switch off): the start after a load in Bridgeport: alarms for the cat and dog gnomes 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"petgnomedowntown force (switch on): the start after a load in Bridgeport: alarms for the cat and dog gnomes 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"petgnomedowntown force (switch off): the start after a load in Bridgeport: alarms for the cat and dog gnomes 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"petgnomedowntown force (switch on): the start after a load in Bridgeport: alarms for the cat and dog gnomes 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"petgnomedowntown\":false": {
-        "match": [
-          "{\"petgnomedowntown\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"petgnomedowntown\":true}"
-        ]
-      },
-      "\"petgnomedowntown\":true": {
-        "match": [
-          "{\"petgnomedowntown\":true}"
-        ],
-        "noMatch": [
-          "{\"petgnomedowntown\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "petgnomedowntown result (switch off): would 112806=1, fixed 112807=0, errors 112808=0"
-        ],
-        "noMatch": [
-          "petgnomedowntown result (switch on): would 112806=1, fixed 112807=1, errors 112808=0",
-          "petgnomedowntown result (switch off): would 112806=0, fixed 112807=0, errors 112808=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "petgnomedowntown result (switch on): would 112806=1, fixed 112807=1, errors 112808=0"
-        ],
-        "noMatch": [
-          "petgnomedowntown result (switch off): would 112806=1, fixed 112807=0, errors 112808=0",
-          "petgnomedowntown result (switch on): would 112806=1, fixed 112807=1, errors 112808=2",
-          "petgnomedowntown result (switch on): would 112806=1, fixed 112807=0, errors 112808=0"
-        ]
-      }
-    }
   }
 ]
