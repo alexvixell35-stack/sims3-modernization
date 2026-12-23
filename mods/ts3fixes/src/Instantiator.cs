@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kWetPileOwner = true;  // ON by default; wetpileowner (docs/12340): wet clothes taken out of a public washer keep their owner, so that he can go on drying them after a drop
+        [Tunable] public static bool kBornToCookBoard = true;  // ON by default; borntocookboard (docs/12340): Born To Cook counts for dishes that are finished on the cutting board (sushi, veggie rolls, cheese plate, peanut butter and jelly)
+        [Tunable] public static bool kStoveTakeOff = true;  // ON by default; stovetakeoff (docs/12340): food another cook left done or burnt on the stove or in the oven can be taken off without the skill for the recipe; the cook keeps the credit
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
