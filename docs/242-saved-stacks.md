@@ -51,7 +51,7 @@ Both were logging only, on a path that yields:
 
 ## 5. Audit of every swap
 
-`docs/data/swap-stack-audit.csv` lists all swaps: hook, target, file, stub, can it yield, proof path, purpose, action. `tools/swap-stack-audit.ts --recompute` writes it from the managed call graph: a target "can yield" when it reaches a yield primitive (Sleep, Yield, `StateMachineClient.RequestState`, SACS) through direct calls and, for virtual calls, every game override. Delegates are not followed. That reach is wide on purpose, so "yes" means possible, not common. Runtime proof for the common ones: the refused frames of sim-gone7 and 9 (section 1).
+`docs/data/swap-stack-audit.csv` lists all swaps: hook, target, file, stub, can it yield, proof path, purpose, action. `tools/swap-stack-audit.ts --recompute` updates it in place from the managed call graph and keeps hand work: existing rows stay in their order with their purpose and action, a hand-written proof (any text the tool does not write itself) keeps its yields and proof, new swaps get a row after the last row of their file, stale rows stay for the gate to name (`--prune` drops them); `--recompute --check` only says what would change, and without the call graph (a worktree, a contributor) it adds the missing rows as `?` / `not recomputed (no call graph here)`. A target "can yield" when it reaches a yield primitive (Sleep, Yield, `StateMachineClient.RequestState`, SACS) through direct calls and, for virtual calls, every game override. Delegates are not followed. That reach is wide on purpose, so "yes" means possible, not common. Runtime proof for the common ones: the refused frames of sim-gone7 and 9 (section 1).
 
 179 swaps after the removals:
 

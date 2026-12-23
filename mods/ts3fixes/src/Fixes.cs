@@ -110,6 +110,7 @@ namespace Ts3Fixes
             ApplyCastFill();        // CastFill.cs, docs/875 (castfill: Create-a-Style pattern bin fill)
             ApplySwapInvokeDiag();  // SwapInvokeDiag.cs, docs/312 (load-time tuning kSwapInvokeDiag)
             ApplyBlankTns();        // BlankTns.cs, docs/869 (blanktns: names the sender of a blank notice; counts only while off)
+            ApplyNoTraitTips();     // NoTraitTips.cs, docs/2013 (notraittips: TraitTipsManager.ShowTraitTip returns at once while on)
             ApplySpatialCache();
             ApplyFewerPlans();
             ApplyCandidateLoops();
@@ -119,8 +120,11 @@ namespace Ts3Fixes
             // commodmapfast / commodmapshadow (CommodMapFast.cs, docs/313), default off: exact one-pass RemoveObject
             Patch(typeof(Sims3.Gameplay.Autonomy.CommodityInteractionMap), "RemoveObject", new Type[] { typeof(Sims3.Gameplay.Interfaces.IGameObject) }, typeof(CmfHook), "RemoveHook", "RemoveOrig");
             ApplyRefTable();
+            ApplySaveNames();  // before ApplyCachedReflection: its probe compiles the serializer
+            ApplySaveStacks();  // savestackmap, savestackdump (SaveStackHooks.cs, docs/1016): the task writer and its readers
             ApplyCachedReflection();
             ApplyUiCaches();
+            ApplyBuffGridTick();
             ApplyHudUnsub();
             ApplyMapViewKeep();
             ApplyBuyIconLeak();
@@ -173,6 +177,7 @@ namespace Ts3Fixes
             ApplyDaycareQuit();       // docs/562 §2 (DaycareQuit.cs)
             ApplyPrivateEyeCase();    // docs/562 §5 (PrivateEyeCase.cs)
             ApplyWeddingCancel();    // docs/563 §1 (WeddingCancel.cs)
+            ApplyDating();           // docs/2050 (DatingFix.cs): datenpcask, jiltbreakup, dateresult, groupmotiveraise, ceremonylisten (+ hh), attractioncallgate, nemesispartner, phonedatecooldown; after ApplyWeddingCancel: jiltbreakup rides on its WcHook
             ApplyGhostSpawnArgs();    // docs/563 §2 (GhostSpawnArgs.cs)
             ApplyMoveInPartner();    // docs/563 §3 (MoveInPartner.cs)
             ApplyReaperFlow();    // docs/563 §4 (ReaperFlow.cs)
@@ -180,6 +185,8 @@ namespace Ts3Fixes
             ApplySimResetAlarms();  // docs/352, docs/357 (SimResetAlarms.cs)
             ApplyVisitGreetAlarm();    // docs/565 §1 (VisitGreetAlarm.cs)
             ApplyFieldTripAdult();    // docs/565 §2 (FieldTripAdult.cs)
+            ApplyPenWait();    // docs/939 §2 (PenWait.cs)
+            ApplyFlagWait();    // docs/939 §5 (FlagWait.cs)
             ApplyAutonomyFailBlock();    // docs/565 §3 (AutonomyFailBlock.cs)
             ApplyVisitTooLate();    // docs/565 §5 (VisitTooLate.cs)
             ApplySpoonReset();    // docs/565 §6 (SpoonReset.cs)
@@ -191,6 +198,7 @@ namespace Ts3Fixes
             ApplyUpgradeFailAlarm();    // docs/567 §1 (UpgradeFailAlarm.cs)
             ApplyRepairTimeCache();    // docs/567 §2 (RepairTimeCache.cs)
             ApplyBurglarIdle();    // docs/568 §1 (BurglarIdle.cs)
+            ApplySituWatch();      // docs/964 (SituWatch.cs): wwagonexit, burglarreact, copbreakleave, off by default
             ApplyBurglarApt();     // docs/866 (BurglarApt.cs)
             ApplyGigWaitLeave();    // docs/568 §2 (GigWaitLeave.cs)
             ApplySculptPose();    // docs/568 §3 (SculptPose.cs)
@@ -213,12 +221,14 @@ namespace Ts3Fixes
             ApplyPetsLogic();        // docs/572 §13-15 (PetsLogic.cs)
             ApplyPhoneLogic();       // docs/573 §1-6 (PhoneLogic.cs)
             ApplyUniTravelLogic();   // docs/573 §7-9 (UniTravelLogic.cs)
+            ApplyTravelFix1214();    // docs/2052 (TravelFix1214.cs): earlydepcap, vachomerezone, tripbillsmerge, midlifetripmerge, lasttriptime, tripcostreset, dyingtripend, portalboarding
             ApplySmartPhoneGive();   // docs/573 §10-11 (SmartPhoneGive.cs)
             ApplyHouseholdLogic();   // docs/574 §1-3 (HouseholdLogic.cs)
             ApplyWaSkillsLogic();    // docs/574 §4-7 (WaSkillsLogic.cs)
             ApplyCareerLogic();      // docs/574 §8-9 (CareerLogic.cs)
             ApplyObjectUseLogic();   // docs/575 §2-5 (ObjectUseLogic.cs)
             ApplyInUseLogic();       // docs/576 §2-3 (InUseLogic.cs)
+            ApplyInUseDirect();      // docs/961 �7 (InUseDirect.cs): siteatchair / napseat / tileguard (+hh), resetcleanuplog probe, all off; swaps SitHereForEating.Run, Nap.Run, GlobalFunctions.CreateAtGoodLocation, MedicalEmergencyPanic / VomitRainbow / ThrowUpOutside.Run, GuestLeftAlone.AddInteractionToTeleportOutside
             ApplyAutonomyInUseBlock(); // docs/577 §1 (AutonomyInUseBlock.cs)
             ApplyNpcBusyPartner();   // docs/577 §4 (NpcBusyPartner.cs)
             ApplySocialReplanLog();  // docs/577 §2 (SocialReplanLog.cs), logging only
@@ -320,7 +330,10 @@ namespace Ts3Fixes
             ApplyPetPoolGhost();   // docs/588 B10 §19
             ApplyEatPostOnce();   // docs/589 B11 §1
             ApplyMotiveMultOnce();   // docs/589 B11 §2
-            ApplyRhImportCache();    // docs/692 �7 (RhImportCache.cs): rhimportcache, off; rides callcensus's GetRabbitHolesOfType hook
+            ApplyRhImportCache();    // docs/692 §7 (RhImportCache.cs): rhimportcache, off; rides callcensus's GetRabbitHolesOfType hook
+            ApplyTaxiWarm();         // docs/910 part 2 (TaxiWarm.cs): taxiwarm, off; in-play driver cost counters ride NpcDriverPoolHook
+            ApplyShoreMemo();        // docs/910 part 3 (ShoreMemo.cs): shorememo, off; swaps World.FindPlacesOnShoreline
+            ApplyServiceWarm();      // docs/910 part 7 (ServiceWarm.cs): servicewarm, off; swaps Service.CheckIfSimShouldBeAddedToPool (in-play cost counters)
             ApplyTermLenGuard();     // docs/692 §2 (TermLenGuard.cs): termlenguard, ON by default since the 2026-11-27 import; its decay step is in ApplyMotiveMultOnce's hook
             ApplyFightBroadcastEnd();   // docs/589 B11 §3
             ApplyReactionCopy();   // docs/589 B11 §4
@@ -410,6 +423,7 @@ namespace Ts3Fixes
             ApplyFirefighterCount();   // docs/593 V8 B13 §13
             ApplyRepairmanSkill();   // docs/593 V9 B13 §14
             ApplyRoundUpReturn();   // docs/593 V3 B13 §15
+            ApplyServiceFix();   // docs/2040: policeprank, burglarcriminal, maidactiveonly, repoarrivesettle (+ hh), carpoolreset, maidbonehildaquit, EA service NPC bugs
             ApplyButlerPayAlarm();   // docs/593 V1 B13 §16
             ApplyPetHarvestVfx();   // docs/593 H1 B13 §17
             ApplySuatGradeBonus();   // docs/587 EP1 §2 (was inside the line above's comment, never called; docs/604 §5)
@@ -422,13 +436,14 @@ namespace Ts3Fixes
             ApplyAlarmZeroPeriod();   // docs/609 §6 (GameSpeed78.cs); also carries the alarmtime stamp (HitchCause.cs)
             ApplyHeartBrokenBcast();   // docs/609 §7 (GameSpeed78.cs)
             ApplySpawnerSkip();   // docs/610 §2 (SpawnerMapTag79.cs); also carries the alarmtime spawn timing (HitchCause.cs)
+            ApplyFglPool();   // docs/931 (FglFamily.cs): fglropfloor and the PlaceObjectOnLot census rows
             ApplyMapTagTaskAlive();   // docs/610 §3 (SpawnerMapTag79.cs)
             ApplyLotMgrCallbacks();   // docs/611 §2 (LotCallbacks80.cs)
             ApplyFireplaceHerb();   // docs/611 §3 (LotCallbacks80.cs)
             ApplyRummageBcast();   // docs/611 §4 (LotCallbacks80.cs)
             ApplyStairWaitEnd();   // docs/612 §2 (StairDup82.cs)
             ApplyPrivacyRoom();   // PrivacyRoom.cs
-            ApplyPrivacyShoo();   // PrivacyShoo.cs (docs/686 �49)
+            ApplyPrivacyShoo();   // PrivacyShoo.cs (docs/686 §49)
             ApplyCompatPrecedence();   // docs/328 §7 (CompatResolve.cs): our cleanupvfx / lifeguardquit / stairwaitend on mod overrides that skip the game's method
             ApplySimDisposeLink();   // docs/612 §3 (StairDup82.cs)
             ApplyRhExitUnseen();   // docs/613 §2 (StuckJobs83.cs)
@@ -451,6 +466,22 @@ namespace Ts3Fixes
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
             ApplySocialWorkerPromise();   // docs/623 §5 (Wishes86.cs)
+            ApplyWishLikingEmpty();   // docs/923 §1 (WishContent.cs)
+            ApplyWishFortuneBranch();   // docs/923 §2 (WishContent.cs)
+            ApplyWishFightWinner();   // docs/923 §3 (WishContent.cs)
+            ApplyWishCanineLittle();   // docs/923 §4 (WishContent.cs)
+            ApplyWishFashionAdvice();   // docs/923 §5 (WishContent.cs)
+            ApplyWishGolfRange();       // docs/923 §6 (WishContent.cs)
+            ApplyWishLifetimeLoad();    // docs/923 §7 (WishContent.cs)
+            ApplyWishMealSubject();     // docs/923 §8 (WishContent.cs)
+            ApplyWishTraitRoot();       // docs/923 §9 (WishContent.cs)
+            ApplyWishPhotoSale();       // docs/923 §11 (WishContent.cs)
+            ApplyWishFullMoon();        // docs/923 §12 (WishContent.cs)
+            ApplyWishPetGate();         // docs/923 §13 (WishContent.cs)
+            ApplyWishDateRoot();        // docs/923 §14 (WishContent.cs)
+            ApplyWishSchoolGate();      // docs/923 §15 (WishContent.cs)
+            ApplyWishPromiseDecay();    // docs/923 §16 (WishContent.cs)
+            ApplyWishGeyserRift();      // docs/923 §17 (WishContent.cs)
             ApplyAlloc87();   // docs/625 (Alloc87Comparers.cs): enumcmpnobox, alarmcmpnobox
             ApplyMegaphoneRun();   // docs/608 §2 (WalkStyleLeak77.cs)
             ApplyDragonCurseRun();   // docs/608 §3 (WalkStyleLeak77.cs)
@@ -496,6 +527,8 @@ namespace Ts3Fixes
             ApplyFutureDescendantSize0();   // docs/587 EP4 §9.5
             ApplyJungleGymExitQueue();   // docs/587 EP4 §10.1
             ApplyWildHorseLot();   // docs/587 EP4 §10.2
+            ApplySpawnPop();  // docs/2043: npcanimalbigpark, occultpopdenom, mausoleumghostguard (default ON), EA spawn and population bugs, NPC only
+            ApplyStrayCap();  // docs/2051: straycap (default ON), EA's stray and wild animal pool caps authoritative; trims ride strayleave's and wildlotskip's hooks
             ApplyHarvesterUnripe();   // docs/587 EP4 §10.3
             ApplyHotTubSeatPosture();   // docs/587 EP4 §10.4
             ApplyTeenPartyBreakUp();   // docs/587 EP4 §10.5
@@ -503,8 +536,30 @@ namespace Ts3Fixes
             ApplyTutorBalloonAlarm();   // docs/587 EP4 §10.7
             ApplyOneShotVfx();   // docs/587 EP5 §11.1
             ApplyEpBatch5b();   // docs/587 EP5 §11.2
+            ApplyBuffFix();  // docs/2041: fulfilledaxis, zeromoodbuffs, meditatementalcat, singedreact, travelbuffsideeffects (+ hh), EA buff and moodlet bugs
+            ApplySocialRel();  // docs/2026: ltrgainloss, kissmakeupliking, petbffactor, stcdecayoffender, contextswitchfun, petbonushuman, dislikeschildrenvisit (+ hh), EA social and relationship bugs
+            ApplyMathScan();  // docs/2028: consignfeedbackscale, hecklefailscale, ufogemweights, horsethoughtballoon (+ hh), EA chance-scale and weight-list bugs
+            ApplyReactions();  // docs/2029: vampiredangeronenter (off), shycountfilter (off), evilfirelaugh, dancetargetexit, interviewanims, mournguard, heartbrokentravel (+ hh), EA reaction and behaviour bugs
+            ApplySocialAvail();  // docs/2032: saaallgroups, akttfix, juicedromance, frankentopicbot (+ hh), EA social availability bugs
+            ApplyLtwFix();  // docs/2031: ltwcashcount, bsltwguard, ltwretest, ltwrecurse, ltwcountnull, ltwcareerhighest (+ hh), EA lifetime wish bugs
+            ApplyLifeStageFix();  // docs/2037: resurrectmarryable, npcageoccult, twingenderdraw, lifefruitextend, tripregnancymerge, supervampelder, petaginground (+ hh), lifespantext, EA life-stage bugs
+            ApplyCareerFix();  // docs/2035: careerclonefresh, reportsalarmkeep, skillstipendload, xplossbuffs, overmaxgoal, embezzleclamp (+ hh), EA career bugs
+            ApplySeasonFix1214();  // docs/2045: kissboothpay, lovetesteroccult, giftodds (off), giftpileempty, snowdayoff, snowballhitchance, insideoutsidespam (+ hh), vaccinationfill, EA Seasons bugs
+            ApplyTraitScan();  // docs/2027: traitinheritweight, traitrandomweight, lovestoswimscuba, traitrollconflicts, couchpotatojog, hydrophobicpetpuddle (+ hh), EA trait bugs
             ApplyEpBatch6();   // docs/587 EP6 §12.1
+            ApplyOccultFix();  // docs/2036: vampcuretrait, curebite, zombieflagswap, werewolfvoice, mermaidtimer (+ hh), zombiegohomehh, brainfreezechance, EA occult bugs
+            ApplyAutonomyFix();  // docs/2034: funexittest, bedtimeenergydesire, resortpoolhygiene, decayfreezerestore (+ hh), EA autonomy and motive bugs
             ApplyStoreBatch1();   // docs/587 store §13
+            ApplyEaBugs500();   // docs/500, default ON since the 2026-12-10 import (playpenflags, voodoobindwait, saunawoohoopreg, lotentrypet, horselotentry)
+            ApplySocialRules();  // docs/2023: socialruleties (reply rule ties in a defined order), socialdesiretarget (desired social commodity per target) (+ hh)
+            ApplyLeftovers();  // docs/2033: traitlearnempty (+ hh), EA bug: an empty target-trait list blocks trait learning
+            ApplyPetFix();  // docs/2038: horsethrowrider, horsemountltr, horsesleepspot, shoostrayroute, littledoggreet, littledoggrowl, litterboxnausea, feedtreatskittish, lazyracing (+ hh), EA pet bugs
+            ApplyFamilyFix();  // docs/2030: marrymovefunds, movesharegiver, inlawmarriedonly, newbornparentltr, paparazzizeroweight (+ hh), EA family-tie, moving-money and paparazzi bugs
+            ApplyMoveFix();  // docs/2042: marrymovehomevalue, marrymoveinventory, boardingmovein, automovelotpick, privatelotcarpool, automoveinventory, kickoutofflot, movebiokeep (+ hh), EA household-move bugs
+            ApplyMoveHang();  // docs/2048: movefinish, movereachguard (+ hh), moveflagkeep, household moves that end in place or never end
+            ApplyFakeMetaSeen();  // docs/854: fakemetaseen / fakemetabackoff (ON since the 2026-12-10 import): fake meta-autonomy NPCs only onto seen / not failing lots
+            ApplyPlaceholderUnseen();  // docs/854: placeholderunseen (opt-in, NPC households): children stay placeholders on unseen home lots
+            ApplyDeadTuning();  // docs/2024: consignskillcurve, studybuffbonus, geniusiqboost, lunacychance (+ hh)
             ApplyAwardKeep();  // docs/546 §11, off by default
             ApplyEventRouteRetry();  // docs/546 §11, docs/548, off by default (ceremonyspot, eventcrowdring, eventrouteretry)
             ApplySimFestKeep();  // docs/546 §11, off by default
@@ -545,7 +600,7 @@ namespace Ts3Fixes
             ApplyRouteLen();  // docs/246 §6 counters 1/3/4, diagnostic, off (routelen)
             ApplyDisposeSpread();
             ApplyMemAlive();
-            ApplyUfFinish();
+            ApplyUfFinish();  // docs/1016 §13.1: the landing place for old saves only; the hook goes in from ApplyTuned (ApplyUfFinishHook)
             ApplySavedStacks();  // docs/242
             ApplyPosturePop();
             ApplySeasonImposter();
@@ -562,10 +617,23 @@ namespace Ts3Fixes
             ApplyInstProbe();  // docs/325, measurement only, off (InstProbe.cs); last: its Instantiate hooks wrap the others
             ApplyFarSim();  // docs/345 far-Sim shadow (FarSimShadow.cs), off; no hooks, a world-load handler only
             ApplyCleanDefer();    // docs/686 §45 (CleanDefer.cs): cleandefer / cleandeferhh / cleandeferlog, off by default; swaps Toilet.Clean.Run
+            ApplyBalloonDepth();  // docs/970 �6 (BalloonDepth.cs): balloondepth, off by default; swaps IdleManager.ChooseBalloon
             ApplyFollowVeh();     // docs/886 (FollowVeh.cs): followveh / followvehhh, off by default; swaps SimRoutingComponent.DoRouteWithFollowers
+            ApplyStab1205();      // docs/993 (Stab1205.cs): whackwatchnull (swaps WhackASupernatural.Watch.Run), horsejumploop / horsejumploophh (swaps HorseJump.Jump.Cleanup), all off by default. errfirstlog lives in ErrorTrapLoopHook
             ApplySeatClash();          // docs/686 §42 (SeatClash.cs): seatclash / seatclashhh / seatclashlog, seatclash and seatclashhh ON, seatclashlog and seatclasharrive off (the probe counts either way); swaps ChairDining / ChairBarStool.RouteToForSitting, ChairDining.CanScootBack (after doorseat's: theirs answers first), GameObject.PushSimsFromFootprint, EatingSurfaceImpl.GetClosestFreeSlotPair
             ApplyMopClaim();           // docs/686 §43 (MopClaim.cs): mopclaim / mopclaimhh / mopclaimlog, mopclaim ON, mopclaimhh and mopclaimlog off (the probe counts either way); swaps Terrain.PuddleInteraction.GetClosestPuddle, Terrain.Mopping.Run
+            ApplySibFix();             // docs/950 (SibFix.cs): turnrealwalk, the reproduced docs/905 sibling lead
             ApplyFamilyBath();    // docs/686 §44 (FamilyBath.cs): familybath / familybathhh / familybathlog, familybath and familybathhh ON, familybathlog off (changes an EA rule for household members, never past a player lock); swaps GenericPrivacySituation.OtherSimCanIgnorePrivacy
+            ApplyMoneyFix1214();  // docs/2047 (MoneyFix1214.cs): designerfunds, ON; Interior Designer renovation funds (AvailableFunds, the World funds query, CouldChangeBalance)
+            ApplyCloudedBorn();    // docs/370 P2 (CloudedBorn.cs): cloudedborn, off; world-load handler + pre-hooks Lot.MoveIn, LotManager.SelectRandomLotForNPCMoveIn, RealEstateManager.ChooseLot, MovingDialog.Show (inert without native born lots)
+            ApplyCloudedVenues();  // docs/370 sec. 43 (CloudedVenues.cs): kCloudedVenues, off; destination page-in hooks
+            ApplyCloudedProxy();   // docs/370 sec. 52 (CloudedProxy.cs): pre-hook CareerManager.OnLoadFixup (rabbit-hole job hold; inert without a born proxy row)
+            ApplyCloudedRabbitHoleHousehold();   // docs/370 sec. 74 (CloudedRabbitHoleHousehold.cs): job-building reader guards + on-demand page-in (inert while nothing is parked)
+            ApplyFoodData();  // docs/2049 (FoodData.cs): registeradultonly, putawaydestroy (+ hh); ingrpickfirst rides ApplyFood's UseUpIngredientsForOneServing swap; data items at world load
+            ApplyFood();  // docs/2044 (FoodFix.cs): foodenhancekeep, menumavenbuff, naturalcooklearn, vegretchtest, foodstandveg, culinarydiscount, nectarmealstack, restaurantcompanionmeal, butlerfridge (+ hh), favfoodrange; after ApplyCloudedRabbitHoleHousehold: Restaurant.GetCostForSim is swapped once (RhHhCostHook)
+            ApplyCloudedRabbitHoleLive();   // docs/370 sec. 68 (CloudedRabbitHoleLive.cs): rabbit-hole query / job-list page-in, GetJob held-Sim guard (inert while no rabbit-hole row is out)
+            ApplyUnloadDesim();    // docs/370 sec. 42 (UnloadDesim.cs): unloaddesim, off; pre-hooks SimDescription.Instantiate(Lot|Vector3)/InstantiateOffScreen(Lot), Sim.MakeSimGoHome (inert without born lots)
+            ApplyCloudedCensus();  // docs/370 P1 (CloudedCensus.cs): cloudedcensus, off; measurement only, a world-load handler
             ApplyLandMemo();      // docs/984 �2 (LandMemo.cs): landmemo / landmemoverify, off; swaps World.ArePointsConnectedByLand
             ApplyVehPick();       // docs/984 �3 (VehPick.cs): vehpick / vehpickhh, off; swaps Sim.GetOwnedAndUsableVehicle(Lot, bool, bool, bool, bool)
             ApplyRworldLeads();   // docs/984 �6 (RworldLeads.cs): limoleak, mailroute(hh), lockvisit(hh), islandmemo(verify), off; swaps SimRoutingComponent.UpdateRoutingOptionsFromLeader, Sim.MakeSimGoHome(7), Lot.RouteToMailbox(8), UnchartedIslandMarker.DoesLotHaveUnchartedIslandMarker / OnStartup / Destroy
@@ -597,20 +665,30 @@ namespace Ts3Fixes
             ApplyUnseenLoopSkipStep();   // docs/632 option (a), after WakePark: its WaitForExitReason hook chains under ours
             ApplyAutLiveB14();
             ApplyHitchCause();
+            ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
+            ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
+            ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
+            ApplyUfFinishHook();       // docs/202 §3.4.2 (UnseenFallbackFinish.cs): unseenfbfinish, off; swaps FollowSubPathRouteAction.PerformAction only when it is on at load (docs/1016 §13.1)
             ApplyStairFlow();          // docs/686 §32 (StairFlow.cs): stairflow / stairflowhh, stairtimelog, off by default (counts either way); swaps FollowRouteAction.PerformRoute and PortalAnimateThroughAction.UseStartAnimWhenExitingPortal
+            ApplyLadderKeep();         // docs/992 (LadderKeep.cs): ladderkeep / spiralkeep, off by default (counts either way); swaps PortalAnimateThroughAction.ForceReplan
             ApplyReactOverlay();       // docs/686 §26 (ReactOverlay.cs): reactoverlay / reactoverlayhh, off by default (counts either way); swaps Sim.PlayReaction
+            ApplyPetIdleTrace();       // docs/891 §7 (PetIdleTrace.cs): petidletrace, off; swaps Sim.ChooseStandingIdle only when kPetIdleTrace is True at load
             ApplyShareLanes();         // docs/686 §8 (ShareLanes.cs): sharelanes / laddershare / spiralshare ON, simpass / angleentry and the household switches off by default (counts either way)
             ApplyBlockedUse();         // docs/686 §10 (BlockedUse.cs): blockeduse ON, blockedusehh off by default (counts either way)
             ApplyMakeBedBoth();        // docs/686 §13 (MakeBedBoth.cs): makebedboth ON, makebedbothhh off by default (counts either way)
+            ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
+            ApplySprinklerBasement();  // docs/745 (SprinklerBasement.cs): sprinklerbasement, off by default (counts either way); swaps Sprinkler.PlacePuddleIfSprayable
             ApplyVenueIntensity();     // docs/661 §3.2 (VenueIntensity.cs), off by default
+            ApplyFrontDoorNull();      // docs/698 (FrontDoorNull.cs): frontdoornull / frontdoornullhh, off by default (counts either way); swaps Lot.GetFrontDoor
             ApplyCasPropagate();       // docs/658 §6.1-6.2 (CasPropagate.cs), off by default
             ApplyCasDefaultSkin();     // docs/658 §6.3 (CasDefaultSkin.cs), off by default (logs the pick)
             ApplyCasOccultLog();       // docs/658 §6.4 (CasOccultLog.cs), off by default
             ApplyCasTintReset();       // docs/658 §6.6 (CasTintReset.cs), off by default, unconfirmed
             ApplyOptionsNoopApply();   // docs/658 §7.3 (OptionsNoopApply.cs), off by default (logs no-op sets)
             ApplyClipWait();           // docs/686 §9 (ClipWait.cs): clipwait / clipwaithh, off by default (counts either way); after ApplyStandWait and ApplyShareLanes
+            ApplyHouseboatWait();      // docs/711 (HouseboatWait.cs): houseboatwait / houseboatwaitlog, off by default; hook only when one is on at load
             ApplyPetRelax();           // docs/686 §11 (PetRelax.cs): petrelax / petrelaxhh, off by default (counts either way); after ApplyShareLanes and ApplyClipWait
             ApplySocialReach();        // docs/686 §17 (SocialReach.cs): socialreach / socialreachhh, off by default (counts either way); its DoRoute step is in ApplyBlockedUse's hook, as unstuck's (§18, Unstuck.cs)
             ApplyWooHooSnap();         // docs/686 §20 (WooHooSnap.cs): woohoosnap / woohoosnaphh, pairsnap / pairsnaphh, off by default; their steps are in ApplyBlockedUse's, ApplySocialReach's and ApplyShowerShare's hooks
@@ -622,25 +700,62 @@ namespace Ts3Fixes
             ApplyFridgeFf();           // docs/686 §36.11 (FridgeFf.cs): fridgeff / fridgeffunseen, off; swaps Fridge_Have.Run, Fridge_EatLeftovers.Run
             ApplyFridgeShare();        // docs/686 §41 (FridgeShare.cs): fridgeshare / fridgesharehh / fridgesharelog, fridgeshare and fridgesharehh ON (2026-11-28 import), fridgesharelog off (counts either way); swaps Fridge_CleanOutBadFood.Run, rides FridgeFf's Fridge_Have / Fridge_EatLeftovers swaps and LineSwitch's waiter check
             ApplyQueueWake();          // docs/686 §23 (QueueWake.cs): queuewake, off by default (counts either way); LoopIdle step in LoopIdleHook.cs, swaps InteractionInstance.OnAddedToQueue (stacked)
+            ApplyAutQueue();           // docs/983 (AutQueue.cs): autqueuehh / autqueuelog; swaps AutonomyManager.GetNextAutonomyQueue only when the package has kAutQueueHh or kAutQueueLog True
             ApplyPartnerPull();        // docs/686 §21 (PartnerPull.cs): partnerpull, off by default (counts either way); a 0.5 sim-minute alarm started at world load, no swap
             ApplyLineSwitch();         // docs/686 §25 (LineSwitch.cs): lineswitch / lineswitchhh, off by default (counts either way); swaps SimQueue.WaitForExitReasonOnSim, the line hook is ApplyShareLanes's
+            ApplySibHits();            // docs/967 (SibHits.cs): tvdisclisten(hh), fryertarget(hh), weatherstonestuck(hh), fertilitybuff(hh), off by default; swaps TV.SetDataDiscDisposedListener, DeepFryerVegas.OnFritterGotIceCream, WeatherStone.OnMidnightReset, MassageTable.HighFertilityStore.OnAddition
             ApplyUnseenSkip();         // docs/686 §37 (UnseenSkip.cs): rhskipunseen, bookskipunseen, gymtwin, lineswitchpc, slidehang and their household opt-ins; rhskipunseen, bookskipunseen, gymtwin ON by default since the 2026-11-27 import, the rest off (counts either way); swaps Bookshelf_ReadSomething.Run; the rest rides ObjShare's, ShareLanes' and LineSwitch's hooks
             ApplyReadWalk();           // docs/686 §22 (ReadWalk.cs): readwalk, ON by default (counts either way); LoopIdle step in LoopIdleHook.cs, swaps Sim.RouteToObjectRadialRange
             ApplyReachUse();           // docs/686 §12 (ReachUse.cs): reachuse / reachusehh, off by default (counts either way); the DoRoute hook is ApplyBlockedUse's
+            ApplyReachUse2();          // docs/626 (ReachUse2.cs): reachuse2 / reachuse2hh / reachuse2log, off by default (counts either way in ApplyBlockedUse's DoRoute hook); swaps Fridge.RouteToOpen and FutureFoodSynthesizer.RouteToOpen only with reachuse2 on at load
+            ApplyReachPlay();          // docs/733 (ReachPlay.cs): reachplay / reachplayhh, off by default (counts either way in ApplyBlockedUse's DoRoute hook); swaps PlayCatchInteraction.CreateJig and arms the tag plan step only with reachplay on at load
+            ApplyFrontRoom();          // docs/737 §4 (FrontRoom.cs): frontroomonce / frontroomoncehh, off by default; swaps Lot.ValidateRoomForFrontDoor only with frontroomonce on at load
+            ApplyFireClip();           // docs/629 (FireClip.cs): fireclip / firecliphh, off by default (counts either way); after ApplyReachUse: its fire plan hook hands fireclip's plan over
             ApplyObjShare();           // docs/686 §14 (ObjShare.cs): rhshare / servingshare and their household switches, linewaitlog, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplyShowerShare();        // docs/686 §15 (ShowerShare.cs): showertogether / showerpee and their household switches, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
             ApplyCrowdPort();          // docs/686 §19 (CrowdPort.cs): crowdport / crowdporthh, off by default; its line and enter-slot steps are in ApplyShareLanes's and ApplyObjShare's hooks
-            ApplyRhExitShare();        // docs/686 �50 (RhExitShare.cs): rhexitshare / rhexitsharehh, off by default (counts either way): Sims leaving a rabbit hole share a held exit slot
+            ApplyRhExitShare();        // docs/686 §50 (RhExitShare.cs): rhexitshare / rhexitsharehh, off by default (counts either way): Sims leaving a rabbit hole share a held exit slot
+            ApplyHudSelectKeep();      // HudSelectKeep.cs: hudselectkeep, off by default; swaps HudModel.OnSelectedSimChanged only when the switch is on at load
+            ApplyNpcLoopExit();        // docs/719 (NpcLoopExit.cs): npcloopexit, off by default; swaps InteractionInstance.UpdateLoop only when on
+            ApplyPostureCastGuard();   // docs/719 (PostureCastGuard.cs): posturecastguard / posturecastguardhh, off by default; swaps EatHeldFood.Run, Newspaper.StartUsingNewspaper, RestoreBrainPower.Run, HotTubBase.ChangeSeat.Run / Relax.DoFunExit only when on
+            ApplyCelebrityFans();   // docs/701 (CelebrityFans.cs): celebwaitreact(hh), autographfan(hh), off by default (swapped only when on; moved from Apply)
+            ApplyCelebrityImpress();   // docs/701 §2.3 (CelebrityImpress.cs): celebimpress(hh), off by default (swapped only when on; moved from Apply)
             ApplyPetStartleSkip();     // docs/656 §8.1 (PetStartleSkip.cs), off by default
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
+            ApplyFridgeSkip();         // docs/895 §6 (FridgeSkip.cs): fridgeskip / fridgeskiphh, off by default; installed only when fridgeskip is on at load; swaps Fridge.RouteToOpen
+            ApplyTendSkip();           // docs/895 (TendSkip.cs): tendskip / tendskiphh, tendclip / tendcliphh, off by default; installed only when tendskip or tendclip is on at load; swaps Plant.DoPlantRouteAndCheckInUse
+            ApplyReachMemoDish();      // docs/721 �6 (ReachMemoDish.cs): reachmemodish / reachmemodishhh, off by default; installed only when reachmemodish is on at load; swaps Sink / SinkCounter.CanRouteToSink, Dishwasher.CanRouteToDishwasher
+            ApplyReachMemo();          // docs/721 (ReachMemo.cs): reachmemofire / reachmemofirehh, off by default; installed only when one is on at load; swaps Fire.PlanRouteToExtinguish after reachuse
+            ApplyWindowReachMemo();    // docs/714 (WindowReachMemo.cs): windowreachmemo / windowreachmemohh, off by default; installed only when one is on at load; swaps Windows.PlanRouteToExtinguish, Windows.TestCanBeSetOnFire
+            ApplyInvBuffSweep();       // docs/793 (InvBuffSweep.cs): inventorybuffsweep / inventorybuffsweephh, off by default; no swap, its sweep alarm starts at world load only when inventorybuffsweep is on at load
+            ApplyVnInst();             // docs/1016 (CloudedVenues.cs): venue page-in at interaction start, swaps PushRunningInteraction and get_StandardEntryCalled only with kCloudedVenues on
+            ApplyCloudedCreate();      // docs/370 §49 (CloudedCreate.cs): cloudedcreatedetect, off; swaps Simulator.CreateObject (3-arg) and Objects.Clone
+            ApplyBasementSweep();      // docs/728 (BasementSweep.cs): randposbasement / sprinklersnowshelter, off by default (counts either way); swaps Lot.GetRandomPosition and Sprinkler.TurnOnUpgradedSprinkler
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
+            ApplyBeeperEnd();        // docs/978 (Career2.cs): beeperend / beeperendhh, off by default; here (not in Apply) so the package tuning is read; swaps Medical / LawEnforcement.EndOfBeeperEventHandler
+            ApplySkipWorkStale();    // docs/978 section 4 (Career2.cs): skipworkstale, off by default; here (not in Apply) so the package tuning is read; swaps Career.SkippingWorkCallback
+            ApplyMedAlarmNull();     // docs/979 (Career2.cs): medalarmnull, off by default; here (not in Apply) so the package tuning is read; swaps Medical.RemoveLotAlarm
+            ApplyShowStageRelease();    // docs/973 2 (ShowStageRelease.cs): showstagerelease / showstagereleasehh, off by default; swaps ShowStage.PerformTheShow.Cleanup and PerformTheShowAsDJ.Cleanup only when a switch is True in the package; here, not in Apply: its install reads the package tuning
+            ApplyPortalAsk();          // docs/987 §2 (PortalAsk.cs): portalask / portalaskhh / portalasklog, off by default; swaps Sim.OnPortalPathPlan only when the package has kPortalAsk, kPortalAskHousehold or kPortalAskLog True
+            ApplyBoxStallWait();       // docs/987 §5 (BoxStallWait.cs): boxstallwait / boxstallwaithh, off; swaps BoxStall+PutHorseIn.Run / +LetHorseOut.Run only when the package has one True
+            ApplyNpcPop();        // NpcPop.cs (docs/997): sendhomenull, npcpopcensus (doorbumpdedup lives in the DoorGen hooks); here, not in Apply: its install reads the package tuning
+            ApplyStairNear();          // docs/876 (StairNear.cs): stairadj / stairobjpass / stairreset off, hh variants imported off (act only with the base switch); swaps PortalComponent.IsFullyBlocked (stairreset rides StairDup82's OnPortalStart hook, stairadj RouteBackoff's plan hooks)
+            ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
+            ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
+            ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
-            // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)
+            // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 §7; tools/probe-swap-order.ts checks)
+            ApplyEmptyPick2();    // docs/957 (EmptyPick2.cs): emptypick2 / emptypick2hh, empty picks EA null-checks end on its null path (swaps Violin.Serenade.PerformSetup, PingPongTable.PlayPingPong.Run, UnderwaterCave.WoohooInCave.Run, PetBed.SnugglePetPicker.Run, DrillHole.TriggerConvictEscape), off by default
+            ApplyOldSib1205();    // docs/986 (OldSib1205.cs): gnomegrabwalk (swaps MagicGnomeBase.GrabAngryGnome.Run/Cleanup), snoopleak (PrivateEyeInteractions.SnoopForClues.Run/Cleanup), household gate oldsibhh, disposebase2 (MosquitoRepellent / FVShoppingRegister / ClothingPedestal / PetBowlBottomless.Dispose), all off by default
+            ApplySib3Fix1205();   // docs/926 (Sib3Fix1205.cs): gypsyfishpick (swaps GypsyCaravan.GetRandomItem(Sim)), relicregalarm (RelicStoreRegister.Dispose), crowdendalarm (CrowdMonster.ProcessEvent), bowlcosmicalarm (BowlingLane.StopTimers), all off by default
+            ApplyAlarmSib1205();  // docs/907 (AlarmSib1205.cs): alarmteardown2 (swaps InteractionInstance.Cleanup, Sprinkler.PlayWithSprinkler.Cleanup), household gate alarmteardown2hh, disposebase3 (PinballMachine / PinballMachineDecades / BBallArcade.Dispose), beehivealarm (BeekeepingBox.ProduceHoney), all off by default
+            ApplyMoveApplyGuard();  // docs/2022 (MoveApplyGuard.cs): moveapplyguard (swaps GameplayMovingModel.Apply), OFF in v0.3.6
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
+            ApplySimbotWater();   // docs/2025 (SimbotWater.cs): forcedtraitroom, simbotwatergate, hydrophobicwaterplay, mermaidhydrophobic (+ hh)
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -744,7 +859,7 @@ namespace Ts3Fixes
         // [373-379] seasonimposter (SeasonImposter.cs, issue #82): lots queued / warm rebuilds in play / cold rebuilds in play
         // (seasonimpostercold) / rebuilt at a save or travel flush / dropped (lot gone, world unload, threw) / longest rebuild ms /
         // most waiting. [380-390] EA fixes (EaFixes.cs, issues #86-#90): preferredservice extra entries removed / stale entries
-        // re-picked / swept at save, socialworkeronlot visits deferred / dropped, eanullguards bribe / topic / motives / carry,
+        // re-picked / swept at save, socialworkeronlot visits that waited / (not used), eanullguards bribe / topic / motives / carry,
         // showstagethrowables items destroyed, firepitchair chairs destroyed. [391-392] ageupkeepoutfits (EaFixes.cs, issue #100):
         // outfit swaps skipped after a failed build / descriptions with no Naked and no Everyday outfit at the last count.
         // [393-410] dead references (DeadRefs.cs, issue #91): deadrefguards Get refusals / aging states refused; deadrefsweep
@@ -816,7 +931,7 @@ namespace Ts3Fixes
         // [854-861] scopegap (UnseenFallback.cs UfDriverless, UfSlowPlanLog; counters only): driverless routes (who == null) by Vehicle+IOwnableVehicle / Vehicle not ownable / household or selectable Sim in Occupants / not a Vehicle; plans of Sims in 80 m viewer range only (viewer bit, no on-screen, no reach), of those >= 250 ms, their total ms; driverless total.
         // [850-853] unseenboatstart (docs/248 §10): Sims leaving a houseboat: candidates, shortcuts, no spot, left dirty (must stay 0). Subsets of [845], [839], [840].
         // [2033-2034] buffupdate (BuffUpdate.cs, issue #166 build 20, docs/510): out-of-sync exceptions from UpdateBuffs, caught.
-        // [2020-2021] roundupgone (RoundUpGone.cs, #814 �1): prankster round-ups with a disposed requester sent away / seen with the switch off (EA throws).
+        // [2020-2021] roundupgone (RoundUpGone.cs, #814 §1): prankster round-ups with a disposed requester sent away / seen with the switch off (EA throws).
         // [2039-2040] carnoroute (CarNoRoute.cs, issue #166 build 33, docs/513): car drives with no car routing component, returned false.
         // [2031-2032] convturn (ConvTurn.cs, issue #166 build 19, docs/509): stuck conversation turns seen by a scoring call, turns taken.
         // [2041-2042] npcdriverpool (NpcDriverPool.cs, issue #166 build 37, docs/514): bad pooled driver descriptions EA would hand out, dropped.
@@ -825,6 +940,9 @@ namespace Ts3Fixes
         // [690-743] unseencost (UnseenCost.cs, docs/227): unseen-check calls / top-level / timed / us per site, interop calls,
         // Sim asks vs distinct Sims per tick, the probe's own calibrated cost. [750-757] unseencost sites utfetch + utlookup (docs/227 §9).
         // [2043-2044] bookcarry (BookCarry.cs, docs/515): carry state machines Book.StopUsingBook dropped without an exit, ended.
+        // [5230-5235] cloudedrecloud (CloudedRecloud.cs, docs/370 21): re-clouds, page-ins ok, page-ins differ, refused, page files written, page rows paged in.
+        // [1952-1961] cloudedborn (CloudedBorn.cs, docs/370 P2 + 13; moved off 1980-1987 / 1992, which unseenoutfitdefer kOd = 1981 owns): marks, page-ins ok, page-ins failed, refills, forced-first loads, manifests read, unknown-scope page-ins, census differs.
+        // [1974-1979] cloudedcensus (CloudedCensus.cs, docs/370): lots, cloudable, objects, cloudable objects, unknown-fact lots, check errors.
         // [2037-2038] ageupabort (AgeUpAbort.cs, issue #166 build 32, docs/512): deferred age-up builds aborted during instantiation, caught.
         // [2045] deadrefsweep phase 9 (DeadRefs.cs, issue #166 build 42, docs/516): dartboard entries that were gone (players quit, current player / cheating Sim cleared).
         // [2046] deadrefsweep phase 10 (DeadRefs.cs, issue #166 build 40, docs/517): object use, reference and routing-reference list entries that were gone.
@@ -851,18 +969,27 @@ namespace Ts3Fixes
         // [1353-1356] venuepicktime (VenuePickTime.cs, logging only): venue arrival picks timed / picks whose searches took >= 200 ms / ms in those searches / errors.
         // [1357-1359] venuepickfast (VenuePickTime.cs, timing only, NPCs only): yields before a venue arrival motive search / searches not yielded (not the Sim's own task, no yield context, a player Sim) / errors.
         // [1360-1369] autonomyfailcooldown (AutonomyFailCooldown.cs): autonomous offers refused in a cooldown / would have been refused (switch off) / route failures recorded / cooldowns started / route failures of household, selected or unknown-scope Sims not recorded / errors / continuation route failures recorded on their pusher / all-targets cooldowns started / route failures not counted after a locked door / route failures of a Hidden (script-pushed) head not recorded.
+        // [5470-5473] autonomyfailcooldownhh (AutonomyFailCooldown.cs; block 5470-5479, 5475-5479 spare): household offers refused / would have been refused (a switch off) / household cooldowns started / household all-targets cooldowns started.
+        // [5474] routefailflagfix (RouteFailFlagCore.cs RunLeavesLearnedOut, MopUnreachable.cs MuClosest): learned burnt tiles left out of an autonomous MopBurnt run's next-tile pick (per pick).
         // [1374-1375] autonomyfailcooldown (AutonomyFailCooldown.cs, follow-up): route failures of a head with search type None not recorded / NPC pianist breaks after a failed PianistPerform route.
         // [2778-2779] errortraploop (ErrorTrapLoop.cs): ErrorTrap re-run loops ended (same error 3 times on one non-Sim task) / errors.
         // [2784] errortraploop (ErrorTrapLoop.cs, diagnostic): OnScriptError hook calls with a re-run answer and the switch on.
         // [2783] tagunseen (TagUnseen.cs): Tag players sent out at the no-route cap (120 sim min of laps with no route).
         // [2788] watchdog (RouteFixes.cs NotePlanResult): failed plans of a bouncer in VelvetRopes+WatchDoor, not counted for "route plans failing".
         // [2785-2787] socialnoeffect guard (SocialNoEffectGuard.cs): socials with no rule ended at GetStateMachine / no rule with the switch off (EA throws) / errors.
+        // [6800-6839, 6880-6919] doorbumpdedup / sendhomenull / npcpopcensus / servicesloopguard / servicerobotnull / instnullguard (NpcPop.cs, NpcPop2.cs, docs/997): see the counter lists there.
         // [2775-2777] rolenullpurge (RoleNullPurge.cs): null role lists removed / null Roles removed / errors, before EA's VerifyRoleGivingObjectRoles.
         // [2797-2799] loopidlebridge (LoopIdleBridge.cs): stale bridges (host reset, no C++ driver) dropped in Sim.LoopIdle / seen with the switch off (EA throws) / guard errors.
         // [2016-2019] bridgeguard (BridgeGuard.cs): bridges RequestState is certain to throw on (SittingInVehicle.Idle, SocialComponent.GoToStance, Sim.LoopIdle): on a disposed machine dropped / seen with the switch off (EA throws) / on a busy machine dropped / guard errors.
         // [2719-2721] fightstaycap (FightStayCap.cs): Sims released from a snow/water fight after 120 sim min / hook errors / fight members not found.
         // [2780-2782] fireworkswatchlate (FireworksWatchLate.cs): late watchers sent through LoopWatch before Exit / members not found (EA's Run used) / EA's Run threw SacsErrorException (switch off).
         // [4078-4079] unseenrelax (RouteBackoff.cs UrxBegin, contributor range): unseen townie plans run without ReplanToFindObstacleWhenPathPlanFails / BlockedByPeople / BlockedByDynamicFootprints / of them still failed.
+        // [6840-6849] penwait / penwaithh (PenWait.cs, docs/939 §2): waits ended with the owner gone / per site playpen pick-up, outside play, social, walker pick-up / walker take-out loops capped / stale walker flags cleared at the Test / waits ended as in EA / out of scope / errors
+        // [6850-6859] flagwait / flagwaithh (FlagWait.cs, docs/939 §5): ended with the owner gone / by the cap / per site toy oven, baby basket, ping pong, shower, tattoo, dj / out of scope / errors; [6865] interactions watched, [6866] watcher passes
+        // [9520-9527] bunkmakebed (BunkMakeBed.cs, docs/723; 9528-9529 spare): Make Bed runs whose parts route through another object / walked to its slots and in the part /
+        // walk failed / part taken / would (off, or household without bunkmakebedhh) / EA's walk (mixed targets or gone) / errors / lifted reads.
+        // [9400-9407] inventorybuffsweep / inventorybuffsweephh (InvBuffSweep.cs, docs/793; 9408-9419 spare): unpaused / dropped / kept (item still there) / out of scope / errors / passes / lines / running buff removed (Seeing Aces)
+        // [6860-6864] objfailmemohh (ObjFailMemo.cs, docs/939 §3): household fails counted / not counted (transient result or a blocker) / motive objects skipped / household autonomous candidates refused / household pairs blocked
         // [4080-4082] iafailmemo (RouteBackoff.cs IaAnswer, contributor range): townie failures remembered (Sim + interaction + start lot + goal lot + options) / repeat plans answered from the memo / ms of the remembered plans the answers stood for.
         // [3982-3984] boatroutenull (BoatRouteNull.cs): Boat.RouteBoatToLandOnWayToPosition false for a boat with no RoutingComponent / seen with the switch off (EA throws) / errors.
         // [4070-4074] boattrip (BoatTrip.cs): boats placed or moved to an open-water cell / trip starts that took a boat start, a walk or another shore / boat plans a step 1-4 answered / trips where every step failed / leftover boats released, parked or footprint off.
@@ -919,6 +1046,8 @@ namespace Ts3Fixes
         // [2489-2490] vampirehuntglow (VampireHuntGlow.cs, docs/561 §7): heat-vision glows cleared on hunt candidates that left the lot / errors.
         // [2491-2492] hottubwoohoofx (HotTubWoohooFx.cs, docs/561 §7): woohoo effects stopped after a cut-off woohoo / errors.
         // [2493-2494] bribeguard (BouncerBribeGuard.cs, docs/561 §7): bouncer bribe charges guarded after the nightly rope cleanup / errors.
+        // [8280-8288] celebwaitreact / autographfan (CelebrityFans.cs, docs/701): stale waits cleared / exempt / would / errors; asks queued by the fixed test / exempt / would / individual asks ended / errors.
+        // [8289-8293] celebimpress (CelebrityImpress.cs, docs/701 §2.3): impress meter skipped in the before callback / after EA's points / exempt / would / errors.
         // [2495-2496] oppdeadlisteners (OppDeadListeners.cs, docs/562 §1): ended opportunities' Sim died / disposed / instantiated listeners removed / errors.
         // [2497-2498] daycarequit (DaycareQuit.cs, docs/562 §2): daycare child managers cleaned after a quit outside work hours / errors.
         // [2499-2504] privateeyecase (PrivateEyeCase.cs, docs/562 §5): mail no-case / door fallback / garbage dead-case exits / stale snoop alarms ignored / break-in locks restored / errors / stakeouts fixed.
@@ -942,6 +1071,9 @@ namespace Ts3Fixes
         // [2548-2549] picniccamera (PicnicCamera.cs, docs/566 §5): picnic Serve map-view callbacks removed / errors.
         // [2550-2552] upgradefailalarm (UpgradeFailAlarm.cs, docs/567 §1): pending failed-upgrade cancel alarms removed at booking / at restart / errors.
         // [2553-2555] repairtimecache (RepairTimeCache.cs, docs/567 §2): stale repair times dropped / own time while another Sim repairs / errors.
+        // [6380-6391] situwatch (SituWatch.cs, docs/964; 6392 key Sim household/selected/unknown (acting dropped), 6393-6419 spare): wagons exited / burglar alarm left / burglar pet back to
+        // stealing / cop left (teen) / cop left (kegger) / watches armed / armed at world load / idle ticks / errors / time traveler teleported away;
+        // [6390-6391] of the wagons exited: no wagoner left (EA empty-Wagon rule) / holding a destroyed mFrontDoor.
         // [2556-2558] burglaridle (BurglarIdle.cs, docs/568 §1): burglar leaves with no household / after a fire reaction that did not leave / errors.
         // [2195-2198] burglarapt (BurglarApt.cs, docs/866): burglar loot answers turned to no in hidden / public apartment rooms / would be with the switch off / spare / errors.
         // [2559-2561] gigwaitleave (GigWaitLeave.cs, docs/568 §2): Stylist / Singer gig wait pulses stopped after their own timeout leave / errors.
@@ -949,6 +1081,7 @@ namespace Ts3Fixes
         // [2564-2565] free (released).
         // [2704-2707] tagunseen (TagUnseen.cs, docs/60 §3): Tag laps checked / laps run without a route / errors or members not found / a player seen (EA's lap).
         // [2566-2567] trainboost (TrainBoost.cs, docs/569 §1): Train Sim boosts undone after an unwound session / errors.
+        // [4040-4051] fakemetaseen (4040-4043), fakemetabackoff (4044-4047), placeholderunseen (4048-4051) (FakeMetaSeen.cs, PlaceholderUnseen.cs, docs/854): see the lists there.
         // [2568-2569] eatoutsidecount (EatOutsideCount.cs, docs/569 §2): Bistro eat-outside double decrements undone / errors.
         // [2570-2588] unseenoutfitdefer (UnseenOutfitDefer.cs, issue #451, docs/586): 2570 instant sets deferred, 2571 of those replacing a waiting one, 2572 applied: Sim seen, 2573 applied: selected / not a townie now, 2574 applied before a delayed set or model, 2575 applied: flush (switch off, not live, travel, save), 2576 dropped: Sim gone, 2577 dropped: EA's own set ran, 2578 dropped: model set, 2579 waiting now, 2580 most waiting, 2581 not deferred: first set after instantiate, 2582 not deferred: delayed swap open, 2583 not deferred: category or not a Sim outfit path, 2584 apply threw, 2585 not deferred: within the 40 m margin, 2586 applied: entered the margin, 2587 worst seen-to-apply ms (an upper bound), 2588 seen applies later than 250 ms.
         // [2702-2703] spotcheck (docs/560 §7): GoHome spot in view -> walk / lot-trip spot in view -> game's own trip.
@@ -1171,6 +1304,12 @@ namespace Ts3Fixes
         // [2181-2183] aptgasleak (AptJobTargets.cs, docs/863): earthquake gas leaks in hidden apartment units dropped / seen with the switch off / errors.
         // [2184-2186] aptpossess (AptJobTargets.cs, docs/863): ghost-hunter spirit hops into hidden apartment units re-picked / seen with the switch off / errors.
         // [2187-2190] firedoorkeep (FireDoorKeep.cs, docs/864): door locks given back after a large-fire cleanup / job door locks undone after another job type / doors seen with the switch off / errors.
+        // [6340-6355] inusesweep (InUseSweep.cs, docs/961; 6356-6379 spare): passes / stopped / holds checked / marked orphaned / use-list holds released /
+        // part holds released / would (off) / exempt (household without inusesweephh, toddlers) / errors / lines / marks high-water / mark overflows /
+        // objects in the last pass / longest slice us / check errors / released holds of household Sims.
+        // [6356-6374] siteatchair / napseat / tileguard / resetcleanuplog (InUseDirect.cs, docs/961 �7; 6375-6379 spare): chairs released / would / exempt /
+        // errors; seats cleared / would / exempt / errors; tiles destroyed / would / exempt / kept (held) / captured / errors; resets with an empty queue
+        // and stranded interactions / stranded interactions / lines / errors; InUseDirectCheck errors.
         // [2191-2194] horseshoesolo (HorseshoeSolo.cs, docs/865): solo horseshoe turns ended / gone or idle players removed from court queues / seen with the switch off / errors.
         // [2354-2357] firenre (FireNre.cs, docs/867): RestartTimer skipped for a firefighter with no current job / thank-you rolls set to 0 for a pick with no fire career / either seen with the switch off / errors.
         // [2358-2361] firecount (FireCount.cs, docs/868): rescues not counted (passer-by, re-trapped, second rubble pile) / deaths handled / cases seen with the switch off / errors.
@@ -1464,6 +1603,7 @@ namespace Ts3Fixes
         // [3944-3946] bodysculptorweight (EpBatch3Logic.cs, docs/587 EP3 §8.12): weights corrected / mirrored with switch off / errors.
         // [3947-3949] nectarconsignvalue (EpBatch3Logic.cs, docs/587 EP3 §8.13): values re-rolled / minimum with switch off / errors.
         // [3950-3952] straygnometns (EpBatch3Logic.cs, docs/587 EP3 §8.14): runs with right notice / stale notices with switch off / errors.
+        // [4036-4039] RouteFixes.cs watchdog: watchdogocean Sims in EA's ocean play loop not route-checked / seen with the switch off; watchdogfailcap rule-49 resets refused after 2 with no successful plan since / seen with the switch off.
         // [4058-4061, 4084-4089] UnseenFallback.cs docs/202 §3.10 (townies only; unseenfbghost and unseenfbnosync default ON since the 2026-11-20 import, the rest per kUnseenFallback*): unseenfbghost holds with a ghost line (4058) / last legs planned after a ghost or
         //   G3 hold (4059) / of those, failed or cut (4060) / G3 recoveries refused, no async start or colour not proven (4061); unseenhouseboatview sightings asked at the shown
         //   spot (4084) / answered otherwise than the hidden-spot rule (4085); unseenfbnosync asked / recovered (4086-4087, refused = asked - recovered);
@@ -1680,11 +1820,14 @@ namespace Ts3Fixes
         // [1182-1184] autt2local piece 4 (AutShadowLocal.cs LocalRows): local target object rows added, requests capped at 256, most rows in one request
         // [1185-1199] autt2local piece 5 (AutShadowLocal.cs LocalCompare): A0..A5 by walk index, walk-order misses, game report (pairs, bit-equal,
         // Test agree, top 1 valid / agree), game C2 order misses, game-only pairs, game records capped
+        // [6036-6038] readyowndone (RouteBackoff.cs AsyncWait, docs/664): JOBBUSY op 3 asks / not busy (READY polled) / busy (poll skipped). [6039] spare.
         // [1270-1291] jobyieldroad / jobyieldroadow / jobyieldspawn / jobyieldready / jobyieldfp (JobYieldRoad.cs, RouteBackoff.cs AsyncWait, docs/800): step-aside asks, sleeps, ms slept and cars / objects gone per site
         // [1057] householdtoo (PlayerSims.cs HouseholdExempt, docs/271, ts3native [Experimental] HouseholdToo=1): household, selected or
         // unknown-scope asks the flag let through to a realistic-only path (worker answers, exact go-live); 0 with the flag off
         // [1230-1240] envlistmemoapply / envlistmemoverify (EnvBcProbes.cs EnvListApply, docs/274 §9): scans tried, memo reuse, live listed,
         // game's call (actor / other Sim out of scope, not indoor, seq overflow), errors, verify checks, differences, reorder-only differences
+        // [4017-4029] EaBugs500.cs (docs/500): playpenflags marks cleared after an aborted run / left set (off) / errors; voodoobindwait sleeping-target waits ended on cancel or gone / waits on EA's body (off) / errors; saunawoohoopreg pregnant targets refused / offered (off) / unused; lotentrypet caches left unvalidated after a non-human's failed plan / validated (off) / errors / lots unvalidated at world load.
+        // [4030-4035] EaBugs500b.cs (docs/500 §6): horselotentry doomed horse door plans skipped / seen (off) / mispredicted (off arm) / errors / ms in PlanRouteIntoLot off arm / on arm.
         // [1376-1377] bouncermemo (RouteSources.cs, docs/801): townie bouncer WatchDoor loops skipped / routed
         // [1370-1373] festivalhidden (FestivalHidden.cs, docs/856): see the list there.
         // [1500-1507] commodmapfast / commodmapshadow (CommodMapFast.cs, docs/313): see the list there.
@@ -1746,11 +1889,13 @@ namespace Ts3Fixes
         // left the queue before Run / dropped (table full or stale) / errors / lines written / plans inside records / summed queued -> act ms / longest queued -> act ms.
         // [4280-4289] actdelay overlays (ActDelay.cs, docs/684 §8): outfit waits that slept / their summed ms / longest ms / of them household or selected /
         // instances with a sync wait / their summed sync ms / instances whose Run began in a vehicle / inside a rabbit hole / long outfit waits with the Sim on screen / long outfit waits.
-        // [1943-1945] minirelset (AlgoSweep665.cs, docs/665 �3.1): GetMiniRelationships calls answered by the O(n) path / calls to EA's body while on / errors.
+        // [1943-1945] minirelset (AlgoSweep665.cs, docs/665 §3.1): GetMiniRelationships calls answered by the O(n) path / calls to EA's body while on / errors.
         // [1946-1949] docs/662 stutter sweep (StutterSweep.cs): [1946] stucktaskflag: other tasks' plans inside a stuck check's window (the old flag marked them);
         //   watchdogbusydefer: [1947] refused A1 STARTs seen, [1948] checks deferred, [1949] deferral cap reached (planned sync as before).
+        // [8130-8135] imageshaasync (AutShadow.cs ModuleCheck, docs/712; 8136-8139 spare): module hashes queued on the ts3native worker / sweeps that waited for them / finished async / gave up after 30 s (MVID gate) / ms the hashes took / switch on but ts3native has no ImageShaAsync (hashed on the sim thread)
         // [1950-1951] safespotnospot (Fixes.cs SafeSpotBody, the s152-s189 runs): fresh searches skipped by the no-spot memo / failed fresh searches remembered.
         // [4462-4469] makebedboth (MakeBedBoth.cs, docs/686 §13): Make Bed runs on a bed with exactly one unmade free half / second half made from the first
+        // [8110-8116] frontdoornull (FrontDoorNull.cs, docs/698; 8117-8129 spare): nulls cached / answered by EA's flag on a cached lot / would cache (off) / gate lots left to EA / household lots without frontdoornullhh / errors / lines
         // [4220-4239] docs/661 (lot gameplay): [4220-4229] visitwalkfinish VwfPass reasons (UnseenVisitTrip.cs / LotGameplayCore.cs, §4): walkers past the mark / not routing / resort or dive lot / pets / group / other lot refusal / not unseen / near viewers / asked, still walking / dropped; [4230-4232] barcloseorphan (BarCloseOrphan.cs, §3.1): NPC pushes skipped in open hours / exempt let through / errors; [4236-4239] venueintensity (VenueIntensity.cs, §3.2): venue types logged / NPC calls swapped / exempt calls that would swap / errors (4233-4235 left for another branch)
         // [4200-4219] docs/658 (CAS audit fixes): [4200-4203] caspropagateoutfits (CasPropagate.cs, §6.1): outfits EA dropped for age / gender / current index realigned / CareerOutfitIndex realigned / errors; [4204-4206] caspropagateextra (§6.2): outfits rebuilt / left (age / gender) / errors; [4207-4209] casdefaultskin (CasDefaultSkin.cs, §6.3): LoadDB runs / default changed / errors; [4210-4212] casoccultlog (CasOccultLog.cs, §6.4): occult change exceptions / werewolf age rebuilds that threw / errors; [4213-4214] castintreset (CasTintReset.cs, §6.6): stale HighlightIndex cleared / errors; [4215-4217] elevatorlightrig (ElevatorLightRig.cs, §7.1): rigs cleared / seen with the switch off / errors; [4218-4219] optionsnoopapply (OptionsNoopApply.cs, §7.3): no-op graphics sets found (skipped with the switch on) / errors.
         // side / closed half made from the other side (first make) / kept: the half can be reached / kept: no side to make it from / errors / would (off,
@@ -1831,6 +1976,9 @@ namespace Ts3Fixes
         // switched) / plans to candidates / errors. 4610-4614 are left to the pending npcloops PR (post/npcloops-1123).        // [4660-4669] left to pending PRs (hotpaths 4660-4661, spotwaitattr up to 4665).
         // [4670-4679] reactoverlay (ReactOverlay.cs, docs/686 §26): overlaid now / from the queue / would, off / queued by EA / dropped stale /
         // would drop, off / queued that ran / their summed ms / max ms / errors.
+        // [4680-4686] linestale (LineStale.cs, docs/686 §29; the same slots as the combo branch): heads dropped / would, off / kept (household
+        // head without linestalehh) / stale kind: queued behind another action / ended without leaving the line / errors / ended, still in the
+        // use list, away from it.
         // [4700-4710] elevskip / elevtriplog (ElevSkip.cs, docs/686 §33): set through, unseen NPCs / with fade / would, off / NPC in view kept /
         // household exempt / repeat kept / no exit spot / errors / car launches / riders at launch / one-rider launches.
         // [4721] elevskiphhunseen (ElevSkip.cs, docs/686 §33): set through, household, unseen.
@@ -1847,9 +1995,18 @@ namespace Ts3Fixes
         // would; bookskip NPC / household / seen kept / would / no spot; gymtwin switched / would / unseen at once; servingsharehhunseen runs;
         // slidehang ended NPC / household / would / kept; errors; line waits begun unseen / their sim-min x10; rhdoor waits begun unseen /
         // their sim-min x10; 4804-4819 spare.
+        // [5880-5889] taxiwarm (TaxiWarm.cs, docs/910): loads topped up / descriptions built at load / load us / errors / in-play
+        // CreateNpcDriver calls / of them with no free description on top / their us / largest (us) / us of reusing calls.
+        // [5890-5899] shorememo (ShoreMemo.cs, docs/910): calls / EA calls / hits / EA-call us / largest EA call us / EA calls >= 100 ms /
+        // verify mismatches / rows expired / errors.
+        // [5900-5909] servicewarm (ServiceWarm.cs, docs/910): loads acted / NPCs added at load / load us / errors / pools topped up /
+        // largest add at load (us) / in-play adds / their us / largest (us) / pools short at load.
+        // [5910-5916] servicechurnlog (ServiceWarm.cs, docs/910): pool NPCs gone / disposed / not service household / dead / age rule /
+        // none of EA's reasons / errors. 5917-5919 spare (post/smooth2-1204).
         // [5310-5319] dnpsubjzero (LifetimeWishCost.cs, docs/695): id-0 reads answered / shadow lookups / shadow hits (must be 0); 5313-5319 spare
-        // [5220-5227] rhimportcache (RhImportCache.cs, docs/692 �7): served from cache / queries taken / verify mismatches /
+        // [5220-5227] rhimportcache (RhImportCache.cs, docs/692 §7): served from cache / queries taken / verify mismatches /
         // import calls with the switch off / errors / import calls / import-call microseconds / largest import call (us).
+        // [5740-5743] balloondepth (BalloonDepth.cs, docs/970 �6): depth errors caught / seen off / other exceptions passed on / errors.
         // [4904-4908] termlenguard (TermLenGuard.cs, docs/692 §2): decay updates / test adjustments / skipped-class grants
         // guarded / would guard (off) / errors; 4900-4903 dnpcostlog on the combo branch; 4909-4919 spare.
         // [4740-4779] facility planner (FacilityPlan.cs, docs/686 §36): switched / would switch / something else first / would / kept EA
@@ -1861,6 +2018,8 @@ namespace Ts3Fixes
         // seen, EA's line / selected Sim exempt / errors / busy starts; 4777-4779 spare.
         // [4687-4691] standwaitsocial (StandWaitSocial.cs, docs/686 §30): social waits with a failed people-free pass / gave up / would, off /
         // exempt (household without standwaitsocialhh) / errors.
+        // [6220-6224] standwaitnodest (StandWaitNoDest.cs, docs/955 �2): waits with a people-free pass that found no destination / gave up /
+        // would, off / exempt (household without standwaitnodesthh) / errors.
         // [4940-4959] nextplan (NextPlan.cs, docs/686 §38; reserved by hand 2026-11-26): passes / would / queued / nothing / delay
         // skipped / kept delay / NPC budget / claims / claimed scored down / would / same target claimed / in use / expired / errors /
         // picks measured / dropped by a higher-priority add / lines / searches timed / other skips / household autonomous acts done.
@@ -1878,14 +2037,81 @@ namespace Ts3Fixes
         // [5250-5255] followveh (FollowVeh.cs, docs/886): deleted followers dropped / trips fixed / trips left with no follower /
         // trips with a deleted follower seen while off / household trips left alone (followvehhh off) / errors.
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
-        // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 �49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
+        // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 §49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
+        // [8640-8645] fridgeskip(hh) (FridgeSkip.cs, docs/895 §6): other fridge taken / failed at once (no other) / would / exempt /
+        //   failed fridges remembered / errors.
+        // [8420-8424] tendskip(hh) (TendSkip.cs, docs/895; 8425-8429 spare): plant routes of a Tend Garden run skipped after a failed
+        //   route to the same plant in the run / would skip (off) / exempt (household without tendskiphh) / failures remembered / errors.
+        // [8630-8637] tendclip(hh) (TendSkip.cs, docs/895 §2; 8638-8639 spare): failed plant routes taken / walked after the grace /
+        //   clip walks / kept (EA's failed route) / would (off) / exempt (household without tendcliphh) / clip walk stopped / errors.
+        // [8230-8237] reachmemofire(hh) (ReachMemo.cs, docs/721; 8238-8239, 8248-8249 spare): fire extinguish plans skipped NPC /
+        //   household, would skip (off), answers remembered, errors, EA calls, EA ms, stale entries dropped (all sites).
+        // [8240-8247] reachmemodish(hh) (ReachMemoDish.cs, docs/721 �6): sink / dishwasher route probes skipped NPC / household,
+        //   would skip (off), answers remembered, errors, EA probes, EA ms, failed probes not kept.
+        // [8220-8225] windowreachmemo(hh) (WindowReachMemo.cs, docs/714; 8228-8229 spare): window extinguish plans skipped for the spread
+        //   probe / an NPC / a household Sim, would skip (off), answers remembered, errors, EA calls, EA ms.
+        // [8600-8611] npcloopexit (NpcLoopExit.cs, docs/719): EA's 3 h exit let through / re-read still local / exempt / errors; npcstallend cut diagnostic: no tuning / priority above Autonomous / no FunExit or StressExit / under 3 h / on screen now / stale flag / flag off / errors.
+        // [8612-8618] posturecastguard (PostureCastGuard.cs, docs/719): eat / newspaper / brain power / hot tub seat change refused / hot tub fun exit by EA's base / exempt / errors; 8619 wedding guests not seated at WatchAndReactFromSeat.Run (watched standing).
+        // [8200-8204] basementgreet(hh) (BasementSweep.cs, docs/748; 8205-8209 spare): basement visitors greeted (on) / would (off) /
+        //   swimmers left to EA / errors / household Sims greeted (of 8200).
         // [6620-6629] landmemo (LandMemo.cs, docs/984 �2): calls / EA calls / hits / EA us / largest EA us / EA calls >= 50 ms /
         // verify mismatches / not memoable / clears / errors. [6630-6634] vehpick (VehPick.cs, docs/984 �3): bike hidden / household
         // left / would hide (off) / answer changed / errors. [6635-6659] RworldLeads.cs (docs/984 �6): limoleak 6635-6638, mailroute
         // 6640-6643, lockvisit 6645-6650, islandmemo 6652-6657.
         // [13380-13381] vehpick learn-to-drive part (VehPick.cs, docs/984 sec. 3): household picks hidden / errors.
-        const int kCounterSlots = 26230;  // 26220-26229 landmemo / islandmemo would (#922, repro-1221); 13390: 13380-13389 vehpick learn-to-drive (VehPick.cs, fixes-13380, reserved by hand); 6620-6659 landmemo, vehpick (post/rworld-1204, docs/984);  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 26230;  // 9549-9551 stairwaitendhh (StairDup82.cs, fixes-9549); 9286-9289 buffgridreuse (BuffGridReuse.cs); 9283-9285 buffgridtick (BuffGridTick.cs, contributor block 9200-9999); 9520-9529 bunkmakebed (BunkMakeBed.cs, docs/723, 2026-12-11; 9528-9529 spare); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
+        //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
+        // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
+        //   outer GoToVirtualHome fade: walked off / would / unseen / no spot or walk failed; service CleanUp fade: walked off / would / unseen /
+        //   no spot or Go Here not queued / deferred fades run; errors (both).
+        // [7800-7807] stairchain (StairChain.cs, docs/877): exits / would, stop anims / would, exempt, carried exits / would, errors.
+        // [7760-7779] stairnear (StairNear.cs, docs/876): stairadj cases / would / tried / planned / still failed / kept: locked / kept: Sim / out of scope;
+        //   stairobjpass asks / passed / would / out of scope; stairreset waits ended / would / out of scope, camera off / would; errors / lines / checks.
+        // [7320-7322] whackwatchnull (Stab1205.cs, docs/993): Watch ended as EA's loop end / the same thrown with the switch off / errors.
+        // [7330-7332] horsejumploop (Stab1205.cs, docs/993): next-jump continuations skipped for a Jump that never ran / seen but left to EA / errors.
+        // [7325-7328] errfirstlog (Stab1205.cs, docs/993): errors seen / lines sent / not stored / send failed. 7323-7324, 7329, 7333-7359 spare (post/stab-1205).
+        // [7400-7402] portalbeamgone, [7403-7405] waterjumpgone, [7406-7408] watchfirefail (Sib1205.cs, docs/982): removed / seen and left / errors. 7409-7439 spare (post/sib-1205).
+        // [7440-7442] gnomegrabwalk, [7443-7446] snoopleak, [7447-7449] disposebase2 (OldSib1205.cs, docs/986). 7450-7479 spare (post/oldsib-1205).
+        // [7480-7488] emptypick2 (EmptyPick2.cs, docs/957): ended on EA's null path / left (off or gate) / errors / per site 0-5. 7489-7519 spare (post/emptypick-1205).
+        // [7560-7561] gypsyfishpick, [7563-7565] relicregalarm, [7566-7568] crowdendalarm, [7569-7571] bowlcosmicalarm (Sib3Fix1205.cs, docs/926). 7562, 7572-7599 spare (post/sib3-1205).
+        // [7520-7522] alarmteardown2 rabbit holes, [7523-7525] alarmteardown2 sprinkler, [7526-7528] disposebase3, [7529-7531] beehivealarm (AlarmSib1205.cs, docs/907). 7532-7559 spare (post/alarmsib-1205).
+        // [8060-8065] sprinklerbasement (SprinklerBasement.cs, docs/745; 8066-8069 spare): basement tiles walked (on) / would (off) /
+        //   sprinklables sprinkled below ground / of which soil / puddles set or cleared below ground / errors.
+        // [8090-8097] basement sweep (BasementSweep.cs, docs/728; 8098-8099 spare): randposbasement calls given basement levels (on) /
+        //   would (off) / basement points returned / basement "outside" points refused; sprinklersnowshelter sheltered sprinklers turned
+        //   on under snow (on) / would (off) / outdoor ones left off (EA's skip) / errors.
+        // [7880-7894] stairstop (StairStop.cs, docs/697; 7895-7899 spare): stair approach obstacle events / passed / would / exempt / kept: object /
+        //   kept: not near / stair stops (DoPortal Continue) / by obstacle wait, change destination, replan, other, none / errors / household stops / stops after a pass.
+        // [8020-8039] reachmore (ReachAssist.cs, docs/624; reserved 2026-12-06): cheer cases / scare cases / ring cases with a Sim
+        // as blocker (the game's answer); 8023-8039 spare.
+        // [8300-8309] socialjigclip (SocialJigClip.cs, docs/761; slots given 2026-12-09, branch post/socialjigclip-1209): see docs/registry.md.
+        // [8140-8159] doorstop / doorseatopen / frontroomonce (StairStop.cs door part, DoorSeat.cs, FrontRoom.cs, docs/737; reserved by the contributor, branch post/portals-1207): see docs/registry.md.
+        // [8070-8089] reachplay (ReachPlay.cs, docs/733; reserved 2026-12-06): cases dance / crib / meet; catch cases / moved /
+        // kept / would; tag cases / near / would; child put down on free floor / kept / would; errors; arrived cheer / scare /
+        // come-and-see / dance / slot / other.
+        // [8040-8059] reachdoor / reachprop (ReachDoor.cs, docs/624 §5; reserved 2026-12-06): doors counted as openings / would /
+        // exempt / near plans to doorway or ring places / of them doorway / would / per site reachuse, viewlenient, socialreach,
+        // fireclip / fire from a doorway / fireclip through ReachAssist / come-and-see cases / errors; 8054-8059 spare.
+        // [8000-8019] reachuse2 (ReachUse2.cs, docs/626; slots taken past every branch's kCounterSlots, 2026-12-06): cases (failed
+        // plans of a kitchen, food or carry task) / would (off) / exempt (household without reachuse2hh) / walked after the grace / clip walks /
+        // near spots / snaps faded / snaps unseen / kept: nothing / kept: wall, lock, level or lot / cooling / walk stopped / plans handed over
+        // from RouteToOpen or FrsRouteSlot / of them kept (early answer back) / errors / slot cases / point cases / food / kitchen / carry.
+        // [7960-7979] fireclip / firecliphh (FireClip.cs, docs/629; by hand above the fork's stair blocks 7720-7899): cases / would (off) / exempt /
+        // near walks / normal place / clip walks in the tile's room / clip walks any room / clip walks seen / snaps / snaps faded / gave up /
+        // put out after the fallback / errors / walks stopped short / put out from the doorway side / advances into the room /
+        // rooms cleared / ReactToFire plans repaired / would (off) / kept.
+        // [5730-5739] docs/960 fixes: safespotnonestop stopped / would (off); watchdogactors passes; horseshoeactors passes / courts found / errors; carpetfailmemo memo answers / failures stored / household exempt / errors.
+        // [5720-5729] hotcallcensus (HotCallCensus.cs, docs/960): FGL calls / FGL ms / GetObjects calls / GetObjects ms / stack walks / walk ms / rows overflow / errors / slow lines; 5729 safespotradius (off: spots found past the radius; on: none within it); 5730-5739 docs/960 fixes.
+        // [7080-7085] beeperend / beeperendhh (Career2.cs, docs/978): exit reasons withheld (other Sims) / household / would / EA's body run /
+        // errors / of the withheld: job no longer held; 7086-7089 spare. [7090-7092] skipworkstale (docs/978 section 4): dropped / would / errors;
+        // 7093-7099 spare. [7100-7102] medalarmnull (docs/979): cleared / would / errors; 7103-7119 spare (block 7080-7119 given to branch post/career2-1204).
+        // [7000-7006] showstagerelease (ShowStageRelease.cs, docs/973 2): stages released npc / household / would (off) / household left / used kill refs cleared / owed deaths / errors.
+        // [7010-7017] npcshowautonomy (ShowtimeLogic.cs, docs/973 3): remembered / released / would (off) / EA released / household left / gone / not identified / errors.
+        // [6666-6671] boxstallwait (BoxStallWait.cs, docs/987 §5): waits seen / capped / horse gone / NRE caught / household left waiting / errors.
+        // [6660-6665] portalask (PortalAsk.cs, docs/987 §2): spiral refused asks / locked / bookcase refused asks / locked / household left vanilla / errors.
+        // [7240-7248] ladderkeep / spiralkeep (LadderKeep.cs, docs/992; block 7240-7279): ladder kept / would (off) / exempt / too far / spiral kept /
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2068,6 +2294,7 @@ namespace Ts3Fixes
         {
             switch (name)
             {
+                case "savestackmap": return false;  // SaveStackHooks.cs (docs/1016 §9): off until its game tests have passed
                 case "gohome": return Instantiator.kGoHomeShortcut;
                 case "visitarrive": return Instantiator.kVisitArrive;
                 case "visitonlot": return Instantiator.kVisitOnLot;
@@ -2086,14 +2313,28 @@ namespace Ts3Fixes
                 case "failreplan": return Instantiator.kNoRouteFailWalkOffscreen;
                 case "watchdog": return Instantiator.kStuckWatchdog;
                 case "watchdogidle": return Instantiator.kStuckWatchdogIdle;
+                case "watchdogocean": return Instantiator.kStuckWatchdogOcean;
+                case "watchdogfailcap": return Instantiator.kStuckWatchdogFailCap;
                 case "backoff": return Instantiator.kRouteFailureBackoff;
                 case "stations": return Instantiator.kNoStationDetourOffscreen;
                 case "portaladaptorleak": return Instantiator.kPortalAdaptorLeak;
                 case "casgrid": case "casmemo": return Instantiator.kCasGrid;
                 case "castfill": return Instantiator.kCastFill;
+                case "castquick": return Instantiator.kCastQuick;
+                case "castcolornow": return Instantiator.kCastColorNow;
                 case "cartrip": return Instantiator.kCarTrip;  // CarTrip.cs (docs/693): an unseen NPC's car drive ended mid-trip at the leg end, EA's get-out follows, off
                 case "cartriplog": return Instantiator.kCarTripLog;  // CarTrip.cs: measure NPC drives, count what cartrip would cut, off
-                case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 �49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route
+                case "npcstallendlog": return Instantiator.kNpcStallEndLog;  // NpcStallEndLog.cs (docs/719 �9): npcstallend's cancel step log, off
+                case "npcloopexit": return Instantiator.kNpcLoopExit;  // NpcLoopExit.cs (docs/719): EA's 3 h NPC loop exit reads the current local-autonomy state, off
+                case "posturecastguard": return Instantiator.kPostureCastGuard;  // PostureCastGuard.cs (docs/719): unchecked posture casts take EA's nearest branch, NPCs, off
+                case "posturecastguardhh": return Instantiator.kPostureCastGuardHousehold;  // PostureCastGuard.cs: the same for household and selected Sims, off
+                case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 §49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route
+                case "celebwaitreact": return Instantiator.kCelebWaitReact;  // ON in the v0.3.4 RC CelebrityFans.cs (docs/701): stale celebrity waiting-to-react entries cleared, NPC pairs
+                case "celebwaitreacthh": return Instantiator.kCelebWaitReactHousehold;  // CelebrityFans.cs: the same with a household or selected Sim, off
+                case "autographfan": return Instantiator.kAutographFan;  // ON in the v0.3.4 RC CelebrityFans.cs (docs/701): individual autograph ask tests the autographer, NPC pairs
+                case "celebimpress": return Instantiator.kCelebImpress;  // ON in the v0.3.4 RC CelebrityImpress.cs (docs/701 §2.3): impress meter skipped on a celebrity out of SocializingPosture (seated social), NPC pairs
+                case "celebimpresshh": return Instantiator.kCelebImpressHousehold;  // CelebrityImpress.cs: the same with a household or selected Sim (needs celebimpress), off
+                case "autographfanhh": return Instantiator.kAutographFanHousehold;  // CelebrityFans.cs: the same with a household or selected Sim, off
                 case "lanewaitspothh": return Instantiator.kLaneWaitSpotHousehold;  // LaneWaitSpot.cs: lanewaitspot for household and selected Sims too
                 case "spatialcache": return Instantiator.kSpatialCache;
                 case "routablecache": return Instantiator.kRoutableCache;
@@ -2106,6 +2347,8 @@ namespace Ts3Fixes
                 case "cachedreflection": return Instantiator.kCachedReflection;
                 case "motivebar": return Instantiator.kMotiveBarImageCache;
                 case "buffgrid": return Instantiator.kBuffGridInPlace;
+                case "buffgridtick": return Instantiator.kBuffGridTick;
+                case "buffgridreuse": return Instantiator.kBuffGridReuse;
                 case "namecache": return Instantiator.kSimNameCache;
                 case "detailprio": return Instantiator.kDetailPriorityCache;
                 case "hoursmemo": return Instantiator.kHoursMemo;
@@ -2130,6 +2373,7 @@ namespace Ts3Fixes
                 case "wildflowertask": return Instantiator.kWildflowerTask;
                 case "doormirror": return Instantiator.kDoorMirror;
                 case "autshadow": return Instantiator.kAutShadow || IniUnseen();
+                case "imageshaasync": return Instantiator.kImageShaAsync;  // ON in the v0.3.4 RC (AutShadow.cs ModuleCheck, docs/712)
                 case "autoffenv": case "autoffbcast": case "autoffdry": return false; // docs/208 offload Mode R (AutOffload.cs): test runs only
                 // docs/208 §8 apply switches: unset read true here (default branch) while the agent showed them off
                 case "autoffenvapply": case "autoffbcastapply": case "autoffnoref": return false;
@@ -2212,8 +2456,50 @@ namespace Ts3Fixes
                 case "spotwaitattr": return false;  // log only (docs/641): slow lot-edge check waits split frame-bound vs job-bound (SpotWaitAttr.cs)
                 case "actdelay": return Instantiator.kActDelay;  // ActDelay.cs (docs/684): read-only probe of the time from queued to acting, off
                 case "ufplansplit": return false;  // log only: where a slow unseen-fallback plan's wall time goes (UnseenFallback.cs)
+                case "balloondepth": return Instantiator.kBalloonDepth;  // BalloonDepth.cs (docs/970 �6): a depth error in an idle's thought-balloon pick gives no balloon instead of a Sim reset, every Sim, off
                 case "followveh": return Instantiator.kFollowVeh;  // FollowVeh.cs (docs/886): deleted Sims dropped from a trip's follower list (ea-follower-vehicle-nre)
                 case "followvehhh": return Instantiator.kFollowVehHh;
+                case "stairchain": return Instantiator.kStairChain;  // ON in the v0.3.4 RC StairFlow.cs / StairChain.cs (docs/877): chained flights walked one into the next (no start / stop anim at any angle), stairflow's exit decision kept across the next portal
+                case "stairchainhh": return Instantiator.kStairChainHousehold;  // the same for household and selected Sims, off (imported off; acts only with stairchain)
+                case "servicefadewalk": return Instantiator.kServiceFadeWalk;  // ON in the v0.3.4 RC VhomeFadeWalk.cs (docs/783 §3): a seen service worker walks off before CleanUp's fade
+                case "vhomefadewalk": return Instantiator.kVhomeFadeWalk;  // ON in the v0.3.4 RC VhomeFadeWalk.cs (docs/783): a seen townie whose go-home route fails walks toward an off-screen road spot before EA's fade
+                case "portalbeamgone": return Instantiator.kPortalBeamGone;  // ON in the v0.3.4 RC Sib1205.cs (docs/982): a Sim reset on its way to an ancient portal is taken off the portal's routing list in Cleanup (EA: refused there for good), NPCs
+                case "waterjumpgone": return Instantiator.kWaterJumpGone;  // ON in the v0.3.4 RC Sib1205.cs (docs/982): a Sim reset while drinking at a water jump is taken off its startle list in Cleanup, NPCs
+                case "watchfirefail": return Instantiator.kWatchFireFail;  // ON in the v0.3.4 RC Sib1205.cs (docs/982): a WatchFire whose walk failed or was cancelled takes the Sim off the fire's watcher list (EA: never told to react to that fire again), NPCs
+                case "gnomegrabwalk": return Instantiator.kGnomeGrabWalk;  // OldSib1205.cs (docs/986): GrabAngryGnome releases the Run and Sneak requests its Run added (EA takes back only the current style), NPCs
+                case "snoopleak": return Instantiator.kSnoopLeak;  // OldSib1205.cs (docs/986): SnoopForClues releases its snoop walk after a reset and removes its discarded "snoop finished" alarm, NPCs
+                case "oldsibhh": return Instantiator.kOldSibHh;  // household gate of gnomegrabwalk and snoopleak
+                case "disposebase2": return Instantiator.kDisposeBase2;  // OldSib1205.cs (docs/986): base Dispose after MosquitoRepellent / FVShoppingRegister / ClothingPedestal / PetBowlBottomless.Dispose
+                case "emptypick2": return Instantiator.kEmptyPick2;  // EmptyPick2.cs (docs/957): an empty pick EA null-checks right after ends on EA's null path instead of resetting the Sim, NPCs
+                case "emptypick2hh": return Instantiator.kEmptyPick2Hh;  // household gate of emptypick2
+                case "gypsyfishpick": return Instantiator.kGypsyFishPick;  // Sib3Fix1205.cs (docs/926): the fortune teller's fish pick stays in range (EA: GetInt inclusive, 1 fish pick in 21 throws and ends the visit's items)
+                case "relicregalarm": return Instantiator.kRelicRegAlarm;  // Sib3Fix1205.cs (docs/926): a deleted relic register's daily alarm is removed from the Global manager (EA removes it from the lot's: it runs on the disposed register every day)
+                case "crowdendalarm": return Instantiator.kCrowdEndAlarm;  // Sib3Fix1205.cs (docs/926): a show end removes the previous crowd clean-up alarm from the Global manager (EA: lot manager, no-op; crowd vanishes mid-show / NRE)
+                case "bowlcosmicalarm": return Instantiator.kBowlCosmicAlarm;  // Sib3Fix1205.cs (docs/926): BowlingLane.StopTimers removes the cosmic alarms from the lot's manager (EA: Global, no-op; every lane reset adds a pair)
+                case "alarmteardown2": return Instantiator.kAlarmTeardown2;  // AlarmSib1205.cs (docs/907): a rabbit-hole visit's / sprinkler play's stored alarm is removed when the interaction ends (EA never removes it: it later ends another interaction / re-arms forever), NPCs
+                case "alarmteardown2hh": return Instantiator.kAlarmTeardown2Hh;  // household gate of alarmteardown2 (rabbit-hole alarms)
+                case "disposebase3": return Instantiator.kDisposeBase3;  // AlarmSib1205.cs (docs/907): GameObject.Dispose after PinballMachine / PinballMachineDecades / BBallArcade.Dispose (EA calls base.Destroy() instead)
+                case "beehivealarm": return Instantiator.kBeehiveAlarm;  // AlarmSib1205.cs (docs/907): BeekeepingBox.ProduceHoney removes its honey alarm in the manager that holds it (EA removes it in the wrong one: one more repeating alarm per full harvest)
+                case "sibstalehh": return Instantiator.kSibStaleHh;  // household gate of portalbeamgone, waterjumpgone and watchfirefail
+                case "stairadj": return Instantiator.kStairAdj;  // ON in the v0.3.4 RC StairNear.cs (docs/876): a failed plan to an object by a stair landing is made again with the landing's keep-clear area ignored
+                case "stairadjhh": return Instantiator.kStairAdjHh;  // the same for household and selected Sims, off (imported off; acts only with stairadj)
+                case "stairobjpass": return Instantiator.kStairObjPass;  // ON in the v0.3.4 RC StairNear.cs: stairs with every lane end obstructed by an object are walked (EA's fallback lane) instead of failing the route
+                case "stairobjpasshh": return Instantiator.kStairObjPassHh;  // the same for household and selected Sims, off (imported off; acts only with stairobjpass)
+                case "stairreset": return Instantiator.kStairReset;  // ON in the v0.3.4 RC StairNear.cs: a stair walk on stairs that are gone or hidden ends (EA failsafe reset); camera stair mode off after a reset mid-walk
+                case "stairresethh": return Instantiator.kStairResetHh;  // the same for household and selected Sims, off (imported off; acts only with stairreset)
+                case "forcedtraitroom": return Instantiator.kForcedTraitRoom;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SimbotWater.cs, docs/2025)
+                case "forcedtraitroomhh": return Instantiator.kForcedTraitRoomHh;  // the same for household and selected Sims, on (EA bug)
+                case "simbotwatergate": return Instantiator.kSimbotWaterGate;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SimbotWater.cs, docs/2025)
+                case "simbotwatergatehh": return Instantiator.kSimbotWaterGateHh;  // the same for household and selected Sims, on (EA bug)
+                case "hydrophobicwaterplay": return Instantiator.kHydrophobicWaterPlay;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SimbotWater.cs, docs/2025)
+                case "hydrophobicwaterplayhh": return Instantiator.kHydrophobicWaterPlayHh;  // the same for household and selected Sims, on (EA bug)
+                case "mermaidhydrophobic": return Instantiator.kMermaidHydrophobic;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SimbotWater.cs, docs/2025)
+                case "mermaidhydrophobichh": return Instantiator.kMermaidHydrophobicHh;  // the same for household and selected Sims, on (EA bug)
+                case "moveapplyguard": return Instantiator.kMoveApplyGuard;  // OFF in v0.3.6, MoveApplyGuard.cs (docs/2022): an exception in GameplayMovingModel.Apply is logged and the Move dialog and "Processing" are closed (EA leaves both up for good); no rollback
+                case "whackwatchnull": return Instantiator.kWhackWatchNull;  // ON in the v0.3.4 RC Stab1205.cs (docs/993): WhackASupernatural.Watch ends like EA's loop condition when the player left during the wait (EA NullReferenceException), every Sim
+                case "horsejumploop": return Instantiator.kHorseJumpLoop;  // ON in the v0.3.4 RC Stab1205.cs (docs/993): a cavaletti Jump that never ran is cleaned up without EA's next-jump continuation (unbounded Cleanup re-entry, StackOverflowException), NPC riders
+                case "horsejumploophh": return Instantiator.kHorseJumpLoopHh;  // the same for household and selected riders
+                case "errfirstlog": return Instantiator.kErrFirstLog;  // Stab1205.cs (docs/993): each script error's type and message noted before the handler runs, diagnostics only, off
                 case "landmemo": return Instantiator.kLandMemo;  // LandMemo.cs (docs/984 �2)
                 case "landmemoverify": return Instantiator.kLandMemoVerify;
                 case "vehpick": return Instantiator.kVehPick;  // VehPick.cs (docs/984 �3)
@@ -2238,7 +2524,20 @@ namespace Ts3Fixes
                 case "familybath": return Instantiator.kFamilyBath;  // FamilyBath.cs (docs/686 §44): household members may enter a room with shower / bath / toilet privacy for another fixture, NPC households, off (changes an EA rule)
                 case "familybathhh": return Instantiator.kFamilyBathHh;  // FamilyBath.cs: the same for the active household (stands alone), ON (2026-11-28 import)
                 case "familybathlog": return Instantiator.kFamilyBathLog;  // FamilyBath.cs: one line per new answer; counts the would-be passes with the switches off
+                case "unloaddesim": return Instantiator.kCloudedDesimStub;  // UnloadDesim.cs: Sim-blocked unload stub (docs/370 sec. 42)
+                case "cloudedcreatedetect": return Instantiator.kCloudedCreateDetect;  // CloudedCreate.cs: root creation detector for clouded lots (docs/370 §49), off
+                case "cloudedborn": return Instantiator.kCloudedBorn;  // CloudedBorn.cs: born-paged mark and fill (docs/370 P2)
+                case "cloudedcatchup": return Instantiator.kCloudedCatchUp;  // CloudedCatchUp.cs: page-in catch-up of per-object sim time (docs/370 sec. 54)
+                case "cloudedrecloud": return Instantiator.kCloudedRecloud;  // CloudedRecloud.cs: re-cloud on demand (docs/370 21), harness ops only in RC1
+                case "cloudedcensus": return Instantiator.kCloudedCensus;  // CloudedCensus.cs: must-load census at world load, logs only
                 case "doorshare": return Instantiator.kDoorShare;  // DoorShare.cs (docs/674): mark Sim-independent door answers for ts3native [RouteSnap] DoorShare, off
+                case "doorbumpdedup": return Instantiator.kDoorBumpDedup;  // ON in the v0.3.4 RC NpcPop.cs (docs/997): DoorGen sends no bump for a greeting / Household.Add / FillInWorldRole call that changed nothing
+                case "sendhomenull": return Instantiator.kSendHomeNull;  // ON in the v0.3.4 RC NpcPop.cs (docs/997): SendSimHome's instantiate-at-home branch checks for a null Sim (NPCs)
+                case "sendhomenullhh": return Instantiator.kSendHomeNullHousehold;  // NpcPop.cs (docs/997): household and selected Sims too, OFF (teleport, docs/1024)
+                case "instnullguard": return Instantiator.kInstNullGuard;  // ON in the v0.3.4 RC NpcPop2.cs (docs/997 �5): AddRoommate.Execute / Urnstone.GhostSpawn end cleanly after a null instantiate instead of throwing
+                case "servicesloopguard": return Instantiator.kServicesLoopGuard;  // ON in the v0.3.4 RC NpcPop2.cs (docs/997 �6, #905 family): one throwing service no longer ends the services task
+                case "servicerobotnull": return Instantiator.kServiceRobotNull;  // ON in the v0.3.4 RC NpcPop2.cs (docs/997 �6): CreateOrUpdateServiceNpc answers null for a null robot / NPC description
+                case "npcpopcensus": return Instantiator.kNpcPopCensus;  // NpcPop.cs (docs/997): role / instantiation churn census, one line per sim day, log only, off
                 case "doorgen": return Instantiator.kDoorGen;  // DoorGen.cs: bump ts3native's door generation when a door answer input changes (DoorMemoX=3)
                 case "alarmtime": case "boatreplanlog": case "owresettime": case "synctime": return false; // docs/247 §9: logging, hooks only with kHitchCauseHooks
                 case "legreplanskip": return Instantiator.kLegReplanSkip;
@@ -2255,6 +2554,7 @@ namespace Ts3Fixes
                 case "jobyieldroadow": return Instantiator.kJobYieldRoadOw;
                 case "jobyieldspawn": return Instantiator.kJobYieldSpawn;
                 case "jobyieldready": return Instantiator.kJobYieldReady;
+                case "readyowndone": return Instantiator.kReadyOwnDone;  // docs/664 (RouteBackoff.cs AsyncWait), needs jobyieldready, ON in v0.3.5
                 case "jobyieldfp": return Instantiator.kJobYieldFp;
                 case "drivertaskasync": return Instantiator.kDriverTaskAsync;
                 case "stuckcheckown": return Instantiator.kStuckCheckOwn;
@@ -2266,9 +2566,12 @@ namespace Ts3Fixes
                 case "overwatchstucknotice": return Instantiator.kOverwatchStuckNoticeSummary;
                 case "owresethidden": return Instantiator.kOwResetHidden;  // OverwatchNotice.cs (docs/552 sec 13), off
                 case "preplancb": return Instantiator.kPrePlanCallback;
+                case "preplancbgreet": return Instantiator.kPrePlanCallbackGreet;  // RouteBackoff.cs GreetDoorsHere (docs/185 sec 5.2), ON in the v0.3.5 RC
                 case "stuckcheckcap": return Instantiator.kStuckCheckCap;
                 case "owprobeplans": return Instantiator.kOverwatchIgnoreStuckProbes;
                 case "unseenfbstuck": return Instantiator.kUnseenFallbackStuck;
+                case "levelpin": return Instantiator.kLevelPin;  // off (LevelPin.cs, docs/699; needs ts3native [LevelPin])
+                case "levelpinhh": return Instantiator.kLevelPinHousehold;  // off (LevelPin.cs; needs levelpin)
                 case "unseenfbplan": return Instantiator.kUnseenFallbackPlan;
                 case "unseenfbteleport": return Instantiator.kUnseenFallbackTeleport;
                 case "unseenfbghost": return Instantiator.kUnseenFallbackGhost;
@@ -2299,6 +2602,7 @@ namespace Ts3Fixes
                 case "seasonimpostercold": return Instantiator.kSeasonImposterCold;
                 case "preferredservice": return Instantiator.kPreferredService;
                 case "socialworkeronlot": return Instantiator.kSocialWorkerOnLot;
+                case "plantalarmrepair": return Instantiator.kPlantAlarmRepair;
                 case "eanullguards": return Instantiator.kEaNullGuards;
                 case "showstagethrowables": return Instantiator.kShowStageThrowables;
                 case "firepitchair": return Instantiator.kFirePitChair;
@@ -2333,6 +2637,14 @@ namespace Ts3Fixes
                 case "picnicexit": return Instantiator.kPicnicExit;  // ON (PicnicExit.cs, docs/645 §1)
                 case "poolfailmemo": return Instantiator.kPoolFailMemo;  // ON (PoolFailMemo.cs, docs/645 §2)
                 case "objfailmemo": return Instantiator.kObjFailMemo;  // ON (ObjFailMemo.cs, docs/650)
+                case "owidlehome": return Instantiator.kOwIdleHome;  // on (OwIdleHome.cs, docs/903)
+                case "objfailmemohh": return Instantiator.kObjFailMemoHh;  // docs/939 §3 (ObjFailMemo.cs), household variant, off
+                case "penwait": return Instantiator.kPenWait;  // ON in the v0.3.4 RC docs/939 §2 (PenWait.cs), EA bug fix
+                case "penwaithh": return Instantiator.kPenWaitHh;  // docs/939 §2 (PenWait.cs), household variant, off
+                case "flagwait": return Instantiator.kFlagWait;  // ON in the v0.3.4 RC docs/939 §5 (FlagWait.cs), EA bug fix
+                case "flagwaithh": return Instantiator.kFlagWaitHh;  // docs/939 §5 (FlagWait.cs), household variant, off
+                case "inventorybuffsweep": return Instantiator.kInventoryBuffSweep;  // docs/793 (InvBuffSweep.cs): buffs EA holds paused for an inventory item released when the item is gone, ON in the v0.3.5 RC
+                case "inventorybuffsweephh": return Instantiator.kInventoryBuffSweepHh;  // docs/793: the same for household and selected Sims (acts only with inventorybuffsweep), ON
                 case "owelevidle": return Instantiator.kOwElevIdle;  // ON (OwElevIdle.cs, docs/655)
                 case "socialunlinkend": return Instantiator.kSocialUnlinkEnd;  // ON (SocialUnlinkEnd.cs, docs/650 §3)
                 case "perfjobmissedlistener": return Instantiator.kPerfJobMissedListener;  // ON (PerfJobMissedListener.cs, docs/654 §1)
@@ -2392,6 +2704,19 @@ namespace Ts3Fixes
                 case "daycarequit": return Instantiator.kDaycareQuit;
                 case "privateeyecase": return Instantiator.kPrivateEyeCase;
                 case "weddingcancel": return Instantiator.kWeddingCancel;
+                case "datenpcask": return Instantiator.kDateNpcAsk;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DatingFix.cs, docs/2050)
+                case "datenpcaskhh": return Instantiator.kDateNpcAskHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "jiltbreakup": return Instantiator.kJiltBreakUp;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DatingFix.cs, docs/2050)
+                case "jiltbreakuphh": return Instantiator.kJiltBreakUpHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "dateresult": return Instantiator.kDateResult;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DatingFix.cs, docs/2050)
+                case "dateresulthh": return Instantiator.kDateResultHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "groupmotiveraise": return Instantiator.kGroupMotiveRaise;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DatingFix.cs, docs/2050)
+                case "groupmotiveraisehh": return Instantiator.kGroupMotiveRaiseHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "ceremonylisten": return Instantiator.kCeremonyListen;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DatingFix.cs, docs/2050)
+                case "ceremonylistenhh": return Instantiator.kCeremonyListenHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "attractioncallgate": return Instantiator.kAttractionCallGate;  // EA bug fix, ON (DatingFix.cs, docs/2050)
+                case "nemesispartner": return Instantiator.kNemesisPartner;  // EA bug fix, ON (DatingFix.cs, docs/2050)
+                case "phonedatecooldown": return Instantiator.kPhoneDateCooldown;  // EA bug fix, ON (DatingFix.cs, docs/2050)
                 case "ghostspawnargs": return Instantiator.kGhostSpawnArgs;
                 case "moveinpartner": return Instantiator.kMoveInPartner;
                 case "reaperflow": return Instantiator.kReaperFlow;
@@ -2411,6 +2736,10 @@ namespace Ts3Fixes
                 case "upgradefailalarm": return Instantiator.kUpgradeFailAlarm;
                 case "repairtimecache": return Instantiator.kRepairTimeCache;
                 case "burglaridle": return Instantiator.kBurglarIdle;
+                case "wwagonexit": return Instantiator.kWwagonExit;  // off (SituWatch.cs, docs/964 s3.1)
+                case "burglarreact": return Instantiator.kBurglarReact;  // off (SituWatch.cs, docs/964 s3.2)
+                case "copbreakleave": return Instantiator.kCopBreakLeave;  // off (SituWatch.cs, docs/964 s3.3)
+                case "timetravelleave": return Instantiator.kTimeTravelLeave;  // off (SituWatch.cs, docs/964 s3.4)
                 case "burglarapt": return Instantiator.kBurglarApt;
                 case "gigwaitleave": return Instantiator.kGigWaitLeave;
                 case "sculptpose": return Instantiator.kSculptPose;
@@ -2425,15 +2754,39 @@ namespace Ts3Fixes
                 case "fireactivejob": return Instantiator.kFireActiveJob;
                 case "firegreet": return Instantiator.kFireGreet;
                 case "horseshoesolo": return Instantiator.kHorseshoeSolo;
+                case "turnrealwalk": return Instantiator.kTurnRealWalk;  // SibFix.cs (docs/950 �2), off
+                case "inusesweep": return Instantiator.kInUseSweep;  // ON in the v0.3.4 RC InUseSweep.cs (docs/961)
+                case "inusesweephh": return Instantiator.kInUseSweepHousehold;  // InUseSweep.cs (docs/961), off
+                case "inusesweeplog": return Instantiator.kInUseSweepLog;  // InUseSweep.cs (docs/961), off
+                case "siteatchair": return Instantiator.kSitEatChair;  // ON in the v0.3.4 RC InUseDirect.cs (docs/961 �7)
+                case "siteatchairhh": return Instantiator.kSitEatChairHousehold;  // InUseDirect.cs (docs/961 �7), off
+                case "napseat": return Instantiator.kNapSeat;  // ON in the v0.3.4 RC InUseDirect.cs (docs/961 �7)
+                case "napseathh": return Instantiator.kNapSeatHousehold;  // InUseDirect.cs (docs/961 �7), off
+                case "tileguard": return Instantiator.kTileGuard;  // ON in the v0.3.4 RC InUseDirect.cs (docs/961 �7)
+                case "tileguardhh": return Instantiator.kTileGuardHousehold;  // InUseDirect.cs (docs/961 �7), off
+                case "resetcleanuplog": return Instantiator.kResetCleanupLog;  // InUseDirect.cs (docs/961 �7.4), probe, off
                 case "fglinbound": return Instantiator.kFglInBound;  // FglInBound.cs (docs/682 §9): FindGoodLocationNearby's indoors stage announced to ts3native [FglInside] (no placement tests on tiles without a room; EA's answer), off
-                case "minirelset": return Instantiator.kMiniRelSet;  // on (AlgoSweep665.cs, docs/665 �3.1), exact speedup
+                case "minirelset": return Instantiator.kMiniRelSet;  // on (AlgoSweep665.cs, docs/665 §3.1), exact speedup
+                case "randposbasement": return Instantiator.kRandPosBasement;  // ON in the v0.3.4 RC BasementSweep.cs (docs/728): Lot.GetRandomPosition's default floor list also holds the lot's basement levels (EA's 0..4 skips them)
+                case "sprinklersnowshelter": return Instantiator.kSprinklerSnowShelter;  // BasementSweep.cs (docs/728): the auto-water alarm runs a sheltered (greenhouse, basement, indoor) sprinkler under snow too, off
                 case "nearestlotlazy": return Instantiator.kNearestLotLazy;  // NearestLot.cs (docs/677): GetNearestLot tests the nearest lots first, on
-                case "stucktaskflag": return Instantiator.kStuckTaskFlag;  // docs/662 �2: the stuck check's flag per task (FewerPlans.cs), on
-                case "watchdogbusydefer": return Instantiator.kWatchdogBusyDefer;  // docs/662 �3: a refused A1 watchdog START answers no verdict now (StutterSweep.cs), off
+                case "stucktaskflag": return Instantiator.kStuckTaskFlag;  // docs/662 §2: the stuck check's flag per task (FewerPlans.cs), on
+                case "watchdogbusydefer": return Instantiator.kWatchdogBusyDefer;  // docs/662 §3: a refused A1 watchdog START answers no verdict now (StutterSweep.cs), off
                 case "safespotnospot": return Instantiator.kSafeSpotNoSpot;  // Fixes.cs SafeSpotBody (the s152-s189 runs): one failed fresh search ends the call, remembered 30 sim-min, off
                 case "fglnonescan": return Instantiator.kFglnOneScan;  // RouteRelax.cs (docs/675): one scan for FindGoodLocationNearby's lot-wide stages, ON (2026-11-28 import)
                 case "fglnnearspot": return Instantiator.kFglnNearSpot;  // RouteRelax.cs (docs/675): nearest valid spot instead of any indoor spot first (NPC Sims), relaxed rule, off
                 case "followerlasttry": return Instantiator.kFollowerLastTry;  // RouteRelax.cs (docs/675): full ring on an NPC follower's last meet-up try, relaxed rule, ON (2026-11-28 import)
+                case "fglcensus": return Instantiator.kFglCensus;  // FglFamily.cs (docs/931): FindGoodLocationNearby / PlaceAtGoodLocation callers, measurement only, off
+                case "fglnmemo": return Instantiator.kFglnMemo;  // ON in the v0.3.4 RC FglFamily.cs (docs/931): FindGoodLocationNearby spot cache + failure memo per object, lot, start tile (NPC tasks)
+                case "fglnmemohh": return Instantiator.kFglnMemoHh;  // FglFamily.cs: fglnmemo for household, selected and unknown Sims too, off
+                case "fglnadjroom": return Instantiator.kFglnAdjRoom;  // ON in the v0.3.4 RC FglFamily.cs (docs/931): EA bug, the adjoining-rooms stage searches from the start room, not the object room (NPC tasks)
+                case "fglnsaneany": return Instantiator.kFglnSaneAny;  // ON in the v0.3.4 RC FglFamily.cs (docs/931): before EA's constraint-free "anywhere" stage, one lot search with Routable kept (PreferEmptyTiles / StayInRoom dropped), NPC tasks
+                case "fglnsaneanyhh": return Instantiator.kFglnSaneAnyHh;  // FglFamily.cs: fglnsaneany for household, selected and unknown Sims too, off
+                case "fglsocialmid": return Instantiator.kFglSocialMid;  // ON in the v0.3.4 RC FglFamily.cs (docs/931): outdoor two-person social jig from the Sims' midpoint before the mailbox / after step 1 fails, NPC pairs
+                case "fglsocialmidhh": return Instantiator.kFglSocialMidHh;  // FglFamily.cs: fglsocialmid for household, selected and unknown Sims too, off
+                case "fglropfloor": return Instantiator.kFglRopFloor;  // ON in the v0.3.4 RC FglFamily.cs (docs/931): outdoor-only PlaceObjectOnLot with no ValidFloors starts on floor 0, NPC tasks off the active lot
+                case "fglropfloorhh": return Instantiator.kFglRopFloorHh;  // FglFamily.cs: fglropfloor for household Sims and the active lot too, off
+                case "fglnadjroomhh": return Instantiator.kFglnAdjRoomHh;  // FglFamily.cs: fglnadjroom for household, selected and unknown Sims too, off
                 case "fglinboundhh": return Instantiator.kFglInBoundHousehold;  // FglInBound.cs (docs/682): fglinbound for household and selected Sims too, off
                 case "fireleftover": return Instantiator.kFireLeftover;
                 case "aptgasleak": return Instantiator.kAptGasLeak;
@@ -2442,9 +2795,14 @@ namespace Ts3Fixes
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
+                case "houseboatwait": return Instantiator.kHouseboatWait;  // HouseboatWait.cs (docs/711): bound an NPC helm driver's wait for safe to route, default off
+                case "houseboatwaitlog": return Instantiator.kHouseboatWaitLog;  // HouseboatWait.cs (docs/711): log long houseboat waits, default off
+                case "houseboathelmend": return Instantiator.kHouseboatHelmEnd;  // HouseboatWait.cs (docs/711 �7): an unseen NPC's still Helm+ReturnToPort ends, the boat returns on EA's autopilot, default off
                 case "standwaitfixhh": return Instantiator.kStandWaitFixHousehold;  // StandWait.cs (docs/686): standwaitfix for household and selected Sims too, off
                 case "standwaitsocial": return Instantiator.kStandWaitSocial;  // StandWaitSocial.cs (docs/686 §30): a social half whose spot cannot be reached without people either ends its stand-and-wait after 2 failed passes, NPCs, ON (2026-11-29 decision)
                 case "standwaitsocialhh": return Instantiator.kStandWaitSocialHh;  // StandWaitSocial.cs (docs/686 §30): household and selected Sims too, off
+                case "standwaitnodest": return Instantiator.kStandWaitNoDest;  // ON in the v0.3.4 RC StandWaitNoDest.cs (docs/955 �2): a stand-and-wait whose people-free passes find no destination ends as the timeout ends it
+                case "standwaitnodesthh": return Instantiator.kStandWaitNoDestHh;  // StandWaitNoDest.cs (docs/955 �2): household and selected Sims too, off
                 case "sharelanes": return Instantiator.kShareLanes;  // ShareLanes.cs (docs/686 §8): a stair, door, gate or ladder lane held from the other end is shared; a portal closed by standing Sims is tried without people at once, off
                 case "sharelaneshh": return Instantiator.kShareLanesHousehold;  // ShareLanes.cs: sharelanes for household and selected Sims too (as the arriving Sim and as a lane holder), off
                 case "laddershare": return Instantiator.kLadderShare;  // ShareLanes.cs (docs/686 §8): a ladder climb does not wait for its turn in the ladder's line, off
@@ -2453,8 +2811,14 @@ namespace Ts3Fixes
                 case "stairflow": return Instantiator.kStairFlow;  // StairFlow.cs (docs/686 §32): straight stairs walked into and out of without the stop / start animation when the walk already heads along the lane, NPCs, ON (2026-11-28 import)
                 case "stairflowhh": return Instantiator.kStairFlowHousehold;  // StairFlow.cs (docs/686 §32): household and selected Sims too, off
                 case "stairtimelog": return Instantiator.kStairTimeLog;  // StairFlow.cs (docs/686 §32): one line per stair, ladder or spiral use with approach, first-step and on-stairs times, off
+                case "ladderkeep": return Instantiator.kLadderKeep;  // ON in the v0.3.4 RC LadderKeep.cs (docs/992): a replan request in the last steps to a ladder is kept for the game's replan after the climb
+                case "ladderkeephh": return Instantiator.kLadderKeepHousehold;  // LadderKeep.cs: household and selected Sims too (default off in the import: household Sims stay vanilla until a household run)
+                case "spiralkeep": return Instantiator.kSpiralKeep;  // ON in the v0.3.4 RC LadderKeep.cs (docs/992): the same for spiral stairs
+                case "spiralkeephh": return Instantiator.kSpiralKeepHousehold;  // LadderKeep.cs: household and selected Sims too
                 case "spiralsharehh": return Instantiator.kSpiralShareHousehold;  // ShareLanes.cs: spiralshare for household and selected Sims too, off
                 case "simpass": return Instantiator.kSimPass;  // ShareLanes.cs (docs/686 §8): a walking Sim with only Sims in its way walks through them (the game's ignore-obstacles timer) instead of the stand-and-wait, off
+                case "stairstop": return Instantiator.kStairStop;  // ON in the v0.3.4 RC StairStop.cs (docs/697): the walk to a stair / spiral / ladder lane start goes on past Sims at the lane (game's ignore-obstacles timer) instead of stop, free the lane, wait and start over
+                case "stairstophh": return Instantiator.kStairStopHh;  // the same for household and selected Sims, off (imported off; acts only with stairstop)
                 case "simpasshh": return Instantiator.kSimPassHousehold;  // ShareLanes.cs: simpass for household and selected Sims too (as walker and as the Sim walked through), off
                 case "angleentry": return Instantiator.kAngleEntry;  // ShareLanes.cs (docs/686 §8): stairs and ladders climbed from below are approached by a point plan without facing, off
                 case "angleentryhh": return Instantiator.kAngleEntryHousehold;  // ShareLanes.cs: angleentry for household and selected Sims too, off
@@ -2462,6 +2826,11 @@ namespace Ts3Fixes
                 case "clipwait": return Instantiator.kClipWait;  // ClipWait.cs (docs/686 §9): a Sim that stood past the grace with only Sims or pets in its way walks through them, off
                 case "clipwaithh": return Instantiator.kClipWaitHousehold;  // ClipWait.cs: clipwait for household and selected Sims too (as walker and as the Sim walked through), off
                 case "petrelax": return Instantiator.kPetRelax;  // PetRelax.cs (docs/686 §11): small pets and the Sims around them walk through each other at once, lying pets are not obstacles, no lie-down on a lane end, off
+                case "portalask": return Instantiator.kPortalAsk;  // ON in the v0.3.4 RC (PortalAsk.cs, docs/987)
+                case "portalaskhh": return Instantiator.kPortalAskHousehold;  // off (PortalAsk.cs: portalask for household, selected and unknown-scope Sims too)
+                case "portalasklog": return Instantiator.kPortalAskLog;  // off (PortalAsk.cs: census only, installs the hook, counts, never locks)
+                case "boxstallwait": return Instantiator.kBoxStallWait;  // ON in the v0.3.4 RC (BoxStallWait.cs, docs/987)
+                case "boxstallwaithh": return Instantiator.kBoxStallWaitHousehold;  // off (BoxStallWait.cs: the wait cap for household, selected and unknown-scope Sims too)
                 case "petrelaxhh": return Instantiator.kPetRelaxHousehold;  // PetRelax.cs: petrelax for household and selected Sims and pets too, off
                 case "petrelaxlog": return Instantiator.kPetRelaxLog;  // PetRelax.cs (docs/686 §11): one line per act, off
                 case "dnpsubjzero": return Instantiator.kDnpSubjZero;  // LifetimeWishCost.cs (docs/695): a wish subject's SimDescription read for id 0 answers the miss without the household walk / Urnstone query, every Sim, off
@@ -2475,7 +2844,7 @@ namespace Ts3Fixes
                 case "showertogether": return Instantiator.kShowerTogether;  // ShowerShare.cs (docs/686 §15): an NPC joins its romantic partner (young adult or older) in a shower or all-in-one bathroom, no line, off
                 case "showertogetherhh": return Instantiator.kShowerTogetherHousehold;  // ShowerShare.cs: the same for household and selected Sims, off
                 case "showerpee": return Instantiator.kShowerPee;  // ShowerShare.cs (docs/686 §15): an NPC that has to pee with no usable toilet on the lot takes a shower that refills its bladder, off
-                case "showerpeehh": return Instantiator.kShowerPeeHousehold;  // ShowerShare.cs: the same for household and selected Sims, off
+                case "showerpeehh": return Instantiator.kShowerPeeHousehold;  // ShowerShare.cs: the same for household and selected Sims, ON (Rodney 2026-12-19)
                 case "showersharelog": return Instantiator.kShowerShareLog;  // ShowerShare.cs: one line per showertogether / showerpee act, off
                 case "elevskip": return Instantiator.kElevSkip;  // ElevSkip.cs (docs/686 §33): an unseen NPC the elevator doors refused is set at the doors its ride ends at, and the game replans, ON by default (import 2026-11-27)
                 case "elevskiphh": return Instantiator.kElevSkipHousehold;  // ElevSkip.cs (docs/686 §33): household and selected Sims and NPCs in view too, after kElevSkipHhWait sim-minutes, with EA's fade, off
@@ -2487,24 +2856,36 @@ namespace Ts3Fixes
                 case "elevtriplog": return Instantiator.kElevTripLog;  // ElevSkip.cs (docs/686 §33): one line per car launch (riders, wait in the car), per Sim set through and per parked-car boarding, off
                 case "elevparked": return Instantiator.kElevParked;  // ElevParked.cs (docs/686 §34): an NPC boarding at closed doors where the column's car stands gets the doors opened at once instead of EA's 7 sim-minute call, ON by default (import 2026-11-27)
                 case "elevparkedhh": return Instantiator.kElevParkedHousehold;  // ElevParked.cs (docs/686 §34): household and selected Sims too, off
+                case "elevhold": return Instantiator.kElevHold;  // ON in the v0.3.4 RC ElevHold.cs (docs/952): a held car with NPC riders launches once nobody can still board, or waits a little for a joiner it would just miss
+                case "elevholdhh": return Instantiator.kElevHoldHousehold;  // ElevHold.cs (docs/952): household and selected riders too, off
+                case "bathtwin": return Instantiator.kBathTwin;  // ON in the v0.3.4 RC BathTwin.cs (docs/953): an NPC that standwaitlocked turns away from a private bathroom walks on to a free toilet / sink / shower / bath of the same kind
+                case "bathtwinhh": return Instantiator.kBathTwinHousehold;  // BathTwin.cs (docs/953): household and selected Sims too (never a player's order), off
                 case "poolshare": return Instantiator.kPoolShare;  // PoolShare.cs (docs/686 §35): a pool ladder lane held from the other end is shared (sharelanes' search), NPCs, off
                 case "poolsharehh": return Instantiator.kPoolShareHousehold;  // PoolShare.cs (docs/686 §35): household and selected Sims too, off
                 case "crowdport": return Instantiator.kCrowdPort;  // CrowdPort.cs (docs/686 §19): an NPC at a crowded elevator, rabbit hole door or station skips the queue by the game's own teleport paths; NPC exits leave together, off
                 case "crowdporthh": return Instantiator.kCrowdPortHousehold;  // CrowdPort.cs: the same for household and selected Sims, off
                 case "crowdportlog": return Instantiator.kCrowdPortLog;  // CrowdPort.cs (docs/686 §19): one line per act, off
-                case "rhexitshare": return Instantiator.kRhExitShare;  // RhExitShare.cs (docs/686 �50): an NPC leaving a rabbit hole whose exit slots are all held comes out by one (kRhExitGap after the Sim before it), off
-                case "rhexitsharehh": return Instantiator.kRhExitShareHh;  // RhExitShare.cs (docs/686 �50): household and selected Sims too, off
+                case "rhexitshare": return Instantiator.kRhExitShare;  // RhExitShare.cs (docs/686 §50): an NPC leaving a rabbit hole whose exit slots are all held comes out by one (kRhExitGap after the Sim before it), off
+                case "rhexitsharehh": return Instantiator.kRhExitShareHh;  // RhExitShare.cs (docs/686 §50): household and selected Sims too, OFF (teleport, docs/1024)
                 case "standwaitlog": return Instantiator.kStandWaitLog;  // StandWait.cs (docs/686): one line per wait with blocked cycles, off
                 case "reactoverlay": return Instantiator.kReactOverlay;  // ReactOverlay.cs (docs/686 §26): a busy NPC standing or seated reacts at once as EA's overlay, a stale queued reaction is dropped, off
                 case "reactoverlayhh": return Instantiator.kReactOverlayHh;  // ReactOverlay.cs (docs/686 §26): household and selected Sims too, off
                 case "reactoverlaylog": return Instantiator.kReactOverlayLog;  // ReactOverlay.cs (docs/686 §26): one line per case, off
+                case "hotcallcensus": return Instantiator.kHotCallCensus;  // HotCallCensus.cs (docs/960): read-only caller census of World_FindGoodLocation / Query_GetObjects, off
+                case "petidlerearm": return Instantiator.kPetIdleRearm;  // PetIdle.cs (docs/891): a pet whose standing idle machine holds the graph defaults gets EA's SetDefaultIdleAnim, off (detector logs either way)
+                case "petidletrace": return Instantiator.kPetIdleTrace;  // PetIdleTrace.cs (docs/891 §7): one line per pet idle pick, diagnostic, off (its swap only when on at load)
+                case "petidleversion": return Instantiator.kPetIdleVersion;  // PetIdleVersion.cs (docs/891 §8): BaseGame-tagged pet idles tagged EP5 at world load, the Sim-shaped stretch, off
+                case "petreactionclips": return Instantiator.kPetReactionClips;  // PetReactionClips.cs (docs/891 §9): four pet reaction rows naming missing clips get existing ones at world load, off
                 case "reachcache": return Instantiator.kReachCache;  // ReachCache.cs (docs/688): an NPC's plan to rooms behind portals locked for it fails at once, autonomy skips the pair, off
                 case "reachcachehh": return Instantiator.kReachCacheHh;  // ReachCache.cs: household and selected Sims, off
                 case "reachcachelog": return Instantiator.kReachCacheLog;  // ReachCache.cs: verify every refusal verdict against the real plan (WRONG count), off
                 case "blockeduse": return Instantiator.kBlockedUse;  // BlockedUse.cs (docs/686 §10): an NPC whose route to an object's slot fails on furniture or a wall walks the last stretch through objects or is put on the slot, and back afterwards, off
                 case "blockedusehh": return Instantiator.kBlockedUseHousehold;  // BlockedUse.cs: the same for household and selected Sims (stands alone), off
                 case "makebedboth": return Instantiator.kMakeBedBoth;  // MakeBedBoth.cs (docs/686 §13): an NPC makes a bed half it cannot reach from the other side, off
+                case "sprinklerbasement": return Instantiator.kSprinklerBasement;  // ON in the v0.3.4 RC SprinklerBasement.cs (docs/745): a sprinkler on a basement level waters, puts out and wets its own room like on any other level
                 case "barcloseorphan": return Instantiator.kBarCloseOrphan;  // ON (BarCloseOrphan.cs, docs/661 §3.1)
+                case "frontdoornull": return Instantiator.kFrontDoorNull;  // ON in the v0.3.4 RC (FrontDoorNull.cs, docs/698)
+                case "frontdoornullhh": return Instantiator.kFrontDoorNullHh;  // off (FrontDoorNull.cs, docs/698)
                 case "venueintensity": return Instantiator.kVenueIntensity;  // ON (VenueIntensity.cs, docs/661 §3.2)
                 case "caspropagateoutfits": return Instantiator.kCasPropagateOutfits;  // ON (CasPropagate.cs, docs/658 §6.1)
                 case "caspropagateextra": return Instantiator.kCasPropagateExtra;  // ON (CasPropagate.cs, docs/658 §6.2)
@@ -2515,9 +2896,31 @@ namespace Ts3Fixes
                 case "optionsnoopapply": return Instantiator.kOptionsNoopApply;  // ON (OptionsNoopApply.cs, docs/658 §7.3)
                 case "makebedbothhh": return Instantiator.kMakeBedBothHousehold;  // MakeBedBoth.cs: the same for household and selected Sims (stands alone), off
                 case "makebedbothlog": return Instantiator.kMakeBedBothLog;  // MakeBedBoth.cs (docs/686 §13): one line per act, off
+                case "bunkmakebed": return Instantiator.kBunkMakeBed;  // BunkMakeBed.cs (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots, NPCs, ON in the v0.3.5 RC
+                case "bunkmakebedhh": return Instantiator.kBunkMakeBedHousehold;  // BunkMakeBed.cs: the same for household and selected Sims (stands alone), ON in the v0.3.5 RC
                 case "reachuse": return Instantiator.kReachUse;  // ReachUse.cs (docs/686 §12): an NPC's chore (fire, mop, pick up, plant) whose spot is closed is done from within reach; chores at a slot get blockeduse's rules, off
                 case "reachusehh": return Instantiator.kReachUseHousehold;  // ReachUse.cs: the same for household and selected Sims (stands alone), off
                 case "reachuselog": return Instantiator.kReachUseLog;  // ReachUse.cs (docs/686 §12): one line per act, off
+                case "reachuse2": return Instantiator.kReachUse2;  // ON in the v0.3.4 RC ReachUse2.cs (docs/626): an NPC's kitchen, food or carry task whose spot objects close is done through them (grace, clip walk, near spot, faded snap of 2 m at most)
+                case "reachuse2hh": return Instantiator.kReachUse2Household;  // ReachUse2.cs: the same for household and selected Sims (needs reachuse2), off
+                case "reachmore": return Instantiator.kReachMore;  // ReachAssist.cs (docs/624): an NPC's walk to a ring round a Sim (birthday cheer, scare) that objects close goes through ReachAssist (grace, clip walk, near spot; no snap), ON in the v0.3.5 RC
+                case "reachmorehh": return Instantiator.kReachMoreHousehold;  // ReachAssist.cs: the same for household and selected Sims (needs reachmore), off
+                case "reachdoor": return Instantiator.kReachDoor;  // ReachDoor.cs (docs/624 §5): door openings in the older reach fixes' wall tests and near plans, NPCs, off
+                case "reachdoorhh": return Instantiator.kReachDoorHousehold;  // the same for household and selected Sims (needs reachdoor), off
+                case "reachprop": return Instantiator.kReachProp;  // ReachDoor.cs / ReachAssistCore.cs (docs/624 §5): come-and-see through ReachAssist, NPCs, ON in the v0.3.5 RC
+                case "reachprophh": return Instantiator.kReachPropHousehold;  // the same for household and selected Sims (needs reachprop), off
+                case "reachplay": return Instantiator.kReachPlay;  // ReachPlay.cs (docs/733): dance, crib, jig slots, catch, tag through ReachAssist, NPCs, ON in the v0.3.5 RC
+                case "reachplayhh": return Instantiator.kReachPlayHousehold;  // the same for household and selected Sims, and a household parent's put-down (needs reachplay), off
+                case "doorstop": return Instantiator.kDoorStop;  // StairStop.cs (docs/737): the walk to a door / arch / gate lane start goes on past Sims at the door (game's ignore-obstacles timer) instead of an emergency stop, the door closing and a wait, NPCs, ON in the v0.3.5 RC
+                case "doorstophh": return Instantiator.kDoorStopHh;  // the same for household and selected Sims, off (acts only with doorstop), off
+                case "doorseatopen": return Instantiator.kDoorSeatOpen;  // DoorSeat.cs (docs/737): doorseat also finds a door by its opening (routing slots), not only by its Position, off
+                case "frontroomonce": return Instantiator.kFrontRoomOnce;  // FrontRoom.cs (docs/737): the front-door room walk counts each linked room once (EA's visited table), NPC lots, off
+                case "frontroomoncehh": return Instantiator.kFrontRoomOnceHh;  // the same on the player's household lot, off
+                case "socialjigclip": return Instantiator.kSocialJigClip;  // SocialJigClip.cs (docs/761): an NPC's route that only another pair's social jig blocks walks through the jig after the grace, ON in the v0.3.5 RC
+                case "socialjigcliphh": return Instantiator.kSocialJigClipHousehold;  // SocialJigClip.cs: the same for household and selected Sims (needs socialjigclip), off
+                case "reachuse2log": return Instantiator.kReachUse2Log;  // ReachUse2.cs (docs/626): one line per act, off
+                case "fireclip": return Instantiator.kFireClip;      // ON in the v0.3.4 RC FireClip.cs (docs/629): put-out with no plan to any tile walks / clips / snaps after the grace, NPCs
+                case "firecliphh": return Instantiator.kFireClipHh;  // same for household and selected Sims, ON
                 case "viewlenient": return Instantiator.kViewLenient;  // ViewLenient.cs (docs/686 §16): an NPC whose route to contemplate, view or watch fails looks from where it stands or the nearest place with a view, no balloon, off
                 case "viewlenienthh": return Instantiator.kViewLenientHousehold;  // ViewLenient.cs: the same for household and selected Sims (stands alone), off
                 case "viewlenientlog": return Instantiator.kViewLenientLog;  // ViewLenient.cs (docs/686 §16): one line per act, off
@@ -2539,6 +2942,10 @@ namespace Ts3Fixes
                 case "hauntedumbrella": return Instantiator.kHauntedUmbrella;
                 case "permazombiemoon": return Instantiator.kPermaZombieMoon;
                 case "steadygigmiss": return Instantiator.kSteadyGigMiss;
+                case "showstagerelease": return Instantiator.kShowStageRelease;  // ON in the v0.3.4 RC ShowStageRelease.cs (docs/973 2)
+                case "showstagereleasehh": return Instantiator.kShowStageReleaseHh;
+                case "npcshowautonomy": return Instantiator.kNpcShowAutonomy;  // ON in the v0.3.4 RC ShowtimeLogic.cs (docs/973 3)
+                case "npcshowautonomyhh": return Instantiator.kNpcShowAutonomyHh;
                 case "npcshowstuck": return Instantiator.kNpcShowStuck;
                 case "gigpullaudience": return Instantiator.kGigPullAudience;
                 case "lunacysocials": return Instantiator.kLunacySocials;
@@ -2564,6 +2971,14 @@ namespace Ts3Fixes
                 case "resumetns": return Instantiator.kResumeTns;
                 case "unitravelflag": return Instantiator.kUniTravelFlag;
                 case "returnhomealarms": return Instantiator.kReturnHomeAlarms;
+                case "earlydepcap": return Instantiator.kEarlyDepCap;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "vachomerezone": return Instantiator.kVacHomeRezone;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "tripbillsmerge": return Instantiator.kTripBillsMerge;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "midlifetripmerge": return Instantiator.kMidlifeTripMerge;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "lasttriptime": return Instantiator.kLastTripTime;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "tripcostreset": return Instantiator.kTripCostReset;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "dyingtripend": return Instantiator.kDyingTripEnd;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "portalboarding": return Instantiator.kPortalBoarding;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
                 case "phonefixup": return Instantiator.kPhoneFixUp;
                 case "phonegive": return Instantiator.kPhoneGive;
                 case "wildherdmother": return Instantiator.kWildHerdMother;
@@ -2574,6 +2989,10 @@ namespace Ts3Fixes
                 case "artsellnoartist": return Instantiator.kArtSellNoArtist;
                 case "royaltyorphan": return Instantiator.kRoyaltyOrphan;
                 case "promoteshift": return Instantiator.kPromoteShift;
+                case "beeperend": return Instantiator.kBeeperEnd;  // ON in the v0.3.4 RC Career2.cs (docs/978): the end of a pager call-out no longer cancels what a Sim outside the work interaction is doing
+                case "beeperendhh": return Instantiator.kBeeperEndHousehold;  // Career2.cs (docs/978): beeperend for household Sims, off
+                case "skipworkstale": return Instantiator.kSkipWorkStale;  // ON in the v0.3.4 RC Career2.cs (docs/978 section 4): the skipping-work alarm of a left school or part-time job is dropped
+                case "medalarmnull": return Instantiator.kMedAlarmNull;  // ON in the v0.3.4 RC Career2.cs (docs/979): Medical.RemoveLotAlarm with no Sim object clears the handle instead of throwing
                 case "gotoworkstale": return Instantiator.kGoToWorkStale;
                 case "handsetreset": return Instantiator.kHandsetReset;
                 case "flowersinuse": return Instantiator.kFlowersInUse;
@@ -2606,10 +3025,11 @@ namespace Ts3Fixes
                 case "lotmgrcallbacks": return Instantiator.kLotMgrCallbacks;  // docs/611 §2 (LotCallbacks80.cs), EA bug fix, off
                 case "fireplaceherb": return Instantiator.kFireplaceHerb;  // docs/611 §3 (LotCallbacks80.cs), EA bug fix, off
                 case "rummagebcast": return Instantiator.kRummageBcast;  // docs/611 §4 (LotCallbacks80.cs), EA bug fix, off
-                case "stairwaitend": return Instantiator.kStairWaitEnd;  // docs/612 §2 (StairDup82.cs), EA bug fix, off
+                case "stairwaitend": return Instantiator.kStairWaitEnd;  // docs/612 §2 (StairDup82.cs), EA bug fix, ON (NPCs)
+                case "stairwaitendhh": return Instantiator.kStairWaitEndHh;  // docs/612 §2 (StairDup82.cs): household stair wait walks through after 5 sim-min, never a reset, off
                 case "privacyroom": return Instantiator.kPrivacyRoom;  // PrivacyRoom.cs, EA bug fix, ON (2026-11-29 decision)
                 case "bathroomwait": return Instantiator.kBathroomWait;  // BathroomWait.cs, ON (2026-11-29 decision)
-                case "privacyshoo": return Instantiator.kPrivacyShoo;  // PrivacyShoo.cs (docs/686 �49), EA bug fix, NPC shooers, off
+                case "privacyshoo": return Instantiator.kPrivacyShoo;  // PrivacyShoo.cs (docs/686 §49), EA bug fix, NPC shooers, off
                 case "privacyshoohh": return Instantiator.kPrivacyShooHousehold;  // PrivacyShoo.cs, household and selected shooers too, off
                 case "privacyshoolog": return Instantiator.kPrivacyShooLog;  // PrivacyShoo.cs, one line per room clearing, off
                 case "fridgeline": return Instantiator.kFridgeLine;  // FridgeBusy.cs, NPCs, ON (#738)
@@ -2652,6 +3072,25 @@ namespace Ts3Fixes
                 case "wishsubjectgone": return Instantiator.kWishSubjectGone;  // docs/623 §3 (Wishes86.cs), EA bug fix, off
                 case "wishupdatelost": return Instantiator.kWishUpdateLost;  // docs/623 §4 (Wishes86.cs), EA bug fix, off
                 case "socialworkerpromise": return Instantiator.kSocialWorkerPromise;  // docs/623 §5 (Wishes86.cs), EA bug fix, off
+                case "wishlikingempty": return Instantiator.kWishLikingEmpty;  // docs/923 §1 (WishContent.cs), EA bug fix, ON in the v0.3.5 RC
+                case "wishfortunebranch": return Instantiator.kWishFortuneBranch;  // docs/923 §2 (WishContent.cs), EA bug fix, ON
+                case "wishfightwinner": return Instantiator.kWishFightWinner;  // docs/923 §3 (WishContent.cs), EA bug fix, ON
+                case "wishcaninelittle": return Instantiator.kWishCanineLittle;  // docs/923 §4 (WishContent.cs), EA bug fix, ON
+                case "wishfashionadvice": return Instantiator.kWishFashionAdvice;  // docs/923 §5 (WishContent.cs), EA bug fix, ON
+                case "wishgolfrange": return Instantiator.kWishGolfRange;  // docs/923 §6 (WishContent.cs), EA bug fix, ON
+                case "wishlifetimeload": return Instantiator.kWishLifetimeLoad;  // docs/923 §7 (WishContent.cs), EA bug fix, off
+                case "wishmealsubject": return Instantiator.kWishMealSubject;  // docs/923 §8 (WishContent.cs), EA bug fix, ON
+                case "wishtraitroothh": return Instantiator.kWishTraitRootHh;  // docs/923 §9 (WishContent.cs), EA bug fix, household-visible, ON in the v0.3.5 RC
+                case "wishnurturinghh": return Instantiator.kWishNurturingHh;  // docs/923 §10 (WishContent.cs), EA bug fix, household-visible, ON in the v0.3.5 RC
+                case "wishpromisedecayhh": return Instantiator.kWishPromiseDecayHh;  // docs/923 §16 (WishContent.cs), EA bug fix, household rule, ON in the v0.3.5 RC
+                case "wishgeyserrifthh": return Instantiator.kWishGeyserRiftHh;  // docs/923 §17 (WishContent.cs), EA bug fix, household rule, ON in the v0.3.5 RC
+                case "wishlearnskillhh": return Instantiator.kWishLearnSkillHh;  // docs/923 §18 (WishContent.cs), EA bug fix, household-visible, ON in the v0.3.5 RC
+                case "wishnolisthh": return Instantiator.kWishNoListHh;  // docs/923 §19 (WishContent.cs), EA bug fix, household-visible, ON in the v0.3.5 RC
+                case "wishschoolgatehh": return Instantiator.kWishSchoolGateHh;  // docs/923 §15 (WishContent.cs), EA bug fix, household rule, ON in the v0.3.5 RC
+                case "wishdateroothh": return Instantiator.kWishDateRootHh;  // docs/923 §14 (WishContent.cs), EA bug fix, household rule, off
+                case "wishpetgatehh": return Instantiator.kWishPetGateHh;  // docs/923 §13 (WishContent.cs), EA bug fix, household rule, off
+                case "wishfullmoonhh": return Instantiator.kWishFullMoonHh;  // docs/923 §12 (WishContent.cs), EA bug fix, household rule, ON in the v0.3.5 RC
+                case "wishphotosalehh": return Instantiator.kWishPhotoSaleHh;  // docs/923 §11 (WishContent.cs), EA bug fix, household-visible, ON in the v0.3.5 RC
                 case "enumcmpnobox": return Instantiator.kEnumCmpNoBox;  // docs/625 §2 (Alloc87Comparers.cs), exact allocation cut, off
                 case "alarmcmpnobox": return Instantiator.kAlarmCmpNoBox;  // docs/625 §3 (Alloc87Comparers.cs), exact allocation cut, off
                 case "alarmzeroperiod": return Instantiator.kAlarmZeroPeriod;  // docs/609 §6 (GameSpeed78.cs), EA bug fix (hang guard), off
@@ -2732,6 +3171,9 @@ namespace Ts3Fixes
                 case "sprelcount": return Instantiator.kSpRelCount;
                 case "spcollectnull": return Instantiator.kSpCollectNull;
                 case "spclonedict": return Instantiator.kSpCloneDict;
+                case "linestale": return Instantiator.kLineStale;  // ON in the v0.3.4 RC LineStale.cs (docs/686 §29): a line head whose action ended or sits queued behind another action leaves the line after 5 sim-min, NPC heads
+                case "linestalehh": return Instantiator.kLineStaleHh;  // LineStale.cs (docs/686 §29): household and selected heads too, off
+                case "linestalelog": return Instantiator.kLineStaleLog;  // LineStale.cs (docs/686 §29): one line per case, off
                 case "splotlookup": return Instantiator.kSpLotLookup;
                 case "spbucketindex": return Instantiator.kSpBucketIndex;
                 case "spcreatemovein": return Instantiator.kSpCreateMoveIn;
@@ -2750,8 +3192,13 @@ namespace Ts3Fixes
                 case "petpoolghost": return Instantiator.kPetPoolGhost;
                 case "eatpostonce": return Instantiator.kEatPostOnce;
                 case "motivemultonce": return Instantiator.kMotiveMultOnce;
-                case "rhimportcache": return Instantiator.kRhImportCache;  // RhImportCache.cs (docs/692 �7)
+                case "rhimportcache": return Instantiator.kRhImportCache;  // RhImportCache.cs (docs/692 §7)
                 case "rhimportcacheverify": return Instantiator.kRhImportCacheVerify;
+                case "taxiwarm": return Instantiator.kTaxiWarm;  // TaxiWarm.cs (docs/910 part 2)
+                case "shorememo": return Instantiator.kShoreMemo;  // ON in the v0.3.4 RC ShoreMemo.cs (docs/910 part 3)
+                case "shorememoverify": return Instantiator.kShoreMemoVerify;
+                case "servicewarm": return Instantiator.kServiceWarm;  // ServiceWarm.cs (docs/910 part 7)
+                case "servicechurnlog": return Instantiator.kServiceChurnLog;  // ServiceWarm.cs (docs/910 part 8), diagnostic
                 case "termlenguard": return Instantiator.kTermLenGuard;  // TermLenGuard.cs (docs/692 §2): academic multipliers with an out-of-range term length / course load count as 1 instead of throwing (Sim reset), every Sim, off
                 case "fightbroadcastend": return Instantiator.kFightBroadcastEnd;
                 case "reactioncopy": return Instantiator.kReactionCopy;
@@ -2841,6 +3288,16 @@ namespace Ts3Fixes
                 case "repairmanskill": return Instantiator.kRepairmanSkill;
                 case "roundupreturn": return Instantiator.kRoundUpReturn;
                 case "roundupgone": return Instantiator.kRoundUpGone;
+                case "policeprank": return Instantiator.kPolicePrank;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (ServiceFix.cs, docs/2040)
+                case "policeprankhh": return Instantiator.kPolicePrankHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "burglarcriminal": return Instantiator.kBurglarCriminal;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (ServiceFix.cs, docs/2040)
+                case "burglarcriminalhh": return Instantiator.kBurglarCriminalHh;  // the same for household and selected Sims, ON
+                case "maidactiveonly": return Instantiator.kMaidActiveOnly;  // EA bug fix, OFF (design: rotation play), never household Sims (ServiceFix.cs, docs/2040)
+                case "maidactiveonlyhh": return Instantiator.kMaidActiveOnlyHh;  // no effect on the maid wait: unknown scope never waits (docs/2040 section 4)
+                case "repoarrivesettle": return Instantiator.kRepoArriveSettle;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (ServiceFix.cs, docs/2040)
+                case "repoarrivesettlehh": return Instantiator.kRepoArriveSettleHh;  // the same for household and selected Sims, ON
+                case "carpoolreset": return Instantiator.kCarpoolReset;  // EA bug fix, OFF (no in-game run yet), service NPCs only (ServiceFix.cs, docs/2040)
+                case "maidbonehildaquit": return Instantiator.kMaidBonehildaQuit;  // EA bug fix, OFF (no in-game run yet), service NPCs only (ServiceFix.cs, docs/2040)
                 case "petharvestvfx": return Instantiator.kPetHarvestVfx;
                 case "displaycasereset": return Instantiator.kDisplayCaseReset;
                 case "suatgradebonus": return Instantiator.kSuatGradeBonus;
@@ -2890,8 +3347,24 @@ namespace Ts3Fixes
                 case "futuredescendantsize0": return Instantiator.kFutureDescendantSize0;
                 case "junglegymexitqueue": return Instantiator.kJungleGymExitQueue;
                 case "wildhorselot": return Instantiator.kWildHorseLot;
+                case "fridgeskip": return Instantiator.kFridgeSkip;          // off (FridgeSkip.cs, docs/895 §6): Put Away Leftovers takes another fridge after a failed one
+                case "fridgeskiphh": return Instantiator.kFridgeSkipHh;  // off (FridgeSkip.cs, docs/895 §6): the same for household and selected Sims, only with fridgeskip on
+                case "tendskip": return Instantiator.kTendSkip;              // off (TendSkip.cs, docs/895): a Tend Garden run does not re-plan to a plant whose route failed in the run
+                case "tendclip": return Instantiator.kTendClip;              // off (TendSkip.cs, docs/895 §2): a boxed-in plant is reached after the grace through only its blocking objects
+                case "tendcliphh": return Instantiator.kTendClipHh;  // off (TendSkip.cs, docs/895 §2): the same for household and selected Sims, only with tendclip on
+                case "tendskiphh": return Instantiator.kTendSkipHh;
+                case "reachmemofire": return Instantiator.kReachMemoFire;        // off (ReachMemo.cs, docs/721): fires an NPC could not reach are not re-planned until the lot's portals or fires change
+                case "reachmemodish": return Instantiator.kReachMemoDish;        // off (ReachMemoDish.cs, docs/721 �6): sinks / dishwashers an NPC's dish clean-up could not route to are not re-planned until the lot's portals change
+                case "reachmemodishhh": return Instantiator.kReachMemoDishHh;    // off (ReachMemoDish.cs, docs/721 �6): the same for household and selected Sims, only with reachmemodish on
+                case "reachmemofirehh": return Instantiator.kReachMemoFireHh;    // off (ReachMemo.cs, docs/721): the same for household and selected Sims
+                case "windowreachmemo": return Instantiator.kWindowReachMemo;    // off (WindowReachMemo.cs, docs/714): window extinguish spots with no destination are not re-planned (spread probe, NPCs)
+                case "windowreachmemohh": return Instantiator.kWindowReachMemoHh;  // off (WindowReachMemo.cs, docs/714): the same for household firefighters
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 §8.3)
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)
+                case "hudselectkeep": return Instantiator.kHudSelectKeep;  // off (HudSelectKeep.cs; hook installed only when on at load)
+                case "stalelevellog": return Instantiator.kStaleLevelLog;  // off, log only (StaleLevel.cs)
+                case "stalelevel": return Instantiator.kStaleLevel;  // off (StaleLevel.cs)
+                case "stalelevelhh": return Instantiator.kStaleLevelHh;  // off (StaleLevel.cs)
                 case "petlonghome": return Instantiator.kPetLongHome;        // off (PetLongHome.cs, docs/656 §8.2)
                 case "petarrivepoint": return Instantiator.kPetArrivePoint;  // off (PetArrivePoint.cs, docs/656 §4.1)
                 case "strayleave": return Instantiator.kStrayLeave;          // off (StrayLeave.cs, docs/656 §4.2)
@@ -2941,13 +3414,30 @@ namespace Ts3Fixes
                 case "houseboatgangwayrescue": return Instantiator.kHouseboatGangwayRescue;  // off (HouseboatGangwayRescue.cs, docs/853 §3)
                 case "boatroamcap": return Instantiator.kBoatRoamCap;                        // off (BoatRoamCap.cs, docs/853 §4)
                 case "safespotdedupe": return Instantiator.kSafeSpotDedupe;
+                case "safespotradius": return Instantiator.kSafeSpotRadiusOn;  // ON in the v0.3.4 RC Fixes.cs SafeSpotParams (docs/960 �4.5): SafeSpot's searches bounded to kSafeSpotRadius m
+                case "safespotnonestop": return Instantiator.kSafeSpotNoneStop;  // Fixes.cs SafeSpotBody (docs/960 �4.1): a failed fresh search ends the fresh tries (the retries repeat it exactly), off
+                case "watchdogactors": return Instantiator.kWatchdogActors;  // RouteFixes.cs StuckWatchdog (docs/960 �4.2): the pass walks LotManager.Actors instead of a world query, off
+                case "paparazziradius": return Instantiator.kPaparazziRadius;  // PaparazziRadius.cs (docs/960 �4.6): a paparazzo's spot search stops at the refollow range (10 m), NPC actors only, off
+                case "carpetfailmemo": return Instantiator.kCarpetFailMemo;  // CarpetFailMemo.cs (docs/960 �4.4): a pet's failed carpet search in a rugless room is not repeated for 10 sim-minutes, off
+                case "carpetfailmemohh": return Instantiator.kCarpetFailMemoHh;  // CarpetFailMemo.cs: household and selected pets too, off
+                case "horseshoeactors": return Instantiator.kHorseshoeActors;  // HorseshoeSolo.cs (docs/960 �4.3): courts from the Sims' interactions instead of a world query, off
                 case "woohoosnap": return Instantiator.kWooHooSnap;  // WooHooSnap.cs (docs/686 §20): a WooHoo partner (NPC pairs) whose route to the bed, shower or other object fails is put on its spot, ON (2026-11-29 decision)
                 case "woohoosnaphh": return Instantiator.kWooHooSnapHousehold;  // WooHooSnap.cs: the same for pairs with a household or selected Sim, ON (2026-11-29, Rodney: explicit household-rule exception, a backup after EA's route failed)
+                case "modsubclass": return Instantiator.kModSubclass;  // ON in the v0.3.4 RC (ModSubclass.cs, docs/948 sec 2)
                 case "woohoosnaplog": return Instantiator.kWooHooSnapLog;  // WooHooSnap.cs (docs/686 §20): one line per act, off
                 case "pairsnap": return Instantiator.kPairSnap;  // WooHooSnap.cs (docs/686 §20): a paired social (kiss, hug) of two NPCs within 3 m whose placement or route fails is lined up by a snap, ON (2026-11-29 decision)
                 case "pairsnaphh": return Instantiator.kPairSnapHousehold;  // WooHooSnap.cs: the same for pairs with a household or selected Sim, ON (2026-11-29, Rodney: explicit household-rule exception, a backup after EA's route failed)
                 case "lineswitch": return Instantiator.kLineSwitch;  // LineSwitch.cs (docs/686 §25): a Sim waiting in a toilet, sink, shower or bath line takes a free twin object of the lot after 2 sim-min, NPCs, off
                 case "lineswitchhh": return Instantiator.kLineSwitchHh;  // LineSwitch.cs (docs/686 §25): household and selected Sims too (their own autonomous actions only), off
+                case "lineswitchaio": return Instantiator.kLineSwitchAio;  // ON in the v0.3.4 RC LineSwitch.cs (docs/967 �4): lineswitch's free-twin rule for all-in-one bathroom and sonic shower lines
+                case "tvdisclisten": return Instantiator.kTvDiscListen;  // ON in the v0.3.4 RC EA bug fix (SibHits.cs, docs/967 �2)
+                case "tvdisclistenhh": return Instantiator.kTvDiscListenHh;  // household gate of tvdisclisten
+                case "fryertarget": return Instantiator.kFryerTarget;  // ON in the v0.3.4 RC EA bug fix (SibHits.cs, docs/967 �3)
+                case "fryertargethh": return Instantiator.kFryerTargetHh;  // household gate of fryertarget
+                case "weatherstonestuck": return Instantiator.kWeatherStoneStuck;  // ON in the v0.3.4 RC EA bug fix (SibHits.cs, docs/967 �5)
+                case "weatherstonestuckhh": return Instantiator.kWeatherStoneStuckHh;  // household gate of weatherstonestuck
+                case "fertilitybuff": return Instantiator.kFertilityBuff;  // ON in the v0.3.4 RC EA bug fix (SibHits.cs, docs/967 �6)
+                case "fertilitybuffhh": return Instantiator.kFertilityBuffHh;  // was the household gate of fertilitybuff; not read since 2026-12-20 (docs/967 §6.1)
                 case "lineswitchlog": return Instantiator.kLineSwitchLog;  // LineSwitch.cs (docs/686 §25): one line per case, off
                 case "rhskipunseen": return Instantiator.kRhSkipUnseen;  // UnseenSkip.cs (docs/686 §37), off
                 case "rhskiphhunseen": return Instantiator.kRhSkipHhUnseen;  // UnseenSkip.cs (docs/686 §37), off
@@ -2977,8 +3467,8 @@ namespace Ts3Fixes
                 case "facilityquickhh": return Instantiator.kFacilityQuickHh;  // FacilityPlan.cs: household and selected users too, off
                 case "facilitychain": return Instantiator.kFacilityChain;  // FacilityPlan.cs (docs/686 §36.4): toilet and shower or bath in one visit, NPCs, off
                 case "facilitychainhh": return Instantiator.kFacilityChainHh;  // FacilityPlan.cs: household and selected Sims too, off
-                case "showerpeeplan": return Instantiator.kShowerPeePlan;  // ShowerShare.cs (docs/686 §36.6): a shower fills the bladder of an NPC that has to pee soon, toilets or not, off
-                case "showerpeeplanhh": return Instantiator.kShowerPeePlanHh;  // ShowerShare.cs: household and selected Sims too, off
+                case "showerpeeplan": return Instantiator.kShowerPeePlan;  // ShowerShare.cs (docs/686 §36.6): a shower fills the bladder of an NPC that has to pee soon, toilets or not, ON (Rodney 2026-12-19)
+                case "showerpeeplanhh": return Instantiator.kShowerPeePlanHh;  // ShowerShare.cs: household and selected Sims too, ON (Rodney 2026-12-19)
                 case "showerdirty": return Instantiator.kShowerDirty;  // ShowerShare.cs (docs/686 §36.6): shower-pee and shared showers leave Hygiene at 88 % / 90 %, off  // LineSwitch.cs (docs/686 §25): one line per case, off
                 case "fridgeff": return Instantiator.kFridgeFf;  // FridgeFf.cs (docs/686 §36.11): an unseen NPC at a busy fridge takes its food at once, ON (#743)
                 case "fridgeshare": return Instantiator.kFridgeShare;  // FridgeShare.cs (docs/686 §41): two short fridge uses at once, a waiter at the fridge before a head still walking over (NPCs), off
@@ -2990,6 +3480,8 @@ namespace Ts3Fixes
                 case "slotretry": return Instantiator.kSlotRetry;  // SlotRetry.cs (docs/686 §24): a failed walk to an object's slot list or seats is retried quietly, every human Sim, ON (2026-11-28 import)
                 case "slotretrylog": return Instantiator.kSlotRetryLog;  // SlotRetry.cs (docs/686 §24): one line per case, off
                 case "queuewake": return Instantiator.kQueueWake;  // QueueWake.cs (docs/686 §23): the first entry of an idle household or selected Sim wakes its loop at once, ON (2026-11-29 decision)
+                case "autqueuehh": return Instantiator.kAutQueueHh;  // AutQueue.cs (docs/983): a waiting household or selected Sim is searched before the NPCs in the autonomy manager's queue (NPC turn after kAutQueueHhRun in a row), off
+                case "autqueuelog": return Instantiator.kAutQueueLog;  // AutQueue.cs (docs/983): queue wait census only (household / NPC), off
                 case "queuewakelog": return Instantiator.kQueueWakeLog;  // QueueWake.cs (docs/686 §23): one line per wake, off
                 case "partnerpull": return Instantiator.kPartnerPull;  // PartnerPull.cs (docs/686 §21): a Sim waiting on a partner whose linked half is queued behind an autonomous action gets the half moved up and the action ended (EA's prioritize), NPC partners, ON (2026-11-29 decision; household and selected partners kept since #785)
                 case "partnerpullhh": return Instantiator.kPartnerPullHh;  // PartnerPull.cs (docs/686 §21): household and selected Sims too, off
@@ -3054,6 +3546,9 @@ namespace Ts3Fixes
                 case "overwatchrelretry": return Instantiator.kOverwatchRelRetry;
                 case "fightorphanwait": return Instantiator.kFightOrphanWait;
                 case "poolnolane": return Instantiator.kPoolNoLane;
+                case "autonomyfailcooldownhh": return Instantiator.kAutonomyFailCooldownHh;  // AutonomyFailCooldown.cs: household, selected and unknown-scope Sims too, off
+                case "autonomyfailcooldownimm": return Instantiator.kAutonomyFailCooldownImm;  // AutonomyFailCooldown.cs "Immediate offers": an NPC's mop and pet puddle follow-ups count on its offer, off
+                case "routefailflagfix": return Instantiator.kRouteFailFlagFix;  // RouteFailFlagCore.cs: the watchdog's failed-plan count and mopunreachable's skip see through EA's route-fail turn and its RouteFailed, off
                 case "autonomyfailcooldown": return Instantiator.kAutonomyFailCooldown;
                 case "venuepicktime": return Instantiator.kVenuePickTime;
                 case "venuepickfast": return Instantiator.kVenuePickFast;
@@ -3109,6 +3604,11 @@ namespace Ts3Fixes
                 case "farobjlight": return Instantiator.kFarObjLight;  // docs/358, off
                 case "farobjshadow": return Instantiator.kFarObjShadow;  // docs/358 diagnostic, off
                 case "farobjpulseprobe": return Instantiator.kFarObjPulseProbe;  // docs/358 diagnostic, off
+                case "alarmquitremove": return Instantiator.kAlarmQuitRemove;  // ON in the v0.3.4 RC AlarmQuit.cs (docs/909 section 7): our global alarms removed and their handles forgotten at world quit
+                case "outfitwaitsavedcache": return Instantiator.kOutfitWaitSavedCache;  // OutfitWaitSaved.cs (docs/909): the hourly pass walks the script-object table once per load, then reads the alarm managers' one-shot lists, off
+                case "outfitwaitsavedcacheverify": return Instantiator.kOutfitWaitSavedCacheVerify;  // the cached pass also walks and judges the tasks outside its set (5500, 5501 must stay 0; 5493 is information), off
+                case "hourlyspread": return Instantiator.kHourlySpread;  // ErrorTrapSims.cs (docs/909): the hourly passes one a tick in a task, off
+                case "partnerpullidle": return Instantiator.kPartnerPullIdle;  // PartnerPull.cs (docs/909): with no wait open only every second fire looks, off
                 case "savecleanupaggressive": return Instantiator.kSaveCleanupAggressive;
                 case "vacexport": return Instantiator.kVacExport;
                 case "vacstoreguard": return Instantiator.kVacStoreGuard;
@@ -3124,6 +3624,7 @@ namespace Ts3Fixes
                 case "dancefloorlistdiag": return false;  // diagnostics only (DanceFloorDiag.cs, docs/253 §7)
                 case "swapinvokediag": return Instantiator.kSwapInvokeDiag;  // diagnostics only, off (SwapInvokeDiag.cs, docs/312)
                 case "blanktns": return Instantiator.kBlankTns;  // diagnostics only, off (on in betas): a blank notice names its sender (BlankTns.cs, docs/869)
+                case "notraittips": return Instantiator.kNoTraitTips;  // NoTraitTips.cs (docs/2013): EA trait tips not shown, ON proposed
                 case "boatgetoutdiag": return Instantiator.kBoatGetOutDiag;  // diagnostics only, off (BoatGetOutDiag.cs, docs/257 §7)
                 case "boatgetoutguard": return Instantiator.kBoatGetOutGuard;  // EA bug fix, off until the boat-getout-stress queue (BoatGetOutDiag.cs, docs/257 §9)
                 case "unseenoutfitnospin": return Instantiator.kUnseenOutfitNoSpin;
@@ -3132,8 +3633,255 @@ namespace Ts3Fixes
                 case "deadrefcooking": return Instantiator.kDeadRefCooking;  // EA bug fix, off (DeadRefs.cs phase 14, docs/205 §4)
                 case "deadrefconvo": return Instantiator.kDeadRefConvo;  // EA bug fix, off (DeadRefs.cs phase 15, docs/517 §4)
                 case "takeariskguard": return Instantiator.kTakeARiskGuard;  // EA bug fix, off (TakeARiskGuard.cs, docs/529 §4)
+                case "playpenflags": return Instantiator.kPlaypenFlags;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "fulfilledaxis": return Instantiator.kFulfilledAxis;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (BuffFix.cs, docs/2041)
+                case "fulfilledaxishh": return Instantiator.kFulfilledAxisHh;  // the same for household and selected Sims, ON
+                case "zeromoodbuffs": return Instantiator.kZeroMoodBuffs;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (BuffFix.cs, docs/2041)
+                case "zeromoodbuffshh": return Instantiator.kZeroMoodBuffsHh;  // the same for household and selected Sims, ON
+                case "meditatementalcat": return Instantiator.kMeditateMentalCat;  // EA bug fix, ON (the Mental list is our choice), never household Sims (BuffFix.cs, docs/2041)
+                case "meditatementalcathh": return Instantiator.kMeditateMentalCatHh;  // the same for household and selected Sims, ON
+                case "singedreact": return Instantiator.kSingedReact;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (BuffFix.cs, docs/2041)
+                case "singedreacthh": return Instantiator.kSingedReactHh;  // the same for household and selected Sims, OFF (routed reactions, A/B first)
+                case "travelbuffsideeffects": return Instantiator.kTravelBuffSideEffects;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (BuffFix.cs, docs/2041)
+                case "travelbuffsideeffectshh": return Instantiator.kTravelBuffSideEffectsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "ltrgainloss": return Instantiator.kLtrGainLoss;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SocialRel.cs, docs/2026)
+                case "ltrgainlosshh": return Instantiator.kLtrGainLossHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "kissmakeupliking": return Instantiator.kKissMakeupLiking;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SocialRel.cs, docs/2026)
+                case "kissmakeuplikinghh": return Instantiator.kKissMakeupLikingHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "petbffactor": return Instantiator.kPetBffActor;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SocialRel.cs, docs/2026)
+                case "petbffactorhh": return Instantiator.kPetBffActorHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "stcdecayoffender": return Instantiator.kStcDecayOffender;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SocialRel.cs, docs/2026)
+                case "stcdecayoffenderhh": return Instantiator.kStcDecayOffenderHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "contextswitchfun": return Instantiator.kContextSwitchFun;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SocialRel.cs, docs/2026)
+                case "contextswitchfunhh": return Instantiator.kContextSwitchFunHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "petbonushuman": return Instantiator.kPetBonusHuman;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SocialRel.cs, docs/2026)
+                case "petbonushumanhh": return Instantiator.kPetBonusHumanHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "dislikeschildrenvisit": return Instantiator.kDislikesChildrenVisit;  // EA bug fix, OFF (intent unclear), never household Sims (SocialRel.cs, docs/2026)
+                case "dislikeschildrenvisithh": return Instantiator.kDislikesChildrenVisitHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "consignfeedbackscale": return Instantiator.kConsignFeedbackScale;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (MathScan.cs, docs/2028)
+                case "consignfeedbackscalehh": return Instantiator.kConsignFeedbackScaleHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "hecklefailscale": return Instantiator.kHeckleFailScale;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (MathScan.cs, docs/2028)
+                case "hecklefailscalehh": return Instantiator.kHeckleFailScaleHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "ufogemweights": return Instantiator.kUfoGemWeights;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (MathScan.cs, docs/2028)
+                case "ufogemweightshh": return Instantiator.kUfoGemWeightsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "horsethoughtballoon": return Instantiator.kHorseThoughtBalloon;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (MathScan.cs, docs/2028)
+                case "horsethoughtballoonhh": return Instantiator.kHorseThoughtBalloonHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "vampiredangeronenter": return Instantiator.kVampireDangerOnEnter;  // EA bug fix, OFF (intent unclear), never household Sims (Reactions.cs, docs/2029)
+                case "vampiredangeronenterhh": return Instantiator.kVampireDangerOnEnterHh;  // the same for household and selected Sims, off (with vampiredangeronenter)
+                case "shycountfilter": return Instantiator.kShyCountFilter;  // EA bug fix, OFF (intent unclear), never household Sims (Reactions.cs, docs/2029)
+                case "shycountfilterhh": return Instantiator.kShyCountFilterHh;  // the same for household and selected Sims, off (intent unclear)
+                case "evilfirelaugh": return Instantiator.kEvilFireLaugh;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (Reactions.cs, docs/2029)
+                case "evilfirelaughhh": return Instantiator.kEvilFireLaughHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "dancetargetexit": return Instantiator.kDanceTargetExit;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (Reactions.cs, docs/2029)
+                case "dancetargetexithh": return Instantiator.kDanceTargetExitHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "interviewanims": return Instantiator.kInterviewAnims;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (Reactions.cs, docs/2029)
+                case "interviewanimshh": return Instantiator.kInterviewAnimsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "mournguard": return Instantiator.kMournGuard;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (Reactions.cs, docs/2029)
+                case "mournguardhh": return Instantiator.kMournGuardHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "heartbrokentravel": return Instantiator.kHeartBrokenTravel;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (Reactions.cs, docs/2029)
+                case "heartbrokentravelhh": return Instantiator.kHeartBrokenTravelHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "saaallgroups": return Instantiator.kSaaAllGroups;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SocialAvail.cs, docs/2032)
+                case "saaallgroupshh": return Instantiator.kSaaAllGroupsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "akttfix": return Instantiator.kAkttFix;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SocialAvail.cs, docs/2032)
+                case "akttfixhh": return Instantiator.kAkttFixHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "juicedromance": return Instantiator.kJuicedRomance;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SocialAvail.cs, docs/2032)
+                case "juicedromancehh": return Instantiator.kJuicedRomanceHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "frankentopicbot": return Instantiator.kFrankenTopicBot;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SocialAvail.cs, docs/2032)
+                case "frankentopicbothh": return Instantiator.kFrankenTopicBotHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "ltwcashcount": return Instantiator.kLtwCashCount;  // EA bug fix, ON, display only (LtwFix.cs, docs/2031)
+                case "bsltwguard": return Instantiator.kBsLtwGuard;  // EA bug fix, ON: the no-manager guard for any Sim, the LTW part never household Sims (LtwFix.cs, docs/2031)
+                case "bsltwguardhh": return Instantiator.kBsLtwGuardHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "ltwretest": return Instantiator.kLtwRetest;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (LtwFix.cs, docs/2031)
+                case "ltwretesthh": return Instantiator.kLtwRetestHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "ltwrecurse": return Instantiator.kLtwRecurse;  // EA bug fix, ON, crash guard (LtwFix.cs, docs/2031)
+                case "ltwcountnull": return Instantiator.kLtwCountNull;  // EA bug fix, ON, display only (LtwFix.cs, docs/2031)
+                case "ltwcareerhighest": return Instantiator.kLtwCareerHighest;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (LtwFix.cs, docs/2031)
+                case "ltwcareerhighesthh": return Instantiator.kLtwCareerHighestHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "resurrectmarryable": return Instantiator.kResurrectMarryable;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (LifeStageFix.cs, docs/2037)
+                case "resurrectmarryablehh": return Instantiator.kResurrectMarryableHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "npcageoccult": return Instantiator.kNpcAgeOccult;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (LifeStageFix.cs, docs/2037)
+                case "npcageocculthh": return Instantiator.kNpcAgeOccultHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "twingenderdraw": return Instantiator.kTwinGenderDraw;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (LifeStageFix.cs, docs/2037)
+                case "twingenderdrawhh": return Instantiator.kTwinGenderDrawHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "lifefruitextend": return Instantiator.kLifeFruitExtend;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (LifeStageFix.cs, docs/2037)
+                case "lifefruitextendhh": return Instantiator.kLifeFruitExtendHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "tripregnancymerge": return Instantiator.kTripPregnancyMerge;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (LifeStageFix.cs, docs/2037)
+                case "tripregnancymergehh": return Instantiator.kTripPregnancyMergeHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "supervampelder": return Instantiator.kSuperVampElder;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (LifeStageFix.cs, docs/2037)
+                case "supervampelderhh": return Instantiator.kSuperVampElderHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "petaginground": return Instantiator.kPetAgingRound;  // EA bug fix, ON, acts only with petagingroundhh (one setting for every pet) (LifeStageFix.cs, docs/2037)
+                case "petagingroundhh": return Instantiator.kPetAgingRoundHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "lifespantext": return Instantiator.kLifeSpanText;  // EA bug fix, ON, options panel text only (LifeStageFix.cs, docs/2037)
+                case "careerclonefresh": return Instantiator.kCareerCloneFresh;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (CareerFix.cs, docs/2035)
+                case "careerclonefreshhh": return Instantiator.kCareerCloneFreshHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "reportsalarmkeep": return Instantiator.kReportsAlarmKeep;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (CareerFix.cs, docs/2035)
+                case "reportsalarmkeephh": return Instantiator.kReportsAlarmKeepHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "skillstipendload": return Instantiator.kSkillStipendLoad;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (CareerFix.cs, docs/2035)
+                case "skillstipendloadhh": return Instantiator.kSkillStipendLoadHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "xplossbuffs": return Instantiator.kXpLossBuffs;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (CareerFix.cs, docs/2035)
+                case "xplossbuffshh": return Instantiator.kXpLossBuffsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "overmaxgoal": return Instantiator.kOvermaxGoal;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (CareerFix.cs, docs/2035)
+                case "overmaxgoalhh": return Instantiator.kOvermaxGoalHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "embezzleclamp": return Instantiator.kEmbezzleClamp;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (CareerFix.cs, docs/2035)
+                case "embezzleclamphh": return Instantiator.kEmbezzleClampHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "horsethrowrider": return Instantiator.kHorseThrowRider;  // EA bug fix, ON, never household Sims or pets (PetFix.cs, docs/2038)
+                case "horsethrowriderhh": return Instantiator.kHorseThrowRiderHh;  // the same for household and selected Sims and pets, OFF (balance change for the player's horses: the user decides)
+                case "horsemountltr": return Instantiator.kHorseMountLtr;  // EA bug fix, ON, never household Sims or pets (PetFix.cs, docs/2038)
+                case "horsemountltrhh": return Instantiator.kHorseMountLtrHh;  // the same for household and selected Sims and pets, on (EA bug, EA's own path)
+                case "horsesleepspot": return Instantiator.kHorseSleepSpot;  // EA bug fix, ON, never household Sims or pets (PetFix.cs, docs/2038)
+                case "horsesleepspothh": return Instantiator.kHorseSleepSpotHh;  // the same for household and selected Sims and pets, on (EA bug, EA's own path)
+                case "shoostrayroute": return Instantiator.kShooStrayRoute;  // EA bug fix, ON, never household Sims or pets (PetFix.cs, docs/2038)
+                case "shoostrayroutehh": return Instantiator.kShooStrayRouteHh;  // the same for household and selected Sims and pets, on (EA bug, EA's own path)
+                case "littledoggreet": return Instantiator.kLittleDogGreet;  // EA bug fix, ON, never household Sims or pets (PetFix.cs, docs/2038)
+                case "littledoggreethh": return Instantiator.kLittleDogGreetHh;  // the same for household and selected Sims and pets, on (EA bug, EA's own path)
+                case "littledoggrowl": return Instantiator.kLittleDogGrowl;  // EA bug fix, ON, never household Sims or pets (PetFix.cs, docs/2038)
+                case "littledoggrowlhh": return Instantiator.kLittleDogGrowlHh;  // the same for household and selected Sims and pets, on (EA bug, EA's own path)
+                case "litterboxnausea": return Instantiator.kLitterBoxNausea;  // EA bug fix, ON, never household Sims or pets (PetFix.cs, docs/2038)
+                case "litterboxnauseahh": return Instantiator.kLitterBoxNauseaHh;  // the same for household and selected Sims and pets, on (EA bug, EA's own path)
+                case "feedtreatskittish": return Instantiator.kFeedTreatSkittish;  // EA bug fix, ON, never household Sims or pets (PetFix.cs, docs/2038)
+                case "feedtreatskittishhh": return Instantiator.kFeedTreatSkittishHh;  // the same for household and selected Sims and pets, on (EA bug, EA's own path)
+                case "lazyracing": return Instantiator.kLazyRacing;  // EA bug fix, ON, never household Sims or pets (PetFix.cs, docs/2038)
+                case "lazyracinghh": return Instantiator.kLazyRacingHh;  // the same for household and selected Sims and pets, on (EA bug, EA's own path)
+                case "kissboothpay": return Instantiator.kKissBoothPay;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SeasonFix1214.cs, docs/2045)
+                case "kissboothpayhh": return Instantiator.kKissBoothPayHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "lovetesteroccult": return Instantiator.kLoveTesterOccult;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SeasonFix1214.cs, docs/2045)
+                case "lovetesterocculthh": return Instantiator.kLoveTesterOccultHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "giftodds": return Instantiator.kGiftOdds;  // EA tuning fix, OFF (design call), never household Sims (SeasonFix1214.cs, docs/2045)
+                case "giftoddshh": return Instantiator.kGiftOddsHh;  // the same for household and selected Sims, off
+                case "giftpileempty": return Instantiator.kGiftPileEmpty;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SeasonFix1214.cs, docs/2045)
+                case "giftpileemptyhh": return Instantiator.kGiftPileEmptyHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "snowdayoff": return Instantiator.kSnowDayOff;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SeasonFix1214.cs, docs/2045)
+                case "snowdayoffhh": return Instantiator.kSnowDayOffHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "snowballhitchance": return Instantiator.kSnowballHitChance;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SeasonFix1214.cs, docs/2045)
+                case "snowballhitchancehh": return Instantiator.kSnowballHitChanceHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "insideoutsidespam": return Instantiator.kInsideOutsideSpam;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SeasonFix1214.cs, docs/2045)
+                case "insideoutsidespamhh": return Instantiator.kInsideOutsideSpamHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "vaccinationfill": return Instantiator.kVaccinationFill;  // EA bug fix, ON, moves NPCs only (SeasonFix1214.cs, docs/2045)
+                case "traitinheritweight": return Instantiator.kTraitInheritWeight;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (TraitScan.cs, docs/2027)
+                case "traitinheritweighthh": return Instantiator.kTraitInheritWeightHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "traitrandomweight": return Instantiator.kTraitRandomWeight;  // EA data bug fix, ON, the game's own trait rolls only (TraitScan.cs, docs/2027)
+                case "lovestoswimscuba": return Instantiator.kLovesToSwimScuba;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (TraitScan.cs, docs/2027)
+                case "lovestoswimscubahh": return Instantiator.kLovesToSwimScubaHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "traitrollconflicts": return Instantiator.kTraitRollConflicts;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (TraitScan.cs, docs/2027)
+                case "traitrollconflictshh": return Instantiator.kTraitRollConflictsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "couchpotatojog": return Instantiator.kCouchPotatoJog;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (TraitScan.cs, docs/2027)
+                case "couchpotatojoghh": return Instantiator.kCouchPotatoJogHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "hydrophobicpetpuddle": return Instantiator.kHydrophobicPetPuddle;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (TraitScan.cs, docs/2027)
+                case "hydrophobicpetpuddlehh": return Instantiator.kHydrophobicPetPuddleHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "foodenhancekeep": return Instantiator.kFoodEnhanceKeep;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FoodFix.cs, docs/2044)
+                case "foodenhancekeephh": return Instantiator.kFoodEnhanceKeepHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "menumavenbuff": return Instantiator.kMenuMavenBuff;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FoodFix.cs, docs/2044)
+                case "menumavenbuffhh": return Instantiator.kMenuMavenBuffHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "naturalcooklearn": return Instantiator.kNaturalCookLearn;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FoodFix.cs, docs/2044)
+                case "naturalcooklearnhh": return Instantiator.kNaturalCookLearnHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "vegretchtest": return Instantiator.kVegRetchTest;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FoodFix.cs, docs/2044)
+                case "vegretchtesthh": return Instantiator.kVegRetchTestHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "foodstandveg": return Instantiator.kFoodStandVeg;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FoodFix.cs, docs/2044)
+                case "foodstandveghh": return Instantiator.kFoodStandVegHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "culinarydiscount": return Instantiator.kCulinaryDiscount;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FoodFix.cs, docs/2044)
+                case "culinarydiscounthh": return Instantiator.kCulinaryDiscountHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "nectarmealstack": return Instantiator.kNectarMealStack;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FoodFix.cs, docs/2044)
+                case "nectarmealstackhh": return Instantiator.kNectarMealStackHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "restaurantcompanionmeal": return Instantiator.kRestaurantCompanionMeal;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FoodFix.cs, docs/2044)
+                case "restaurantcompanionmealhh": return Instantiator.kRestaurantCompanionMealHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "butlerfridge": return Instantiator.kButlerFridge;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FoodFix.cs, docs/2044)
+                case "butlerfridgehh": return Instantiator.kButlerFridgeHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "icecreamveg": return Instantiator.kIceCreamVeg;  // EA data fix, ON, world load (FoodData.cs, docs/2049)
+                case "barcrepes": return Instantiator.kBarCrepes;  // EA data fix, ON, world load (FoodData.cs, docs/2049)
+                case "tofuprep": return Instantiator.kTofuPrep;  // EA data fix, ON, world load (FoodData.cs, docs/2049)
+                case "venuecostfix": return Instantiator.kVenueCostFix;  // EA data fix, ON, world load (FoodData.cs, docs/2049)
+                case "banananectar": return Instantiator.kBananaNectar;  // EA data fix, ON, world load (FoodData.cs, docs/2049)
+                case "neverspoil": return Instantiator.kNeverSpoil;  // EA data fix, ON, world load (FoodData.cs, docs/2049)
+                case "barfoodflags": return Instantiator.kBarFoodFlags;  // EA data fix, OFF (EA put these foods on the menus on purpose), world load (FoodData.cs, docs/2049)
+                case "adultonlytypo": return Instantiator.kAdultOnlyTypo;  // EA data fix, ON, world load (FoodData.cs, docs/2049)
+                case "ingrpickfirst": return Instantiator.kIngrPickFirst;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FoodData.cs, docs/2049)
+                case "ingrpickfirsthh": return Instantiator.kIngrPickFirstHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "registeradultonly": return Instantiator.kRegisterAdultOnly;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FoodData.cs, docs/2049)
+                case "registeradultonlyhh": return Instantiator.kRegisterAdultOnlyHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "putawaydestroy": return Instantiator.kPutAwayDestroy;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FoodData.cs, docs/2049)
+                case "putawaydestroyhh": return Instantiator.kPutAwayDestroyHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "favfoodrange": return Instantiator.kFavFoodRange;  // EA bug fix, ON, Sims generated outside a player household (FoodFix.cs, docs/2044)
+                case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "vampcuretrait": return Instantiator.kVampCureTrait;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (OccultFix.cs, docs/2036)
+                case "vampcuretraithh": return Instantiator.kVampCureTraitHh;  // the same for household and selected Sims, on (EA bug, EA's own call)
+                case "curebite": return Instantiator.kCureBite;  // EA bug fix, OFF (design call), never household Sims (OccultFix.cs, docs/2036)
+                case "curebitehh": return Instantiator.kCureBiteHh;  // the same for household and selected Sims, OFF
+                case "zombieflagswap": return Instantiator.kZombieFlagSwap;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (OccultFix.cs, docs/2036)
+                case "zombieflagswaphh": return Instantiator.kZombieFlagSwapHh;  // the same for household and selected Sims, on (EA bug, EA's own flag)
+                case "werewolfvoice": return Instantiator.kWerewolfVoice;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (OccultFix.cs, docs/2036)
+                case "werewolfvoicehh": return Instantiator.kWerewolfVoiceHh;  // the same for household and selected Sims, on (EA bug, EA's saved pitch only)
+                case "mermaidtimer": return Instantiator.kMermaidTimer;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (OccultFix.cs, docs/2036)
+                case "mermaidtimerhh": return Instantiator.kMermaidTimerHh;  // the same for household and selected Sims, on (EA bug, EA's own alarm)
+                case "zombiegohomehh": return Instantiator.kZombieGoHomeHh;  // EA bug fix, ON, household and selected Sims only: NPCs keep EA's go-home (OccultFix.cs, docs/2036)
+                case "brainfreezechance": return Instantiator.kBrainFreezeChance;  // EA tuning reading, OFF, every Sim (OccultFix.cs, docs/2036)
+                case "marrymovefunds": return Instantiator.kMarryMoveFunds;  // EA bug fix, ON, never the player's household money (FamilyFix.cs, docs/2030)
+                case "marrymovefundshh": return Instantiator.kMarryMoveFundsHh;  // EA bug fix, ON: the player's household gains what the family loses, and the source side when the family is or becomes the player's household
+                case "movesharegiver": return Instantiator.kMoveShareGiver;  // EA bug fix, ON, never the player's household money (FamilyFix.cs, docs/2030)
+                case "movesharegiverhh": return Instantiator.kMoveShareGiverHh;  // the same with the player's household in the move, on (EA bug, EA's own path)
+                case "inlawmarriedonly": return Instantiator.kInLawMarriedOnly;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FamilyFix.cs, docs/2030)
+                case "inlawmarriedonlyhh": return Instantiator.kInLawMarriedOnlyHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "newbornparentltr": return Instantiator.kNewbornParentLtr;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FamilyFix.cs, docs/2030)
+                case "newbornparentltrhh": return Instantiator.kNewbornParentLtrHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "paparazzizeroweight": return Instantiator.kPaparazziZeroWeight;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (FamilyFix.cs, docs/2030)
+                case "paparazzizeroweighthh": return Instantiator.kPaparazziZeroWeightHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "marrymovehomevalue": return Instantiator.kMarryMoveHomeValue;  // EA bug fix, ON, never household Sims or the active household's move (MoveFix.cs, docs/2042)
+                case "marrymovehomevaluehh": return Instantiator.kMarryMoveHomeValueHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "marrymoveinventory": return Instantiator.kMarryMoveInventory;  // EA bug fix, ON, never household Sims or the active household's move (MoveFix.cs, docs/2042)
+                case "marrymoveinventoryhh": return Instantiator.kMarryMoveInventoryHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "boardingmovein": return Instantiator.kBoardingMoveIn;  // EA bug fix, ON, never household Sims or the active household's move (MoveFix.cs, docs/2042)
+                case "boardingmoveinhh": return Instantiator.kBoardingMoveInHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "automovelotpick": return Instantiator.kAutoMoveLotPick;  // EA bug fix, ON, never household, selected or unknown-scope Sims (MoveFix.cs, docs/2042)
+                case "automovelotpickhh": return Instantiator.kAutoMoveLotPickHh;  // the same for household and selected Sims, on (EA's own exclusions; docs/2048)
+                case "privatelotcarpool": return Instantiator.kPrivateLotCarpool;  // EA bug fix, ON, never household Sims or the active household's move (MoveFix.cs, docs/2042)
+                case "privatelotcarpoolhh": return Instantiator.kPrivateLotCarpoolHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "automoveinventory": return Instantiator.kAutoMoveInventory;  // EA bug fix, ON, never household Sims or the active household's move (MoveFix.cs, docs/2042)
+                case "automoveinventoryhh": return Instantiator.kAutoMoveInventoryHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "kickoutofflot": return Instantiator.kKickOutOffLot;  // EA bug fix, OFF (hang risk unproven), never household Sims (MoveFix.cs, docs/2042)
+                case "kickoutofflothh": return Instantiator.kKickOutOffLotHh;  // the same for the active household's move, off
+                case "movebiokeep": return Instantiator.kMoveBioKeep;  // EA bug fix, ON, never household Sims or the active household's move (MoveFix.cs, docs/2042)
+                case "movebiokeephh": return Instantiator.kMoveBioKeepHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "movefinish": return Instantiator.kMoveFinish;  // EA bug fix, ON, never household, selected or unknown-scope Sims (MoveHang.cs, docs/2048)
+                case "movefinishhh": return Instantiator.kMoveFinishHh;  // the same for household and selected Sims, OFF in v0.3.6 (teleports household movers; EA's own teleport and Exit)
+                case "movereachguard": return Instantiator.kMoveReachGuard;  // EA bug fix, ON, never household, selected or unknown-scope Sims (MoveHang.cs, docs/2048)
+                case "movereachguardhh": return Instantiator.kMoveReachGuardHh;  // the same for household and selected Sims, on (EA's own Exit)
+                case "moveflagkeep": return Instantiator.kMoveFlagKeep;  // EA bug fix, OFF in v0.3.6 (undecided), no hh switch: the global moving flag (MoveHang.cs, docs/2048)
+                case "funexittest": return Instantiator.kFunExitTest;  // EA bug fix, OFF (A/B: symptom never seen), never household Sims (AutonomyFix.cs, docs/2034)
+                case "funexittesthh": return Instantiator.kFunExitTestHh;  // the same for household and selected Sims, off (with funexittest)
+                case "bedtimeenergydesire": return Instantiator.kBedtimeEnergyDesire;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (AutonomyFix.cs, docs/2034)
+                case "bedtimeenergydesirehh": return Instantiator.kBedtimeEnergyDesireHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "resortpoolhygiene": return Instantiator.kResortPoolHygiene;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (AutonomyFix.cs, docs/2034)
+                case "resortpoolhygienehh": return Instantiator.kResortPoolHygieneHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "decayfreezerestore": return Instantiator.kDecayFreezeRestore;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (AutonomyFix.cs, docs/2034)
+                case "decayfreezerestorehh": return Instantiator.kDecayFreezeRestoreHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "designerfunds": return Instantiator.kDesignerFunds;  // EA bug fix, ON, the player's renovating Sim only, no hh pair (MoneyFix1214.cs, docs/2047)
+                case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
+                case "horselotentry": return Instantiator.kHorseLotEntry;  // EA bug fix, off in the v0.3.4 RC (EaBugs500b.cs, docs/500)
+                case "socialruleties": return Instantiator.kSocialRuleTies;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SocialRules.cs, docs/2023)
+                case "socialruletieshh": return Instantiator.kSocialRuleTiesHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "socialdesiretarget": return Instantiator.kSocialDesireTarget;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SocialRules.cs, docs/2023)
+                case "socialdesiretargethh": return Instantiator.kSocialDesireTargetHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "traitlearnempty": return Instantiator.kTraitLearnEmpty;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (Leftovers.cs, docs/2033)
+                case "traitlearnemptyhh": return Instantiator.kTraitLearnEmptyHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "npcanimalbigpark": return Instantiator.kNpcAnimalBigPark;  // EA bug fix, ON, NPC only (SpawnPop.cs, docs/2043)
+                case "occultpopdenom": return Instantiator.kOccultPopDenom;  // EA bug fix, ON, NPC only (SpawnPop.cs, docs/2043)
+                case "mausoleumghostguard": return Instantiator.kMausoleumGhostGuard;  // EA bug fix, ON, no household gate: also keeps a playable ghost out of the NPC household (SpawnPop.cs, docs/2043 §3)
+                case "straycap": return Instantiator.kStrayCap;  // EA cap fix, ON; household and selected pets are never sent home (StrayCap.cs, docs/2051)
+                case "fakemetaseen": return Instantiator.kFakeMetaSeen;
+                case "fakemetabackoff": return Instantiator.kFakeMetaBackoff;
+                case "placeholderunseen": return Instantiator.kPlaceholderUnseen;
                 case "minihomelot": return Instantiator.kMiniHomeLot;  // EA bug fix, on (MiniHomeLot.cs, docs/266)
+                case "consignskillcurve": return Instantiator.kConsignSkillCurve;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DeadTuning.cs, docs/2024)
+                case "consignskillcurvehh": return Instantiator.kConsignSkillCurveHh;  // the same for household and selected Sims, on (EA bug, EA's own tunables)
+                case "studybuffbonus": return Instantiator.kStudyBuffBonus;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DeadTuning.cs, docs/2024)
+                case "studybuffbonushh": return Instantiator.kStudyBuffBonusHh;  // the same for household and selected Sims, on (EA bug, EA's own tunables)
+                case "geniusiqboost": return Instantiator.kGeniusIqBoost;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DeadTuning.cs, docs/2024)
+                case "geniusiqboosthh": return Instantiator.kGeniusIqBoostHh;  // the same for household and selected Sims, on (EA bug, EA's own tunables)
+                case "lunacychance": return Instantiator.kLunacyChance;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DeadTuning.cs, docs/2024)
+                case "lunacychancehh": return Instantiator.kLunacyChanceHh;  // the same for household and selected Sims, on (EA bug, EA's own tunables)
                 case "dancefloorlistguard": return Instantiator.kDanceFloorListGuard;  // EA bug fix, ON in release (Rodney 2026-11-09; DanceFloorDiag.cs, docs/253 §12)
+                case "basementgreet": return Instantiator.kBasementGreet;  // BasementSweep.cs (docs/748): EA's walk-in greeting (Sim.RoomChanged) also on a basement level, NPC visitors, off
+                case "basementgreethh": return Instantiator.kBasementGreetHh;  // BasementSweep.cs (docs/748): the same for household Sims, off
                 case "compactionfail": return false;  // test only (Compaction.cs, docs/204 §6): the reload throws after the screen is up
                 case "spotspread": return true;
                 case "routefaillog": return true;  // ON in release (Rodney 2026-11-08): helps triage player reports in early releases
@@ -3228,6 +3976,8 @@ namespace Ts3Fixes
             try
             {
                 MethodInfo t = args == null ? target.GetMethod(method, all) : target.GetMethod(method, all, null, args, null), r = hook.GetMethod(replacement, all);
+                SaveNames.Target sn = null;
+                if (t != null) try { sn = SaveNames.Record(t, target, hook.FullName); } catch (Exception e) { AppliedLog().Add("savenames: " + TypeName(target) + "." + method + ": " + e.Message); }
                 if (Compiled(t)) throw new InvalidOperationException("already compiled");
                 // the same hook on the same method twice (an Apply call listed twice, 2026-11-18): the stub would then hold the hook's
                 // body and call itself (StackOverflowException on the first call; Gameflow.SetGameSpeed killed every world load)
@@ -3249,9 +3999,11 @@ namespace Ts3Fixes
                 // and the game dies at 0x00E6463F (docs/51 I-530-3); refuse the pair
                 string nb = NoBody(t) ?? NoBody(r) ?? (stub != null ? NoBody(hook.GetMethod(stub, all)) : null);
                 if (nb != null) throw new InvalidOperationException(nb + ": not patched");
-                Type sdOwner = t.DeclaringType;  // docs/576 §1: the class the save must name (SwapMethod moves the class word)
+                Type sdOwner = sn != null ? sn.Owner : t.DeclaringType;  // docs/576 §1: the class the save must name (SwapMethod moves the class word)
                 string swName = AutShadowCore.MemberName(t);  // G-M6: callers' IL hashes name t as before the swap
                 if (swName != null) AutShadowCore.SwapNames[t.MethodHandle.Value] = swName;
+                try { SmRecord(t, hook, stub != null ? hook.GetMethod(stub, all) : null, sn != null ? sn.Types : null); }  // savestackmap
+                catch (Exception e) { AppliedLog().Add("savestackmap: " + TypeName(target) + "." + method + ": " + e.Message); }
                 if (stub != null) { MethodInfo s = hook.GetMethod(stub, all); SwapMethod(s, t); StubDirect(s); }
                 SwapMethod(t, r);
                 sStubs.Add(t);  // docs/242: a frame in the hook's body saves as the hook's class, which often cannot find it again
@@ -3546,10 +4298,49 @@ namespace Ts3Fixes
             }
             catch (Exception) { return 0u; }
         }
+        // Save stack (docs/handoff/save-stack-g3-1220.md): the body sleeps (safespotyield, safespotplanyield, spotasync), so its frame
+        // holds only a SaveHold number for the lot's SpotVerdicts and the Sim's RouteProfile (SpotHold); every use goes through the Ss* /
+        // Spv* helpers below. After a load the record is gone: the call ends false and the caller runs the game's own trip.
         static bool SafeSpotBody(Sims3.Gameplay.Actors.Sim sim, Lot lot, Sims3.SimIFace.Vector3 near, out Sims3.SimIFace.Vector3 pos, out Sims3.SimIFace.Vector3 fwd)
         {
-            SpotVerdicts v = Verdicts(lot);
-            RouteProfile prof = ProfileOf(sim);
+            long h = SaveHold.Put(new SpotHold(Verdicts(lot), ProfileOf(sim)));
+            try { return SafeSpotLoop(sim, lot, near, h, out pos, out fwd); }
+            finally { SaveHold.Drop(h); }
+        }
+        sealed class SpotHold { public readonly SpotVerdicts V; public readonly RouteProfile P; public SpotHold(SpotVerdicts v, RouteProfile p) { V = v; P = p; } }
+        static bool SsAlive(long h) { return SaveHold.Get<SpotHold>(h) != null; }
+        static bool SsProfOk(long h) { SpotHold k = SaveHold.Get<SpotHold>(h); return k != null && k.P.Ok; }
+        static int SsGoodCount(long h) { SpotHold k = SaveHold.Get<SpotHold>(h); return k == null ? 0 : k.V.Good.Count; }
+        static Sims3.SimIFace.Vector3 SsPickGood(long h, bool spread)
+        {
+            SpotHold k = SaveHold.Get<SpotHold>(h);
+            if (k == null || k.V.Good.Count == 0) return Sims3.SimIFace.Vector3.Invalid;
+            return k.V.Good[spread ? k.V.Next++ % k.V.Good.Count : k.V.Good.Count - 1];
+        }
+        static bool SsFwd(long h, Sims3.SimIFace.Vector3 start, out Sims3.SimIFace.Vector3 sf)
+        {
+            SpotHold k = SaveHold.Get<SpotHold>(h);
+            sf = Sims3.SimIFace.Vector3.Invalid;
+            return k != null && k.P.Ok && k.V.Fwds.TryGetValue(KeyOf(k.P, start), out sf);
+        }
+        static void SsStoreFwd(long h, Sims3.SimIFace.Vector3 pos, Sims3.SimIFace.Vector3 fwd)
+        {
+            SpotHold k = SaveHold.Get<SpotHold>(h);
+            if (k != null && k.P.Ok && k.V.Fwds.Count < 64) k.V.Fwds[KeyOf(k.P, pos)] = fwd;
+        }
+        static bool SsNoSpotHit(long h, uint kind, long nowNs, Sims3.SimIFace.Vector3 near)
+        {
+            SpotVerdicts v = SaveHold.Get<SpotHold>(h) == null ? null : SaveHold.Get<SpotHold>(h).V;
+            return v != null && v.NoSpotSet && v.NoSpotWho == kind && nowNs >= v.NoSpotAt && nowNs - v.NoSpotAt < kNoSpotTicks && (near - v.NoSpotNear).Length() < 0.5f;
+        }
+        static void SsNoSpotSet(long h, long nowNs, Sims3.SimIFace.Vector3 near, uint kind)
+        {
+            SpotHold k = SaveHold.Get<SpotHold>(h);
+            if (k == null) return;
+            k.V.NoSpotSet = true; k.V.NoSpotAt = nowNs; k.V.NoSpotNear = near; k.V.NoSpotWho = kind;
+        }
+        static bool SafeSpotLoop(Sims3.Gameplay.Actors.Sim sim, Lot lot, Sims3.SimIFace.Vector3 near, long h, out Sims3.SimIFace.Vector3 pos, out Sims3.SimIFace.Vector3 fwd)
+        {
             // "spotspread" off = the earlier build: always start from the lot's last verified spot (A/B for the Bridgeport slowdown)
             bool spread = ShortcutOn("spotspread");
             bool reuse = ShortcutOn("safespotreuse");
@@ -3575,10 +4366,11 @@ namespace Ts3Fixes
             bool lastFound = false;
             for (int i = 0; i < 2 + 3; i++)
             {
+                if (!SsAlive(h)) break;  // a load cleared the record: the game's own trip
                 bool fresh = i >= 2;
-                if (!fresh && v.Good.Count == 0) continue;
-                if (dedupe && i == 1 && (v.Good.Count == 1 || !spread)) { c[1481]++; continue; }
-                Sims3.SimIFace.Vector3 start = fresh ? near : v.Good[spread ? v.Next++ % v.Good.Count : v.Good.Count - 1];
+                if (!fresh && SsGoodCount(h) == 0) continue;
+                if (dedupe && i == 1 && (SsGoodCount(h) == 1 || !spread)) { c[1481]++; continue; }
+                Sims3.SimIFace.Vector3 start = fresh ? near : SsPickGood(h, spread);
                 if (noPool && !fresh && BelowGroundOutdoors(start)) { c[2701]++; continue; }
                 // A verified spot is itself an earlier FindGoodLocation result (a native placement search, hundreds of ms
                 // in Isla Paradiso at the school run): answer with it and the facing stored then, while its cached verdict
@@ -3586,8 +4378,8 @@ namespace Ts3Fixes
                 // routable. A Sim already standing on the spot is not checked: placed Sims walk on at once.
                 bool verify = false;
                 Sims3.SimIFace.Vector3 sf;
-                if (reuse && !fresh && prof.Ok && v.Fwds.TryGetValue(KeyOf(prof, start), out sf)
-                    && LotManager.GetLotAtPoint(start) == lot && SpotVerdict(sim, lot, v, prof, start, false, false, false) == true)
+                if (reuse && !fresh && SsFwd(h, start, out sf)
+                    && LotManager.GetLotAtPoint(start) == lot && SpotVerdictH(sim, lot, h, start, false, false, false) == true)
                 {
                     if (!VerifyNow("safespotreuseverify"))
                     {
@@ -3599,13 +4391,14 @@ namespace Ts3Fixes
                     verify = true; // 1 in 8: also search, return the game's answer, count a different spot
                 }
                 long nowNs = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;
-                if (noSpot && fresh && v.NoSpotSet && v.NoSpotWho == nsKind && nowNs >= v.NoSpotAt && nowNs - v.NoSpotAt < kNoSpotTicks
-                    && (near - v.NoSpotNear).Length() < 0.5f) { c[1950]++; break; }
+                if (noSpot && fresh && SsNoSpotHit(h, nsKind, nowNs, near)) { c[1950]++; break; }
                 c[91]++;
-                bool found = GlobalFunctions.FindGoodLocation(sim, new World.FindGoodLocationParams(start), out pos, out fwd);
+                bool radius = SafeSpotRadiusOn(sim);
+                bool found = GlobalFunctions.FindGoodLocation(sim, SafeSpotParams(start, radius), out pos, out fwd);
+                SafeSpotRadiusCount(found, start, pos, radius);
                 if (noSpot && fresh && !found)
                 {
-                    v.NoSpotSet = true; v.NoSpotAt = nowNs; v.NoSpotNear = near; v.NoSpotWho = nsKind;
+                    SsNoSpotSet(h, nowNs, near, nsKind);
                     c[1951]++;
                     break;
                 }
@@ -3617,28 +4410,60 @@ namespace Ts3Fixes
                     lastFound = found;
                     if (found) lastFresh = pos;
                     if (same && dedupe) { c[1480]++; break; }
+                    // safespotnonestop (docs/960 �4.1, off): a fresh search that found nothing is repeated from the same `near` with
+                    // no yield in between (safespotyield off), so the retry is the same deterministic whole-lot search and finds
+                    // nothing again (docs/808: none 13,580 times, a spot after none [1479] rare); stop the fresh tries. Counted
+                    // always: [5730] stopped (on) / [5731] would stop (off).
+                    if (!found && freshTries < 3 && !ShortcutOn("safespotyield"))
+                    {
+                        if (ShortcutOn("safespotnonestop")) { c[5730]++; break; }
+                        c[5731]++;
+                    }
                 }
                 if (ShortcutOn("safespotyield") && !SafeSpotYield(sim, near)) break;
+                if (!SsAlive(h)) break;
                 if (!found) continue;
                 if (noPool && BelowGroundOutdoors(pos)) { c[2700]++; continue; }
                 if (verify && (pos - start).Length() > 0.5f) c[92]++;
                 int plans0 = c[39];
                 long tk = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;
-                bool good = LotManager.GetLotAtPoint(pos) == lot && SpotVerdict(sim, lot, v, prof, pos, fresh, false, true) == true;
+                bool good = LotManager.GetLotAtPoint(pos) == lot && SpotVerdictH(sim, lot, h, pos, fresh, false, true) == true;
                 // safespotplanyield: the verdict's IsPointInLotSafelyRoutable plan and the next FindGoodLocation (or the caller's
                 // placement) no longer share one sim slice; after the yield the Sim must still be there and unseen
                 if (c[39] != plans0 && ShortcutOn("safespotplanyield") && !SafeSpotYield(sim, near, 4088, 4089, -1)) break;
+                if (!SsAlive(h)) break;
                 if (!good) continue;
                 // spotasync (docs/616): the check may have slept on its job; place only if the caller's unseen gate still holds
                 bool yielded = Sims3.Gameplay.Utilities.SimClock.CurrentTicks != tk && ShortcutOn("spotasync");  // other yields keep today's rule
                 if (!H4Core.SpotPlaceAfter(yielded, !sim.HasBeenDestroyed && sim.InWorld, yielded && TownieUnseen(sim, null), yielded && FarFromViewers(near)))
                 { c[3488]++; break; }
-                if (reuse && prof.Ok && v.Fwds.Count < 64) v.Fwds[KeyOf(prof, pos)] = fwd;
+                if (reuse) SsStoreFwd(h, pos, fwd);
                 if (lot.IsHouseboatLot()) PatchCounters()[21]++;
                 return true;
             }
             pos = fwd = Sims3.SimIFace.Vector3.Invalid;
             return false;
+        }
+
+        // safespotradius (docs/960 �4.5, off): SafeSpot's searches stop placing past kSafeSpotRadius metres from their start.
+        // [verified, docs/671] the native search walks tiles from the start in a spiral and tests the radius per tile before the
+        // placement tests, so a spot the unbounded search finds within the radius is found the same way (same spiral, same first
+        // pass); a search that would fail tests only the tiles within the radius instead of every tile of the lot (the 100-460 ms
+        // SafeSpot frames of s1400 / s1401). A spot farther out is not used: the caller then runs the game's own trip (what
+        // EA does without the shortcut). Counter [5729]: switch off: spots found farther than the radius (would be lost);
+        // switch on: searches that found nothing within the radius.
+        // The radius is a cap, not an EA bug fix: household, selected and unknown-scope Sims keep EA's unbounded search.
+        static bool SafeSpotRadiusOn(Sims3.Gameplay.Actors.Sim sim) { return FixGateCore.Cap(ShortcutOn("safespotradius"), HouseholdExempt(sim)); }
+        static World.FindGoodLocationParams SafeSpotParams(Sims3.SimIFace.Vector3 start, bool radius)
+        {
+            World.FindGoodLocationParams p = new World.FindGoodLocationParams(start);
+            if (radius) p.MaximumSearchRadius = Math.Max(4f, Math.Min(64f, Instantiator.kSafeSpotRadius));
+            return p;
+        }
+        static void SafeSpotRadiusCount(bool found, Sims3.SimIFace.Vector3 start, Sims3.SimIFace.Vector3 pos, bool radius)
+        {
+            if (radius) { if (!found) PatchCounters()[5729]++; }
+            else if (found && (pos - start).Length() > Instantiator.kSafeSpotRadius) PatchCounters()[5729]++;
         }
 
         // safespotpool: a pool point, or an outdoor point under the ground (room 0, level < 0). FindGoodLocation can answer with
@@ -3961,22 +4786,73 @@ namespace Ts3Fixes
                 "today sync (" + eaSync + "), household / other task / no yield / refused / watchdog stay sync, placement re-gated after a wait; " + live, controls, "", counters);
         }
 
-        static bool? SpotVerdict(Sims3.Gameplay.Actors.Sim sim, Lot lot, SpotVerdicts v, RouteProfile p, Sims3.SimIFace.Vector3 pos, bool mayCheck, bool recheckBad, bool addGood)
+        // SpotVerdict = SpvPre (cache, per-tick budget: no sleep) + SpvRun (the check, which can sleep on its job). SpvRun keeps no SpotVerdicts or
+        // RouteProfile in its frame (SaveHold number h; gone after a load = the verdict is not cached); SafeSpotLoop calls SpotVerdictH with its number.
+        // The (v, p) overload below still holds both in its own frame across SpvRun, as before: its callers (watchdog, UfPlaced) are not in this group.
+        const int kSpvFalse = 0, kSpvTrue = 1, kSpvNone = 2, kSpvRun = 3;
+        static bool? SpvOf(int r) { return r == kSpvTrue ? (bool?)true : r == kSpvFalse ? (bool?)false : null; }
+        static int SpvPre(SpotVerdicts v, RouteProfile p, Sims3.SimIFace.Vector3 pos, bool mayCheck, bool recheckBad)
         {
             int[] c = PatchCounters();
             VerdictKey key = KeyOf(p, pos);
             bool ok;
-            if (p.Ok && v.Cells.TryGetValue(key, out ok) && (ok || !recheckBad)) { c[37]++; return ok; }
+            if (p.Ok && v.Cells.TryGetValue(key, out ok) && (ok || !recheckBad)) { c[37]++; return ok ? kSpvTrue : kSpvFalse; }
             c[38]++;
             long now = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;
             if (now != sSpotCheckTick) { sSpotCheckTick = now; sSpotChecks = 0; }
-            if (!mayCheck || sSpotChecks >= kMaxSpotChecksPerTick) return null;
+            if (!mayCheck || sSpotChecks >= kMaxSpotChecksPerTick) return kSpvNone;
             sSpotChecks++;
             c[39]++;
+            return kSpvRun;
+        }
+        static int SpvPreH(long h, Sims3.SimIFace.Vector3 pos, bool mayCheck, bool recheckBad)
+        {
+            SpotHold k = SaveHold.Get<SpotHold>(h);
+            return k == null ? kSpvNone : SpvPre(k.V, k.P, pos, mayCheck, recheckBad);
+        }
+        static bool SpvAsyncWould(Sims3.Gameplay.Actors.Sim sim, ulong task)
+        {
+            SpotCtx sc;
+            return sSpotCtx.TryGetValue(task, out sc) && sc.AsyncOk && SpotAsyncWould(sim);
+        }
+        static void SpvStore(long h, Sims3.SimIFace.Vector3 pos, bool ok, bool addGood)
+        {
+            SpotHold k = SaveHold.Get<SpotHold>(h);
+            if (k == null) return;
+            if (k.P.Ok) k.V.Cells[KeyOf(k.P, pos)] = ok;
+            if (ok && addGood && k.P.Ok && k.V.Good.Count < kMaxGoodSpots) k.V.Good.Add(pos);
+        }
+        static bool? SpotVerdictH(Sims3.Gameplay.Actors.Sim sim, Lot lot, long h, Sims3.SimIFace.Vector3 pos, bool mayCheck, bool recheckBad, bool addGood)
+        {
+            int r = SpvPreH(h, pos, mayCheck, recheckBad);
+            return r == kSpvRun ? SpvRun(sim, lot, h, pos, addGood) : SpvOf(r);
+        }
+        // watchdog (RouteFixes CheckIdle, G4): the sleeping frame holds only the number. No sleep here: the lot's verdicts and the Sim's profile go
+        // into one SpotHold; cached = the verdict cache already answers "routable" for the Sim's spot (profile cacheable).
+        static long SpvHoldFor(Sims3.Gameplay.Actors.Sim sim, Lot lot, out bool cached)
+        {
+            SpotVerdicts v = Verdicts(lot);
+            RouteProfile p = ProfileOf(sim);
+            bool ok;
+            cached = p.Ok && v.Cells.TryGetValue(KeyOf(p, sim.Position), out ok) && ok;
+            return SaveHold.Put(new SpotHold(v, p));
+        }
+        // review 2026-12-20: this overload holds v and p across SpvRun; safe only while callers pass mayCheck=false, mayCheck=true must use SpotVerdictH
+        static bool? SpotVerdict(Sims3.Gameplay.Actors.Sim sim, Lot lot, SpotVerdicts v, RouteProfile p, Sims3.SimIFace.Vector3 pos, bool mayCheck, bool recheckBad, bool addGood)
+        {
+            int r = SpvPre(v, p, pos, mayCheck, recheckBad);
+            if (r != kSpvRun) return SpvOf(r);
+            long h = SaveHold.Put(new SpotHold(v, p));
+            try { return SpvRun(sim, lot, h, pos, addGood); }
+            finally { SaveHold.Drop(h); }
+        }
+        static bool? SpvRun(Sims3.Gameplay.Actors.Sim sim, Lot lot, long h, Sims3.SimIFace.Vector3 pos, bool addGood)
+        {
+            int[] c = PatchCounters();
+            bool ok;
             // spotasync (docs/616): the same check as a watchdog-tagged own-task job, the Sim's task sleeping until READY
             ulong task = Simulator.CurrentTask.Value;
-            SpotCtx sc;
-            bool async = sSpotCtx.TryGetValue(task, out sc) && sc.AsyncOk && SpotAsyncWould(sim);
+            bool async = SpvAsyncWould(sim, task);
             int t0 = System.Environment.TickCount, starts = 0;
             bool wdA1 = sWdA1Task != 0 && sWdA1Task == task;  // docs/662 §3: the watchdog's A1 check (its refused START may defer)
             if (async) { sSpotAsyncTasks[task] = 0; sSpotDeferred.Remove(task); sSpotCut.Remove(task); }
@@ -3993,8 +4869,7 @@ namespace Ts3Fixes
             if (wdA1) WdDeferDone(sim);
             if (async && SpotCutTake(task)) return null;   // docs/635 spotcut: the job was cut, no verdict, nothing cached
             if (async) SpotAsyncDone(sim, lot, pos, ok, starts, unchecked(System.Environment.TickCount - t0));
-            if (p.Ok) v.Cells[key] = ok;
-            if (ok && addGood && p.Ok && v.Good.Count < kMaxGoodSpots) v.Good.Add(pos);
+            SpvStore(h, pos, ok, addGood);
             return ok;
         }
 
@@ -4021,13 +4896,21 @@ namespace Ts3Fixes
         static bool TownieUnseen(Sims3.Gameplay.Actors.Sim sim, List<Sims3.Gameplay.Actors.Sim> followers, bool hiddenOk)
         {
             long t = UcBegin(kUcTownie, sim != null ? sim.ObjectId.Value : 0);  // docs/227 probe
-            bool r = TownieUnseenBody(sim, followers, hiddenOk);
+            bool r = TownieUnseenBody(sim, followers, hiddenOk, false);
             UcEnd(kUcTownie, t);
             return r;
         }
-        static bool TownieUnseenBody(Sims3.Gameplay.Actors.Sim sim, List<Sims3.Gameplay.Actors.Sim> followers, bool hiddenOk)
+        // docs/1024 §1: the same test without the household line, for route choices (no teleport, no faked result)
+        static bool TownieUnseenCut(Sims3.Gameplay.Actors.Sim sim)
         {
-            if (IsPlayerSim(sim)) return false;  // household rule (PlayerSims.cs)
+            long t = UcBegin(kUcTownie, sim != null ? sim.ObjectId.Value : 0);  // docs/227 probe
+            bool r = TownieUnseenBody(sim, null, false, true);
+            UcEnd(kUcTownie, t);
+            return r;
+        }
+        static bool TownieUnseenBody(Sims3.Gameplay.Actors.Sim sim, List<Sims3.Gameplay.Actors.Sim> followers, bool hiddenOk, bool cut)
+        {
+            if (!cut && IsPlayerSim(sim)) return false;  // household rule (PlayerSims.cs)
             if (followers != null && followers.Count > 0) return false;
             if (sim.Posture != sim.Standing || sim.IsInRidingPosture || sim.IsInBeingRiddenPosture) return false;
             // docs/267 F2: Late Night hidden rooms too (allowHidden), same EA lookup as the tomb-only one
@@ -4234,6 +5117,15 @@ namespace Ts3Fixes
                 LockVisitAfter(this, ok);
                 return ok;
             }
+
+            // RunHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool RunHook_v036()
+            {
+                Sims3.Gameplay.Actors.Sim sim = Actor as Sims3.Gameplay.Actors.Sim;
+                PlhBefore(sim, Target, Followers, "gotolot");  // docs/656 §8.2 petlonghome (PetLongHome.cs): pets only, off by default
+                if (sim != null && (Followers == null || Followers.Count == 0)) ShortcutToLot(sim, Target, "gotolot", 13);
+                return RunOrig();
+            }
             public bool RunOrig() { return false; } // receives GoToLot.Run's original header
         }
         public class GoToCommunityLotHook : GoToCommunityLot
@@ -4250,7 +5142,8 @@ namespace Ts3Fixes
         // Counters: [7] runs, [8] shortcuts, [9] no safe spot.
         public class VisitCommunityLotHook : VisitCommunityLot
         {
-            public bool RunHook()
+            // Released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen.
+            public bool RunHook_v035()
             {
                 // visitonlot (default ON, townies only; nothing is moved): a townie already standing on the lot it visits arrives
                 // without EA's route to the front door. EA's Run routes there anyway (RouteToFrontDoor, then PlanToLotEx); on a lot whose
@@ -4282,6 +5175,53 @@ namespace Ts3Fixes
                     return true;
                 }
                 finally { VisitTripEnd(actor, trip); }
+            }
+            public bool RunHook()
+            {
+                // visitonlot (default ON, townies only; nothing is moved): a townie already standing on the lot it visits arrives
+                // without EA's route to the front door. EA's Run routes there anyway (RouteToFrontDoor, then PlanToLotEx); on a lot whose
+                // front door cannot be reached from inside every such visit fails, idles and is picked again. Arrive() is the game's own
+                // arrival. Household, selected Sims, followers, apartment shells, resorts and diving lots keep EA's Run.
+                if (ShortcutOn("visitonlot") && (mFollowers == null || mFollowers.Count == 0) && Actor.LotCurrent == Target && VisitOnLotOk(Actor, Target))
+                {
+                    PatchCounters()[1293]++;
+                    mFollowers = new List<Sims3.Gameplay.Actors.Sim>();
+                    return Arrive();
+                }
+                if (mFollowers == null || mFollowers.Count == 0) PlhBefore(Actor, Target, null, "visit");  // petlongvisit (PetLongHome.cs, docs/656 §4.3)
+                if ((mFollowers == null || mFollowers.Count == 0) && ShortcutToLot(Actor, Target, "visit", 7))
+                {
+                    mFollowers = new List<Sims3.Gameplay.Actors.Sim>();
+                    if (ShortcutOn("visitarrive")) return Arrive();
+                }
+                Sims3.Gameplay.Actors.Sim actor = Actor;
+                // The trip record stays in SaveHold (SaveStackHooks, docs/873): a record of our class in this sleeping frame fails the Sim's save.
+                long hold = SaveHold.Put(VisitTripBegin(actor, Target, Autonomous));  // visitcar / visitwalkfinish (UnseenVisitTrip.cs); 0 when both are off
+                bool r;
+                bool ran = false;
+                try { r = RunOrig(); ran = true; }
+                finally { if (!ran) VisitTripDone(actor, hold); }
+                return VisitTail(actor, hold, r);
+            }
+            // After RunOrig, never sleeps. A record lost to a load (Get answers null) leaves the game's own answer.
+            bool VisitTail(Sims3.Gameplay.Actors.Sim actor, long hold, bool r)
+            {
+                VwfTrip trip = SaveHold.Get<VwfTrip>(hold);
+                try
+                {
+                    if (r || trip == null || !trip.Finished || actor.HasBeenDestroyed || actor.LotCurrent != Target) return r;
+                    // visitwalkfinish ended the walk on the lot and Run took it as a failed route: Run's own arrival step
+                    actor.RemoveExitReason(Sims3.Gameplay.Actors.ExitReason.RouteFailed);
+                    if (Autonomous && VwfLooks(this)) Target.MakeSimDoSomethingAfterArrivingAtVenue(Target.GetMetaAutonomyVenueType(), actor);
+                    if (!Sims3.Gameplay.Situations.GroupingSituation.DoesGroupingSituationExistForFamily(actor))
+                        Sims3.Gameplay.Situations.GroupingSituation.StartGroupingSitatuationWithFollowers(actor, mFollowers ?? new List<Sims3.Gameplay.Actors.Sim>());
+                    return true;
+                }
+                finally { VisitTripEnd(actor, trip); SaveHold.Drop(hold); }
+            }
+            static void VisitTripDone(Sims3.Gameplay.Actors.Sim actor, long hold)
+            {
+                try { VisitTripEnd(actor, SaveHold.Get<VwfTrip>(hold)); } finally { SaveHold.Drop(hold); }
             }
             static bool VisitOnLotOk(Sims3.Gameplay.Actors.Sim sim, Lot lot)
             {
@@ -4386,3 +5326,6 @@ namespace Ts3Fixes
 
     }
 }
+// Order of the two hooks on a save's Write: node tools/harness/run-mutants.ts mods/ts3fixes/src/Fixes.cs --check "node tools/selftest/savestackglue/run.ts"
+// mutant: ["saved stacks before saved names","ApplySaveNames();  // before","ApplySaveStacks(); ApplySaveNames();  // before"]
+// mutant: ["serializer compiled before saved stacks","ApplySaveStacks();  // savestackmap","ApplyCachedReflection(); ApplySaveStacks();  // savestackmap"]

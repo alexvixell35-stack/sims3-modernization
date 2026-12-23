@@ -146,6 +146,8 @@ export function runningTiming(): string {
 }
 
 // personal names / home paths (publish-public scrub list) in any file, emails in text files
+// mutant: ["personal paths not found", "leftovers(s).map(", "[].map("]
+// mutant: ["email check off", "if (text) for (const m of", "if (false) for (const m of"]
 export function personal(name: string, b: Buffer, text: boolean): string[] {
   const s = b.toString('latin1');
   const hits = leftovers(s).map(p => `${name}: matches ${p}`);
@@ -351,7 +353,7 @@ function selfCheck() {
     } finally { rmSync(t, { recursive: true, force: true }); }
   }
   assert.equal(timingJob('other', qf), '');
-  const home = ['C:', 'Users', 'som' + 'eone', 'x'].join('\\');
+  const home = ['C:', 'Users', 'some' + 'one1', 'x'].join('\\');
   assert.equal(personal('a', Buffer.from(home), false).length, 1, 'home path');
   assert.equal(personal('a', Buffer.from('mail: a.b' + '@example.com'), true).length, 1, 'email');
   assert.deepEqual(personal('a', Buffer.from('C:\\Users\\Public\\x [GC] Enabled=1'), true), []);
