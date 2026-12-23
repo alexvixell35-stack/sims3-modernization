@@ -14,7 +14,9 @@ namespace Ts3Fixes
                 typeof(TplqOvenBurnHook), typeof(TplqGrillBurnHook), typeof(TplqOvenMealHook), typeof(TplqGrillMealHook) })
                 if (EpSwapCount(t) <= 0) gone += " " + t.Name;
             bool rules = TplqSuave(200, 1.25f) == 250 && TplqSuave(2, 1.25f) == 3 && TplqSuave(0, 1.25f) == 1
-                && TplqSuave(200, 1.25f, 0) == 250 && TplqSuave(200, 1.25f, 230) == 230 && TplqSuave(200, 1.25f, 300) == 250 && TplqSuave(200, 1.25f, 150) == 200;
+                && TplqSuave(200, 1.25f, 0) == 250 && TplqSuave(200, 1.25f, 230) == 230 && TplqSuave(200, 1.25f, 300) == 250 && TplqSuave(200, 1.25f, 150) == 200
+                && TplqBotLimit(1000, 1.25f, 1500, 1f, 0f) == 1250 && TplqBotLimit(1000, 1.25f, 1500, 1f, 0.5f) == 1000 && TplqBotLimit(1000, 1.25f, 1500, 1f, 0.25f) == 1200
+                && TplqBotLimit(1000, 1.25f, 1500, 2f, 0f) == 1000;
             return "traitplaces check: hooks missing:" + (gone.Length == 0 ? " none" : gone) + "; rules " + (rules ? "right" : "wrong") + "; verdict: " + (gone.Length == 0 && rules ? "OK" : "UNEXPECTED");
         }
 

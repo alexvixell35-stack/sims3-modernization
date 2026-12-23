@@ -20,6 +20,7 @@ using Sims3.Gameplay.Objects.RabbitHoles;
 using Sims3.Gameplay.Objects.Register;
 using Sims3.Gameplay.Objects.Spawners;
 using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.TimeTravel;
 using Sims3.Gameplay.TuningValues;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -451,7 +452,7 @@ namespace Ts3Agent
 
         static IEnumerable<string> TplfBotRun()
         {
-            TplfWant plain = delegate (Sim s) { return !TplfHas(s, TraitNames.SuaveSeller, TraitNames.BornSalesman); };
+            TplfWant plain = delegate (Sim s) { return !TplfHas(s, TraitNames.SuaveSeller, TraitNames.BornSalesman) && !s.BuffManager.HasElement(BuffNames.HonoredRoboticist) && s.SimDescription.OccupationAsSkillBasedCareer == null; };
             Sim stranger = TplfPick(plain), a = TplfPick(delegate (Sim s) { return plain(s) && TplfOther(s) != null; }), bot = TplfOther(a);
             yield return "the family is picked";
             ServoBotPedestal at = TplfBody<ServoBotPedestal>(null);
@@ -471,12 +472,26 @@ namespace Ts3Agent
             int suave = TplfAsk(at, value, a, bot);
             TplfTrait(a, TraitNames.BornSalesman);
             int both = TplfAsk(at, value, a, bot);
+            // Second case, our limit. EA pays a Bot Builder 35 % more; here the seller gets the moodlet with the same kind of extra, set to 35 %.
+            int ask = Convert.ToInt32(ea * (float)TplfGet(null, typeof(ServoBotPedestal), "kBotShopMarkup")), capped;
+            float extra = ParentOfRoboticsRecordData.kSellPriceMultiplier;
+            a.BuffManager.AddElement(BuffNames.HonoredRoboticist, Origin.None);
+            sTplfBack.Add(delegate { if (!a.HasBeenDestroyed) a.BuffManager.RemoveElement(BuffNames.HonoredRoboticist); });
+            TplfNeed(a.BuffManager.HasElement(BuffNames.HonoredRoboticist), "the moodlet was refused");
+            try
+            {
+                ParentOfRoboticsRecordData.kSellPriceMultiplier = 1.35f;  // the Bot Builder's shipped share, for this call only
+                capped = TplfAsk(at, value, a, bot);
+            }
+            finally { ParentOfRoboticsRecordData.kSellPriceMultiplier = extra; }
+            a.BuffManager.RemoveElement(BuffNames.HonoredRoboticist);
+            int get = (int)(capped * 1.35f), free = (int)(both * 1.35f);
             TplfTake();
             d.TraitChipManager = null;  // nobody else has seen it: no wait since it was set
             float f = TraitTuning.SuaveSellerSellMultiplierConsignment, g = TraitTuning.BornSalesmanSellMultiplierConsignment;
-            sTplfWhat = "EA's value " + ea + ", for a Suave Seller " + suave + " (factor " + f + "), for a Born Salesman too " + both + " (factor " + g + ")";
-            sTplfBug = suave == ea && both == ea;
-            sTplfGood = suave == (int)(ea * f) && Math.Abs(both - ea * f * g) <= 1f && suave > ea && both > suave;
+            sTplfWhat = "EA's value " + ea + ", for a Suave Seller " + suave + " (factor " + f + "), for a Born Salesman too " + both + " (factor " + g + "); limit: with 35 % extra he gets " + get + " (without limit " + free + "), the pedestal asks " + ask;
+            sTplfBug = suave == ea && both == ea && capped == ea;
+            sTplfGood = suave == (int)(ea * f) && Math.Abs(both - ea * f * g) <= 1f && suave > ea && both > suave && free > ask && get <= ask && get >= ask - 2 && capped > ea;
         }
 
         // ---- storeoventraits, storeovenquality: EA's methods for the burn and for the finished dish, without the Store's animations

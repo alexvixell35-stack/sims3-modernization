@@ -4,12 +4,14 @@ using System.Reflection;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.Miscellaneous.Shopping;
 using Sims3.Gameplay.Objects.RabbitHoles;
 using Sims3.Gameplay.Objects.Register;
 using Sims3.Gameplay.Objects.Spawners;
 using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.TimeTravel;
 using Sims3.Gameplay.TuningValues;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Utilities;
@@ -39,6 +41,9 @@ namespace Ts3Fixes
         static readonly FieldInfo sTplqOvenFood = typeof(WoodFireOven).GetField("mFoodContainer", kTplqAll);
         static readonly FieldInfo sTplqGrillFood = typeof(TeppanyakiGrill).GetField("mFoodContainer", kTplqAll);
 
+        static readonly FieldInfo sTplqMarkup = typeof(ServoBotPedestal).GetField("kBotShopMarkup", kTplqAll);
+        static readonly FieldInfo sTplqBuilder = typeof(ServoBotPedestal).GetField("kBonusSimoleons", kTplqAll);
+
         // The case is there: count it. True: the switch is on, do it.
         static bool TplqCase(string sw, int slot)
         {
@@ -63,7 +68,8 @@ namespace Ts3Fixes
                 Patch(typeof(RelicStoreRegister), "CreateSellableObjectsList", sim, typeof(TplqRelicHook), "Hook", "Orig");
                 Patch(typeof(NectarRegister), "CreateSellableObjectsList", sim, typeof(TplqNectarHook), "Hook", "Orig");
             }
-            Patch(typeof(ServoBotPedestal), "GetServoBotValue", sim, typeof(TplqBotHook), "Hook", "Orig");
+            if (sTplqMarkup == null || sTplqBuilder == null) AppliedLog().Add("botsellertraits: a price field of ServoBotPedestal not found, not patched");
+            else Patch(typeof(ServoBotPedestal), "GetServoBotValue", sim, typeof(TplqBotHook), "Hook", "Orig");
             if (sTplqOvenBurn == null || sTplqOvenFood == null) AppliedLog().Add("storeoventraits: a field of WoodFireOven not found, oven not patched");
             else
             {
@@ -171,6 +177,24 @@ namespace Ts3Fixes
             protected int Orig(Sim bot) { return 0; }
         }
 
+        // Pure: what Sell.Run pays for this value after its own two extras.
+        internal static int TplqBotPaid(int value, float honored, float builder)
+        {
+            if (honored != 1f) value = (int)((float)value * honored);
+            return builder != 0f ? value + (int)((float)value * builder) : value;
+        }
+
+        // Pure. Our limit (docs/12351): with the traits nobody gets more for a bot than the pedestal asks a buyer for it (`ask`), or buying
+        // and selling it back would pay. EA's extras come after this method, so they are counted here. Never below EA's own value.
+        internal static int TplqBotLimit(int value, float factor, int ask, float honored, float builder)
+        {
+            int more = (int)((float)value * factor);
+            if (TplqBotPaid(more, honored, builder) <= ask) return more;
+            more = Math.Min(more, (int)((float)ask / (honored * (1f + builder))) + 1);
+            while (more > value && TplqBotPaid(more, honored, builder) > ask) more--;
+            return Math.Max(value, more);
+        }
+
         static int TplqBotValue(ServoBotPedestal at, Sim bot, int value)
         {
             try
@@ -183,7 +207,11 @@ namespace Ts3Fixes
                 float f = 1f;  // the register's two tests and factors (BotShopRegister.GetValueOfSale)
                 if (seller.TraitManager.HasElement(TraitNames.SuaveSeller)) f *= TraitTuning.SuaveSellerSellMultiplierConsignment;
                 if (seller.TraitManager.HasElement(TraitNames.BornSalesman)) f *= TraitTuning.BornSalesmanSellMultiplierConsignment;
-                return f != 1f && TplqCase("botsellertraits", kTplqBot) ? (int)((float)value * f) : value;
+                if (f == 1f || !TplqCase("botsellertraits", kTplqBot)) return value;
+                float honored = seller.BuffManager != null && seller.BuffManager.HasElement(BuffNames.HonoredRoboticist) ? ParentOfRoboticsRecordData.kSellPriceMultiplier : 1f;
+                SkillBasedCareer job = seller.SimDescription.OccupationAsSkillBasedCareer;
+                float builder = job != null && job.Guid == OccupationNames.BotBuilder ? (float)sTplqBuilder.GetValue(null) : 0f;
+                return TplqBotLimit(value, f, Convert.ToInt32((float)value * (float)sTplqMarkup.GetValue(null)), honored, builder);
             }
             catch (ResetException) { throw; }
             catch (Exception e) { TplqError("botsellertraits", kTplqBot, e); return value; }

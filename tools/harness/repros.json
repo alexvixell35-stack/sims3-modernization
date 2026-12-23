@@ -270924,7 +270924,7 @@
     "bug": "Suave Seller and Born Salesman do not count for a Plumbot sold on the pedestal (docs/12351)",
     "fix": "ts3fixes TraitPlaces.cs: botsellertraits (default on, EA bug fix), docs/12351",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: EA's value of the bot on the pedestal is asked with a seller on the use list; a member of his family stands for the bot (an empty chip set for the call), the pedestal is EA's class on a toy body. The question to the player and the payment in the sell order are not run. Controls: a seller without the traits, a Suave Seller of another family. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "note": "Case trace: EA's value of the bot on the pedestal is asked with a seller on the use list; a member of his family stands for the bot (an empty chip set for the call), the pedestal is EA's class on a toy body. Second case, our limit: a seller with 35 % extra (the honored roboticist moodlet, its factor set to the Bot Builder's for the call) gets no more than the pedestal asks. The question to the player and the payment in the sell order are not run. Controls: a seller without the traits, a Suave Seller of another family. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 118024 up). on: 'verdict: FIXED' (118025 up).",
     "switches": [
       "botsellertraits"
@@ -271124,20 +271124,20 @@
       },
       "botsellertraits force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"botsellertraits force (switch off): EA's value 1000, for a Suave Seller 1000 (factor 1.15), for a Born Salesman too 1000 (factor 1.2); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"botsellertraits force (switch off): EA's value 1000, for a Suave Seller 1000 (factor 1.15), for a Born Salesman too 1000 (factor 1.2); limit: with 35 % extra he gets 1350 (without limit 1350), the pedestal asks 1500; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"botsellertraits force (switch off): EA's value 1000, for a Suave Seller 1000 (factor 1.15), for a Born Salesman too 1000 (factor 1.2); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"botsellertraits force (switch on): EA's value 1000, for a Suave Seller 1150 (factor 1.15), for a Born Salesman too 1380 (factor 1.2); controls ok; would 0, fixed 2; verdict: FIXED\"}"
+          "{\"line\": \"botsellertraits force (switch off): EA's value 1000, for a Suave Seller 1000 (factor 1.15), for a Born Salesman too 1000 (factor 1.2); limit: with 35 % extra he gets 1350 (without limit 1350), the pedestal asks 1500; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"botsellertraits force (switch on): EA's value 1000, for a Suave Seller 1150 (factor 1.15), for a Born Salesman too 1380 (factor 1.2); limit: with 35 % extra he gets 1499 (without limit 1863), the pedestal asks 1500; controls ok; would 0, fixed 2; verdict: FIXED\"}"
         ]
       },
       "botsellertraits force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"botsellertraits force (switch on): EA's value 1000, for a Suave Seller 1150 (factor 1.15), for a Born Salesman too 1380 (factor 1.2); controls ok; would 0, fixed 2; verdict: FIXED\"}"
+          "{\"line\": \"botsellertraits force (switch on): EA's value 1000, for a Suave Seller 1150 (factor 1.15), for a Born Salesman too 1380 (factor 1.2); limit: with 35 % extra he gets 1499 (without limit 1863), the pedestal asks 1500; controls ok; would 0, fixed 2; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"botsellertraits force (switch on): EA's value 1000, for a Suave Seller 1150 (factor 1.15), for a Born Salesman too 1380 (factor 1.2); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"botsellertraits force (switch off): EA's value 1000, for a Suave Seller 1000 (factor 1.15), for a Born Salesman too 1000 (factor 1.2); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"botsellertraits force (switch on): EA's value 1000, for a Suave Seller 1150 (factor 1.15), for a Born Salesman too 1380 (factor 1.2); limit: with 35 % extra he gets 1499 (without limit 1863), the pedestal asks 1500; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"botsellertraits force (switch off): EA's value 1000, for a Suave Seller 1000 (factor 1.15), for a Born Salesman too 1000 (factor 1.2); limit: with 35 % extra he gets 1350 (without limit 1350), the pedestal asks 1500; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "botsellertraits result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
