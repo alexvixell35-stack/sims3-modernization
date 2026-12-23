@@ -1,11 +1,11 @@
 {
-  "note": "edittown-savetest (2026-12-22): Counts every apple per Sim, in the fridges and the family inventories, and the worth of all partnerships: before, after a split, after a save and a load, after a merge, after another save and load. Built 2026-12-22 from code, not yet run in game.",
+  "note": "edittown-savetest (2026-12-22): Counts every apple per Sim, in the fridges and the family inventories, and the worth of all partnerships: before, after a split, after a merge, after a save and a load. Not yet run in this form.",
   "stopQueueOnFail": false,
   "rewind": "off",
   "jobs": [
     {
       "id": "edittown-savetest",
-      "note": "[est 20 min] Counts every apple per Sim, in the fridges and the family inventories, and the worth of all partnerships: before, after a split, after a save and a load, after a merge, after another save and load. Built 2026-12-22 from code, not yet run in game.",
+      "note": "[est 20 min] Counts every apple per Sim, in the fridges and the family inventories, and the worth of all partnerships: before, after a split, after a merge, after a save and a load. Not yet run in this form.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

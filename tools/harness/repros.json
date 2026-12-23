@@ -271354,7 +271354,7 @@
     "bug": "items and properties are lost for good when a household from the clipboard is split or merged (docs/11600)",
     "fix": "ts3fixes EditTownMoves.cs: binsplitpockets, mergeproperties, mergeguard (default on), docs/11600",
     "save": "Baseline-BP-Spring",
-    "note": "Counts every apple per Sim, in the fridges and the family inventories, and the worth of all partnerships: before, after a split, after a save and a load, after a merge, after another save and load. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Counts every apple per Sim, in the fridges and the family inventories, and the worth of all partnerships: before, after a split, after a merge, after a save and a load. The save comes when nobody is left in the clipboard: EA does not save the clipboard and asks first (r22-rerun1s stood in that dialog). Not yet run in this form.",
     "expect": "every count says 'verdict: ALL THERE' (nothing lost, nothing doubled)",
     "switches": [
       "binsplitpockets",
@@ -271430,99 +271430,13 @@
         "note": "after the split"
       },
       {
-        "cmd": "save_game",
-        "args": {
-          "name": "Repro-h1222-edittown-split"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "save_in_progress",
-              "equals": false
-            },
-            {
-              "path": "load_file",
-              "equals": "Repro-h1222-edittown-split.sims3"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
-        "note": "until the save is written"
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "Repro-h1222-edittown-split.sims3",
-          "reload": true
-        },
-        "waitS": 20,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": true
-            },
-            {
-              "path": "load_file",
-              "equals": "Repro-h1222-edittown-split.sims3"
-            },
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 900
-        },
-        "note": "and loaded again"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "normal",
-          "dialogs": true
-        },
-        "waitS": 3,
-        "note": "popups of the load are cleared"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": false
-        },
-        "note": "and nobody else answers dialogs again"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "mergeproperties_force",
-        "args": {
-          "op": "do",
-          "what": "count"
-        },
-        "waitS": 2,
-        "mustMatch": "ledger: .*verdict: ALL THERE",
-        "max": 400,
-        "note": "after the split, a save and a load"
-      },
-      {
         "cmd": "mergeproperties_force",
         "args": {
           "op": "do",
           "what": "merge"
         },
-        "waitS": 8,
-        "note": "the others move in with a household in town that holds one of the partnerships too"
+        "waitS": 30,
+        "note": "all three move in with a household in town that holds one of the partnerships too; the clipboard is empty then, as EA does not save it"
       },
       {
         "cmd": "mergeproperties_force",
@@ -271533,7 +271447,8 @@
         "waitS": 2,
         "mustMatch": "ledger: .*verdict: ALL THERE",
         "max": 400,
-        "note": "after the merge"
+        "note": "after the merge",
+        "mustMatchRetryS": 60
       },
       {
         "cmd": "save_game",
@@ -271619,7 +271534,8 @@
         "waitS": 2,
         "mustMatch": "ledger: .*verdict: ALL THERE",
         "max": 400,
-        "note": "after the merge, a save and a load"
+        "note": "after the merge, a save and a load",
+        "mustMatchRetryS": 60
       },
       {
         "cmd": "mergeproperties_force",
@@ -271634,7 +271550,6 @@
         "cmd": "delete_scratch",
         "args": {
           "saves": [
-            "Repro-h1222-edittown-split",
             "Repro-h1222-edittown-merge"
           ]
         },
@@ -271654,10 +271569,10 @@
     "regexCases": {
       "ledger: .*verdict: ALL THERE": {
         "match": [
-          "{\"line\": \"ledger: pockets 0/2/3 of 0/2/3, shared 2 of 2, properties 15110 of 15110, together False; verdict: ALL THERE\"}"
+          "{\"line\": \"ledger: pockets 0/2/3 of 0/2/3, shared 2 of 2, properties 15110 of 15110, together True, clipboard 0; verdict: ALL THERE\"}"
         ],
         "noMatch": [
-          "{\"line\": \"ledger: pockets 0/0/2 of 0/2/3, shared 2 of 2, properties 15110 of 15110, together False; verdict: WRONG\"}"
+          "{\"line\": \"ledger: pockets 0/0/2 of 0/2/3, shared 2 of 2, properties 15110 of 15110, together True, clipboard 0; verdict: WRONG\"}"
         ]
       }
     }

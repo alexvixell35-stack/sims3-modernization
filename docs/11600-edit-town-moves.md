@@ -51,8 +51,15 @@ otherwise.
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
 `edittown-savetest` (queue `edittown-savetest-1222`) is the save test this PR waits for: all three switches on, a family of three in the clipboard is made,
-split, saved, loaded, merged with a household in town, saved and loaded again; every step counts the items of each Sim, of the fridges and the family
-inventories, and the worth of the partnerships. It needs no other repro before it. Expected: `verdict: ALL THERE` five times. r22-sv2-2345 (2026-12-23) says
+split, moved in with a household in town (the Sim who was split off too), saved and loaded; every step counts the items of each Sim, of the fridges and
+the family inventories, and the worth of the partnerships. It needs no other repro before it. Expected: `verdict: ALL THERE` four times, "clipboard 0" after the move.
+
+The save comes only when the clipboard is empty. EA does not save it (`Bin` has no persistent field and is made new with every world), and
+`OptionsModel.SaveGameSynchronous` asks "Continue / Cancel" before a save while something is in it. r22-rerun1s (2026-12-23) saved after the split, with two families
+in the clipboard: this question stood open for 300 s because the repro switches the autopilot off. Neither the switches nor memory held the save up. The agent's
+`save_game` now refuses at once with the reason. NOT RUN in this form.
+
+Earlier: r22-sv2-2345 (2026-12-23) says
 nothing about the switches: the repro stopped at its first step, because the agent asked for an op `setup` that this repro does not have, and op `make`
 would have cleared that mark again. Both are corrected. NOT RUN since.
 

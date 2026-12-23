@@ -246,18 +246,28 @@ namespace Ts3Agent
             }));
         }
 
-        static void FetMerge()  // the whole family moves in with the host
+        // The whole family moves in with the host: first the ones who stayed together, then the one who was split off. Nobody may be left in
+        // the clipboard: EA does not save it (Bin is made new with every world) and asks before a save while something is in it.
+        static void FetMerge()
         {
-            Household from = FetSim(sFetIds.Count - 1).Household, host = FetHostNow();
+            Household host = FetHostNow();
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
-                GameEntryMovingModel m = new GameEntryMovingModel(from);
-                m.SetTargetLot(host.LotHome.LotId);
-                FetToTarget(m, 99);
-                sFetFunds = m.GetHouseholdFunds(false);
-                m.Apply();
+                sFetFunds = host.FamilyFunds;
+                foreach (int i in new int[] { sFetIds.Count - 1, 0 })
+                {
+                    Household from = FetSim(i).Household;
+                    if (from == host) continue;
+                    GameEntryMovingModel m = new GameEntryMovingModel(from);
+                    m.SetTargetLot(host.LotHome.LotId);
+                    FetToTarget(m, 99);
+                    sFetFunds += m.GetHouseholdFunds(false) - host.FamilyFunds;  // what EA adds; the rest was paid for a doubled property
+                    m.Apply();
+                }
             }));
         }
+
+        static int FetClipboard() { return Bin.Singleton.Households.Count + Bin.Singleton.Lots.Count; }
 
         static Household FetHostNow() { Household h = Household.Find(sFetHostId); if (h == null) throw new McpException("the host household is gone"); return h; }
         static SimDescription FetSim(int i) { SimDescription d = SimDescription.Find(sFetIds[i]); if (d == null) throw new McpException("Sim number " + i + " is gone"); return d; }
@@ -349,8 +359,9 @@ namespace Ts3Agent
                 int n = home.CurrentMembers.Count;
                 shared += FetStored(c.Inventories[n]) + FetStored(c.Inventories[n + 1]);
             }
-            bool good = !wrong && worth == sFetWorth && shared == sFetShared;
-            r["line"] = "ledger: pockets " + p + " of " + FetWant() + ", shared " + shared + " of " + sFetShared + ", properties " + worth + " of " + sFetWorth + ", together " + one + "; verdict: " + (good ? "ALL THERE" : "WRONG");
+            int waiting = FetClipboard();
+            bool good = !wrong && worth == sFetWorth && shared == sFetShared && (!one || waiting == 0);
+            r["line"] = "ledger: pockets " + p + " of " + FetWant() + ", shared " + shared + " of " + sFetShared + ", properties " + worth + " of " + sFetWorth + ", together " + one + ", clipboard " + waiting + "; verdict: " + (good ? "ALL THERE" : "WRONG");
             return r;
         }
 
