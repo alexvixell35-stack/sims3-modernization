@@ -270679,6 +270679,822 @@
     ]
   },
   {
+    "id": "blogtravel-force",
+    "bug": "MergeTravelData copies title, followers, posts and photos, but not the type of the blog, and \"has a blog\" is the type; which types reached five stars is neither written for the trip nor merged (docs/8503)",
+    "fix": "ts3fixes PhoneFixes.cs: blogtravel (default on, EA bug fix), docs/8503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Begin a blog at the university and come home: followers and title are there, and every blog action says there is no blog. Sell one there, and at home it is back with no posts. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72090 up). on: 'verdict: FIXED' (fixed 72091 up). errors 72092 = 0.",
+    "switches": [
+      "blogtravel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blogtravel": false
+        },
+        "mustMatch": "\"blogtravel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "blogtravel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs with the Social Networking skill"
+      },
+      {
+        "cmd": "blogtravel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: merges the skill of a trip on which a blog was begun, as the return does"
+      },
+      {
+        "cmd": "blogtravel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlogtravelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "blogtravel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blogtravel": true
+        },
+        "mustMatch": "\"blogtravel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "blogtravel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs with the Social Networking skill"
+      },
+      {
+        "cmd": "blogtravel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: merges the skill of a trip on which a blog was begun, as the return does"
+      },
+      {
+        "cmd": "blogtravel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlogtravelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "blogtravel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blogtravel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "blogtravel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "blogtravel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"blogtravel force (switch off): a blog begun on a trip is there at home False, its type counts for the set False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"blogtravel force (switch on): a blog begun on a trip is there at home False, its type counts for the set False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"blogtravel force (switch off): a blog begun on a trip is there at home False, its type counts for the set False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"blogtravel force (switch on): a blog begun on a trip is there at home False, its type counts for the set False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"blogtravel force (switch off): a blog begun on a trip is there at home False, its type counts for the set False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"blogtravel force (switch on): a blog begun on a trip is there at home False, its type counts for the set False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"blogtravel\":false": {
+        "match": [
+          "{\"blogtravel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"blogtravel\":true}"
+        ]
+      },
+      "\"blogtravel\":true": {
+        "match": [
+          "{\"blogtravel\":true}"
+        ],
+        "noMatch": [
+          "{\"blogtravel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "blogtravel result (switch off): would 72090=1, fixed 72091=0, errors 72092=0"
+        ],
+        "noMatch": [
+          "blogtravel result (switch on): would 72090=1, fixed 72091=1, errors 72092=0",
+          "blogtravel result (switch off): would 72090=0, fixed 72091=0, errors 72092=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "blogtravel result (switch on): would 72090=1, fixed 72091=1, errors 72092=0"
+        ],
+        "noMatch": [
+          "blogtravel result (switch off): would 72090=1, fixed 72091=0, errors 72092=0",
+          "blogtravel result (switch on): would 72090=1, fixed 72091=1, errors 72092=2",
+          "blogtravel result (switch on): would 72090=1, fixed 72091=0, errors 72092=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "askcooldown-force",
+    "bug": "the time until the next use is a field of the one shared definition of \"Ask followers for help with school\" and of \"Ask followers for more donations\" (docs/8503)",
+    "fix": "ts3fixes PhoneFixes.cs: askcooldown (default on, EA bug fix), docs/8503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two students in one house: when one has asked, the option is greyed out for the other for one to two hours. Load an earlier save in the same session: it can stay greyed out for days. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72093 up). on: 'verdict: FIXED' (fixed 72094 up). errors 72095 = 0.",
+    "switches": [
+      "askcooldown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askcooldown": false
+        },
+        "mustMatch": "\"askcooldown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "askcooldown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and a smartphone"
+      },
+      {
+        "cmd": "askcooldown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a Sim look at \"Ask for donations\" after another Sim has asked"
+      },
+      {
+        "cmd": "askcooldown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AskcooldownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "askcooldown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askcooldown": true
+        },
+        "mustMatch": "\"askcooldown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "askcooldown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and a smartphone"
+      },
+      {
+        "cmd": "askcooldown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a Sim look at \"Ask for donations\" after another Sim has asked"
+      },
+      {
+        "cmd": "askcooldown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AskcooldownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "askcooldown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askcooldown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "askcooldown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "askcooldown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"askcooldown force (switch off): a Sim who has not asked must wait because another one has True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"askcooldown force (switch on): a Sim who has not asked must wait because another one has True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"askcooldown force (switch off): a Sim who has not asked must wait because another one has True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"askcooldown force (switch on): a Sim who has not asked must wait because another one has True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"askcooldown force (switch off): a Sim who has not asked must wait because another one has True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"askcooldown force (switch on): a Sim who has not asked must wait because another one has True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"askcooldown\":false": {
+        "match": [
+          "{\"askcooldown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"askcooldown\":true}"
+        ]
+      },
+      "\"askcooldown\":true": {
+        "match": [
+          "{\"askcooldown\":true}"
+        ],
+        "noMatch": [
+          "{\"askcooldown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "askcooldown result (switch off): would 72093=1, fixed 72094=0, errors 72095=0"
+        ],
+        "noMatch": [
+          "askcooldown result (switch on): would 72093=1, fixed 72094=1, errors 72095=0",
+          "askcooldown result (switch off): would 72093=0, fixed 72094=0, errors 72095=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "askcooldown result (switch on): would 72093=1, fixed 72094=1, errors 72095=0"
+        ],
+        "noMatch": [
+          "askcooldown result (switch off): would 72093=1, fixed 72094=0, errors 72095=0",
+          "askcooldown result (switch on): would 72093=1, fixed 72094=1, errors 72095=2",
+          "askcooldown result (switch on): would 72093=1, fixed 72094=0, errors 72095=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "selfphotostuck-force",
+    "bug": "TakeSelfPhoto waits until the pose is taken off the phone; MakeSelfPhotoOneShot does that only after a picture that worked, for a selectable Sim, and on the first phone in the pocket (docs/8503)",
+    "fix": "ts3fixes PhoneFixes.cs: selfphotostuck (default on, EA bug fix), docs/8503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The picture fails, the poser is an NPC, or he carries two phones: he stands with the phone in his hand until he is cancelled. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72096 up). on: 'verdict: FIXED' (fixed 72097 up). errors 72098 = 0.",
+    "switches": [
+      "selfphotostuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfphotostuck": false
+        },
+        "mustMatch": "\"selfphotostuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "selfphotostuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and a smartphone"
+      },
+      {
+        "cmd": "selfphotostuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "off arm: asks for a self portrait EA takes no picture of"
+      },
+      {
+        "cmd": "selfphotostuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfphotostuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfphotostuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfphotostuck": true
+        },
+        "mustMatch": "\"selfphotostuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "selfphotostuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and a smartphone"
+      },
+      {
+        "cmd": "selfphotostuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "on arm: asks for a self portrait EA takes no picture of"
+      },
+      {
+        "cmd": "selfphotostuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfphotostuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfphotostuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfphotostuck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "selfphotostuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "selfphotostuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"selfphotostuck force (switch off): with no picture taken the pose stays set and the Sim waits on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfphotostuck force (switch on): with no picture taken the pose stays set and the Sim waits on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"selfphotostuck force (switch off): with no picture taken the pose stays set and the Sim waits on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"selfphotostuck force (switch on): with no picture taken the pose stays set and the Sim waits on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfphotostuck force (switch off): with no picture taken the pose stays set and the Sim waits on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"selfphotostuck force (switch on): with no picture taken the pose stays set and the Sim waits on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"selfphotostuck\":false": {
+        "match": [
+          "{\"selfphotostuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"selfphotostuck\":true}"
+        ]
+      },
+      "\"selfphotostuck\":true": {
+        "match": [
+          "{\"selfphotostuck\":true}"
+        ],
+        "noMatch": [
+          "{\"selfphotostuck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "selfphotostuck result (switch off): would 72096=1, fixed 72097=0, errors 72098=0"
+        ],
+        "noMatch": [
+          "selfphotostuck result (switch on): would 72096=1, fixed 72097=1, errors 72098=0",
+          "selfphotostuck result (switch off): would 72096=0, fixed 72097=0, errors 72098=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "selfphotostuck result (switch on): would 72096=1, fixed 72097=1, errors 72098=0"
+        ],
+        "noMatch": [
+          "selfphotostuck result (switch off): would 72096=1, fixed 72097=0, errors 72098=0",
+          "selfphotostuck result (switch on): would 72096=1, fixed 72097=1, errors 72098=2",
+          "selfphotostuck result (switch on): would 72096=1, fixed 72097=0, errors 72098=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "groupsrefresh-force",
+    "bug": "the app compares the clock with the time of the last choice (kDaysToWaitToUpdateSims, 1 day), and nothing ever sets that time; an empty place in a small group also counts as a name that is gone (docs/8503)",
+    "fix": "ts3fixes PhoneFixes.cs: groupsrefresh (default on, restores EA's tuned interval), docs/8503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: From the second day on the nine members change every time the app is opened, so the Sim you wanted to call is gone. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72099 up). on: 'verdict: FIXED' (fixed 72100 up). errors 72101 = 0.",
+    "switches": [
+      "groupsrefresh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupsrefresh": false
+        },
+        "mustMatch": "\"groupsrefresh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "groupsrefresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "groupsrefresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the app choose the members it shows"
+      },
+      {
+        "cmd": "groupsrefresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupsrefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "groupsrefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupsrefresh": true
+        },
+        "mustMatch": "\"groupsrefresh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "groupsrefresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "groupsrefresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the app choose the members it shows"
+      },
+      {
+        "cmd": "groupsrefresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupsrefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "groupsrefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupsrefresh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupsrefresh": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "groupsrefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"groupsrefresh force (switch off): the app forgets when it chose the members it shows True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"groupsrefresh force (switch on): the app forgets when it chose the members it shows True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"groupsrefresh force (switch off): the app forgets when it chose the members it shows True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"groupsrefresh force (switch on): the app forgets when it chose the members it shows True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"groupsrefresh force (switch off): the app forgets when it chose the members it shows True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"groupsrefresh force (switch on): the app forgets when it chose the members it shows True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"groupsrefresh\":false": {
+        "match": [
+          "{\"groupsrefresh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"groupsrefresh\":true}"
+        ]
+      },
+      "\"groupsrefresh\":true": {
+        "match": [
+          "{\"groupsrefresh\":true}"
+        ],
+        "noMatch": [
+          "{\"groupsrefresh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "groupsrefresh result (switch off): would 72099=1, fixed 72100=0, errors 72101=0"
+        ],
+        "noMatch": [
+          "groupsrefresh result (switch on): would 72099=1, fixed 72100=1, errors 72101=0",
+          "groupsrefresh result (switch off): would 72099=0, fixed 72100=0, errors 72101=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "groupsrefresh result (switch on): would 72099=1, fixed 72100=1, errors 72101=0"
+        ],
+        "noMatch": [
+          "groupsrefresh result (switch off): would 72099=1, fixed 72100=0, errors 72101=0",
+          "groupsrefresh result (switch on): would 72099=1, fixed 72100=1, errors 72101=2",
+          "groupsrefresh result (switch on): would 72099=1, fixed 72100=0, errors 72101=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,821 +274679,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "blogtravel-force",
-    "bug": "MergeTravelData copies title, followers, posts and photos, but not the type of the blog, and \"has a blog\" is the type; which types reached five stars is neither written for the trip nor merged (docs/8503)",
-    "fix": "ts3fixes PhoneFixes.cs: blogtravel (default on, EA bug fix), docs/8503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Begin a blog at the university and come home: followers and title are there, and every blog action says there is no blog. Sell one there, and at home it is back with no posts. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72090 up). on: 'verdict: FIXED' (fixed 72091 up). errors 72092 = 0.",
-    "switches": [
-      "blogtravel"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "blogtravel": false
-        },
-        "mustMatch": "\"blogtravel\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "blogtravel_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs with the Social Networking skill"
-      },
-      {
-        "cmd": "blogtravel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: merges the skill of a trip on which a blog was begun, as the return does"
-      },
-      {
-        "cmd": "blogtravel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BlogtravelCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "blogtravel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "blogtravel": true
-        },
-        "mustMatch": "\"blogtravel\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "blogtravel_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs with the Social Networking skill"
-      },
-      {
-        "cmd": "blogtravel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: merges the skill of a trip on which a blog was begun, as the return does"
-      },
-      {
-        "cmd": "blogtravel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BlogtravelCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "blogtravel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "blogtravel": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "blogtravel": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "blogtravel_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"blogtravel force (switch off): a blog begun on a trip is there at home False, its type counts for the set False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"blogtravel force (switch on): a blog begun on a trip is there at home False, its type counts for the set False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"blogtravel force (switch off): a blog begun on a trip is there at home False, its type counts for the set False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"blogtravel force (switch on): a blog begun on a trip is there at home False, its type counts for the set False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"blogtravel force (switch off): a blog begun on a trip is there at home False, its type counts for the set False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"blogtravel force (switch on): a blog begun on a trip is there at home False, its type counts for the set False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"blogtravel\":false": {
-        "match": [
-          "{\"blogtravel\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"blogtravel\":true}"
-        ]
-      },
-      "\"blogtravel\":true": {
-        "match": [
-          "{\"blogtravel\":true}"
-        ],
-        "noMatch": [
-          "{\"blogtravel\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "blogtravel result (switch off): would 72090=1, fixed 72091=0, errors 72092=0"
-        ],
-        "noMatch": [
-          "blogtravel result (switch on): would 72090=1, fixed 72091=1, errors 72092=0",
-          "blogtravel result (switch off): would 72090=0, fixed 72091=0, errors 72092=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "blogtravel result (switch on): would 72090=1, fixed 72091=1, errors 72092=0"
-        ],
-        "noMatch": [
-          "blogtravel result (switch off): would 72090=1, fixed 72091=0, errors 72092=0",
-          "blogtravel result (switch on): would 72090=1, fixed 72091=1, errors 72092=2",
-          "blogtravel result (switch on): would 72090=1, fixed 72091=0, errors 72092=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "askcooldown-force",
-    "bug": "the time until the next use is a field of the one shared definition of \"Ask followers for help with school\" and of \"Ask followers for more donations\" (docs/8503)",
-    "fix": "ts3fixes PhoneFixes.cs: askcooldown (default on, EA bug fix), docs/8503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Two students in one house: when one has asked, the option is greyed out for the other for one to two hours. Load an earlier save in the same session: it can stay greyed out for days. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72093 up). on: 'verdict: FIXED' (fixed 72094 up). errors 72095 = 0.",
-    "switches": [
-      "askcooldown"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "askcooldown": false
-        },
-        "mustMatch": "\"askcooldown\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "askcooldown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC and a smartphone"
-      },
-      {
-        "cmd": "askcooldown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a Sim look at \"Ask for donations\" after another Sim has asked"
-      },
-      {
-        "cmd": "askcooldown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AskcooldownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "askcooldown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "askcooldown": true
-        },
-        "mustMatch": "\"askcooldown\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "askcooldown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC and a smartphone"
-      },
-      {
-        "cmd": "askcooldown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a Sim look at \"Ask for donations\" after another Sim has asked"
-      },
-      {
-        "cmd": "askcooldown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AskcooldownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "askcooldown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "askcooldown": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "askcooldown": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "askcooldown_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"askcooldown force (switch off): a Sim who has not asked must wait because another one has True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"askcooldown force (switch on): a Sim who has not asked must wait because another one has True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"askcooldown force (switch off): a Sim who has not asked must wait because another one has True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"askcooldown force (switch on): a Sim who has not asked must wait because another one has True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"askcooldown force (switch off): a Sim who has not asked must wait because another one has True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"askcooldown force (switch on): a Sim who has not asked must wait because another one has True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"askcooldown\":false": {
-        "match": [
-          "{\"askcooldown\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"askcooldown\":true}"
-        ]
-      },
-      "\"askcooldown\":true": {
-        "match": [
-          "{\"askcooldown\":true}"
-        ],
-        "noMatch": [
-          "{\"askcooldown\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "askcooldown result (switch off): would 72093=1, fixed 72094=0, errors 72095=0"
-        ],
-        "noMatch": [
-          "askcooldown result (switch on): would 72093=1, fixed 72094=1, errors 72095=0",
-          "askcooldown result (switch off): would 72093=0, fixed 72094=0, errors 72095=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "askcooldown result (switch on): would 72093=1, fixed 72094=1, errors 72095=0"
-        ],
-        "noMatch": [
-          "askcooldown result (switch off): would 72093=1, fixed 72094=0, errors 72095=0",
-          "askcooldown result (switch on): would 72093=1, fixed 72094=1, errors 72095=2",
-          "askcooldown result (switch on): would 72093=1, fixed 72094=0, errors 72095=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "selfphotostuck-force",
-    "bug": "TakeSelfPhoto waits until the pose is taken off the phone; MakeSelfPhotoOneShot does that only after a picture that worked, for a selectable Sim, and on the first phone in the pocket (docs/8503)",
-    "fix": "ts3fixes PhoneFixes.cs: selfphotostuck (default on, EA bug fix), docs/8503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The picture fails, the poser is an NPC, or he carries two phones: he stands with the phone in his hand until he is cancelled. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72096 up). on: 'verdict: FIXED' (fixed 72097 up). errors 72098 = 0.",
-    "switches": [
-      "selfphotostuck"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "selfphotostuck": false
-        },
-        "mustMatch": "\"selfphotostuck\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "selfphotostuck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC and a smartphone"
-      },
-      {
-        "cmd": "selfphotostuck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 4,
-        "note": "off arm: asks for a self portrait EA takes no picture of"
-      },
-      {
-        "cmd": "selfphotostuck_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SelfphotostuckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "selfphotostuck_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "selfphotostuck": true
-        },
-        "mustMatch": "\"selfphotostuck\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "selfphotostuck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC and a smartphone"
-      },
-      {
-        "cmd": "selfphotostuck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 4,
-        "note": "on arm: asks for a self portrait EA takes no picture of"
-      },
-      {
-        "cmd": "selfphotostuck_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SelfphotostuckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "selfphotostuck_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "selfphotostuck": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "selfphotostuck": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "selfphotostuck_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"selfphotostuck force (switch off): with no picture taken the pose stays set and the Sim waits on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"selfphotostuck force (switch on): with no picture taken the pose stays set and the Sim waits on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"selfphotostuck force (switch off): with no picture taken the pose stays set and the Sim waits on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"selfphotostuck force (switch on): with no picture taken the pose stays set and the Sim waits on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"selfphotostuck force (switch off): with no picture taken the pose stays set and the Sim waits on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"selfphotostuck force (switch on): with no picture taken the pose stays set and the Sim waits on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"selfphotostuck\":false": {
-        "match": [
-          "{\"selfphotostuck\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"selfphotostuck\":true}"
-        ]
-      },
-      "\"selfphotostuck\":true": {
-        "match": [
-          "{\"selfphotostuck\":true}"
-        ],
-        "noMatch": [
-          "{\"selfphotostuck\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "selfphotostuck result (switch off): would 72096=1, fixed 72097=0, errors 72098=0"
-        ],
-        "noMatch": [
-          "selfphotostuck result (switch on): would 72096=1, fixed 72097=1, errors 72098=0",
-          "selfphotostuck result (switch off): would 72096=0, fixed 72097=0, errors 72098=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "selfphotostuck result (switch on): would 72096=1, fixed 72097=1, errors 72098=0"
-        ],
-        "noMatch": [
-          "selfphotostuck result (switch off): would 72096=1, fixed 72097=0, errors 72098=0",
-          "selfphotostuck result (switch on): would 72096=1, fixed 72097=1, errors 72098=2",
-          "selfphotostuck result (switch on): would 72096=1, fixed 72097=0, errors 72098=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "groupsrefresh-force",
-    "bug": "the app compares the clock with the time of the last choice (kDaysToWaitToUpdateSims, 1 day), and nothing ever sets that time; an empty place in a small group also counts as a name that is gone (docs/8503)",
-    "fix": "ts3fixes PhoneFixes.cs: groupsrefresh (default on, restores EA's tuned interval), docs/8503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: From the second day on the nine members change every time the app is opened, so the Sim you wanted to call is gone. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72099 up). on: 'verdict: FIXED' (fixed 72100 up). errors 72101 = 0.",
-    "switches": [
-      "groupsrefresh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupsrefresh": false
-        },
-        "mustMatch": "\"groupsrefresh\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "groupsrefresh_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC"
-      },
-      {
-        "cmd": "groupsrefresh_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the app choose the members it shows"
-      },
-      {
-        "cmd": "groupsrefresh_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupsrefreshCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "groupsrefresh_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupsrefresh": true
-        },
-        "mustMatch": "\"groupsrefresh\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "groupsrefresh_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC"
-      },
-      {
-        "cmd": "groupsrefresh_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the app choose the members it shows"
-      },
-      {
-        "cmd": "groupsrefresh_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupsrefreshCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "groupsrefresh_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupsrefresh": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "groupsrefresh": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "groupsrefresh_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"groupsrefresh force (switch off): the app forgets when it chose the members it shows True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"groupsrefresh force (switch on): the app forgets when it chose the members it shows True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"groupsrefresh force (switch off): the app forgets when it chose the members it shows True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"groupsrefresh force (switch on): the app forgets when it chose the members it shows True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"groupsrefresh force (switch off): the app forgets when it chose the members it shows True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"groupsrefresh force (switch on): the app forgets when it chose the members it shows True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"groupsrefresh\":false": {
-        "match": [
-          "{\"groupsrefresh\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"groupsrefresh\":true}"
-        ]
-      },
-      "\"groupsrefresh\":true": {
-        "match": [
-          "{\"groupsrefresh\":true}"
-        ],
-        "noMatch": [
-          "{\"groupsrefresh\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "groupsrefresh result (switch off): would 72099=1, fixed 72100=0, errors 72101=0"
-        ],
-        "noMatch": [
-          "groupsrefresh result (switch on): would 72099=1, fixed 72100=1, errors 72101=0",
-          "groupsrefresh result (switch off): would 72099=0, fixed 72100=0, errors 72101=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "groupsrefresh result (switch on): would 72099=1, fixed 72100=1, errors 72101=0"
-        ],
-        "noMatch": [
-          "groupsrefresh result (switch off): would 72099=1, fixed 72100=0, errors 72101=0",
-          "groupsrefresh result (switch on): would 72099=1, fixed 72100=1, errors 72101=2",
-          "groupsrefresh result (switch on): would 72099=1, fixed 72100=0, errors 72101=0"
-        ]
-      }
-    }
   }
 ]
