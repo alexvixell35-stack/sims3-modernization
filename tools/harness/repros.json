@@ -270679,6 +270679,838 @@
     ]
   },
   {
+    "id": "sneakcaughtlate-force",
+    "bug": "Punishment.SneakOut starts a watch without an end that catches the teen when an adult comes within 7 m; giving up the sneak-out does not end it, so the teen is caught hours later at home and his order is cancelled (docs/12270)",
+    "fix": "ts3fixes TeenNight.cs: sneakcaughtlate (default on, EA bug fix), docs/12270",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a grounded teen is sent off the lot, the way out ends while he is still at home, later an adult passes. A new teen and a new adult of the household; the way out is an order of the test that fails at once, everything after it is EA's own. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115733 up). on: 'verdict: FIXED' (fixed 115734 up). errors 115735 = 0.",
+    "switches": [
+      "sneakcaughtlate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sneakcaughtlate": false
+        },
+        "mustMatch": "\"sneakcaughtlate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sneakcaughtlate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a grounded teen at home, an adult on another lot"
+      },
+      {
+        "cmd": "sneakcaughtlate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: the teen is ordered off the lot and the way fails"
+      },
+      {
+        "cmd": "sneakcaughtlate_force",
+        "args": {
+          "op": "meet"
+        },
+        "waitS": 25,
+        "note": "off arm: the teen gets another order and the adult comes by"
+      },
+      {
+        "cmd": "sneakcaughtlate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SneakcaughtlateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sneakcaughtlate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sneakcaughtlate": true
+        },
+        "mustMatch": "\"sneakcaughtlate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sneakcaughtlate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a grounded teen at home, an adult on another lot"
+      },
+      {
+        "cmd": "sneakcaughtlate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: the teen is ordered off the lot and the way fails"
+      },
+      {
+        "cmd": "sneakcaughtlate_force",
+        "args": {
+          "op": "meet"
+        },
+        "waitS": 25,
+        "note": "on arm: the teen gets another order and the adult comes by"
+      },
+      {
+        "cmd": "sneakcaughtlate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SneakcaughtlateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sneakcaughtlate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sneakcaughtlate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sneakcaughtlate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sneakcaughtlate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sneakcaughtlate force (switch off): the way out was given up at home; an adult comes by while the teen does something else: his order goes on False, still watched False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sneakcaughtlate force (switch on): the way out was given up at home; an adult comes by while the teen does something else: his order goes on True, still watched False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sneakcaughtlate force (switch off): the way out was given up at home; an adult comes by while the teen does something else: his order goes on False, still watched False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sneakcaughtlate force (switch on): the way out was given up at home; an adult comes by while the teen does something else: his order goes on True, still watched False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sneakcaughtlate force (switch off): the way out was given up at home; an adult comes by while the teen does something else: his order goes on False, still watched False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sneakcaughtlate force (switch on): the way out was given up at home; an adult comes by while the teen does something else: his order goes on True, still watched False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sneakcaughtlate\":false": {
+        "match": [
+          "{\"sneakcaughtlate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sneakcaughtlate\":true}"
+        ]
+      },
+      "\"sneakcaughtlate\":true": {
+        "match": [
+          "{\"sneakcaughtlate\":true}"
+        ],
+        "noMatch": [
+          "{\"sneakcaughtlate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sneakcaughtlate result (switch off): would 115733=1, fixed 115734=0, errors 115735=0"
+        ],
+        "noMatch": [
+          "sneakcaughtlate result (switch on): would 115733=1, fixed 115734=1, errors 115735=0",
+          "sneakcaughtlate result (switch off): would 115733=0, fixed 115734=0, errors 115735=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sneakcaughtlate result (switch on): would 115733=1, fixed 115734=1, errors 115735=0"
+        ],
+        "noMatch": [
+          "sneakcaughtlate result (switch off): would 115733=1, fixed 115734=0, errors 115735=0",
+          "sneakcaughtlate result (switch on): would 115733=1, fixed 115734=1, errors 115735=2",
+          "sneakcaughtlate result (switch on): would 115733=1, fixed 115734=0, errors 115735=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sneakwalkstuck-force",
+    "bug": "Punishment.Cleanup (household switch) and a second Punishment.SneakOut leave the request for the sneaking walk standing: the teen sneaks everywhere from then on (docs/12270)",
+    "fix": "ts3fixes TeenNight.cs: sneakwalkstuck (default on, EA bug fix), docs/12270",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a grounded teen is sneaking off, the player switches households. The test makes the two calls EA makes then (Cleanup, record set to null); the switch itself is not run. Then two orders inside one another. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115736 up). on: 'verdict: FIXED' (fixed 115737 up). errors 115738 = 0.",
+    "switches": [
+      "sneakwalkstuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sneakwalkstuck": false
+        },
+        "mustMatch": "\"sneakwalkstuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sneakwalkstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a grounded teen at home"
+      },
+      {
+        "cmd": "sneakwalkstuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sneaking starts, the punishment record goes; then two orders inside one another"
+      },
+      {
+        "cmd": "sneakwalkstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SneakwalkstuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sneakwalkstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sneakwalkstuck": true
+        },
+        "mustMatch": "\"sneakwalkstuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sneakwalkstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a grounded teen at home"
+      },
+      {
+        "cmd": "sneakwalkstuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sneaking starts, the punishment record goes; then two orders inside one another"
+      },
+      {
+        "cmd": "sneakwalkstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SneakwalkstuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sneakwalkstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sneakwalkstuck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sneakwalkstuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sneakwalkstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sneakwalkstuck force (switch off): sneaks on after the household switch True, after two orders inside one another True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sneakwalkstuck force (switch on): sneaks on after the household switch False, after two orders inside one another False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sneakwalkstuck force (switch off): sneaks on after the household switch True, after two orders inside one another True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sneakwalkstuck force (switch on): sneaks on after the household switch False, after two orders inside one another False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sneakwalkstuck force (switch off): sneaks on after the household switch True, after two orders inside one another True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sneakwalkstuck force (switch on): sneaks on after the household switch False, after two orders inside one another False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sneakwalkstuck\":false": {
+        "match": [
+          "{\"sneakwalkstuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sneakwalkstuck\":true}"
+        ]
+      },
+      "\"sneakwalkstuck\":true": {
+        "match": [
+          "{\"sneakwalkstuck\":true}"
+        ],
+        "noMatch": [
+          "{\"sneakwalkstuck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sneakwalkstuck result (switch off): would 115736=1, fixed 115737=0, errors 115738=0"
+        ],
+        "noMatch": [
+          "sneakwalkstuck result (switch on): would 115736=1, fixed 115737=1, errors 115738=0",
+          "sneakwalkstuck result (switch off): would 115736=0, fixed 115737=0, errors 115738=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sneakwalkstuck result (switch on): would 115736=1, fixed 115737=1, errors 115738=0"
+        ],
+        "noMatch": [
+          "sneakwalkstuck result (switch off): would 115736=1, fixed 115737=0, errors 115738=0",
+          "sneakwalkstuck result (switch on): would 115736=1, fixed 115737=1, errors 115738=2",
+          "sneakwalkstuck result (switch on): would 115736=1, fixed 115737=0, errors 115738=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "curfewparentwork-force",
+    "bug": "Sim.EnforceChildCurfew sends a child who is out to the nearest adult of the household even when he works inside a building: the child cannot follow and stays outside until the shift ends (docs/12270)",
+    "fix": "ts3fixes TeenNight.cs: curfewparentwork (default on, better choice), docs/12270",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a child is out at 22:00, one parent is on the night shift and nearer than home. An adult's order that counts as EA's shift stands in for the job; EA's EnforceChildCurfew is called once by day. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115739 up). on: 'verdict: FIXED' (fixed 115740 up). errors 115741 = 0.",
+    "switches": [
+      "curfewparentwork"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "curfewparentwork": false
+        },
+        "mustMatch": "\"curfewparentwork\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "curfewparentwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "off arm: an adult at a workplace building, a child 30 m or more away"
+      },
+      {
+        "cmd": "curfewparentwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the curfew rule runs for the child"
+      },
+      {
+        "cmd": "curfewparentwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CurfewparentworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "curfewparentwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "curfewparentwork": true
+        },
+        "mustMatch": "\"curfewparentwork\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "curfewparentwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "on arm: an adult at a workplace building, a child 30 m or more away"
+      },
+      {
+        "cmd": "curfewparentwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the curfew rule runs for the child"
+      },
+      {
+        "cmd": "curfewparentwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CurfewparentworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "curfewparentwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "curfewparentwork": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "curfewparentwork": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "curfewparentwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"curfewparentwork force (switch off): curfew, a child is 41 m from the building where the parent works: sent there True, sent home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"curfewparentwork force (switch on): curfew, a child is 41 m from the building where the parent works: sent there False, sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"curfewparentwork force (switch off): curfew, a child is 41 m from the building where the parent works: sent there True, sent home False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"curfewparentwork force (switch on): curfew, a child is 41 m from the building where the parent works: sent there False, sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"curfewparentwork force (switch off): curfew, a child is 41 m from the building where the parent works: sent there True, sent home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"curfewparentwork force (switch on): curfew, a child is 41 m from the building where the parent works: sent there False, sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"curfewparentwork\":false": {
+        "match": [
+          "{\"curfewparentwork\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"curfewparentwork\":true}"
+        ]
+      },
+      "\"curfewparentwork\":true": {
+        "match": [
+          "{\"curfewparentwork\":true}"
+        ],
+        "noMatch": [
+          "{\"curfewparentwork\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "curfewparentwork result (switch off): would 115739=1, fixed 115740=0, errors 115741=0"
+        ],
+        "noMatch": [
+          "curfewparentwork result (switch on): would 115739=1, fixed 115740=1, errors 115741=0",
+          "curfewparentwork result (switch off): would 115739=0, fixed 115740=0, errors 115741=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "curfewparentwork result (switch on): would 115739=1, fixed 115740=1, errors 115741=0"
+        ],
+        "noMatch": [
+          "curfewparentwork result (switch off): would 115739=1, fixed 115740=0, errors 115741=0",
+          "curfewparentwork result (switch on): would 115739=1, fixed 115740=1, errors 115741=2",
+          "curfewparentwork result (switch on): would 115739=1, fixed 115740=0, errors 115741=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "policeparentwait-force",
+    "bug": "PoliceSituation.BringTeensHome tells a parent to wait without an end; when the visit ends without the car (no place for the teen, visit broken off) nobody ends it (docs/12270)",
+    "fix": "ts3fixes TeenNight.cs: policeparentwait (default on, EA bug fix), docs/12270",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: police picks up a teen after curfew, EA finds no place to put her at home and goes to Leave. EA's own situation with an NPC as policeman: BringTeensHome, then Leave as in that branch. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115742 up). on: 'verdict: FIXED' (fixed 115743 up). errors 115744 = 0.",
+    "switches": [
+      "policeparentwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "policeparentwait": false
+        },
+        "mustMatch": "\"policeparentwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "policeparentwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a teen and an adult of the household at home"
+      },
+      {
+        "cmd": "policeparentwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: the police visit starts to bring the teen home and ends at once"
+      },
+      {
+        "cmd": "policeparentwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoliceparentwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "policeparentwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "policeparentwait": true
+        },
+        "mustMatch": "\"policeparentwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "policeparentwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a teen and an adult of the household at home"
+      },
+      {
+        "cmd": "policeparentwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: the police visit starts to bring the teen home and ends at once"
+      },
+      {
+        "cmd": "policeparentwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoliceparentwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "policeparentwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "policeparentwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "policeparentwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "policeparentwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"policeparentwait force (switch off): the police visit ended without the car; the parent still waits True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"policeparentwait force (switch on): the police visit ended without the car; the parent still waits False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"policeparentwait force (switch off): the police visit ended without the car; the parent still waits True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"policeparentwait force (switch on): the police visit ended without the car; the parent still waits False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"policeparentwait force (switch off): the police visit ended without the car; the parent still waits True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"policeparentwait force (switch on): the police visit ended without the car; the parent still waits False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"policeparentwait\":false": {
+        "match": [
+          "{\"policeparentwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"policeparentwait\":true}"
+        ]
+      },
+      "\"policeparentwait\":true": {
+        "match": [
+          "{\"policeparentwait\":true}"
+        ],
+        "noMatch": [
+          "{\"policeparentwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "policeparentwait result (switch off): would 115742=1, fixed 115743=0, errors 115744=0"
+        ],
+        "noMatch": [
+          "policeparentwait result (switch on): would 115742=1, fixed 115743=1, errors 115744=0",
+          "policeparentwait result (switch off): would 115742=0, fixed 115743=0, errors 115744=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "policeparentwait result (switch on): would 115742=1, fixed 115743=1, errors 115744=0"
+        ],
+        "noMatch": [
+          "policeparentwait result (switch off): would 115742=1, fixed 115743=0, errors 115744=0",
+          "policeparentwait result (switch on): would 115742=1, fixed 115743=1, errors 115744=2",
+          "policeparentwait result (switch on): would 115742=1, fixed 115743=0, errors 115744=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
