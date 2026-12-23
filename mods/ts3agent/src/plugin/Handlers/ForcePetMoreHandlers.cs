@@ -189,7 +189,7 @@ namespace Ts3Agent
                         }
                     }
                     finally { hack.SetValue(null, old); }
-                    host.Motives.SetDecay(Sims3.SimIFace.CommodityKind.Fun, true);
+                    host.Motives.SetDecay(Sims3.Gameplay.Autonomy.CommodityKind.Fun, true);
                     sFmNote = "treats without nausea at a chance of " + (int)Math.Ceiling(100f / m) + " x " + m.ToString("0.00");
                     break;
                 case "horsesleepspot":
