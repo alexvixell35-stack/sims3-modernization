@@ -9,6 +9,8 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kMindcontrolfx = true;  // ON by default (EA bug fix); mindcontrolfx (docs/12266): Mind Control hands its two light effects to the animation
+        [Tunable] public static bool kTheoryballoon = true;  // ON by default (EA bug fix); theoryballoon (docs/12266): the listener to Postulate Theory answers with the like or dislike balloon
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
