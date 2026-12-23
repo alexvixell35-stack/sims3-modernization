@@ -147,6 +147,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFinalsdaysunday value="True" />
     <kFieldtripempty value="True" />
     <kPhonewitness value="True" />
+    <kSprayerfast value="True" />
+    <kMuralmaster value="False" />
+    <kFreerangewait value="True" />
+    <kHomingrarest value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

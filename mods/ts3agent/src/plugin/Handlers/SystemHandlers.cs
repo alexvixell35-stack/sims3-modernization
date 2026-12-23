@@ -61,6 +61,7 @@ namespace Ts3Agent
             RegisterForceLastSimUrns(); // ForceLastSimUrnsHandlers.cs, repros lasturnkeep-force, swurnkeep-force, lastsimhomelot-force, swabsentkids-force, swkin-force (docs/12221)
             RegisterForceHomeEmergency(); // ForceHomeEmergencyHandlers.cs, repros partybreak-force, malepregsafe-force, stuffback-force, stolenputback-force, puddlestep-force (docs/12190)
             RegisterForceSmallSchool(); // ForceSmallSchoolHandlers.cs, repros finalsdaysunday-force, fieldtripempty-force, phonewitness-force (docs/12192)
+            RegisterForceChallengeRewards(); // ForceChallengeRewardsHandlers.cs, repros sprayerfast-force, muralmaster-force, freerangewait-force, homingrarest-force (docs/12160)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
