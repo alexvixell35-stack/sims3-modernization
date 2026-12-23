@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "vaulttriviarank-force",
+    "bug": "VaultOfAntiquity.Contestant.CompareTo sorts the lowest score first, and GetCompetitionWinningPlacement returns the position in that list (docs/6800)",
+    "fix": "ts3fixes SnRabbitHoles.cs: vaulttriviarank (default on, EA bug fix), docs/6800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ListSorted.Add inserts by CompareTo, so the list ascends; Arboretum's Contestant compares the other way round; the class's own DescendingScoreComparer has no caller. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57000 up). on: 'verdict: FIXED' (fixed 57001 up). errors 57002 = 0.",
+    "switches": [
+      "vaulttriviarank"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vaulttriviarank": false
+        },
+        "mustMatch": "\"vaulttriviarank\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vaulttriviarank_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: picks two adult NPCs"
+      },
+      {
+        "cmd": "vaulttriviarank_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts them in the Vault's contestant list with the scores 50 and 5 and asks EA for the place of the first"
+      },
+      {
+        "cmd": "vaulttriviarank_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VaultTriviaRankCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vaulttriviarank_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vaulttriviarank": true
+        },
+        "mustMatch": "\"vaulttriviarank\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vaulttriviarank_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: picks two adult NPCs"
+      },
+      {
+        "cmd": "vaulttriviarank_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts them in the Vault's contestant list with the scores 50 and 5 and asks EA for the place of the first"
+      },
+      {
+        "cmd": "vaulttriviarank_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VaultTriviaRankCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vaulttriviarank_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vaulttriviarank": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vaulttriviarank": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vaulttriviarank_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vaulttriviarank force (switch off): score 50 against 5 is placed 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vaulttriviarank force (switch on): score 50 against 5 is placed 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"vaulttriviarank force (switch off): score 50 against 5 is placed 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vaulttriviarank force (switch on): score 50 against 5 is placed 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vaulttriviarank force (switch off): score 50 against 5 is placed 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"vaulttriviarank force (switch on): score 50 against 5 is placed 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"vaulttriviarank\":false": {
+        "match": [
+          "{\"vaulttriviarank\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vaulttriviarank\":true}"
+        ]
+      },
+      "\"vaulttriviarank\":true": {
+        "match": [
+          "{\"vaulttriviarank\":true}"
+        ],
+        "noMatch": [
+          "{\"vaulttriviarank\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vaulttriviarank result (switch off): would 57000=1, fixed 57001=0, errors 57002=0"
+        ],
+        "noMatch": [
+          "vaulttriviarank result (switch on): would 57000=1, fixed 57001=1, errors 57002=0",
+          "vaulttriviarank result (switch off): would 57000=0, fixed 57001=0, errors 57002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vaulttriviarank result (switch on): would 57000=1, fixed 57001=1, errors 57002=0"
+        ],
+        "noMatch": [
+          "vaulttriviarank result (switch off): would 57000=1, fixed 57001=0, errors 57002=0",
+          "vaulttriviarank result (switch on): would 57000=1, fixed 57001=1, errors 57002=2",
+          "vaulttriviarank result (switch on): would 57000=1, fixed 57001=0, errors 57002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rhcancelpay-force",
+    "bug": "TakeHistoryLesson, RecalibrateDefenseGrid and RaiseDefenseGrid test Actor.ExitReason != CancelExternal; CancelExternal is a mask of ten reasons, so a real reason never equals it (docs/6800)",
+    "fix": "ts3fixes SnRabbitHoles.cs: rhcancelpay (default on, EA bug fix), docs/6800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: UserCanceled (0x20) is in the mask 0x209B30 and ends DoLoop at once; the two values are never equal, so the payout always runs. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57003 up). on: 'verdict: FIXED' (fixed 57004 up). errors 57005 = 0.",
+    "switches": [
+      "rhcancelpay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rhcancelpay": false
+        },
+        "mustMatch": "\"rhcancelpay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rhcancelpay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: picks an adult NPC"
+      },
+      {
+        "cmd": "rhcancelpay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: runs EA's Take History Lesson for it with a player cancel already set"
+      },
+      {
+        "cmd": "rhcancelpay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhCancelPayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rhcancelpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rhcancelpay": true
+        },
+        "mustMatch": "\"rhcancelpay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rhcancelpay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: picks an adult NPC"
+      },
+      {
+        "cmd": "rhcancelpay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: runs EA's Take History Lesson for it with a player cancel already set"
+      },
+      {
+        "cmd": "rhcancelpay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhCancelPayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rhcancelpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rhcancelpay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rhcancelpay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rhcancelpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rhcancelpay force (switch off): history lesson cancelled at once, Historian moodlet True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rhcancelpay force (switch on): history lesson cancelled at once, Historian moodlet True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"rhcancelpay force (switch off): history lesson cancelled at once, Historian moodlet True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rhcancelpay force (switch on): history lesson cancelled at once, Historian moodlet True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rhcancelpay force (switch off): history lesson cancelled at once, Historian moodlet True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"rhcancelpay force (switch on): history lesson cancelled at once, Historian moodlet True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"rhcancelpay\":false": {
+        "match": [
+          "{\"rhcancelpay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rhcancelpay\":true}"
+        ]
+      },
+      "\"rhcancelpay\":true": {
+        "match": [
+          "{\"rhcancelpay\":true}"
+        ],
+        "noMatch": [
+          "{\"rhcancelpay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rhcancelpay result (switch off): would 57003=1, fixed 57004=0, errors 57005=0"
+        ],
+        "noMatch": [
+          "rhcancelpay result (switch on): would 57003=1, fixed 57004=1, errors 57005=0",
+          "rhcancelpay result (switch off): would 57003=0, fixed 57004=0, errors 57005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rhcancelpay result (switch on): would 57003=1, fixed 57004=1, errors 57005=0"
+        ],
+        "noMatch": [
+          "rhcancelpay result (switch off): would 57003=1, fixed 57004=0, errors 57005=0",
+          "rhcancelpay result (switch on): would 57003=1, fixed 57004=1, errors 57005=2",
+          "rhcancelpay result (switch on): would 57003=1, fixed 57004=0, errors 57005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "caravantns-force",
+    "bug": "HaveFortuneToldTNSAlarmCallback rolls TimeUntilTNS and then arms the alarm with TimeUntilItem (docs/6800)",
+    "fix": "ts3fixes SnRabbitHoles.cs: caravantns (default on, EA bug fix), docs/6800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: TimeUntilTNS is read only for the first alarm in InRabbitHole; the donation and item callbacks beside it use their own times. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57006 up). on: 'verdict: FIXED' (fixed 57007 up). errors 57008 = 0.",
+    "switches": [
+      "caravantns"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caravantns": false
+        },
+        "mustMatch": "\"caravantns\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "caravantns_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: picks an adult NPC"
+      },
+      {
+        "cmd": "caravantns_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's flavour line callback with the item time set to 1000 minutes"
+      },
+      {
+        "cmd": "caravantns_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaravanTnsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "caravantns_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caravantns": true
+        },
+        "mustMatch": "\"caravantns\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "caravantns_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: picks an adult NPC"
+      },
+      {
+        "cmd": "caravantns_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's flavour line callback with the item time set to 1000 minutes"
+      },
+      {
+        "cmd": "caravantns_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaravanTnsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "caravantns_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caravantns": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "caravantns": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "caravantns_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"caravantns force (switch off): next flavour line in 1000 minutes, EA's longest time 30; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"caravantns force (switch on): next flavour line in 1000 minutes, EA's longest time 30; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"caravantns force (switch off): next flavour line in 1000 minutes, EA's longest time 30; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"caravantns force (switch on): next flavour line in 1000 minutes, EA's longest time 30; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"caravantns force (switch off): next flavour line in 1000 minutes, EA's longest time 30; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"caravantns force (switch on): next flavour line in 1000 minutes, EA's longest time 30; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"caravantns\":false": {
+        "match": [
+          "{\"caravantns\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"caravantns\":true}"
+        ]
+      },
+      "\"caravantns\":true": {
+        "match": [
+          "{\"caravantns\":true}"
+        ],
+        "noMatch": [
+          "{\"caravantns\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "caravantns result (switch off): would 57006=1, fixed 57007=0, errors 57008=0"
+        ],
+        "noMatch": [
+          "caravantns result (switch on): would 57006=1, fixed 57007=1, errors 57008=0",
+          "caravantns result (switch off): would 57006=0, fixed 57007=0, errors 57008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "caravantns result (switch on): would 57006=1, fixed 57007=1, errors 57008=0"
+        ],
+        "noMatch": [
+          "caravantns result (switch off): would 57006=1, fixed 57007=0, errors 57008=0",
+          "caravantns result (switch on): would 57006=1, fixed 57007=1, errors 57008=2",
+          "caravantns result (switch on): would 57006=1, fixed 57007=0, errors 57008=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "vaulttriviarank-force",
-    "bug": "VaultOfAntiquity.Contestant.CompareTo sorts the lowest score first, and GetCompetitionWinningPlacement returns the position in that list (docs/6800)",
-    "fix": "ts3fixes SnRabbitHoles.cs: vaulttriviarank (default on, EA bug fix), docs/6800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: ListSorted.Add inserts by CompareTo, so the list ascends; Arboretum's Contestant compares the other way round; the class's own DescendingScoreComparer has no caller. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 57000 up). on: 'verdict: FIXED' (fixed 57001 up). errors 57002 = 0.",
-    "switches": [
-      "vaulttriviarank"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "vaulttriviarank": false
-        },
-        "mustMatch": "\"vaulttriviarank\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "vaulttriviarank_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: picks two adult NPCs"
-      },
-      {
-        "cmd": "vaulttriviarank_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: puts them in the Vault's contestant list with the scores 50 and 5 and asks EA for the place of the first"
-      },
-      {
-        "cmd": "vaulttriviarank_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.VaultTriviaRankCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "vaulttriviarank_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "vaulttriviarank": true
-        },
-        "mustMatch": "\"vaulttriviarank\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "vaulttriviarank_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: picks two adult NPCs"
-      },
-      {
-        "cmd": "vaulttriviarank_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: puts them in the Vault's contestant list with the scores 50 and 5 and asks EA for the place of the first"
-      },
-      {
-        "cmd": "vaulttriviarank_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.VaultTriviaRankCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "vaulttriviarank_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "vaulttriviarank": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "vaulttriviarank": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "vaulttriviarank_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"vaulttriviarank force (switch off): score 50 against 5 is placed 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"vaulttriviarank force (switch on): score 50 against 5 is placed 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"vaulttriviarank force (switch off): score 50 against 5 is placed 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"vaulttriviarank force (switch on): score 50 against 5 is placed 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"vaulttriviarank force (switch off): score 50 against 5 is placed 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"vaulttriviarank force (switch on): score 50 against 5 is placed 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"vaulttriviarank\":false": {
-        "match": [
-          "{\"vaulttriviarank\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"vaulttriviarank\":true}"
-        ]
-      },
-      "\"vaulttriviarank\":true": {
-        "match": [
-          "{\"vaulttriviarank\":true}"
-        ],
-        "noMatch": [
-          "{\"vaulttriviarank\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "vaulttriviarank result (switch off): would 57000=1, fixed 57001=0, errors 57002=0"
-        ],
-        "noMatch": [
-          "vaulttriviarank result (switch on): would 57000=1, fixed 57001=1, errors 57002=0",
-          "vaulttriviarank result (switch off): would 57000=0, fixed 57001=0, errors 57002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "vaulttriviarank result (switch on): would 57000=1, fixed 57001=1, errors 57002=0"
-        ],
-        "noMatch": [
-          "vaulttriviarank result (switch off): would 57000=1, fixed 57001=0, errors 57002=0",
-          "vaulttriviarank result (switch on): would 57000=1, fixed 57001=1, errors 57002=2",
-          "vaulttriviarank result (switch on): would 57000=1, fixed 57001=0, errors 57002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "rhcancelpay-force",
-    "bug": "TakeHistoryLesson, RecalibrateDefenseGrid and RaiseDefenseGrid test Actor.ExitReason != CancelExternal; CancelExternal is a mask of ten reasons, so a real reason never equals it (docs/6800)",
-    "fix": "ts3fixes SnRabbitHoles.cs: rhcancelpay (default on, EA bug fix), docs/6800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: UserCanceled (0x20) is in the mask 0x209B30 and ends DoLoop at once; the two values are never equal, so the payout always runs. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 57003 up). on: 'verdict: FIXED' (fixed 57004 up). errors 57005 = 0.",
-    "switches": [
-      "rhcancelpay"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rhcancelpay": false
-        },
-        "mustMatch": "\"rhcancelpay\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "rhcancelpay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: picks an adult NPC"
-      },
-      {
-        "cmd": "rhcancelpay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 3,
-        "note": "off arm: runs EA's Take History Lesson for it with a player cancel already set"
-      },
-      {
-        "cmd": "rhcancelpay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RhCancelPayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "rhcancelpay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rhcancelpay": true
-        },
-        "mustMatch": "\"rhcancelpay\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "rhcancelpay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: picks an adult NPC"
-      },
-      {
-        "cmd": "rhcancelpay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 3,
-        "note": "on arm: runs EA's Take History Lesson for it with a player cancel already set"
-      },
-      {
-        "cmd": "rhcancelpay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RhCancelPayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "rhcancelpay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rhcancelpay": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "rhcancelpay": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "rhcancelpay_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"rhcancelpay force (switch off): history lesson cancelled at once, Historian moodlet True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"rhcancelpay force (switch on): history lesson cancelled at once, Historian moodlet True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"rhcancelpay force (switch off): history lesson cancelled at once, Historian moodlet True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"rhcancelpay force (switch on): history lesson cancelled at once, Historian moodlet True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"rhcancelpay force (switch off): history lesson cancelled at once, Historian moodlet True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"rhcancelpay force (switch on): history lesson cancelled at once, Historian moodlet True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"rhcancelpay\":false": {
-        "match": [
-          "{\"rhcancelpay\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"rhcancelpay\":true}"
-        ]
-      },
-      "\"rhcancelpay\":true": {
-        "match": [
-          "{\"rhcancelpay\":true}"
-        ],
-        "noMatch": [
-          "{\"rhcancelpay\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "rhcancelpay result (switch off): would 57003=1, fixed 57004=0, errors 57005=0"
-        ],
-        "noMatch": [
-          "rhcancelpay result (switch on): would 57003=1, fixed 57004=1, errors 57005=0",
-          "rhcancelpay result (switch off): would 57003=0, fixed 57004=0, errors 57005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "rhcancelpay result (switch on): would 57003=1, fixed 57004=1, errors 57005=0"
-        ],
-        "noMatch": [
-          "rhcancelpay result (switch off): would 57003=1, fixed 57004=0, errors 57005=0",
-          "rhcancelpay result (switch on): would 57003=1, fixed 57004=1, errors 57005=2",
-          "rhcancelpay result (switch on): would 57003=1, fixed 57004=0, errors 57005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "caravantns-force",
-    "bug": "HaveFortuneToldTNSAlarmCallback rolls TimeUntilTNS and then arms the alarm with TimeUntilItem (docs/6800)",
-    "fix": "ts3fixes SnRabbitHoles.cs: caravantns (default on, EA bug fix), docs/6800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: TimeUntilTNS is read only for the first alarm in InRabbitHole; the donation and item callbacks beside it use their own times. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 57006 up). on: 'verdict: FIXED' (fixed 57007 up). errors 57008 = 0.",
-    "switches": [
-      "caravantns"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "caravantns": false
-        },
-        "mustMatch": "\"caravantns\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "caravantns_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: picks an adult NPC"
-      },
-      {
-        "cmd": "caravantns_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's flavour line callback with the item time set to 1000 minutes"
-      },
-      {
-        "cmd": "caravantns_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CaravanTnsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "caravantns_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "caravantns": true
-        },
-        "mustMatch": "\"caravantns\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "caravantns_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: picks an adult NPC"
-      },
-      {
-        "cmd": "caravantns_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's flavour line callback with the item time set to 1000 minutes"
-      },
-      {
-        "cmd": "caravantns_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CaravanTnsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "caravantns_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "caravantns": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "caravantns": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "caravantns_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"caravantns force (switch off): next flavour line in 1000 minutes, EA's longest time 30; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"caravantns force (switch on): next flavour line in 1000 minutes, EA's longest time 30; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"caravantns force (switch off): next flavour line in 1000 minutes, EA's longest time 30; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"caravantns force (switch on): next flavour line in 1000 minutes, EA's longest time 30; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"caravantns force (switch off): next flavour line in 1000 minutes, EA's longest time 30; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"caravantns force (switch on): next flavour line in 1000 minutes, EA's longest time 30; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"caravantns\":false": {
-        "match": [
-          "{\"caravantns\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"caravantns\":true}"
-        ]
-      },
-      "\"caravantns\":true": {
-        "match": [
-          "{\"caravantns\":true}"
-        ],
-        "noMatch": [
-          "{\"caravantns\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "caravantns result (switch off): would 57006=1, fixed 57007=0, errors 57008=0"
-        ],
-        "noMatch": [
-          "caravantns result (switch on): would 57006=1, fixed 57007=1, errors 57008=0",
-          "caravantns result (switch off): would 57006=0, fixed 57007=0, errors 57008=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "caravantns result (switch on): would 57006=1, fixed 57007=1, errors 57008=0"
-        ],
-        "noMatch": [
-          "caravantns result (switch off): would 57006=1, fixed 57007=0, errors 57008=0",
-          "caravantns result (switch on): would 57006=1, fixed 57007=1, errors 57008=2",
-          "caravantns result (switch on): would 57006=1, fixed 57007=0, errors 57008=0"
-        ]
-      }
-    }
   }
 ]
