@@ -27,6 +27,36 @@ namespace Ts3Agent
     // The Sims are NPCs, the objects are made for the test. stallleader has no step: it needs a horse that is led by a Sim.
     public static partial class Handlers
     {
+        // Runs the test's step as an order of the Sim. EA's Sim.LoopIdle throws in any task but the Sim's own.
+        public class FpfOwn : Interaction<Sim, Sim>
+        {
+            public class Definition : InteractionDefinition<Sim, Sim, FpfOwn>
+            {
+                protected override string GetInteractionName(Sim a, Sim target, InteractionObjectPair iop) { return "Wait (test)"; }
+                protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return true; }
+            }
+            public static readonly InteractionDefinition Singleton = new Definition();
+            internal FpfVoidFn mStep;
+            protected override bool Run()
+            {
+                sFpfInStep = true;
+                try { mStep(); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sFpfBug = false; sFpfWhat = "the step failed: " + e.GetType().Name + " " + e.Message; }
+                sFpfInStep = false;
+                return true;
+            }
+        }
+        static bool sFpfInStep;
+
+        static void FpfInOwnTask(Sim s, FpfVoidFn step)
+        {
+            FpfOwn i = (FpfOwn)FpfOwn.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            i.mStep = step;
+            sFpfInStep = false;
+            if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the Sim refused the test order");
+        }
+
         static void RegisterForcePetSmallFixes()
         {
             Dispatcher.Register("petbedghost_force", delegate (Args a) { return FpfRun(a, 0); });
@@ -75,7 +105,7 @@ namespace Ts3Agent
         }
 
         static readonly List<GameObject> sFpfMade = new List<GameObject>();
-        delegate void FpfVoidFn();
+        internal delegate void FpfVoidFn();
         static object FpfGet(object o, Type t, string f) { return t.GetField(f, kFpfAll).GetValue(o); }
         static void FpfSet(object o, Type t, string f, object v) { t.GetField(f, kFpfAll).SetValue(o, v); }
         // By the parameters of the delegate: a Definition has a second, inherited Test with other ones, and calling that one ends the game.
@@ -124,7 +154,6 @@ namespace Ts3Agent
         static BoxStall sFpfStall;
         static HorseJump sFpfJump;
         static EventListener sFpfListener;
-        static ObjectGuid sFpfTask;
         static int sFpfHeard;
         static bool sFpfBug;
         static string sFpfWhat;
@@ -182,14 +211,23 @@ namespace Ts3Agent
                         if (h == null || h.IsActive || h.IsSpecialHousehold) continue;
                         List<Sim> two = new List<Sim>();
                         foreach (Sim s in h.Sims) if (s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.InWorld && s.Service == null && !s.IsSleeping && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.Parent == null) two.Add(s);
-                        if (two.Count >= 2) { sFpfSims[0] = two[0]; sFpfSims[1] = two[1]; break; }
+                        if (two.Count < 2) continue;
+                        if (sFpfPet == null) sFpfPet = FpfPet();
+                        foreach (Sim s in two)
+                        {
+                            Vector3 at = s.Position, to = Vector3.UnitZ;
+                            if (!(s.Posture is Sim.StandingPosture) || s.LotCurrent.IsWorldLot || !GlobalFunctions.FindGoodLocationNearby(sFpfPet, ref at, ref to)) continue;
+                            Route way = s.CreateRoute();
+                            float[] near = sFpfPet.MinorPetTuning.CaptureRouteRange;
+                            if (!way.PlanToPointRadialRange(at, near[0], near[1], RouteDistancePreference.PreferNearestToRouteOrigin, RouteOrientationPreference.NoPreference, 0UL, null).Succeeded()) continue;
+                            sFpfPet.SetPosition(at); sFpfPet.AddToWorld();  // it has run away, so the catch is certain
+                            sFpfSims[0] = s; sFpfSims[1] = s == two[0] ? two[1] : two[0];
+                            break;
+                        }
+                        if (sFpfSims[1] != null) break;
                     }
-                    if (sFpfSims[1] == null) throw new McpException("arkbuilder_force: no other household with two adults in town");
+                    if (sFpfSims[1] == null) throw new McpException("arkbuilder_force: no other household with two adults in town, one of them standing where he can walk to a pet");
                     sFpfSims[0].InteractionQueue.CancelAllInteractions();
-                    sFpfPet = FpfPet();
-                    Vector3 at = sFpfSims[0].Position, to = Vector3.UnitZ;
-                    if (!GlobalFunctions.FindGoodLocationNearby(sFpfPet, ref at, ref to)) throw new McpException("no room for a small pet next to the NPC");
-                    sFpfPet.SetPosition(at); sFpfPet.AddToWorld();  // it has run away, so the catch is certain
                     break;
                 }
                 case "minorpetwait":
@@ -201,7 +239,7 @@ namespace Ts3Agent
                 case "stallgateportal":
                 {
                     sFpfSims[0] = FpfPick();
-                    sFpfStall = GlobalFunctions.CreateObjectOutOfWorld("boxStall", ProductVersion.EP5) as BoxStall;  // out of the world, so no way leads to its gate
+                    sFpfStall = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98A9B3, 0x319E4F1D, 0x48000000)) as BoxStall;  // out of the world, so no way leads to its gate
                     if (sFpfStall == null) throw new McpException("no box stall (Pets is not installed)");
                     sFpfMade.Add(sFpfStall);
                     break;
@@ -274,7 +312,7 @@ namespace Ts3Agent
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
                         for (int n = 0; n < 1200 && !i.StandardEntryCalled && s.InteractionQueue.HasInteraction(i); n++) Simulator.Sleep(10u);
-                        if (!i.StandardEntryCalled) { sFpfWhat = "the NPC did not reach the pet"; return; }
+                        if (!i.StandardEntryCalled) { sFpfWhat = "the NPC did not reach the pet (exit reason " + s.ExitReason + ")"; return; }
                         for (int n = 0; n < 900 && s.InteractionQueue.HasInteraction(i); n++) Simulator.Sleep(10u);
                         bool caught = sFpfPet != null && s.Inventory.Contains(sFpfPet);
                         sFpfBug = caught && sFpfHeard == 0;
@@ -288,15 +326,17 @@ namespace Ts3Agent
                     InteractionInstance i = FpfMake(typeof(MinorPet.Carry), sFpfPet, s);
                     FpfCarryFn carry = (FpfCarryFn)FpfFn(typeof(FpfCarryFn), i, typeof(MinorPet.Carry), "RunCommon");
                     sFpfPet.Destroy();  // it answers no more
-                    bool back = false;
                     sFpfWhat = "the wait has not begun";
-                    sFpfTask = Simulator.AddObject(new OneShotFunctionTask(delegate { s.AddExitReason(ExitReason.UserCanceled); carry(false); back = true; }));
-                    Simulator.AddObject(new OneShotFunctionTask(delegate
+                    FpfInOwnTask(s, delegate
                     {
-                        Simulator.Sleep(300u);
-                        sFpfBug = !back;
-                        sFpfWhat = "a cancelled Carry came to its end " + back;
-                    }));
+                        sFpfBug = true;
+                        sFpfWhat = "a cancelled Carry came to its end False";
+                        s.AddExitReason(ExitReason.UserCanceled);
+                        carry(false);
+                        s.ClearExitReasons();
+                        sFpfBug = false;
+                        sFpfWhat = "a cancelled Carry came to its end True";
+                    });
                     break;
                 }
                 case "stallgateportal":
@@ -390,15 +430,15 @@ namespace Ts3Agent
                     InteractionInstance show = FpfMake(typeof(Sim).GetNestedType("TrickExhibition", kFpfAll), sFpfSims[1], sFpfSims[1]), i = FpfMake(w, sFpfSims[1], sFpfSims[0]);
                     FpfSet(i, w, "mExhibitionInteraction", show);  // he has arrived when the show was over
                     FpfLoopFn loop = (FpfLoopFn)FpfFn(typeof(FpfLoopFn), i, w, "WatchLoop");
-                    Simulator.AddObject(new OneShotFunctionTask(delegate
+                    sFpfWhat = "the watcher has not looked";
+                    FpfInOwnTask(sFpfSims[0], delegate
                     {
                         loop(null, default(InteractionInstance.LoopData));
                         sFpfSims[0].ClearExitReasons();
                         bool ends = (bool)FpfGet(i, w, "mTrickExhibitionFinished");
                         sFpfBug = !ends;
                         sFpfWhat = "a watcher who came after the end stops watching " + ends;
-                    }));
-                    sFpfWhat = "the watcher has not looked";
+                    });
                     break;
                 }
             }
@@ -412,8 +452,8 @@ namespace Ts3Agent
 
         static void FpfUndo()
         {
-            if (sFpfTask != ObjectGuid.InvalidObjectGuid) Simulator.DestroyObject(sFpfTask);
-            sFpfTask = ObjectGuid.InvalidObjectGuid;
+            if (sFpfInStep && sFpfSims[0] != null && !sFpfSims[0].HasBeenDestroyed) sFpfSims[0].SetObjectToReset();  // EA's wait has no other end
+            sFpfInStep = false;
             if (sFpfListener != null) EventTracker.RemoveListener(sFpfListener);
             sFpfListener = null;
             foreach (Sim s in sFpfSims)

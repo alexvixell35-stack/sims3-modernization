@@ -103,7 +103,7 @@ namespace Ts3Agent
             if (d == null) throw new McpException("no horse (Pets is not installed)");
             d.TraitManager.RemoveAllElements();  // no Piggy Pet by chance
             sFpsSim.Household.Add(d);
-            sFpsStall = GlobalFunctions.CreateObjectOutOfWorld("boxStall", ProductVersion.EP5) as BoxStall;
+            sFpsStall = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98A9B3, 0x319E4F1D, 0x48000000)) as BoxStall;
             if (sFpsStall == null) throw new McpException("no box stall (Pets is not installed)");
             sFpsMade.Add(sFpsStall);
             sFpsStall.SetPosition(sFpsSim.LotHome.GetCenterPosition());  // may stand in something: it is only asked, nobody walks to it
