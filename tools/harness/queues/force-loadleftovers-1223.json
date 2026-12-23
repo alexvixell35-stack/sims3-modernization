@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro loadleftovers-force (2026-12-23): loadleftovers off then on (runtime switch, default on): the world-quit step for one starter and one table, then an alarm of somebody else with the old number and the starter's world load; off = BROKEN (would 116283), on = FIXED (fixed 116284). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-loadleftovers",
+      "note": "[est 8 min] loadleftovers off then on (runtime switch, default on): the world-quit step for one starter and one table, then an alarm of somebody else with the old number and the starter's world load; off = BROKEN (would 116283), on = FIXED (fixed 116284).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "loadleftovers-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLoadleftovers(, |$)": 1,
+        "^ts3fixes: loadleftovers result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: loadleftovers result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: loadleftovers result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLoadleftovers(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLoadleftovers, kZzz",
+            "ts3fixes: settings on: kLoadleftovers"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLoadleftoversX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: loadleftovers result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: loadleftovers result (switch off): would 116283=1, fixed 116284=0, errors 116285=0"
+          ],
+          "noMatch": [
+            "ts3fixes: loadleftovers result (switch off): would 116283=0, fixed 116284=0, errors 116285=0",
+            "ts3fixes: loadleftovers result (switch on): would 116283=1, fixed 116284=1, errors 116285=0",
+            "loadleftovers result (switch off): would 116283=1, fixed 116284=0, errors 116285=0"
+          ]
+        },
+        "^ts3fixes: loadleftovers result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: loadleftovers result (switch on): would 116283=1, fixed 116284=1, errors 116285=0"
+          ],
+          "noMatch": [
+            "ts3fixes: loadleftovers result (switch on): would 116283=1, fixed 116284=0, errors 116285=0",
+            "ts3fixes: loadleftovers result (switch off): would 116283=1, fixed 116284=0, errors 116285=0",
+            "loadleftovers result (switch on): would 116283=1, fixed 116284=1, errors 116285=0"
+          ]
+        },
+        "^ts3fixes: loadleftovers result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: loadleftovers result (switch on): would 116283=1, fixed 116284=1, errors 116285=2"
+          ],
+          "noMatch": [
+            "ts3fixes: loadleftovers result (switch on): would 116283=1, fixed 116284=1, errors 116285=0",
+            "ts3fixes: loadleftovers result (switch off): would 116283=1, fixed 116284=0, errors 116285=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

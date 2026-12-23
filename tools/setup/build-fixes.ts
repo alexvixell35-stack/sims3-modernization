@@ -533,6 +533,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFarObjLight value="False" />
     <kFarObjShadow value="False" />
     <kFarObjPulseProbe value="False" />
+    <kLoadleftovers value="True" />
     <kAlarmQuitRemove value="True" />
     <kOutfitWaitSavedCache value="False" />
     <kOutfitWaitSavedCacheVerify value="False" />
