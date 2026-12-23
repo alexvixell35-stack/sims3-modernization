@@ -32,7 +32,7 @@ namespace Ts3Agent
         static readonly string[] kFtgSwitch = { "tripgrowwish", "tripgrowpreg", "tripgrowbed" };
         static readonly int[] kFtgWould = { 115140, 115143, 115146 };
         const BindingFlags kFtgAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFtgBase;
+        static int[] sFtgBase1938;
         static bool sFtgSet;
         delegate List<SimDescription> FtgBack();
         delegate void FtgAdd(ActiveNodeBase n);
@@ -261,11 +261,11 @@ namespace Ts3Agent
             if (!sFtgSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 115148) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFtgBase = (int[])c.Clone(); FtgTrigger(part, r); return r; }
+            if (op == "trigger") { sFtgBase1938 = (int[])c.Clone(); FtgTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFtgBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            if (sFtgBase1938 == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFtgWould[part];
-            int would = c[ws] - sFtgBase[ws], fixd = c[ws + 1] - sFtgBase[ws + 1], err = c[ws + 2] - sFtgBase[ws + 2];
+            int would = c[ws] - sFtgBase1938[ws], fixd = c[ws + 1] - sFtgBase1938[ws + 1], err = c[ws + 2] - sFtgBase1938[ws + 2];
             bool bug;
             string detail = FtgRead(part, out bug);
             bool? on = ModOn(sw);
@@ -380,7 +380,7 @@ namespace Ts3Agent
                 d.Dispose();
             }
             sFtgId = 0; sFtgBug = false; sFtgWhat = null; sFtgMerge = null;
-            sFtgSet = false; sFtgBase = null;
+            sFtgSet = false; sFtgBase1938 = null;
         }
     }
 }
