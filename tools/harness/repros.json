@@ -270679,6 +270679,414 @@
     ]
   },
   {
+    "id": "towniepoolid-force",
+    "bug": "a roommate who leaves is put into the household whose id was noted the last time. The id is not saved and not reset when another game is loaded, where the same number is some other family, and the household found is not looked at, except for room. It can be a family with a home, also the played one (docs/12212)",
+    "fix": "ts3fixes Reported2.cs: towniepoolid (default on, EA bug fix), docs/12212",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A roommate leaves in one game, then another save is loaded without closing the game, and a roommate leaves there. Or the household made for such roommates gets a home later. Story progression removes roommates from dorms and apartments on its own. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112300 up). on: 'verdict: FIXED' (fixed 112301 up). errors 112302 = 0.",
+    "switches": [
+      "towniepoolid"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "towniepoolid": false
+        },
+        "mustMatch": "\"towniepoolid\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "towniepoolid_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the last household id is set to that of a family with a home"
+      },
+      {
+        "cmd": "towniepoolid_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC leaves his household and is put away with EA's own method for roommates who leave"
+      },
+      {
+        "cmd": "towniepoolid_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TowniepoolidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towniepoolid_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "towniepoolid": true
+        },
+        "mustMatch": "\"towniepoolid\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "towniepoolid_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the last household id is set to that of a family with a home"
+      },
+      {
+        "cmd": "towniepoolid_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC leaves his household and is put away with EA's own method for roommates who leave"
+      },
+      {
+        "cmd": "towniepoolid_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TowniepoolidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towniepoolid_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "towniepoolid": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "towniepoolid": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "towniepoolid_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"towniepoolid force (switch off): the saved household id is that of a family with a home: the leaving roommate joined the family True, has a household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"towniepoolid force (switch on): the saved household id is that of a family with a home: the leaving roommate joined the family True, has a household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"towniepoolid force (switch off): the saved household id is that of a family with a home: the leaving roommate joined the family True, has a household True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"towniepoolid force (switch on): the saved household id is that of a family with a home: the leaving roommate joined the family True, has a household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"towniepoolid force (switch off): the saved household id is that of a family with a home: the leaving roommate joined the family True, has a household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"towniepoolid force (switch on): the saved household id is that of a family with a home: the leaving roommate joined the family True, has a household True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"towniepoolid\":false": {
+        "match": [
+          "{\"towniepoolid\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"towniepoolid\":true}"
+        ]
+      },
+      "\"towniepoolid\":true": {
+        "match": [
+          "{\"towniepoolid\":true}"
+        ],
+        "noMatch": [
+          "{\"towniepoolid\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "towniepoolid result (switch off): would 112300=1, fixed 112301=0, errors 112302=0"
+        ],
+        "noMatch": [
+          "towniepoolid result (switch on): would 112300=1, fixed 112301=1, errors 112302=0",
+          "towniepoolid result (switch off): would 112300=0, fixed 112301=0, errors 112302=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "towniepoolid result (switch on): would 112300=1, fixed 112301=1, errors 112302=0"
+        ],
+        "noMatch": [
+          "towniepoolid result (switch off): would 112300=1, fixed 112301=0, errors 112302=0",
+          "towniepoolid result (switch on): would 112300=1, fixed 112301=1, errors 112302=2",
+          "towniepoolid result (switch on): would 112300=1, fixed 112301=0, errors 112302=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ambrosiabowl-force",
+    "bug": "EA refuses Ambrosia in the food replicator, but only the finished plate asks for the recipe. The mixing bowl in which it is made is a dish too and says yes to everything, and the replicator then hands out finished Ambrosia (docs/12212)",
+    "fix": "ts3fixes Reported2.cs: ambrosiabowl (default off), docs/12212",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cancel the cooking of Ambrosia when the bowl is out and store the bowl. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112303 up). on: 'verdict: FIXED' (fixed 112304 up). errors 112305 = 0.",
+    "switches": [
+      "ambrosiabowl"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ambrosiabowl": false
+        },
+        "mustMatch": "\"ambrosiabowl\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ambrosiabowl_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a mixing bowl with Ambrosia, out of the world"
+      },
+      {
+        "cmd": "ambrosiabowl_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the bowl is asked whether it may be stored in the replicator"
+      },
+      {
+        "cmd": "ambrosiabowl_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AmbrosiabowlCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ambrosiabowl_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ambrosiabowl": true
+        },
+        "mustMatch": "\"ambrosiabowl\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ambrosiabowl_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a mixing bowl with Ambrosia, out of the world"
+      },
+      {
+        "cmd": "ambrosiabowl_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the bowl is asked whether it may be stored in the replicator"
+      },
+      {
+        "cmd": "ambrosiabowl_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AmbrosiabowlCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ambrosiabowl_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ambrosiabowl": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ambrosiabowl": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ambrosiabowl_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ambrosiabowl force (switch off): Ambrosia in the mixing bowl: may be stored in the replicator True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ambrosiabowl force (switch on): Ambrosia in the mixing bowl: may be stored in the replicator True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ambrosiabowl force (switch off): Ambrosia in the mixing bowl: may be stored in the replicator True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ambrosiabowl force (switch on): Ambrosia in the mixing bowl: may be stored in the replicator True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ambrosiabowl force (switch off): Ambrosia in the mixing bowl: may be stored in the replicator True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ambrosiabowl force (switch on): Ambrosia in the mixing bowl: may be stored in the replicator True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ambrosiabowl\":false": {
+        "match": [
+          "{\"ambrosiabowl\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ambrosiabowl\":true}"
+        ]
+      },
+      "\"ambrosiabowl\":true": {
+        "match": [
+          "{\"ambrosiabowl\":true}"
+        ],
+        "noMatch": [
+          "{\"ambrosiabowl\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ambrosiabowl result (switch off): would 112303=1, fixed 112304=0, errors 112305=0"
+        ],
+        "noMatch": [
+          "ambrosiabowl result (switch on): would 112303=1, fixed 112304=1, errors 112305=0",
+          "ambrosiabowl result (switch off): would 112303=0, fixed 112304=0, errors 112305=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ambrosiabowl result (switch on): would 112303=1, fixed 112304=1, errors 112305=0"
+        ],
+        "noMatch": [
+          "ambrosiabowl result (switch off): would 112303=1, fixed 112304=0, errors 112305=0",
+          "ambrosiabowl result (switch on): would 112303=1, fixed 112304=1, errors 112305=2",
+          "ambrosiabowl result (switch on): would 112303=1, fixed 112304=0, errors 112305=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,413 +274271,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "towniepoolid-force",
-    "bug": "a roommate who leaves is put into the household whose id was noted the last time. The id is not saved and not reset when another game is loaded, where the same number is some other family, and the household found is not looked at, except for room. It can be a family with a home, also the played one (docs/12212)",
-    "fix": "ts3fixes Reported2.cs: towniepoolid (default on, EA bug fix), docs/12212",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A roommate leaves in one game, then another save is loaded without closing the game, and a roommate leaves there. Or the household made for such roommates gets a home later. Story progression removes roommates from dorms and apartments on its own. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112300 up). on: 'verdict: FIXED' (fixed 112301 up). errors 112302 = 0.",
-    "switches": [
-      "towniepoolid"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "towniepoolid": false
-        },
-        "mustMatch": "\"towniepoolid\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "towniepoolid_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the last household id is set to that of a family with a home"
-      },
-      {
-        "cmd": "towniepoolid_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC leaves his household and is put away with EA's own method for roommates who leave"
-      },
-      {
-        "cmd": "towniepoolid_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TowniepoolidCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "towniepoolid_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "towniepoolid": true
-        },
-        "mustMatch": "\"towniepoolid\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "towniepoolid_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the last household id is set to that of a family with a home"
-      },
-      {
-        "cmd": "towniepoolid_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC leaves his household and is put away with EA's own method for roommates who leave"
-      },
-      {
-        "cmd": "towniepoolid_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TowniepoolidCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "towniepoolid_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "towniepoolid": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "towniepoolid": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "towniepoolid_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"towniepoolid force (switch off): the saved household id is that of a family with a home: the leaving roommate joined the family True, has a household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"towniepoolid force (switch on): the saved household id is that of a family with a home: the leaving roommate joined the family True, has a household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"towniepoolid force (switch off): the saved household id is that of a family with a home: the leaving roommate joined the family True, has a household True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"towniepoolid force (switch on): the saved household id is that of a family with a home: the leaving roommate joined the family True, has a household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"towniepoolid force (switch off): the saved household id is that of a family with a home: the leaving roommate joined the family True, has a household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"towniepoolid force (switch on): the saved household id is that of a family with a home: the leaving roommate joined the family True, has a household True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"towniepoolid\":false": {
-        "match": [
-          "{\"towniepoolid\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"towniepoolid\":true}"
-        ]
-      },
-      "\"towniepoolid\":true": {
-        "match": [
-          "{\"towniepoolid\":true}"
-        ],
-        "noMatch": [
-          "{\"towniepoolid\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "towniepoolid result (switch off): would 112300=1, fixed 112301=0, errors 112302=0"
-        ],
-        "noMatch": [
-          "towniepoolid result (switch on): would 112300=1, fixed 112301=1, errors 112302=0",
-          "towniepoolid result (switch off): would 112300=0, fixed 112301=0, errors 112302=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "towniepoolid result (switch on): would 112300=1, fixed 112301=1, errors 112302=0"
-        ],
-        "noMatch": [
-          "towniepoolid result (switch off): would 112300=1, fixed 112301=0, errors 112302=0",
-          "towniepoolid result (switch on): would 112300=1, fixed 112301=1, errors 112302=2",
-          "towniepoolid result (switch on): would 112300=1, fixed 112301=0, errors 112302=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "ambrosiabowl-force",
-    "bug": "EA refuses Ambrosia in the food replicator, but only the finished plate asks for the recipe. The mixing bowl in which it is made is a dish too and says yes to everything, and the replicator then hands out finished Ambrosia (docs/12212)",
-    "fix": "ts3fixes Reported2.cs: ambrosiabowl (default off), docs/12212",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Cancel the cooking of Ambrosia when the bowl is out and store the bowl. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112303 up). on: 'verdict: FIXED' (fixed 112304 up). errors 112305 = 0.",
-    "switches": [
-      "ambrosiabowl"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ambrosiabowl": false
-        },
-        "mustMatch": "\"ambrosiabowl\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ambrosiabowl_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a mixing bowl with Ambrosia, out of the world"
-      },
-      {
-        "cmd": "ambrosiabowl_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the bowl is asked whether it may be stored in the replicator"
-      },
-      {
-        "cmd": "ambrosiabowl_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AmbrosiabowlCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ambrosiabowl_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ambrosiabowl": true
-        },
-        "mustMatch": "\"ambrosiabowl\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "ambrosiabowl_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a mixing bowl with Ambrosia, out of the world"
-      },
-      {
-        "cmd": "ambrosiabowl_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the bowl is asked whether it may be stored in the replicator"
-      },
-      {
-        "cmd": "ambrosiabowl_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AmbrosiabowlCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ambrosiabowl_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ambrosiabowl": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ambrosiabowl": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "ambrosiabowl_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"ambrosiabowl force (switch off): Ambrosia in the mixing bowl: may be stored in the replicator True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ambrosiabowl force (switch on): Ambrosia in the mixing bowl: may be stored in the replicator True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"ambrosiabowl force (switch off): Ambrosia in the mixing bowl: may be stored in the replicator True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"ambrosiabowl force (switch on): Ambrosia in the mixing bowl: may be stored in the replicator True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ambrosiabowl force (switch off): Ambrosia in the mixing bowl: may be stored in the replicator True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"ambrosiabowl force (switch on): Ambrosia in the mixing bowl: may be stored in the replicator True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"ambrosiabowl\":false": {
-        "match": [
-          "{\"ambrosiabowl\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ambrosiabowl\":true}"
-        ]
-      },
-      "\"ambrosiabowl\":true": {
-        "match": [
-          "{\"ambrosiabowl\":true}"
-        ],
-        "noMatch": [
-          "{\"ambrosiabowl\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ambrosiabowl result (switch off): would 112303=1, fixed 112304=0, errors 112305=0"
-        ],
-        "noMatch": [
-          "ambrosiabowl result (switch on): would 112303=1, fixed 112304=1, errors 112305=0",
-          "ambrosiabowl result (switch off): would 112303=0, fixed 112304=0, errors 112305=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ambrosiabowl result (switch on): would 112303=1, fixed 112304=1, errors 112305=0"
-        ],
-        "noMatch": [
-          "ambrosiabowl result (switch off): would 112303=1, fixed 112304=0, errors 112305=0",
-          "ambrosiabowl result (switch on): would 112303=1, fixed 112304=1, errors 112305=2",
-          "ambrosiabowl result (switch on): would 112303=1, fixed 112304=0, errors 112305=0"
-        ]
-      }
-    }
   }
 ]
