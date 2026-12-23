@@ -37,6 +37,7 @@ namespace Ts3Agent
         static int[] sShfBase;
         const int kShfFlood = 13190, kShfErr = 13194, kShfWould = 14020;
         const BindingFlags kShfAny = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        delegate void ShfRepairedFn(Sims3.Gameplay.Interfaces.IActor actor);
 
         static int[] ShfCounters()
         {
@@ -156,7 +157,7 @@ namespace Ts3Agent
                 if (sShfObj != null && sShfObj.Repairable != null && sShfObj.Repairable.Broken)
                 {
                     MethodInfo m = typeof(RepairableComponent).GetMethod("ObjectRepaired", kShfAny);
-                    if (m != null) m.Invoke(sShfObj.Repairable, new object[] { null });
+                    if (m != null) ((ShfRepairedFn)Delegate.CreateDelegate(typeof(ShfRepairedFn), sShfObj.Repairable, m))(null);  // bind-ok: a plain method with a body; #1899 hooks it, Invoke would refuse the target
                 }
                 sShfObj = null;
             }
