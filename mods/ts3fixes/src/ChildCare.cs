@@ -65,6 +65,15 @@ namespace Ts3Fixes
         static readonly FieldInfo sChcHunger = typeof(Motives).GetField("kToddlerCauseExitHunger", kChcAll), sChcSocial = typeof(Motives).GetField("kToddlerCauseExitSocial", kChcAll),
             sChcEnergy = typeof(Motives).GetField("kToddlerCauseExitEnergy", kChcAll), sChcBrain = typeof(Motives).GetField("kToddlerCauseExitAlienBrainPower", kChcAll);
 
+        static bool sChcServeArmed;  // servefoodhungry was on at load
+
+        // From Apply, before EA's start-up binds every [ScoringFunction] to a delegate (Autonomy.FindAllScoringFunctions); from ApplyTuned the hook is refused as
+        // "already compiled". The tuning is not read yet: EA's score until ApplyChildCare arms it.
+        static void ApplyServeFoodScore()
+        {
+            Patch(typeof(ScoringFunctionsForBabiesAndToddlers), "ServeFoodMultiplier", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(ChcServeHook), "ServeHook", "ServeOrig");
+        }
+
         static void ApplyChildCare()
         {
             if (ShortcutOn("infantexitfair") && ChcHave("infantexitfair", sChcHunger, "Motives.kToddlerCauseExitHunger") && ChcHave("infantexitfair", sChcSocial, "Motives.kToddlerCauseExitSocial")
@@ -90,8 +99,7 @@ namespace Ts3Fixes
                     Patch(sChcShelfRead, "IsToddler", new Type[] { typeof(IGameObject), typeof(float).MakeByRefType() }, typeof(ChcPickHook), "PickHook", "PickOrig");
                 }
             }
-            if (ShortcutOn("servefoodhungry"))
-                Patch(typeof(ScoringFunctionsForBabiesAndToddlers), "ServeFoodMultiplier", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(ChcServeHook), "ServeHook", "ServeOrig");
+            sChcServeArmed = ShortcutOn("servefoodhungry");
             if (ShortcutOn("cribchoice") && ChcHave("cribchoice", sChcPutCrib, "PutChildInCrib") && ChcHave("cribchoice", sChcFeedInst, "FeedToddlerInHighChair.mFeedInst") && ChcHave("cribchoice", sChcFeedBack, "FeedToddlerInHighChair.FeedInChairCallback")
                 && ChcHave("cribchoice", sChcInCrib, "Crib+PutCarriedChildInCrib") && ChcHave("cribchoice", sChcInChair, "HighChairBase+PutCarriedChildInChair"))
             {
@@ -368,7 +376,7 @@ namespace Ts3Fixes
                 try
                 {
                     HighChair c = interactionObjectPair.Target as HighChair;
-                    if (c == null || c.Toddler == null) return r;
+                    if (!sChcServeArmed || c == null || c.Toddler == null) return r;
                     float right = HighChair.GiveBottleHighChairMultiplier(Actor, interactionObjectPair);
                     if (right == r || !ChcTry("servefoodhungry", kChcServe)) return r;
                     PatchCounters()[kChcServe + 1]++;

@@ -85,3 +85,12 @@ Three more repros: `infantexitpair-force` (see Overlap) and `cribnext-force` (th
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+## Install order of the score hooks (2026-12-23)
+
+`ScoringFunctionsForBabiesAndToddlers.ServeFoodMultiplier` (servefoodhungry) and `PutBabyOrToddlerInCrib` (floortocrib, and babyneedfirst of
+docs/9600) are `[ScoringFunction]`s. EA's `Autonomy.FindAllScoringFunctions` binds every such method to a delegate during the start-up event
+[verified, decompiled], and EA's handler for that event runs before ours. From `ApplyTuned` `Patch` refused these hooks as "already compiled":
+servefoodhungry did nothing, and nobody chose by himself to carry a toddler asleep on the floor to a crib. The three hooks now go in
+from `Apply` and are armed from `ApplyTuned` when their switch is on. Not run in game since this change; the applied log must say `ok` for
+both methods (three lines).

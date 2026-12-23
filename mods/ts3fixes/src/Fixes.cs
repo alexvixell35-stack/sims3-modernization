@@ -462,7 +462,9 @@ namespace Ts3Fixes
             ApplyLifeEventIdFirst();   // docs/622 §5 (Hitch622.cs)
             ApplyBuffPausedTimeout();   // docs/622 §7 (Hitch622.cs)
             ApplyTimerAlarmLeak();   // docs/623 §1 (Wishes86.cs)
+            ApplyServeFoodScore();  // ChildCare.cs (docs/10400): the serve-food score of servefoodhungry, before EA binds the scoring functions
             ApplyBabyCribScore();  // BabyNights.cs (docs/9600): the crib score of babyneedfirst, before EA binds the scoring functions
+            ApplyToddlerCribScore();  // ToddlerBed.cs (docs/10400): the crib score of floortocrib, on top of the one above
             ApplyWishFeedbackKeep();   // docs/623 §2 (Wishes86.cs)
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)

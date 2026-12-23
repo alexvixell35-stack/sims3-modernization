@@ -46,10 +46,19 @@ namespace Ts3Fixes
         sealed class TlbTrip { public Sim Carrier; public ulong Sleep, Order, Way; public ICrib Crib; public bool Touch; }
         static readonly Dictionary<ulong, TlbTrip> sTlbTrip = new Dictionary<ulong, TlbTrip>();  // by child: the last try
 
+        static bool sTlbScoreArmed;  // floortocrib was on at load and EA's classes are there
+
+        // From Apply, before EA's start-up binds every [ScoringFunction] to a delegate (Autonomy.FindAllScoringFunctions); from ApplyTuned the hook is refused as
+        // "already compiled". The tuning is not read yet: EA's score until ApplyToddlerBed arms it.
+        static void ApplyToddlerCribScore()
+        {
+            Patch(typeof(ScoringFunctionsForBabiesAndToddlers), "PutBabyOrToddlerInCrib", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(TlbScoreHook), "ScoreHook", "ScoreOrig");
+        }
+
         static void ApplyToddlerBed()
         {
             if (!ShortcutOn("floortocrib") || !TlbHave("floortocrib", sChcPutCrib, "PutChildInCrib") || !TlbHave("floortocrib", sChcInCrib, "Crib+PutCarriedChildInCrib")) return;
-            Patch(typeof(ScoringFunctionsForBabiesAndToddlers), "PutBabyOrToddlerInCrib", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(TlbScoreHook), "ScoreHook", "ScoreOrig");
+            sTlbScoreArmed = true;
             Patch(typeof(SocialInteraction), "CanInteractWithSleepingSim", new Type[] { typeof(Sim), typeof(Sim) }, typeof(TlbTouchHook), "TouchHook", "TouchOrig");
             Patch(typeof(PickUpChild), "Run", Type.EmptyTypes, typeof(TlbPickHook), "RunHook", "RunOrig");
             Patch(sChcPutCrib, "Run", Type.EmptyTypes, typeof(TlbCribHook), "RunHook", "RunOrig");
@@ -110,7 +119,7 @@ namespace Ts3Fixes
                 float r = ScoreOrig(Actor, interactionObjectPair);
                 try
                 {
-                    if (r >= 1f) return r;
+                    if (r >= 1f || !sTlbScoreArmed) return r;
                     Sim child = interactionObjectPair.Target as Sim;
                     Sleep s = TlbSleep(child);
                     if (s != null && TlbMay(Actor, child, s) && ShortcutOn("floortocrib")) return 1f;  // what EA gives a baby, asleep or not
