@@ -48,6 +48,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { loadDb, packageTuning } from '../builds.ts';
 import { FORK, forkInstallProblem, STATES, STOCK_STATES } from '../turbo-compat.ts';
+import { GAME_EXE } from './game-exe.ts';
 import { queueRewind } from './queue-rewind.ts';
 import { pickRewindExe } from './rewind-smoke.ts';
 
@@ -76,6 +77,8 @@ type Resolved = { wt: string; q: string; name: string; est: number; agent: strin
 // mutant: ["rewind off treated as auto", "rewind !== 'auto' ? { state: 'apex'", "rewind === 'auto' ? { state: 'apex'"]
 // mutant: ["stock state needs fork", "!STOCK_STATES.has(c.state) && forkProblem", "STOCK_STATES.has(c.state) && forkProblem"]
 // mutant: ["fast fail threshold", "o.minutes < 0.25 * o.est", "o.minutes < 2.5 * o.est"]
+// mutant: ["game wait on another exe", "waitfor.ts no-proc ${GAME_EXE} ", "waitfor.ts no-proc game.exe "]
+// mutant: ["kill on another exe", "taskkill //F //T //IM ${GAME_EXE} ", "taskkill //F //T //IM game.exe "]
 // mutant: ["queue timeout floor", "Math.max(30, 2 * est)", "Math.max(30, est)"]
 export const SLOW_STEPS = /^(place_objects|remove_objects|wear_parts|restore_outfit|travel_\w+|load_save|load_world|fresh_world)$/;
 export function slowStepsWithoutTimeout(entry: unknown): string[] {
@@ -350,13 +353,13 @@ ts() { date +%H:%M; }
 mk() { node --no-warnings tools/harness/track.ts marker "$(ts) $C: $*" </dev/null >/dev/null 2>&1; echo "$(ts) $*" | tee -a $L; }
 wake() { echo "$(ts) $*" >> $W; }
 TC="node --no-warnings tools/turbo-compat.ts"
-nogame() { node --no-warnings tools/harness/waitfor.ts no-proc TS3W.exe --image --poll 20 --timeout 24h --label nogame-$C </dev/null >/dev/null 2>&1; }   # managed wait (docs/1009): ends with this script, no sleep.exe
+nogame() { node --no-warnings tools/harness/waitfor.ts no-proc ${GAME_EXE} --image --poll 20 --timeout 24h --label nogame-$C </dev/null >/dev/null 2>&1; }   # managed wait (docs/1009): ends with this script, no sleep.exe
 ${rgbUntil ? `RGB="${posix(alienfx)}"
 ( while [ $(date +%s) -lt ${rgbUntil} ]; do "$RGB" lowlevel setall=0,0,0 setdim=0 </dev/null >/dev/null 2>&1; sleep 120; done ) &
 RGBPID=$!` : 'RGBPID='}
 NP="node --no-warnings tools/harness/night-plan.ts"
 WP=$(cat /proc/$$/winpid 2>/dev/null || echo $$)
-mk "$N start; waiting for the chain lock, TS3W.exe to exit and the running job to end"
+mk "$N start; waiting for the chain lock, ${GAME_EXE} to exit and the running job to end"
 $NP --lock $N --pid $WP </dev/null >> $L 2>&1 || { mk "CHAIN STOP: chain lock failed"; wake "STOP chain lock"; exit 1; }
 trap '$NP --unlock $N </dev/null >/dev/null 2>&1' EXIT
 nogame; node --no-warnings tools/harness/hold.ts wait-job-end </dev/null >/dev/null 2>&1
@@ -384,7 +387,7 @@ runq() { # worktree queue agent est timeout tag [--only ids]
   local t0=$(date +%s)
   (cd $w && timeout \${to}m node --no-warnings tools/harness/queue.ts $q "$@" > $O/$C-$name$tag.out 2>&1 < /dev/null)
   local rc=$? min=$(( ($(date +%s) - t0) / 60 ))
-  [ $rc -ne 0 ] && { taskkill //F //T //IM TS3W.exe < /dev/null > /dev/null 2>&1; nogame; }
+  [ $rc -ne 0 ] && { taskkill //F //T //IM ${GAME_EXE} < /dev/null > /dev/null 2>&1; nogame; }
   agentout $w $name
   [ "$st" != apex ] && { nogame; $TC state $D apex > $O/$C-state-$name$tag-back.out 2>&1 < /dev/null && mk "Bin back to apex after $name$tag" || mk "WARN: Bin back to apex failed after $name$tag (the next queue sets its own state)"; }
   mk "queue $name$tag exited $rc in \${min}m: $(grep -E 'queue: \\S+: (PASS|FAIL|N/A|VOID|CRASH|KILLED) in' $O/$C-$name$tag.out | cut -c1-110 | tr '\\n' ';')"
@@ -529,7 +532,8 @@ function selfCheck() {
   assert.ok(sh.indexOf('$TC state $D $st') < sh.indexOf('queue.ts $q "$@"') && sh.indexOf('queue.ts $q "$@"') < sh.indexOf('$TC state $D apex >'), 'state before the queue, apex after');
   assert.match(sh, /RUNS=".*\|20\|40\|off\|0\|0"/); assert.match(sh, /setall=0,0,0 setdim=0/); assert.match(sh, /trap restore EXIT/); assert.match(sh, /--rerun-ids "\$xf"/); assert.ok(sh.includes('queue.ts $q "$@" > $O/$C-$name$tag.out 2>'), 'fresh .out per run: a rerun chain of the same night must not rerun old FAIL ids');
   // nogame is one managed wait (docs/1009), never a tasklist/sleep shell loop
-  assert.ok(/\nnogame\(\) \{ node [^\n]*waitfor\.ts no-proc TS3W\.exe --image /.test(sh) && !/grep -qi TS3W\.exe; do sleep/.test(sh), 'nogame = waitfor.ts');
+  assert.ok(/\nnogame\(\) \{ node [^\n]*waitfor\.ts no-proc (\S+) --image /.exec(sh)?.[1] === GAME_EXE && !/grep -qi \S+\.exe; do sleep/.test(sh), 'nogame = waitfor.ts on the game of this machine');
+  assert.ok(sh.includes(`taskkill //F //T //IM ${GAME_EXE} <`), 'a failed queue ends the game of this machine');
   // chain lock: taken before nogame / wait-job-end, released by the EXIT traps
   assert.ok(sh.indexOf('$NP --lock $N') > 0 && sh.indexOf('$NP --lock $N') < sh.indexOf('\nnogame;'), 'lock before the nogame wait');
   assert.match(sh, /restore\(\) \{[^}]*\$NP --unlock \$N/);

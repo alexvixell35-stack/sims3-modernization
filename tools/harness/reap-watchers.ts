@@ -10,7 +10,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { killTree as killWholeTree } from '../proctree.ts';
+import { alive as pidAlive, killTree as killWholeTree } from '../proctree.ts';
 import { dropStaleJob, QUEUE_DIR } from './hold.ts';
 
 export type P = { pid: number; ppid: number; name: string; cmd: string; start?: string; cpu?: number /* CPU seconds, Windows only */ };
@@ -192,13 +192,8 @@ export function runsContext(root = process.cwd()): RunCtx {
   return { now: Date.now(), main, wts, exists: existsSync, mtime: f => { try { return statSync(f).mtimeMs; } catch { return undefined; } }, lockPid, self: process.pid };
 }
 const spawnOk = (root: string, a: string[]) => { try { execFileSync('git', ['-C', root, ...a], { windowsHide: true, stdio: 'ignore', timeout: 20000 }); return true; } catch { return false; } };
-const pidAlive = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e: any) { return e.code === 'EPERM'; } };
-// kill a run by pid tree: taskkill /T /F (Windows), else leaves-first SIGKILL over the snapshot
-export function killTree(pid: number, ps: P[]): boolean {
-  if (WIN) { try { execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { windowsHide: true, stdio: 'ignore', timeout: 20000 }); return true; } catch { return false; } }
-  const order: number[] = [], st = [pid]; while (st.length) { const q = st.pop()!; order.unshift(q); st.push(...ps.filter(p => p.ppid === q).map(p => p.pid)); }
-  let ok = true; for (const q of order) { try { process.kill(q, 'SIGKILL'); } catch { ok = false; } } return ok;
-}
+// kill a run by pid tree: the one tree kill of the repo (proctree.ts); ps is unused, kept for the callers' signature
+export function killTree(pid: number, _ps?: P[]): boolean { return killWholeTree(pid); }
 export function reapRuns(kill = false, ps?: P[], ctx?: RunCtx, kf = killTree): { flags: Flag[]; killed: number } {
   try {
     const all = ps ?? listProcs(), flags = classifyRuns(all, ctx ?? runsContext());

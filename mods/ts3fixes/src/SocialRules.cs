@@ -46,6 +46,7 @@ namespace Ts3Fixes
     //    Get of the session, runs EA's CalculateDesiredSocialCommodity for that target first. Scope: the scoring Sim.
     public static partial class Fixes
     {
+        static int sSrErrors;  // of v0.3.6, used only by the kept released bodies
         sealed class SrOrder
         {
             public SocialRuleLHS[] Ea;   // the list as found
@@ -153,6 +154,13 @@ namespace Ts3Fixes
                 try { SrPrepare(actor, targetSim, interaction); } catch (Exception) { PatchCounters()[kSrTiesErr]++; }
                 return PickOrig(actor, targetSim, accordingTo, interaction, topic);
             }
+
+            // PickHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static SocialRuleLHS PickHook_v036(Sim actor, Sim targetSim, Sim accordingTo, string interaction, ActiveTopic topic)
+            {
+                try { SrPrepare(actor, targetSim, interaction); } catch (Exception) { sSrErrors++; }
+                return PickOrig(actor, targetSim, accordingTo, interaction, topic);
+            }
             public static SocialRuleLHS PickOrig(Sim actor, Sim targetSim, Sim accordingTo, string interaction, ActiveTopic topic) { return null; } // receives Conversation.FindMostSuitableRule's original header
         }
 
@@ -192,6 +200,13 @@ namespace Ts3Fixes
                 try { SrDesire((SocialComponent)(object)this, target); } catch (Exception) { PatchCounters()[kSrDesErr]++; }
                 return GetOrig(target);
             }
+
+            // GetHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public CommodityTypes GetHook_v036(Sim target)
+            {
+                try { SrDesire((SocialComponent)(object)this, target); } catch (Exception) { sSrErrors++; }
+                return GetOrig(target);
+            }
             public CommodityTypes GetOrig(Sim target) { return CommodityTypes.Undefined; } // receives SocialComponent.GetDesiredSocialCommodity's original header
         }
 
@@ -201,6 +216,13 @@ namespace Ts3Fixes
             {
                 CalcOrig(target);
                 try { SrDesireSeen(sSrScSim.GetValue((SocialComponent)(object)this) as Sim, target); } catch (Exception) { PatchCounters()[kSrDesErr]++; }
+            }
+
+            // CalcHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void CalcHook_v036(Sim target)
+            {
+                CalcOrig(target);
+                try { SrDesireSeen(sSrScSim.GetValue((SocialComponent)(object)this) as Sim, target); } catch (Exception) { sSrErrors++; }
             }
             public void CalcOrig(Sim target) { } // receives SocialComponent.CalculateDesiredSocialCommodity's original header
         }
