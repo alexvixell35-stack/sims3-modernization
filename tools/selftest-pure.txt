@@ -119,6 +119,7 @@ tools/selftest/dishpilecap/run.ts
 tools/selftest/doormirror/run.ts
 tools/selftest/doorseat/run.ts
 tools/selftest/doorshare/run.ts
+tools/selftest/drinkfx/run.ts PURE
 tools/selftest/easpread/run.ts
 tools/selftest/elevatorlightrig/run.ts
 tools/selftest/elevparked/run.ts
