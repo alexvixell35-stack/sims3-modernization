@@ -325,6 +325,7 @@ namespace Ts3Fixes
                 case "fakemetaseen": return EpLive(typeof(FakeMetaFindHook), 1);
                 case "fakesickfired": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(JbtCaseHook), 0), EpLive(typeof(JbtCaseTextHook), 0)), EpLive(typeof(JbtConcertHook), 0, "sJbtConcertPay", sJbtConcertPay, "get")), EpLive(typeof(JbtGameHook), 0)), EpLive(typeof(JbtHolidayHook), 0)), EpLive(typeof(JbtLectureHook), 0)), EpLive(typeof(JbtMeetPayHook), 0, "sJbtMeetPay", sJbtMeetPay, typeof(int), "sJbtMeetPay", sJbtMeetPay, "static")), EpLive(typeof(JbtSickHook), 0)), EpLive(typeof(JbtYearHook), 0));
                 case "famcursorleak": return EpLive(typeof(CplHook), 0, "sCplDashRemove", sCplDashRemove, 1, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sBilHandle", sBilHandle, "get", "sBilDeregister", sBilDeregister, 1);
+                case "famekeep": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CmfBuyHook), 0), EpLive(typeof(CmfFameHook), 0, "sCmfSim", sCmfSim, typeof(ulong))), EpLive(typeof(CmfFoodHook), 0)), EpLive(typeof(CmfStompHook), 0));
                 case "familybath": return EpLive(typeof(FbHook), 1);
                 case "familybathhh": return EpLive(typeof(FbHook), 1);
                 case "familybathlog": return EpLive(typeof(FbHook), 1);
@@ -884,6 +885,7 @@ namespace Ts3Fixes
                 case "rockwithone": return EpJoin(EpLive(typeof(FgrRockHook), 0), EpLive(typeof(FgrRowsHook), 0));
                 case "rolecutagain": return EpLive(typeof(RouteBackoffHook), 4);
                 case "rolecutarrive": return EpLive(typeof(RouteBackoffHook), 4);
+                case "roachunreachable": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CmfBuyHook), 0), EpLive(typeof(CmfFameHook), 0, "sCmfSim", sCmfSim, typeof(ulong))), EpLive(typeof(CmfFoodHook), 0)), EpLive(typeof(CmfStompHook), 0));
                 case "rolenullguard": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BRnDrinkHook), 1), EpLive(typeof(BRnSnackHook), 1)), EpLive(typeof(BRnSocialHook), 1)), EpLive(typeof(BRnWaiterHook), 2));
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);
                 case "roleunprotect": return EpLive(typeof(B12RuHook), 1, "sRuSim", sRuSim, null, "sRuFlag", sRuFlag, typeof(bool), "sRuFlag", sRuFlag, null);
@@ -989,6 +991,7 @@ namespace Ts3Fixes
                 case "skillstipendloadhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
                 case "skipworkstale": return EpLive(typeof(SkwHook), 1);
                 case "slavewakereason": return EpLive(typeof(SbSyncHook), 1, "sSbMaster", sSbMaster, null);
+                case "snackpaid": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CmfBuyHook), 0), EpLive(typeof(CmfFameHook), 0, "sCmfSim", sCmfSim, typeof(ulong))), EpLive(typeof(CmfFoodHook), 0)), EpLive(typeof(CmfStompHook), 0));
                 case "sneakoutlistener": return EpLive(typeof(SneakOutHook), 0, "sSoOwner", sSoOwner, null, "sSoGoing", sSoGoing, 0, "sSoFrom", sSoFrom, null, "sSoOn", sSoOn, null);
                 case "snoopleak": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDb2BowlHook), 1), EpLive(typeof(BDb2FvRegisterHook), 1)), EpLive(typeof(BDb2PedestalHook), 1)), EpLive(typeof(BDb2RepellentHook), 1)), EpLive(typeof(OsGrabCleanupHook), 0)), EpLive(typeof(OsGrabRunHook), 0)), EpLive(typeof(OsSnoopCleanupHook), 0)), EpLive(typeof(OsSnoopRunHook), 0, "sOsSnoopStyle", sOsSnoopStyle, null, "sOsSnoopStyle", sOsSnoopStyle, "static"));
                 case "snowballhitchance": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfxBallHook), 1), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacRouteHook), 1));

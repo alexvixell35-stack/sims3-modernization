@@ -212,6 +212,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kIgloohelper = true;  // ON by default (EA bug fix); igloohelper (docs/12242): a finished igloo also counts for the Sims who helped to build it
         [Tunable] public static bool kPartyfriendodds = true;  // ON by default (EA bug fix); partyfriendodds (docs/12242): a guest brings a friend with the chance of the party that is planned, not with the one of the house party
         [Tunable] public static bool kGiftturnkeep = true;  // ON by default (EA bug fix); giftturnkeep (docs/12242): at a gift party the order goes on with the next Sim when somebody breaks off in his turn
+        [Tunable] public static bool kRoachunreachable = true;  // ON by default (EA bug fix); roachunreachable (docs/12244): a roach nobody can get to is removed after five failed tries, EA's own limit for things to clean
+        [Tunable] public static bool kSnackpaid = true;  // ON by default (EA bug fix); snackpaid (docs/12244): the price of a snack comes back when the Sim did not get it
+        [Tunable] public static bool kFamekeep = false;  // off by default; famekeep (docs/12244): story progression does not take a fame level from families the player has played
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

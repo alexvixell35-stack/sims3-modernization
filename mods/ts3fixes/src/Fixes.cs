@@ -780,6 +780,7 @@ namespace Ts3Fixes
             ApplyMoodlets2();          // Moodlets2.cs (docs/12245): massagebackache, vibrateamused, prankamused; hooks only when on at load
             ApplyStayFamily();         // StayFamily.cs (docs/12240): stayfamily, rudeasleep; hooks only when on at load
             ApplySmallParty();         // SmallParty.cs (docs/12242): igloohelper, partyfriendodds, giftturnkeep; hooks only when on at load
+            ApplyComplaints4();        // Complaints4.cs (docs/12244): roachunreachable, snackpaid, famekeep; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2125,6 +2126,7 @@ namespace Ts3Fixes
         //   swimmers left to EA / errors / household Sims greeted (of 8200).
         // [115050-115058] massagebackache / vibrateamused / prankamused (Moodlets2.cs, docs/12245; block 115050-115079): would / fixed / errors each, in that order.
         // [114980-114988] igloohelper / partyfriendodds / giftturnkeep (SmallParty.cs, docs/12242; block 114980-115009): would / fixed / errors each, in that order.
+        // [115020-115028] roachunreachable / snackpaid / famekeep (Complaints4.cs, docs/12244; block 115020-115049): would / fixed / errors each, in that order.
         const int kCounterSlots = 115140;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3050,6 +3052,9 @@ namespace Ts3Fixes
                 case "igloohelper": return Instantiator.kIgloohelper;  // SmallParty.cs (docs/12242): a finished igloo also counts for the Sims who helped to build it, ON (EA bug fix)
                 case "partyfriendodds": return Instantiator.kPartyfriendodds;  // SmallParty.cs (docs/12242): a guest brings a friend with the chance of the party that is planned, not with the one of the house party, ON (EA bug fix)
                 case "giftturnkeep": return Instantiator.kGiftturnkeep;  // SmallParty.cs (docs/12242): at a gift party the order goes on with the next Sim when somebody breaks off in his turn, ON (EA bug fix)
+                case "roachunreachable": return Instantiator.kRoachunreachable;  // Complaints4.cs (docs/12244): a roach nobody can get to is removed after five failed tries, EA's own limit for things to clean, ON (EA bug fix)
+                case "snackpaid": return Instantiator.kSnackpaid;  // Complaints4.cs (docs/12244): the price of a snack comes back when the Sim did not get it, ON (EA bug fix)
+                case "famekeep": return Instantiator.kFamekeep;  // Complaints4.cs (docs/12244): story progression does not take a fame level from families the player has played, off
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

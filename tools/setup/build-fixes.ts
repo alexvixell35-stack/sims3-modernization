@@ -229,6 +229,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kIgloohelper value="True" />
     <kPartyfriendodds value="True" />
     <kGiftturnkeep value="True" />
+    <kRoachunreachable value="True" />
+    <kSnackpaid value="True" />
+    <kFamekeep value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
