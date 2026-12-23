@@ -343,3 +343,9 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+draftblock_force,ForceSmallBitsHandlers,Live,"none (forced repro, test set-up): places a drafting table and lets an NPC draw; undo destroys what it made",stress,,handler,live
+fertilizerkeep_force,ForceSmallBitsHandlers,Live,"none (forced repro, test set-up): makes things out of world and lets EA copy them; undo destroys what it made",stress,,handler,live
+potionkeep_force,ForceSmallBitsHandlers,Live,"none (forced repro, test set-up): makes things out of world and lets EA copy them; undo destroys what it made",stress,,handler,live
+motorcyclekeep_force,ForceSmallBitsHandlers,Live,"none (forced repro, test set-up): makes things out of world and lets EA copy them; undo destroys what it made",stress,,handler,live
+ensorcelroommate_force,ForceSmallBitsHandlers,Live,"none (forced repro, test set-up): ensorcels an NPC and asks EA's step after a death; put back in the same call; undo destroys what it made",stress,,handler,live
+smallkeep_save,ForceSmallBitsHandlers,Live,"none (test set-up): puts copies into the family inventory and reads them after a load; undo destroys them",stress,,handler,live

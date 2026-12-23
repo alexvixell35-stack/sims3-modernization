@@ -291,7 +291,7 @@ namespace Ts3Agent
             RoommateManager rm = Household.RoommateManager;
             List<ulong> list = SbfField(typeof(RoommateManager), "mRoommates").GetValue(rm) as List<ulong>;
             if (list == null) throw new McpException("setup: the list of roommates is of another kind");
-            if (h.AllActors.Count < 3 || h.AllActors.Count > 7) throw new McpException("setup: needs a family of 3 to 7, this one has " + h.AllActors.Count);
+            if (h.AllActors.Count < 2 || h.AllActors.Count > 7 || h.Pets.Count > 0) throw new McpException("setup: needs a family of 2 to 7 without pets, this one has " + h.AllActors.Count + ", pets " + h.Pets.Count);
             foreach (Sim s in LotManager.Actors)
                 if (s != null && s.IsNPC && s.IsHuman && s.Household != null && !s.Household.IsActive && !s.Household.IsSpecialHousehold && s.Household.AllSimDescriptions.Count > 1 && s.SimDescription.Marryable && !s.BuffManager.HasElement(BuffNames.Ensorcelled)) { held = s; break; }
             if (held == null) throw new McpException("setup: nobody to ensorcel");

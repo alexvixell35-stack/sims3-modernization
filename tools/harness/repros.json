@@ -270679,6 +270679,1194 @@
     ]
   },
   {
+    "id": "draftblock-force",
+    "bug": "A finished drawing blocks the drafting table for every NPC (docs/12371)",
+    "fix": "ts3fixes DraftBlock.cs: draftblock (default on, EA bug fix), docs/12371",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: at home, a living painter, the played Sim, the menu, an empty table (controls), then finished sheets and a real drawing order. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118651 up). on: 'verdict: FIXED' (118652 up).",
+    "switches": [
+      "draftblock"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DraftBlockCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "draftblock check: hooks 2 of 2; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "draftblock": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"draftblock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "draftblock_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 90,
+        "mustMatch": "started: controls ok",
+        "waitS": 60,
+        "note": "off arm: finished sheets are asked about, then an NPC draws the last part of his own"
+      },
+      {
+        "cmd": "draftblock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "draftblock force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DraftBlockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "draftblock result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "draftblock_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "draftblock": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"draftblock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "draftblock_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 90,
+        "mustMatch": "started: controls ok",
+        "waitS": 60,
+        "note": "on arm: finished sheets are asked about, then an NPC draws the last part of his own"
+      },
+      {
+        "cmd": "draftblock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "draftblock force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DraftBlockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "draftblock result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "draftblock_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "draftblock": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "draftblock_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"draftblock\":false": {
+        "match": [
+          "{\"draftblock\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"draftblock\":true}"
+        ]
+      },
+      "\"draftblock\":true": {
+        "match": [
+          "{\"draftblock\":true}"
+        ],
+        "noMatch": [
+          "{\"draftblock\":false}"
+        ]
+      },
+      "draftblock force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"draftblock force (switch off): sheet stays on the table; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"draftblock force (switch off): sheet stays on the table; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"draftblock force (switch on): sheet in the painter's inventory; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "draftblock force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"draftblock force (switch on): sheet in the painter's inventory; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"draftblock force (switch on): sheet stays on the table; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"draftblock force (switch off): sheet stays on the table; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "draftblock result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"draftblock result (switch off): would 118651=1, fixed 118652=0, errors 118653=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"draftblock result (switch off): would 118651=0, fixed 118652=0, errors 118653=0\"}",
+          "{\"result\": \"draftblock result (switch on): would 118651=1, fixed 118652=0, errors 118653=0\"}"
+        ]
+      },
+      "draftblock result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"draftblock result (switch on): would 118651=0, fixed 118652=1, errors 118653=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"draftblock result (switch on): would 118651=0, fixed 118652=0, errors 118653=0\"}",
+          "{\"result\": \"draftblock result (switch off): would 118651=0, fixed 118652=1, errors 118653=0\"}"
+        ]
+      },
+      "draftblock check: hooks 2 of 2; verdict: OK": {
+        "match": [
+          "{\"result\": \"draftblock check: hooks 2 of 2; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"draftblock check: hooks 0 of 2; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "started: controls ok": {
+        "match": [
+          "{\"line\":\"started: controls ok; with\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"started: UNEXPECTED: controls ok; with\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fertilizerkeep-force",
+    "bug": "Horse fertilizer forgets its quality when it is copied (docs/12371)",
+    "fix": "ts3fixes MoveKeepsSmall.cs: fertilizerkeep (default on, EA bug fix), docs/12371",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a copy of a new thing and an export without our keys (controls), then the packing and the inventory export of EA. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118654 up). on: 'verdict: FIXED' (118655 up).",
+    "switches": [
+      "fertilizerkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsSmallCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movekeepssmall check: hooks 2 of 2; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fertilizerkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"fertilizerkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fertilizerkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "fertilizerkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsSmallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "fertilizerkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fertilizerkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fertilizerkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"fertilizerkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fertilizerkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "fertilizerkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsSmallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "fertilizerkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fertilizerkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fertilizerkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fertilizerkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"fertilizerkeep\":false": {
+        "match": [
+          "{\"fertilizerkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fertilizerkeep\":true}"
+        ]
+      },
+      "\"fertilizerkeep\":true": {
+        "match": [
+          "{\"fertilizerkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"fertilizerkeep\":false}"
+        ]
+      },
+      "fertilizerkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fertilizerkeep force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fertilizerkeep force (switch off): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"fertilizerkeep force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "fertilizerkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fertilizerkeep force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fertilizerkeep force (switch on): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"fertilizerkeep force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "fertilizerkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"fertilizerkeep result (switch off): would 118654=1, fixed 118655=0, errors 118656=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"fertilizerkeep result (switch off): would 118654=0, fixed 118655=0, errors 118656=0\"}",
+          "{\"result\": \"fertilizerkeep result (switch on): would 118654=1, fixed 118655=0, errors 118656=0\"}"
+        ]
+      },
+      "fertilizerkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"fertilizerkeep result (switch on): would 118654=0, fixed 118655=1, errors 118656=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"fertilizerkeep result (switch on): would 118654=0, fixed 118655=0, errors 118656=0\"}",
+          "{\"result\": \"fertilizerkeep result (switch off): would 118654=0, fixed 118655=1, errors 118656=0\"}"
+        ]
+      },
+      "movekeepssmall check: hooks 2 of 2; verdict: OK": {
+        "match": [
+          "{\"result\": \"movekeepssmall check: hooks 2 of 2; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movekeepssmall check: hooks 0 of 2; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "potionkeep-force",
+    "bug": "A half-made potion is gone after a packed move (docs/12371)",
+    "fix": "ts3fixes MoveKeepsSmall.cs: potionkeep (default on, EA bug fix), docs/12371",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a copy of a new thing and an export without our keys (controls), then the packing and the inventory export of EA. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118657 up). on: 'verdict: FIXED' (118658 up).",
+    "switches": [
+      "potionkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsSmallCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movekeepssmall check: hooks 2 of 2; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "potionkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"potionkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "potionkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "potionkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsSmallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "potionkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "potionkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "potionkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"potionkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "potionkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "potionkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsSmallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "potionkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "potionkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "potionkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "potionkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"potionkeep\":false": {
+        "match": [
+          "{\"potionkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"potionkeep\":true}"
+        ]
+      },
+      "\"potionkeep\":true": {
+        "match": [
+          "{\"potionkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"potionkeep\":false}"
+        ]
+      },
+      "potionkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"potionkeep force (switch off): lab packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"potionkeep force (switch off): lab packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"potionkeep force (switch on): lab packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "potionkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"potionkeep force (switch on): lab packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"potionkeep force (switch on): lab packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"potionkeep force (switch off): lab packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "potionkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"potionkeep result (switch off): would 118657=1, fixed 118658=0, errors 118659=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"potionkeep result (switch off): would 118657=0, fixed 118658=0, errors 118659=0\"}",
+          "{\"result\": \"potionkeep result (switch on): would 118657=1, fixed 118658=0, errors 118659=0\"}"
+        ]
+      },
+      "potionkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"potionkeep result (switch on): would 118657=0, fixed 118658=1, errors 118659=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"potionkeep result (switch on): would 118657=0, fixed 118658=0, errors 118659=0\"}",
+          "{\"result\": \"potionkeep result (switch off): would 118657=0, fixed 118658=1, errors 118659=0\"}"
+        ]
+      },
+      "movekeepssmall check: hooks 2 of 2; verdict: OK": {
+        "match": [
+          "{\"result\": \"movekeepssmall check: hooks 2 of 2; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movekeepssmall check: hooks 0 of 2; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "motorcyclekeep-force",
+    "bug": "A tuned motorcycle is not tuned any more after a trip (docs/12371)",
+    "fix": "ts3fixes MoveKeepsSmall.cs: motorcyclekeep (default on, EA bug fix), docs/12371",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a copy of a new thing and an export without our keys (controls), then the inventory export of EA. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118660 up). on: 'verdict: FIXED' (118661 up).",
+    "switches": [
+      "motorcyclekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsSmallCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movekeepssmall check: hooks 2 of 2; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motorcyclekeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"motorcyclekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "motorcyclekeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "motorcyclekeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsSmallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "motorcyclekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motorcyclekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motorcyclekeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"motorcyclekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "motorcyclekeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "motorcyclekeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsSmallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "motorcyclekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motorcyclekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "motorcyclekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "motorcyclekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"motorcyclekeep\":false": {
+        "match": [
+          "{\"motorcyclekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"motorcyclekeep\":true}"
+        ]
+      },
+      "\"motorcyclekeep\":true": {
+        "match": [
+          "{\"motorcyclekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"motorcyclekeep\":false}"
+        ]
+      },
+      "motorcyclekeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"motorcyclekeep force (switch off): cycle trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motorcyclekeep force (switch off): cycle trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"motorcyclekeep force (switch on): cycle trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "motorcyclekeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"motorcyclekeep force (switch on): cycle trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motorcyclekeep force (switch on): cycle trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"motorcyclekeep force (switch off): cycle trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "motorcyclekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"motorcyclekeep result (switch off): would 118660=1, fixed 118661=0, errors 118662=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"motorcyclekeep result (switch off): would 118660=0, fixed 118661=0, errors 118662=0\"}",
+          "{\"result\": \"motorcyclekeep result (switch on): would 118660=1, fixed 118661=0, errors 118662=0\"}"
+        ]
+      },
+      "motorcyclekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"motorcyclekeep result (switch on): would 118660=0, fixed 118661=1, errors 118662=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"motorcyclekeep result (switch on): would 118660=0, fixed 118661=0, errors 118662=0\"}",
+          "{\"result\": \"motorcyclekeep result (switch off): would 118660=0, fixed 118661=1, errors 118662=0\"}"
+        ]
+      },
+      "movekeepssmall check: hooks 2 of 2; verdict: OK": {
+        "match": [
+          "{\"result\": \"movekeepssmall check: hooks 2 of 2; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movekeepssmall check: hooks 0 of 2; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ensorcelroommate-force",
+    "bug": "A dead genie keeps the Sim he controls when a roommate lives in the house (docs/12371)",
+    "fix": "ts3fixes GenieRoommate.cs: ensorcelroommate (default on, EA bug fix), docs/12371",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: one more playable Sim, a living genie (controls), then a genie with only a controlled Sim and roommates. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118663 up). on: 'verdict: FIXED' (118664 up).",
+    "switches": [
+      "ensorcelroommate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenieRoommateCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "ensorcelroommate check: hooks 1 of 1; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ensorcelroommate": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"ensorcelroommate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ensorcelroommate_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "ensorcelroommate force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenieRoommateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "ensorcelroommate result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ensorcelroommate_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ensorcelroommate": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"ensorcelroommate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ensorcelroommate_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "ensorcelroommate force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenieRoommateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "ensorcelroommate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ensorcelroommate_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ensorcelroommate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ensorcelroommate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"ensorcelroommate\":false": {
+        "match": [
+          "{\"ensorcelroommate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ensorcelroommate\":true}"
+        ]
+      },
+      "\"ensorcelroommate\":true": {
+        "match": [
+          "{\"ensorcelroommate\":true}"
+        ],
+        "noMatch": [
+          "{\"ensorcelroommate\":false}"
+        ]
+      },
+      "ensorcelroommate force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ensorcelroommate force (switch off): still controlled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ensorcelroommate force (switch off): still controlled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"ensorcelroommate force (switch on): still controlled False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "ensorcelroommate force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ensorcelroommate force (switch on): still controlled False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ensorcelroommate force (switch on): still controlled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"ensorcelroommate force (switch off): still controlled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "ensorcelroommate result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"ensorcelroommate result (switch off): would 118663=1, fixed 118664=0, errors 118665=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"ensorcelroommate result (switch off): would 118663=0, fixed 118664=0, errors 118665=0\"}",
+          "{\"result\": \"ensorcelroommate result (switch on): would 118663=1, fixed 118664=0, errors 118665=0\"}"
+        ]
+      },
+      "ensorcelroommate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"ensorcelroommate result (switch on): would 118663=0, fixed 118664=1, errors 118665=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"ensorcelroommate result (switch on): would 118663=0, fixed 118664=0, errors 118665=0\"}",
+          "{\"result\": \"ensorcelroommate result (switch off): would 118663=0, fixed 118664=1, errors 118665=0\"}"
+        ]
+      },
+      "ensorcelroommate check: hooks 1 of 1; verdict: OK": {
+        "match": [
+          "{\"result\": \"ensorcelroommate check: hooks 1 of 1; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"ensorcelroommate check: hooks 0 of 2; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "smallkeep-save",
+    "bug": "Fertilizer, half-made potion and tuned motorcycle through a save and a load (docs/12371)",
+    "fix": "ts3fixes MoveKeepsSmall.cs: fertilizerkeep, potionkeep, motorcyclekeep (default on, EA bug fix), docs/12371",
+    "save": "Baseline-BP-Spring",
+    "note": "Writes a save of its own (Repro-smb1223) and deletes it in the clean-up, also after a failure. Alone and last. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "'verdict: OK' at plant and check.",
+    "switches": [
+      "fertilizerkeep",
+      "potionkeep",
+      "motorcyclekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsSmallCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movekeepssmall check: hooks 2 of 2; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fertilizerkeep": true,
+          "potionkeep": true,
+          "motorcyclekeep": true
+        },
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "smallkeep_save",
+        "args": {
+          "op": "plant"
+        },
+        "timeoutS": 60,
+        "mustMatch": "smallkeep save \\(plant\\): .*verdict: OK",
+        "note": "copies as a trip leaves them, into the family inventory"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-smb1223"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-smb1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-smb1223.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-smb1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "smallkeep_save",
+        "args": {
+          "op": "check"
+        },
+        "timeoutS": 60,
+        "mustMatch": "smallkeep save \\(check\\): .*verdict: OK",
+        "note": "every thing kept its state"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fertilizerkeep": true,
+          "potionkeep": true,
+          "motorcyclekeep": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "smallkeep_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-smb1223"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
+      }
+    ],
+    "regexCases": {
+      "movekeepssmall check: hooks 2 of 2; verdict: OK": {
+        "match": [
+          "{\"result\":\"movekeepssmall check: hooks 2 of 2; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"movekeepssmall check: hooks 0 of 2; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "smallkeep save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "{\"line\":\"smallkeep save (plant): horse kept, 1 of 1; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"smallkeep save (plant): horse LOST, 0 of 1; verdict: BAD\"}"
+        ]
+      },
+      "smallkeep save \\(check\\): .*verdict: OK": {
+        "match": [
+          "{\"line\":\"smallkeep save (check): horse kept, 1 of 1; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"smallkeep save (check): horse LOST, 0 of 1; verdict: BAD\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

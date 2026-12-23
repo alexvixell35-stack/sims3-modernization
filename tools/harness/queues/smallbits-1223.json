@@ -1,0 +1,393 @@
+{
+  "note": "The forced repros of docs/12371 (2026-12-23), each off then on (runtime switches, all on by default), then the save test. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-draftblock",
+      "note": "[est 4 min] draftblock off then on (runtime switch, default on): at home, a living painter, the played Sim, the menu, an empty table (controls), then finished sheets and a real drawing order; off = BROKEN (would 118651), on = FIXED (118652). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "draftblock-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDraftBlock(, |$)": 1,
+        "^ts3fixes: draftblock result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: draftblock result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDraftBlock(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDraftBlock, kZzz",
+            "ts3fixes: settings on: kDraftBlock"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDraftBlockX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: draftblock result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: draftblock result (switch off): would 118651=1, fixed 118652=0"
+          ],
+          "noMatch": [
+            "ts3fixes: draftblock result (switch off): would 118651=0, fixed 118652=0",
+            "ts3fixes: draftblock result (switch on): would 118651=1, fixed 118652=1",
+            "draftblock result (switch off): would 118651=1, fixed 118652=0"
+          ]
+        },
+        "^ts3fixes: draftblock result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: draftblock result (switch on): would 118651=1, fixed 118652=1"
+          ],
+          "noMatch": [
+            "ts3fixes: draftblock result (switch on): would 118651=1, fixed 118652=0",
+            "ts3fixes: draftblock result (switch off): would 118651=1, fixed 118652=1",
+            "draftblock result (switch on): would 118651=1, fixed 118652=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-fertilizerkeep",
+      "note": "[est 4 min] fertilizerkeep off then on (runtime switch, default on): a copy of a new thing and an export without our keys (controls), then the packing and the inventory export of EA; off = BROKEN (would 118654), on = FIXED (118655). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fertilizerkeep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFertilizerKeep(, |$)": 1,
+        "^ts3fixes: fertilizerkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: fertilizerkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFertilizerKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFertilizerKeep, kZzz",
+            "ts3fixes: settings on: kFertilizerKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFertilizerKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fertilizerkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: fertilizerkeep result (switch off): would 118654=1, fixed 118655=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fertilizerkeep result (switch off): would 118654=0, fixed 118655=0",
+            "ts3fixes: fertilizerkeep result (switch on): would 118654=1, fixed 118655=1",
+            "fertilizerkeep result (switch off): would 118654=1, fixed 118655=0"
+          ]
+        },
+        "^ts3fixes: fertilizerkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: fertilizerkeep result (switch on): would 118654=1, fixed 118655=1"
+          ],
+          "noMatch": [
+            "ts3fixes: fertilizerkeep result (switch on): would 118654=1, fixed 118655=0",
+            "ts3fixes: fertilizerkeep result (switch off): would 118654=1, fixed 118655=1",
+            "fertilizerkeep result (switch on): would 118654=1, fixed 118655=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-potionkeep",
+      "note": "[est 4 min] potionkeep off then on (runtime switch, default on): a copy of a new thing and an export without our keys (controls), then the packing and the inventory export of EA; off = BROKEN (would 118657), on = FIXED (118658). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "potionkeep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPotionKeep(, |$)": 1,
+        "^ts3fixes: potionkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: potionkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPotionKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPotionKeep, kZzz",
+            "ts3fixes: settings on: kPotionKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPotionKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: potionkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: potionkeep result (switch off): would 118657=1, fixed 118658=0"
+          ],
+          "noMatch": [
+            "ts3fixes: potionkeep result (switch off): would 118657=0, fixed 118658=0",
+            "ts3fixes: potionkeep result (switch on): would 118657=1, fixed 118658=1",
+            "potionkeep result (switch off): would 118657=1, fixed 118658=0"
+          ]
+        },
+        "^ts3fixes: potionkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: potionkeep result (switch on): would 118657=1, fixed 118658=1"
+          ],
+          "noMatch": [
+            "ts3fixes: potionkeep result (switch on): would 118657=1, fixed 118658=0",
+            "ts3fixes: potionkeep result (switch off): would 118657=1, fixed 118658=1",
+            "potionkeep result (switch on): would 118657=1, fixed 118658=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-motorcyclekeep",
+      "note": "[est 4 min] motorcyclekeep off then on (runtime switch, default on): a copy of a new thing and an export without our keys (controls), then the inventory export of EA; off = BROKEN (would 118660), on = FIXED (118661). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "motorcyclekeep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMotorcycleKeep(, |$)": 1,
+        "^ts3fixes: motorcyclekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: motorcyclekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMotorcycleKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMotorcycleKeep, kZzz",
+            "ts3fixes: settings on: kMotorcycleKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMotorcycleKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: motorcyclekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: motorcyclekeep result (switch off): would 118660=1, fixed 118661=0"
+          ],
+          "noMatch": [
+            "ts3fixes: motorcyclekeep result (switch off): would 118660=0, fixed 118661=0",
+            "ts3fixes: motorcyclekeep result (switch on): would 118660=1, fixed 118661=1",
+            "motorcyclekeep result (switch off): would 118660=1, fixed 118661=0"
+          ]
+        },
+        "^ts3fixes: motorcyclekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: motorcyclekeep result (switch on): would 118660=1, fixed 118661=1"
+          ],
+          "noMatch": [
+            "ts3fixes: motorcyclekeep result (switch on): would 118660=1, fixed 118661=0",
+            "ts3fixes: motorcyclekeep result (switch off): would 118660=1, fixed 118661=1",
+            "motorcyclekeep result (switch on): would 118660=1, fixed 118661=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-ensorcelroommate",
+      "note": "[est 4 min] ensorcelroommate off then on (runtime switch, default on): one more playable Sim, a living genie (controls), then a genie with only a controlled Sim and roommates; off = BROKEN (would 118663), on = FIXED (118664). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ensorcelroommate-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEnsorcelRoommate(, |$)": 1,
+        "^ts3fixes: ensorcelroommate result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: ensorcelroommate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEnsorcelRoommate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEnsorcelRoommate, kZzz",
+            "ts3fixes: settings on: kEnsorcelRoommate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEnsorcelRoommateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ensorcelroommate result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: ensorcelroommate result (switch off): would 118663=1, fixed 118664=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ensorcelroommate result (switch off): would 118663=0, fixed 118664=0",
+            "ts3fixes: ensorcelroommate result (switch on): would 118663=1, fixed 118664=1",
+            "ensorcelroommate result (switch off): would 118663=1, fixed 118664=0"
+          ]
+        },
+        "^ts3fixes: ensorcelroommate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: ensorcelroommate result (switch on): would 118663=1, fixed 118664=1"
+          ],
+          "noMatch": [
+            "ts3fixes: ensorcelroommate result (switch on): would 118663=1, fixed 118664=0",
+            "ts3fixes: ensorcelroommate result (switch off): would 118663=1, fixed 118664=1",
+            "ensorcelroommate result (switch on): would 118663=1, fixed 118664=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "smallkeep-save",
+      "note": "[est 8 min] the save test of docs/12371, alone and last; its own save is deleted in the clean-up. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "smallkeep-save"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFertilizerKeep(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFertilizerKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFertilizerKeep, kZzz",
+            "ts3fixes: settings on: kFertilizerKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFertilizerKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    }
+  ]
+}
