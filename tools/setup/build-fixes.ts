@@ -161,6 +161,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCareeroutfitindex value="True" />
     <kChipsbodygone value="True" />
     <kAuditioncrowd value="True" />
+    <kTreeabroad value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
