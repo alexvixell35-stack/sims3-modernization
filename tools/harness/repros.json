@@ -270679,6 +270679,528 @@
     ]
   },
   {
+    "id": "urnfamilylink-force",
+    "bug": "after a move the dead in the family inventory lose their relatives in the family tree (docs/12384)",
+    "fix": "ts3fixes UrnFamily.cs: urnfamilylink (default on, EA bug fix), docs/12384",
+    "save": "Baseline-BP-Spring",
+    "note": "Writes one household into the library and deletes it in the same call, also after a failure. Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12384, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119061 up). on: 'verdict: FIXED' (fixed 119062 up). errors 119063 = 0.",
+    "switches": [
+      "urnfamilylink"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UrnfamilylinkCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "urnfamilylink": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"urnfamilylink\":false"
+      },
+      {
+        "cmd": "urnfamilylink_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 120,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UrnfamilylinkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "urnfamilylink": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"urnfamilylink\":true"
+      },
+      {
+        "cmd": "urnfamilylink_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 120,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UrnfamilylinkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "urnfamilylink_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "urnfamilylink": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "urnfamilylink_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "test Sims, graves and the library file go"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"urnfamilylink force (switch off): family inventory: graves 1, child knows parent False, parent knows child False; pocket: graves 1, child knows parent True, parent knows child True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"urnfamilylink force (switch on): family inventory: graves 1, child knows parent True, parent knows child True; pocket: graves 1, child knows parent True, parent knows child True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"urnfamilylink force (switch off): family inventory: graves 1, child knows parent True, parent knows child True; pocket: graves 1, child knows parent True, parent knows child True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"urnfamilylink force (switch on): family inventory: graves 1, child knows parent True, parent knows child True; pocket: graves 1, child knows parent True, parent knows child True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"urnfamilylink force (switch off): family inventory: graves 1, child knows parent False, parent knows child False; pocket: graves 1, child knows parent True, parent knows child True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"urnfamilylink force (switch off): family inventory: graves 1, child knows parent True, parent knows child True; pocket: graves 1, child knows parent True, parent knows child True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "urnfamilylink result (switch off): would 119061=1, fixed 119062=0, errors 119063=0"
+        ],
+        "noMatch": [
+          "urnfamilylink result (switch on): would 119061=1, fixed 119062=1, errors 119063=0",
+          "urnfamilylink result (switch off): would 119061=0, fixed 119062=0, errors 119063=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "urnfamilylink result (switch on): would 119061=1, fixed 119062=1, errors 119063=0"
+        ],
+        "noMatch": [
+          "urnfamilylink result (switch off): would 119061=1, fixed 119062=0, errors 119063=0",
+          "urnfamilylink result (switch on): would 119061=1, fixed 119062=1, errors 119063=2",
+          "urnfamilylink result (switch on): would 119061=1, fixed 119062=0, errors 119063=0"
+        ]
+      },
+      "\"urnfamilylink\":false": {
+        "match": [
+          "{\"urnfamilylink\":false}"
+        ],
+        "noMatch": [
+          "{\"urnfamilylink\":true}"
+        ]
+      },
+      "\"urnfamilylink\":true": {
+        "match": [
+          "{\"urnfamilylink\":true}"
+        ],
+        "noMatch": [
+          "{\"urnfamilylink\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "urnfamilylink check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "urnfamilylink check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mergeurnlink-force",
+    "bug": "the dead that come with a merged household lose their relatives in the family tree (docs/12384)",
+    "fix": "ts3fixes UrnFamily.cs: mergeurnlink (default on, EA bug fix), docs/12384",
+    "save": "Baseline-BP-Spring",
+    "note": "Writes one household into the library and deletes it in the same call, also after a failure. Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12384, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119064 up). on: 'verdict: FIXED' (fixed 119065 up). errors 119066 = 0.",
+    "switches": [
+      "mergeurnlink"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MergeurnlinkCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mergeurnlink": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"mergeurnlink\":false"
+      },
+      {
+        "cmd": "mergeurnlink_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 120,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MergeurnlinkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mergeurnlink": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"mergeurnlink\":true"
+      },
+      {
+        "cmd": "mergeurnlink_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 120,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MergeurnlinkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "mergeurnlink_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mergeurnlink": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mergeurnlink_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "test Sims, graves and the library file go"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mergeurnlink force (switch off): family inventory: graves 1, child knows parent False, parent knows child False; pocket: graves 1, child knows parent False, parent knows child False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mergeurnlink force (switch on): family inventory: graves 1, child knows parent True, parent knows child True; pocket: graves 1, child knows parent True, parent knows child True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"mergeurnlink force (switch off): family inventory: graves 1, child knows parent True, parent knows child True; pocket: graves 1, child knows parent True, parent knows child True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mergeurnlink force (switch on): family inventory: graves 1, child knows parent True, parent knows child True; pocket: graves 1, child knows parent True, parent knows child True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mergeurnlink force (switch off): family inventory: graves 1, child knows parent False, parent knows child False; pocket: graves 1, child knows parent False, parent knows child False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"mergeurnlink force (switch off): family inventory: graves 1, child knows parent True, parent knows child True; pocket: graves 1, child knows parent True, parent knows child True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mergeurnlink result (switch off): would 119064=1, fixed 119065=0, errors 119066=0"
+        ],
+        "noMatch": [
+          "mergeurnlink result (switch on): would 119064=1, fixed 119065=1, errors 119066=0",
+          "mergeurnlink result (switch off): would 119064=0, fixed 119065=0, errors 119066=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mergeurnlink result (switch on): would 119064=1, fixed 119065=1, errors 119066=0"
+        ],
+        "noMatch": [
+          "mergeurnlink result (switch off): would 119064=1, fixed 119065=0, errors 119066=0",
+          "mergeurnlink result (switch on): would 119064=1, fixed 119065=1, errors 119066=2",
+          "mergeurnlink result (switch on): would 119064=1, fixed 119065=0, errors 119066=0"
+        ]
+      },
+      "\"mergeurnlink\":false": {
+        "match": [
+          "{\"mergeurnlink\":false}"
+        ],
+        "noMatch": [
+          "{\"mergeurnlink\":true}"
+        ]
+      },
+      "\"mergeurnlink\":true": {
+        "match": [
+          "{\"mergeurnlink\":true}"
+        ],
+        "noMatch": [
+          "{\"mergeurnlink\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "mergeurnlink check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "mergeurnlink check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "urnfamily-save",
+    "bug": "The links of graves in the family inventory are still there after saving and loading (docs/12384)",
+    "fix": "ts3fixes UrnFamily.cs: urnfamilylink (default on, EA bug fix), docs/12384",
+    "save": "Baseline-BP-Spring",
+    "note": "Writes a save of its own (Repro-urf1223) and deletes it in the clean-up, also after a failure. Alone and last. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "'verdict: OK' at plant and check.",
+    "switches": [
+      "urnfamilylink"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UrnfamilylinkCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "urnfamilylink check \\(switch on\\): rows True; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "urnfamilylink": true
+        },
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "urnfamily_save",
+        "args": {
+          "op": "plant"
+        },
+        "timeoutS": 120,
+        "mustMatch": "urnfamily save \\(plant\\): .*verdict: OK",
+        "note": "a test household is exported and placed, the library file is deleted"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-urf1223"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-urf1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-urf1223.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-urf1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "urnfamily_save",
+        "args": {
+          "op": "check"
+        },
+        "timeoutS": 120,
+        "mustMatch": "urnfamily save \\(check\\): .*verdict: OK",
+        "note": "both graves still know the child and the child knows them"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "urnfamilylink": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "urnfamily_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test household and graves go",
+        "timeoutS": 120
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-urf1223"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
+      }
+    ],
+    "regexCases": {
+      "urnfamilylink check \\(switch on\\): rows True; verdict: OK": {
+        "match": [
+          "urnfamilylink check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "urnfamilylink check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      },
+      "urnfamily save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "urnfamily save (plant): family inventory: graves 1, child knows parent True, parent knows child True; pocket: graves 1, child knows parent True, parent knows child True; verdict: OK"
+        ],
+        "noMatch": [
+          "urnfamily save (plant): family inventory: graves 1, child knows parent False, parent knows child False; pocket: graves 1, child knows parent True, parent knows child True; verdict: BAD"
+        ]
+      },
+      "urnfamily save \\(check\\): .*verdict: OK": {
+        "match": [
+          "urnfamily save (check): family inventory: graves 1, child knows parent True, parent knows child True; pocket: graves 1, child knows parent True, parent knows child True; verdict: OK"
+        ],
+        "noMatch": [
+          "urnfamily save (check): family inventory: graves 1, child knows parent False, parent knows child False; pocket: graves 1, child knows parent True, parent knows child True; verdict: BAD"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

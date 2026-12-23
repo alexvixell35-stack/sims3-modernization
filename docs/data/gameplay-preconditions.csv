@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+urnfamilylink_force,ForceUrnFamilyHandlers,Live,"none (forced repro, test set-up): an empty home; exports a test household, places it, deletes the library file and takes all away",stress,,handler,none
+mergeurnlink_force,ForceUrnFamilyHandlers,Live,"none (forced repro, test set-up): an empty home; exports a test household, merges it into another, deletes the library file and takes all away",stress,,handler,none
+urnfamily_save,ForceUrnFamilyHandlers,Live,"none (forced repro, test set-up): an empty home; places a test household for a save and reads it after the load; undo clears up",stress,,handler,none
