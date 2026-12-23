@@ -270679,6 +270679,937 @@
     ]
   },
   {
+    "id": "doorbellstuck-force",
+    "bug": "Door.ChangeDoorbellSound sets Door.IsUpgrading and clears it only as its last line; a Sim deleted or reset in between leaves the door closed for everybody (docs/12335)",
+    "fix": "ts3fixes HeldFlags.cs: doorbellstuck (default on, EA bug fix), docs/12335",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim is in the middle of changing the doorbell sound and is broken off; control: the flag stays while his order runs, also when another Sim's waiting order ends. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117431 up). on: 'verdict: FIXED' (fixed 117432 up). errors 117433 = 0.",
+    "switches": [
+      "doorbellstuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doorbellstuck": false
+        },
+        "mustMatch": "\"doorbellstuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "doorbellstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim is in the middle of changing the doorbell sound and is broken off; control: the flag stays while his order runs, also when another Sim's waiting order ends"
+      },
+      {
+        "cmd": "doorbellstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorbellstuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "doorbellstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doorbellstuck": true
+        },
+        "mustMatch": "\"doorbellstuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "doorbellstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim is in the middle of changing the doorbell sound and is broken off; control: the flag stays while his order runs, also when another Sim's waiting order ends"
+      },
+      {
+        "cmd": "doorbellstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorbellstuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "doorbellstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doorbellstuck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "doorbellstuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "doorbellstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"doorbellstuck force (switch off): with the order running the flag stays True; door blocked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"doorbellstuck force (switch on): with the order running the flag stays True; door blocked False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"doorbellstuck force (switch off): with the order running the flag stays True; door blocked True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"doorbellstuck force (switch on): with the order running the flag stays True; door blocked False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"doorbellstuck force (switch off): with the order running the flag stays True; door blocked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"doorbellstuck force (switch on): with the order running the flag stays True; door blocked False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"doorbellstuck\":false": {
+        "match": [
+          "{\"doorbellstuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"doorbellstuck\":true}"
+        ]
+      },
+      "\"doorbellstuck\":true": {
+        "match": [
+          "{\"doorbellstuck\":true}"
+        ],
+        "noMatch": [
+          "{\"doorbellstuck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "doorbellstuck result (switch off): would 117431=1, fixed 117432=0, errors 117433=0"
+        ],
+        "noMatch": [
+          "doorbellstuck result (switch on): would 117431=1, fixed 117432=1, errors 117433=0",
+          "doorbellstuck result (switch off): would 117431=0, fixed 117432=0, errors 117433=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "doorbellstuck result (switch on): would 117431=1, fixed 117432=1, errors 117433=0"
+        ],
+        "noMatch": [
+          "doorbellstuck result (switch off): would 117431=1, fixed 117432=0, errors 117433=0",
+          "doorbellstuck result (switch on): would 117431=1, fixed 117432=1, errors 117433=2",
+          "doorbellstuck result (switch on): would 117431=1, fixed 117432=0, errors 117433=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "icecreamstuck-force",
+    "bug": "IceCreamMaker.mIceCreamBeingMade is cleared only by a timer that a reset deletes, and Cancel in the naming window never starts that timer (docs/12335)",
+    "fix": "ts3fixes HeldFlags.cs: icecreamstuck (default on, EA bug fix), docs/12335",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the maker churns and is reset; control: with its timer it stays busy. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117434 up). on: 'verdict: FIXED' (fixed 117435 up). errors 117436 = 0.",
+    "switches": [
+      "icecreamstuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamstuck": false
+        },
+        "mustMatch": "\"icecreamstuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "icecreamstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "off arm: the maker churns and is reset; control: with its timer it stays busy"
+      },
+      {
+        "cmd": "icecreamstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IcecreamstuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "icecreamstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamstuck": true
+        },
+        "mustMatch": "\"icecreamstuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "icecreamstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "on arm: the maker churns and is reset; control: with its timer it stays busy"
+      },
+      {
+        "cmd": "icecreamstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IcecreamstuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "icecreamstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamstuck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamstuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "icecreamstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"icecreamstuck force (switch off): with its timer the maker stays busy True, right after the reset True; maker in use True, churning True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"icecreamstuck force (switch on): with its timer the maker stays busy True, right after the reset True; maker in use False, churning False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"icecreamstuck force (switch off): with its timer the maker stays busy True, right after the reset True; maker in use True, churning True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"icecreamstuck force (switch on): with its timer the maker stays busy True, right after the reset True; maker in use False, churning False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"icecreamstuck force (switch off): with its timer the maker stays busy True, right after the reset True; maker in use True, churning True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"icecreamstuck force (switch on): with its timer the maker stays busy True, right after the reset True; maker in use False, churning False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"icecreamstuck\":false": {
+        "match": [
+          "{\"icecreamstuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"icecreamstuck\":true}"
+        ]
+      },
+      "\"icecreamstuck\":true": {
+        "match": [
+          "{\"icecreamstuck\":true}"
+        ],
+        "noMatch": [
+          "{\"icecreamstuck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "icecreamstuck result (switch off): would 117434=1, fixed 117435=0, errors 117436=0"
+        ],
+        "noMatch": [
+          "icecreamstuck result (switch on): would 117434=1, fixed 117435=1, errors 117436=0",
+          "icecreamstuck result (switch off): would 117434=0, fixed 117435=0, errors 117436=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "icecreamstuck result (switch on): would 117434=1, fixed 117435=1, errors 117436=0"
+        ],
+        "noMatch": [
+          "icecreamstuck result (switch off): would 117434=1, fixed 117435=0, errors 117436=0",
+          "icecreamstuck result (switch on): would 117434=1, fixed 117435=1, errors 117436=2",
+          "icecreamstuck result (switch on): would 117434=1, fixed 117435=0, errors 117436=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "slothackstuck-force",
+    "bug": "SlotMachine.mIsHacked and mIsSabotaged are cleared only by timers that a reset deletes (docs/12335)",
+    "fix": "ts3fixes HeldFlags.cs: slothackstuck (default on, EA bug fix), docs/12335",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a hacked and sabotaged machine is reset; control: with its timers it stays hacked. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117437 up). on: 'verdict: FIXED' (fixed 117438 up). errors 117439 = 0.",
+    "switches": [
+      "slothackstuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slothackstuck": false
+        },
+        "mustMatch": "\"slothackstuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "slothackstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a hacked and sabotaged machine is reset; control: with its timers it stays hacked"
+      },
+      {
+        "cmd": "slothackstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlothackstuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "slothackstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slothackstuck": true
+        },
+        "mustMatch": "\"slothackstuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "slothackstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a hacked and sabotaged machine is reset; control: with its timers it stays hacked"
+      },
+      {
+        "cmd": "slothackstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlothackstuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "slothackstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slothackstuck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "slothackstuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "slothackstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"slothackstuck force (switch off): with its timers the machine stays hacked True; odds still changed True, hack offered False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"slothackstuck force (switch on): with its timers the machine stays hacked True; odds still changed False, hack offered False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"slothackstuck force (switch off): with its timers the machine stays hacked True; odds still changed True, hack offered False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"slothackstuck force (switch on): with its timers the machine stays hacked True; odds still changed False, hack offered False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"slothackstuck force (switch off): with its timers the machine stays hacked True; odds still changed True, hack offered False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"slothackstuck force (switch on): with its timers the machine stays hacked True; odds still changed False, hack offered False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"slothackstuck\":false": {
+        "match": [
+          "{\"slothackstuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"slothackstuck\":true}"
+        ]
+      },
+      "\"slothackstuck\":true": {
+        "match": [
+          "{\"slothackstuck\":true}"
+        ],
+        "noMatch": [
+          "{\"slothackstuck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "slothackstuck result (switch off): would 117437=1, fixed 117438=0, errors 117439=0"
+        ],
+        "noMatch": [
+          "slothackstuck result (switch on): would 117437=1, fixed 117438=1, errors 117439=0",
+          "slothackstuck result (switch off): would 117437=0, fixed 117438=0, errors 117439=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "slothackstuck result (switch on): would 117437=1, fixed 117438=1, errors 117439=0"
+        ],
+        "noMatch": [
+          "slothackstuck result (switch off): would 117437=1, fixed 117438=0, errors 117439=0",
+          "slothackstuck result (switch on): would 117437=1, fixed 117438=1, errors 117439=2",
+          "slothackstuck result (switch on): would 117437=1, fixed 117438=0, errors 117439=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "partyhostdied-force",
+    "bug": "HouseParty signs up for the host's death only in its constructor, and EA's list of listeners starts empty at each load (docs/12335)",
+    "fix": "ts3fixes HeldFlags.cs: partyhostdied (default on, EA bug fix), docs/12335",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a party whose listener is not in EA's list, as after a load, gets EA's event of the host's death; control: a new party listens. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117440 up). on: 'verdict: FIXED' (fixed 117441 up). errors 117442 = 0.",
+    "switches": [
+      "partyhostdied"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyhostdied": false
+        },
+        "mustMatch": "\"partyhostdied\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "partyhostdied_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a party whose listener is not in EA's list, as after a load, gets EA's event of the host's death; control: a new party listens"
+      },
+      {
+        "cmd": "partyhostdied_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyhostdiedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partyhostdied_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyhostdied": true
+        },
+        "mustMatch": "\"partyhostdied\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "partyhostdied_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a party whose listener is not in EA's list, as after a load, gets EA's event of the host's death; control: a new party listens"
+      },
+      {
+        "cmd": "partyhostdied_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyhostdiedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partyhostdied_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyhostdied": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partyhostdied": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "partyhostdied_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"partyhostdied force (switch off): the new party listens True; party knows of the death False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partyhostdied force (switch on): the new party listens True; party knows of the death True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"partyhostdied force (switch off): the new party listens True; party knows of the death False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"partyhostdied force (switch on): the new party listens True; party knows of the death True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partyhostdied force (switch off): the new party listens True; party knows of the death False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"partyhostdied force (switch on): the new party listens True; party knows of the death True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"partyhostdied\":false": {
+        "match": [
+          "{\"partyhostdied\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"partyhostdied\":true}"
+        ]
+      },
+      "\"partyhostdied\":true": {
+        "match": [
+          "{\"partyhostdied\":true}"
+        ],
+        "noMatch": [
+          "{\"partyhostdied\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "partyhostdied result (switch off): would 117440=1, fixed 117441=0, errors 117442=0"
+        ],
+        "noMatch": [
+          "partyhostdied result (switch on): would 117440=1, fixed 117441=1, errors 117442=0",
+          "partyhostdied result (switch off): would 117440=0, fixed 117441=0, errors 117442=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partyhostdied result (switch on): would 117440=1, fixed 117441=1, errors 117442=0"
+        ],
+        "noMatch": [
+          "partyhostdied result (switch off): would 117440=1, fixed 117441=0, errors 117442=0",
+          "partyhostdied result (switch on): would 117440=1, fixed 117441=1, errors 117442=2",
+          "partyhostdied result (switch on): would 117440=1, fixed 117441=0, errors 117442=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "doorbellstuck-saveload",
+    "bug": "saves from before the fix hold a door that nobody can pass (docs/12335)",
+    "fix": "ts3fixes HeldFlags.cs: doorbellstuck (default on, EA bug fix), docs/12335",
+    "save": "Baseline-BP-Spring",
+    "note": "One real save and one load: with the switch off a door is left blocked and saved; the switch goes on, the save is loaded, and the door is free one Sim minute later. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "before the save: verdict BROKEN. after the load: verdict HEALED.",
+    "switches": [
+      "doorbellstuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doorbellstuck": false
+        },
+        "mustMatch": "\"doorbellstuck\":false",
+        "waitS": 1,
+        "note": "doorbellstuck off: the state of an old save"
+      },
+      {
+        "cmd": "doorbellstuck_save",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "before the save: .*verdict: BROKEN",
+        "waitS": 1,
+        "note": "a door is left as a broken off order leaves it"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-hfl1223-old"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-hfl1223-old.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doorbellstuck": true
+        },
+        "mustMatch": "\"doorbellstuck\":true",
+        "waitS": 1,
+        "note": "doorbellstuck on before the load"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-hfl1223-old.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-hfl1223-old.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 12,
+        "note": "popups cleared; more than one Sim minute passes"
+      },
+      {
+        "cmd": "doorbellstuck_save",
+        "args": {
+          "op": "loaded"
+        },
+        "mustMatch": "after the load: .*verdict: HEALED",
+        "note": "the door after the load"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-hfl1223-old"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "doorbellstuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "doorbellstuck_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the door is free again"
+      }
+    ],
+    "regexCases": {
+      "before the save: .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"doorbellstuck before the save: door blocked True; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"doorbellstuck after the load: door blocked False, fixed 1, errors 0; verdict: HEALED\"}"
+        ]
+      },
+      "after the load: .*verdict: HEALED": {
+        "match": [
+          "{\"line\": \"doorbellstuck after the load: door blocked False, fixed 1, errors 0; verdict: HEALED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"doorbellstuck before the save: door blocked True; verdict: BROKEN\"}",
+          "{\"line\": \"doorbellstuck after the load: door blocked True, fixed 0, errors 0; verdict: LOST\"}"
+        ]
+      },
+      "\"doorbellstuck\":false": {
+        "match": [
+          "{\"doorbellstuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"doorbellstuck\":true}"
+        ]
+      },
+      "\"doorbellstuck\":true": {
+        "match": [
+          "{\"doorbellstuck\":true}"
+        ],
+        "noMatch": [
+          "{\"doorbellstuck\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

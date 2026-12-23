@@ -10,6 +10,7 @@ namespace Ts3Agent
             Dispatcher.Register("ping", Ping);
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
+            RegisterForceHeldFlags(); // ForceHeldFlagsHandlers.cs, repros doorbellstuck-force, icecreamstuck-force, slothackstuck-force, partyhostdied-force, doorbellstuck-saveload (docs/12335)
             RegisterReflect();
             RegisterSims();
             RegisterControl();

@@ -1351,6 +1351,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kHypnoTrickRelease = true;    // hypnotrickrelease (docs/587 store §13.3): a hypnotized volunteer stays frozen because the trick never clears the route lock
         [Tunable] public static bool kVoodooFairyFadeIn = true;    // voodoofairyfadein (docs/587 store §13.4): a fairy bound to a voodoo doll stays invisible when the transform is cut short
         [Tunable] public static bool kSaunaTubClear = true;    // saunatubclear (docs/587 store §13.5): the sauna stays marked in use after a reset or exception while bathing
+        [Tunable] public static bool kDoorbellstuck = true;  // ON by default (EA bug fix); doorbellstuck (docs/12335): a door stays passable when changing its doorbell sound was broken off
+        [Tunable] public static bool kIcecreamstuck = true;  // ON by default (EA bug fix); icecreamstuck (docs/12335): the Store ice cream maker is free again after a reset, or after Cancel in the window for the flavor's name
+        [Tunable] public static bool kSlothackstuck = true;  // ON by default (EA bug fix); slothackstuck (docs/12335): a hacked or sabotaged Store slot machine becomes normal again when a reset ate the timer
+        [Tunable] public static bool kPartyhostdied = true;  // ON by default (EA bug fix); partyhostdied (docs/12335): after a load the guests still go home when the host dies
         [Tunable] public static bool kSlotMachineDefs = true;    // slotmachinedefs (docs/587 store §13.6): autonomous slot play rewrites the shared stakes menu entries
         [Tunable] public static bool kTreeWishingWell = true;    // treewishingwell (docs/587 store §13.7): the Tree of Prosperity never sees a wishing well, so its night shows never spawn
         [Tunable] public static bool kPlaypenTalkCast = true;    // playpentalkcast (docs/587 store §13.8): a second learn-to-talk broadcaster orphans the first, which never stops

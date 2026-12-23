@@ -1143,6 +1143,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kHypnoTrickRelease value="True" />
     <kVoodooFairyFadeIn value="True" />
     <kSaunaTubClear value="True" />
+    <kDoorbellstuck value="True" />
+    <kIcecreamstuck value="True" />
+    <kSlothackstuck value="True" />
+    <kPartyhostdied value="True" />
     <kSlotMachineDefs value="True" />
     <kTreeWishingWell value="True" />
     <kPlaypenTalkCast value="True" />
