@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSnowtogether = true;  // ON by default (EA bug fix); snowtogether (docs/12237): an invited Sim who reaches the snowman first waits for the one who asked
+        [Tunable] public static bool kSnowhelper = true;  // ON by default (EA bug fix); snowhelper (docs/12237): both builders of a snowman are recorded and know its kind
+        [Tunable] public static bool kPartychairs = true;  // ON by default (EA bug fix); partychairs (docs/12237): chairs on the lot give the bonus at a tailgate, victory party or masquerade ball
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
