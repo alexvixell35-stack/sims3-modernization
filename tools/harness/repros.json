@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "roachunreachable-force",
+    "bug": "StompInsect.Run fails when no route leads to the roach, and the roach stays and is offered again for ever (docs/12244)",
+    "fix": "ts3fixes Complaints4.cs: roachunreachable (default on, EA bug fix), docs/12244",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a resort with roaches, one of them where no Sim can walk: staff try it again and again. The repro keeps the roach outside the world, a surer block than a real spot. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115020 up). on: 'verdict: FIXED' (fixed 115021 up). errors 115022 = 0.",
+    "switches": [
+      "roachunreachable"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roachunreachable": false
+        },
+        "mustMatch": "\"roachunreachable\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "roachunreachable_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a test Sim and a roach outside the world"
+      },
+      {
+        "cmd": "roachunreachable_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: five orders to stomp a roach nobody can reach"
+      },
+      {
+        "cmd": "roachunreachable_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoachunreachableCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roachunreachable_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roachunreachable": true
+        },
+        "mustMatch": "\"roachunreachable\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "roachunreachable_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a test Sim and a roach outside the world"
+      },
+      {
+        "cmd": "roachunreachable_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: five orders to stomp a roach nobody can reach"
+      },
+      {
+        "cmd": "roachunreachable_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoachunreachableCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roachunreachable_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roachunreachable": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roachunreachable": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "roachunreachable_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"roachunreachable force (switch off): five orders to stomp a roach outside the world: roach still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roachunreachable force (switch on): five orders to stomp a roach outside the world: roach still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"roachunreachable force (switch off): five orders to stomp a roach outside the world: roach still there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"roachunreachable force (switch on): five orders to stomp a roach outside the world: roach still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roachunreachable force (switch off): five orders to stomp a roach outside the world: roach still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"roachunreachable force (switch on): five orders to stomp a roach outside the world: roach still there False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"roachunreachable\":false": {
+        "match": [
+          "{\"roachunreachable\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"roachunreachable\":true}"
+        ]
+      },
+      "\"roachunreachable\":true": {
+        "match": [
+          "{\"roachunreachable\":true}"
+        ],
+        "noMatch": [
+          "{\"roachunreachable\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "roachunreachable result (switch off): would 115020=1, fixed 115021=0, errors 115022=0"
+        ],
+        "noMatch": [
+          "roachunreachable result (switch on): would 115020=1, fixed 115021=1, errors 115022=0",
+          "roachunreachable result (switch off): would 115020=0, fixed 115021=0, errors 115022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "roachunreachable result (switch on): would 115020=1, fixed 115021=1, errors 115022=0"
+        ],
+        "noMatch": [
+          "roachunreachable result (switch off): would 115020=1, fixed 115021=0, errors 115022=0",
+          "roachunreachable result (switch on): would 115020=1, fixed 115021=1, errors 115022=2",
+          "roachunreachable result (switch on): would 115020=1, fixed 115021=0, errors 115022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "snackpaid-force",
+    "bug": "BaseFoodStand takes the money in the shopping dialog; when the snack cannot be put into the hand it is destroyed and nobody reads the result (docs/12244)",
+    "fix": "ts3fixes Complaints4.cs: snackpaid (default on, EA bug fix), docs/12244",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim buys a snack at a festival stand, the money is gone, there is no snack. The repro skips EA's shopping dialog and pays the price itself. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115023 up). on: 'verdict: FIXED' (fixed 115024 up). errors 115025 = 0.",
+    "switches": [
+      "snackpaid"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snackpaid": false
+        },
+        "mustMatch": "\"snackpaid\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "snackpaid_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the right hand of the active Sim is full"
+      },
+      {
+        "cmd": "snackpaid_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a snack is paid for and cannot be handed over"
+      },
+      {
+        "cmd": "snackpaid_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnackpaidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snackpaid_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snackpaid": true
+        },
+        "mustMatch": "\"snackpaid\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "snackpaid_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the right hand of the active Sim is full"
+      },
+      {
+        "cmd": "snackpaid_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a snack is paid for and cannot be handed over"
+      },
+      {
+        "cmd": "snackpaid_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnackpaidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snackpaid_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snackpaid": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "snackpaid": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "snackpaid_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"snackpaid force (switch off): a snack for 5 with the hand full: not handed over, money gone 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snackpaid force (switch on): a snack for 5 with the hand full: not handed over, money gone 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"snackpaid force (switch off): a snack for 5 with the hand full: not handed over, money gone 5; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"snackpaid force (switch on): a snack for 5 with the hand full: not handed over, money gone 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snackpaid force (switch off): a snack for 5 with the hand full: not handed over, money gone 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"snackpaid force (switch on): a snack for 5 with the hand full: not handed over, money gone 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"snackpaid\":false": {
+        "match": [
+          "{\"snackpaid\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"snackpaid\":true}"
+        ]
+      },
+      "\"snackpaid\":true": {
+        "match": [
+          "{\"snackpaid\":true}"
+        ],
+        "noMatch": [
+          "{\"snackpaid\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "snackpaid result (switch off): would 115023=1, fixed 115024=0, errors 115025=0"
+        ],
+        "noMatch": [
+          "snackpaid result (switch on): would 115023=1, fixed 115024=1, errors 115025=0",
+          "snackpaid result (switch off): would 115023=0, fixed 115024=0, errors 115025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "snackpaid result (switch on): would 115023=1, fixed 115024=1, errors 115025=0"
+        ],
+        "noMatch": [
+          "snackpaid result (switch off): would 115023=1, fixed 115024=0, errors 115025=0",
+          "snackpaid result (switch on): would 115023=1, fixed 115024=1, errors 115025=2",
+          "snackpaid result (switch on): would 115023=1, fixed 115024=0, errors 115025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "famekeep-force",
+    "bug": "CelebrityLevelModification lowers the fame of a random Sim outside the active household by one level, without a message, also in a family the player has played (docs/12244)",
+    "fix": "ts3fixes Complaints4.cs: famekeep (default off), docs/12244",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: play a star, switch to another family, come back: a star is missing. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115026 up). on: 'verdict: FIXED' (fixed 115027 up). errors 115028 = 0.",
+    "switches": [
+      "famekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "famekeep": false
+        },
+        "mustMatch": "\"famekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "famekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a star of level 3 in a household marked as played"
+      },
+      {
+        "cmd": "famekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's action that lowers the fame runs for this Sim"
+      },
+      {
+        "cmd": "famekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "famekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "famekeep": true
+        },
+        "mustMatch": "\"famekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "famekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a star of level 3 in a household marked as played"
+      },
+      {
+        "cmd": "famekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's action that lowers the fame runs for this Sim"
+      },
+      {
+        "cmd": "famekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "famekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "famekeep": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "famekeep": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "famekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"famekeep force (switch off): a star of level 3 in a household that was played, story progression wants to lower it: level 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"famekeep force (switch on): a star of level 3 in a household that was played, story progression wants to lower it: level 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"famekeep force (switch off): a star of level 3 in a household that was played, story progression wants to lower it: level 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"famekeep force (switch on): a star of level 3 in a household that was played, story progression wants to lower it: level 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"famekeep force (switch off): a star of level 3 in a household that was played, story progression wants to lower it: level 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"famekeep force (switch on): a star of level 3 in a household that was played, story progression wants to lower it: level 3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"famekeep\":false": {
+        "match": [
+          "{\"famekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"famekeep\":true}"
+        ]
+      },
+      "\"famekeep\":true": {
+        "match": [
+          "{\"famekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"famekeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "famekeep result (switch off): would 115026=1, fixed 115027=0, errors 115028=0"
+        ],
+        "noMatch": [
+          "famekeep result (switch on): would 115026=1, fixed 115027=1, errors 115028=0",
+          "famekeep result (switch off): would 115026=0, fixed 115027=0, errors 115028=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "famekeep result (switch on): would 115026=1, fixed 115027=1, errors 115028=0"
+        ],
+        "noMatch": [
+          "famekeep result (switch off): would 115026=1, fixed 115027=0, errors 115028=0",
+          "famekeep result (switch on): would 115026=1, fixed 115027=1, errors 115028=2",
+          "famekeep result (switch on): would 115026=1, fixed 115027=0, errors 115028=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "roachunreachable-force",
-    "bug": "StompInsect.Run fails when no route leads to the roach, and the roach stays and is offered again for ever (docs/12244)",
-    "fix": "ts3fixes Complaints4.cs: roachunreachable (default on, EA bug fix), docs/12244",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: a resort with roaches, one of them where no Sim can walk: staff try it again and again. The repro keeps the roach outside the world, a surer block than a real spot. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 115020 up). on: 'verdict: FIXED' (fixed 115021 up). errors 115022 = 0.",
-    "switches": [
-      "roachunreachable"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "roachunreachable": false
-        },
-        "mustMatch": "\"roachunreachable\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "roachunreachable_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a test Sim and a roach outside the world"
-      },
-      {
-        "cmd": "roachunreachable_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 60,
-        "note": "off arm: five orders to stomp a roach nobody can reach"
-      },
-      {
-        "cmd": "roachunreachable_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RoachunreachableCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "roachunreachable_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "roachunreachable": true
-        },
-        "mustMatch": "\"roachunreachable\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "roachunreachable_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a test Sim and a roach outside the world"
-      },
-      {
-        "cmd": "roachunreachable_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 60,
-        "note": "on arm: five orders to stomp a roach nobody can reach"
-      },
-      {
-        "cmd": "roachunreachable_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RoachunreachableCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "roachunreachable_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "roachunreachable": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "roachunreachable": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "roachunreachable_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"roachunreachable force (switch off): five orders to stomp a roach outside the world: roach still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"roachunreachable force (switch on): five orders to stomp a roach outside the world: roach still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"roachunreachable force (switch off): five orders to stomp a roach outside the world: roach still there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"roachunreachable force (switch on): five orders to stomp a roach outside the world: roach still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"roachunreachable force (switch off): five orders to stomp a roach outside the world: roach still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"roachunreachable force (switch on): five orders to stomp a roach outside the world: roach still there False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"roachunreachable\":false": {
-        "match": [
-          "{\"roachunreachable\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"roachunreachable\":true}"
-        ]
-      },
-      "\"roachunreachable\":true": {
-        "match": [
-          "{\"roachunreachable\":true}"
-        ],
-        "noMatch": [
-          "{\"roachunreachable\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "roachunreachable result (switch off): would 115020=1, fixed 115021=0, errors 115022=0"
-        ],
-        "noMatch": [
-          "roachunreachable result (switch on): would 115020=1, fixed 115021=1, errors 115022=0",
-          "roachunreachable result (switch off): would 115020=0, fixed 115021=0, errors 115022=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "roachunreachable result (switch on): would 115020=1, fixed 115021=1, errors 115022=0"
-        ],
-        "noMatch": [
-          "roachunreachable result (switch off): would 115020=1, fixed 115021=0, errors 115022=0",
-          "roachunreachable result (switch on): would 115020=1, fixed 115021=1, errors 115022=2",
-          "roachunreachable result (switch on): would 115020=1, fixed 115021=0, errors 115022=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "snackpaid-force",
-    "bug": "BaseFoodStand takes the money in the shopping dialog; when the snack cannot be put into the hand it is destroyed and nobody reads the result (docs/12244)",
-    "fix": "ts3fixes Complaints4.cs: snackpaid (default on, EA bug fix), docs/12244",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim buys a snack at a festival stand, the money is gone, there is no snack. The repro skips EA's shopping dialog and pays the price itself. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 115023 up). on: 'verdict: FIXED' (fixed 115024 up). errors 115025 = 0.",
-    "switches": [
-      "snackpaid"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "snackpaid": false
-        },
-        "mustMatch": "\"snackpaid\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "snackpaid_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the right hand of the active Sim is full"
-      },
-      {
-        "cmd": "snackpaid_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: a snack is paid for and cannot be handed over"
-      },
-      {
-        "cmd": "snackpaid_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SnackpaidCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "snackpaid_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "snackpaid": true
-        },
-        "mustMatch": "\"snackpaid\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "snackpaid_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the right hand of the active Sim is full"
-      },
-      {
-        "cmd": "snackpaid_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: a snack is paid for and cannot be handed over"
-      },
-      {
-        "cmd": "snackpaid_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SnackpaidCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "snackpaid_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "snackpaid": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "snackpaid": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "snackpaid_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"snackpaid force (switch off): a snack for 5 with the hand full: not handed over, money gone 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"snackpaid force (switch on): a snack for 5 with the hand full: not handed over, money gone 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"snackpaid force (switch off): a snack for 5 with the hand full: not handed over, money gone 5; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"snackpaid force (switch on): a snack for 5 with the hand full: not handed over, money gone 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"snackpaid force (switch off): a snack for 5 with the hand full: not handed over, money gone 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"snackpaid force (switch on): a snack for 5 with the hand full: not handed over, money gone 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"snackpaid\":false": {
-        "match": [
-          "{\"snackpaid\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"snackpaid\":true}"
-        ]
-      },
-      "\"snackpaid\":true": {
-        "match": [
-          "{\"snackpaid\":true}"
-        ],
-        "noMatch": [
-          "{\"snackpaid\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "snackpaid result (switch off): would 115023=1, fixed 115024=0, errors 115025=0"
-        ],
-        "noMatch": [
-          "snackpaid result (switch on): would 115023=1, fixed 115024=1, errors 115025=0",
-          "snackpaid result (switch off): would 115023=0, fixed 115024=0, errors 115025=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "snackpaid result (switch on): would 115023=1, fixed 115024=1, errors 115025=0"
-        ],
-        "noMatch": [
-          "snackpaid result (switch off): would 115023=1, fixed 115024=0, errors 115025=0",
-          "snackpaid result (switch on): would 115023=1, fixed 115024=1, errors 115025=2",
-          "snackpaid result (switch on): would 115023=1, fixed 115024=0, errors 115025=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "famekeep-force",
-    "bug": "CelebrityLevelModification lowers the fame of a random Sim outside the active household by one level, without a message, also in a family the player has played (docs/12244)",
-    "fix": "ts3fixes Complaints4.cs: famekeep (default off), docs/12244",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: play a star, switch to another family, come back: a star is missing. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 115026 up). on: 'verdict: FIXED' (fixed 115027 up). errors 115028 = 0.",
-    "switches": [
-      "famekeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "famekeep": false
-        },
-        "mustMatch": "\"famekeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "famekeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a star of level 3 in a household marked as played"
-      },
-      {
-        "cmd": "famekeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's action that lowers the fame runs for this Sim"
-      },
-      {
-        "cmd": "famekeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FamekeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "famekeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "famekeep": true
-        },
-        "mustMatch": "\"famekeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "famekeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a star of level 3 in a household marked as played"
-      },
-      {
-        "cmd": "famekeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's action that lowers the fame runs for this Sim"
-      },
-      {
-        "cmd": "famekeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FamekeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "famekeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "famekeep": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "famekeep": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "famekeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"famekeep force (switch off): a star of level 3 in a household that was played, story progression wants to lower it: level 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"famekeep force (switch on): a star of level 3 in a household that was played, story progression wants to lower it: level 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"famekeep force (switch off): a star of level 3 in a household that was played, story progression wants to lower it: level 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"famekeep force (switch on): a star of level 3 in a household that was played, story progression wants to lower it: level 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"famekeep force (switch off): a star of level 3 in a household that was played, story progression wants to lower it: level 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"famekeep force (switch on): a star of level 3 in a household that was played, story progression wants to lower it: level 3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"famekeep\":false": {
-        "match": [
-          "{\"famekeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"famekeep\":true}"
-        ]
-      },
-      "\"famekeep\":true": {
-        "match": [
-          "{\"famekeep\":true}"
-        ],
-        "noMatch": [
-          "{\"famekeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "famekeep result (switch off): would 115026=1, fixed 115027=0, errors 115028=0"
-        ],
-        "noMatch": [
-          "famekeep result (switch on): would 115026=1, fixed 115027=1, errors 115028=0",
-          "famekeep result (switch off): would 115026=0, fixed 115027=0, errors 115028=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "famekeep result (switch on): would 115026=1, fixed 115027=1, errors 115028=0"
-        ],
-        "noMatch": [
-          "famekeep result (switch off): would 115026=1, fixed 115027=0, errors 115028=0",
-          "famekeep result (switch on): would 115026=1, fixed 115027=1, errors 115028=2",
-          "famekeep result (switch on): would 115026=1, fixed 115027=0, errors 115028=0"
-        ]
-      }
-    }
   }
 ]
