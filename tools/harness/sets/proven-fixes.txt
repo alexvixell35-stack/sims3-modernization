@@ -44,6 +44,7 @@ reachmemofirehh
 #   eclipsefog
 # errandtowork, meetingunlockall, fakesickfired, jobpayevent, casesolvedtext, investwhy, doorlinecancel, drugstextsim, donatetext, careeruiskip (docs/9703), built 2026-12-22: default ON, so not listed.
 # fire, repoman and pool leftover leads: fire reaction situation null, rescheduled repoman with a fire, stray pet pool rescue (docs/2367), built 2026-12-21, not yet run in game -- moved to default ON 2026-12-21 (EA intent), so no longer listed: firesvcnull reporeschedfire poolstraypet
+# evictwait, cookwait, cookotherstove (docs/12170), built 2026-12-22: default ON, so not listed.
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):

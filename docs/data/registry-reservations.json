@@ -14497,6 +14497,26 @@
       "by": "fix/ea-*-1221",
       "what": "EA leftover-lead fixes 12-21, reserved by hand: 2365 showtime, 2366 occult masks, 2367 fire and pool, 2368 misc, 2369-2389 spare",
       "at": "2026-12-21T12:00:00.000Z"
+    },
+    {
+      "id": "doc-12170",
+      "kind": "doc",
+      "from": 12170,
+      "to": 12170,
+      "by": "full-house-build-1222",
+      "what": "evictwait, cookwait, cookotherstove",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-112000",
+      "kind": "fixes",
+      "from": 112000,
+      "to": 112029,
+      "by": "full-house-build-1222",
+      "what": "evictwait 112000-112002, cookwait 112003-112005, cookotherstove 112006-112008, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
