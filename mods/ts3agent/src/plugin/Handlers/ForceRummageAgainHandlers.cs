@@ -52,10 +52,22 @@ namespace Ts3Agent
 
         static FieldInfo FrmgChanceField() { return typeof(FutureTrashPile).GetField("kChanceOfObject", kFrmgAll); }
 
+        static readonly List<Sim> sFrmgHeld = new List<Sim>();
+
+        // Only the test's orders until undo: no autonomy, and what he does now ends in setup (an order that cannot be cancelled, by a reset).
+        static void FrmgHold(Sim s)
+        {
+            if (s == null || sFrmgHeld.Contains(s)) return;
+            sFrmgHeld.Add(s);
+            s.Autonomy.IncrementAutonomyDisabled();
+            s.InteractionQueue.CancelAllInteractions();
+            if (s.CurrentInteraction != null) s.SetObjectToReset();
+        }
+
         static bool FrmgFree(Sim s)
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && !s.SimDescription.IsRobot && s.Service == null
-                && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Household != null && s.Parent == null && s.GetObjectInRightHand() == null;
+                && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Household != null && s.LotHome != null && s.Parent == null && s.GetObjectInRightHand() == null;
         }
 
         static Sim FrmgGrown(Sim not)
@@ -181,6 +193,7 @@ namespace Ts3Agent
                 }
                 else if (part == 2) FrmgPupil();
                 else { if (part == 3) FrmgPair(); else sFrmgOne = FrmgGrown(null); }
+                if (part > 1) { FrmgHold(sFrmgOne); FrmgHold(sFrmgTwo); }
                 return r;
             }
             if (op == "undo") { r["undone"] = sFrmgSet; FrmgUndo(); return r; }
@@ -189,6 +202,8 @@ namespace Ts3Agent
             if (c == null || c.Length <= kFrmgFirst + 14) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFrmgBase = (int[])c.Clone(); sFrmgActed = false; FrmgTrigger(part); return r; }
             if (sFrmgBase == null) throw new McpException(sw + ": run op trigger first");
+            foreach (Sim s in new Sim[] { sFrmgOne, sFrmgTwo })
+                if (s != null && s.HasBeenDestroyed) throw new McpException("setup: a test Sim has left the town");
             if (op == "join" && part == 3) { FrmgJoin(); return r; }
             if (op == "act") { FrmgAct(part); sFrmgActed = true; return r; }
             if (op != "read") throw new McpException(sw + ": op setup|trigger|join|act|read|undo");
@@ -346,6 +361,8 @@ namespace Ts3Agent
                 foreach (InsectJig j in Sims3.Gameplay.Queries.GetObjects<InsectJig>())  // the nanite EA put where the pile was
                     if (!sFrmgInsects.Contains(j) && (j.Position - sFrmgThing.Position).Length() < 2f) j.Destroy();
             if (sFrmgWork != null && !sFrmgWork.HasBeenDestroyed) sFrmgWork.PercentComplete = sFrmgDone;
+            foreach (Sim s in sFrmgHeld) if (s != null && !s.HasBeenDestroyed) s.Autonomy.DecrementAutonomyDisabled();
+            sFrmgHeld.Clear();
             FrspBack();
             foreach (GameObject o in sFrmgMade)
                 if (o != null && !o.HasBeenDestroyed)
