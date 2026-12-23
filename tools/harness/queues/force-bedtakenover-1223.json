@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bedtakenover-force (2026-12-23): two Sims at home, the player's order takes a bed from its owner; the old owner's entry is checked against the free bed (runtime switch, default on); off = BROKEN (would 116493), on = FIXED (fixed 116494). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bedtakenover",
+      "note": "[est 12 min] bedtakenover off then on (runtime switch, default on): two Sims at home, the player's order takes a bed from its owner; the old owner's entry is checked against the free bed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bedtakenover-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBedTakenOver(, |$)": 1,
+        "^ts3fixes: bedtakenover result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bedtakenover result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bedtakenover result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBedTakenOver(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBedTakenOver, kZzz",
+            "ts3fixes: settings on: kBedTakenOver"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBedTakenOverX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bedtakenover result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bedtakenover result (switch off): would 116493=1, fixed 116494=0, errors 116495=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bedtakenover result (switch off): would 116493=0, fixed 116494=0, errors 116495=0",
+            "ts3fixes: bedtakenover result (switch on): would 116493=1, fixed 116494=1, errors 116495=0",
+            "bedtakenover result (switch off): would 116493=1, fixed 116494=0, errors 116495=0"
+          ]
+        },
+        "^ts3fixes: bedtakenover result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bedtakenover result (switch on): would 116493=1, fixed 116494=1, errors 116495=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bedtakenover result (switch on): would 116493=1, fixed 116494=0, errors 116495=0",
+            "ts3fixes: bedtakenover result (switch off): would 116493=1, fixed 116494=0, errors 116495=0",
+            "bedtakenover result (switch on): would 116493=1, fixed 116494=1, errors 116495=0"
+          ]
+        },
+        "^ts3fixes: bedtakenover result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bedtakenover result (switch on): would 116493=1, fixed 116494=1, errors 116495=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bedtakenover result (switch on): would 116493=1, fixed 116494=1, errors 116495=0",
+            "ts3fixes: bedtakenover result (switch off): would 116493=1, fixed 116494=0, errors 116495=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
