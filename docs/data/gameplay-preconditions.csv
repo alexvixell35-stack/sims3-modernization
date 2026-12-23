@@ -811,3 +811,8 @@ oppdoubleall_force,ForceOppItemsHandlers,Live,"none: a Sim without the Opportuni
 oppcheapest_force,ForceOppItemsHandlers,Live,"none: a dear and a cheap fish in the played Sim's bag, one wanted, then the cheap one in use; undo takes them out (docs/12297 repro)",stress,,handler,none
 skeletonkeep_force,ForceWaitCleanHandlers,Live,none: the active Sim and a townie get real orders (docs/12295 repro),stress,,handler,none
 samplekept_force,ForceWaitCleanHandlers,Live,none: the active Sim gets real orders (docs/12295 repro),stress,,handler,none
+caravancancel_force,ForceWoohooEndHandlers,Live,none: EA's caravan orders of two test Sims and a click on the queue (docs/12299 repro),stress,,handler,none
+caravanfxreset_force,ForceWoohooEndHandlers,Live,none: EA's caravan orders of two test Sims and a reset (docs/12299 repro),stress,,handler,none
+cavecancel_force,ForceWoohooEndHandlers,Live,none: EA's cave orders of two diving test Sims and a click on the queue (docs/12299 repro),stress,,handler,none
+cavebusy_force,ForceWoohooEndHandlers,Live,none: EA's cave orders of two diving test Sims after a swim (docs/12299 repro),stress,,handler,none
+trailersting_force,ForceWoohooEndHandlers,Live,none: EA's Try for Baby orders of two test Sims in two places (docs/12299 repro),stress,,handler,none

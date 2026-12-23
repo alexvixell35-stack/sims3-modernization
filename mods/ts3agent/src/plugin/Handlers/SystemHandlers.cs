@@ -182,6 +182,7 @@ namespace Ts3Agent
             RegisterForceLeadfix(); // ForceLeadfixHandlers.cs, forced repros of docs/929 (missingkeyremove, emptylistguard, emptypickend)
             RegisterForceOppOwn(); // ForceOppOwnHandlers.cs, docs/12294
             RegisterForceWaitClean(); // ForceWaitCleanHandlers.cs, forced repros of docs/12295
+            RegisterForceWoohooEnd(); // ForceWoohooEndHandlers.cs, docs/12299
         }
 
         static object Ping(Args a)

@@ -589,3 +589,4 @@ reachmemofirehh
 #   movekeeproommates
 # loadleftovers (docs/12289), built 2026-12-23: default ON, so not listed.
 # cleanwishdone, rabbitwoohoofx, scratchwear (docs/12293), built 2026-12-23: default ON, so not listed.
+# caravancancel, cavecancel, cavebusy, trailersting, caravanfxreset (docs/12299), built 2026-12-23: default ON, so not listed.

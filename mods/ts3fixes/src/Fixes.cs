@@ -847,6 +847,7 @@ namespace Ts3Fixes
             ApplyOppOwn();             // OppOwn.cs (docs/12294): oppturninown, oppworkmoved, oppgiverback; hooks only when on at load; after ApplyCloudedAdvKeys and the parked-career hooks (same methods)
             ApplyOppItems();           // OppItems.cs (docs/12297): oppphotocount, oppstaylateagain, oppdoubleall, oppcheapest; hooks only when on at load
             ApplyWaitClean();          // WaitClean.cs (docs/12295): skeletonkeep, samplekept; hooks only when on at load
+            ApplyWoohooEnd();          // WoohooEnd.cs (docs/12299): caravancancel, cavecancel, cavebusy, trailersting, caravanfxreset; always patched, switches read per call
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2268,7 +2269,8 @@ namespace Ts3Fixes
         // [116353-116364] oppturninown would / fixed / errors / put back after an import / second copies not added, oppworkmoved would / fixed / errors, oppgiverback would / target / giver / errors (OppOwn.cs, docs/12294; block 116353-116382).
         // [116423-116434] oppphotocount, oppstaylateagain, oppdoubleall, oppcheapest: would / fixed / errors each (OppItems.cs, docs/12297; block 116423-116452).
         // [116383-116388] skeletonkeep / samplekept (WaitClean.cs, docs/12295; block 116383-116412): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116453;
+        // [116463-116477] caravancancel / cavecancel / cavebusy / trailersting / caravanfxreset (WoohooEnd.cs, docs/12299; block 116463-116492): would / fixed / errors each, in that order.
+        const int kCounterSlots = 116493;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3450,6 +3452,11 @@ namespace Ts3Fixes
                 case "woohooresetend": return Instantiator.kWoohooresetend;  // RoomiePets.cs (docs/12288): WooHoo in a tent, igloo or trailer that a reset broke off stops making passers-by react, ON (EA bug fix)
                 case "skeletonkeep": return Instantiator.kSkeletonkeep;  // WaitClean.cs (docs/12295): a Sim who gives up in line does not make the owner leave his anatomy skeleton on the lot, ON (EA bug fix)
                 case "samplekept": return Instantiator.kSamplekept;  // WaitClean.cs (docs/12295): a sample whose analysis is broken off goes back into the pocket, without a success message, ON (EA bug fix)
+                case "caravancancel": return Instantiator.kCaravancancel;  // WoohooEnd.cs (docs/12299): gypsy caravan: a cancel in the act no longer sends one Sim out of it, and whoever breaks off walks out, ON (EA bug fix)
+                case "cavecancel": return Instantiator.kCavecancel;  // WoohooEnd.cs (docs/12299): underwater cave: the partner waits for the other one to the end, ON (EA bug fix)
+                case "cavebusy": return Instantiator.kCavebusy;  // WoohooEnd.cs (docs/12299): underwater cave: the first Sim's own use of the cave doesn't throw out his partner's order, ON (EA bug fix)
+                case "trailersting": return Instantiator.kTrailersting;  // WoohooEnd.cs (docs/12299): the sound of a conception in the seven WooHoo places without it, ON (EA bug fix)
+                case "caravanfxreset": return Instantiator.kCaravanfxreset;  // WoohooEnd.cs (docs/12299): gypsy caravan: the WooHoo effect ends with a reset, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

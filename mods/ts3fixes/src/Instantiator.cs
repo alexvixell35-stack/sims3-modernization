@@ -454,6 +454,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kScratchwear = true;  // ON by default (EA bug fix); scratchwear (docs/12293): a cancelled scratch does not wear the scratching post
         [Tunable] public static bool kSkeletonkeep = true;  // ON by default (EA bug fix); skeletonkeep (docs/12295): a Sim who gives up in line does not make the owner leave his anatomy skeleton on the lot
         [Tunable] public static bool kSamplekept = true;  // ON by default (EA bug fix); samplekept (docs/12295): a sample whose analysis is broken off goes back into the pocket, without a success message
+        [Tunable] public static bool kCaravancancel = true;  // ON by default (EA bug fix); caravancancel (docs/12299): gypsy caravan: a cancel in the act no longer sends one Sim out of it, and whoever breaks off walks out
+        [Tunable] public static bool kCavecancel = true;  // ON by default (EA bug fix); cavecancel (docs/12299): underwater cave: the partner waits for the other one to the end
+        [Tunable] public static bool kCavebusy = true;  // ON by default (EA bug fix); cavebusy (docs/12299): underwater cave: the first Sim's own use of the cave doesn't throw out his partner's order
+        [Tunable] public static bool kTrailersting = true;  // ON by default (EA bug fix); trailersting (docs/12299): the sound of a conception in the seven WooHoo places without it
+        [Tunable] public static bool kCaravanfxreset = true;  // ON by default (EA bug fix); caravanfxreset (docs/12299): gypsy caravan: the WooHoo effect ends with a reset
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

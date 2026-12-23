@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro trailersting-force (2026-12-23): trailersting off then on (runtime switch, default on): Actor trailer, sarcophagus and five other places: a conception without its sound (docs/12299); off = BROKEN (would 116472), on = FIXED (fixed 116473). Two of the seven places. Whether the sound was given is read from the fix's own counter, nobody listens. EA's chance is 100 for these two orders and put back. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-trailersting",
+      "note": "[est 12 min] trailersting off then on (runtime switch, default on): Actor trailer, sarcophagus and five other places: a conception without its sound (docs/12299); off = BROKEN (would 116472), on = FIXED (fixed 116473). Two of the seven places. Whether the sound was given is read from the fix's own counter, nobody listens. EA's chance is 100 for these two orders and put back. ",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "trailersting-force"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTrailersting(, |$)": 1,
+        "^ts3fixes: trailersting result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: trailersting result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: trailersting result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTrailersting(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTrailersting, kZzz",
+            "ts3fixes: settings on: kTrailersting"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTrailerstingX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: trailersting result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: trailersting result (switch off): would 116472=1, fixed 116473=0, errors 116474=0"
+          ],
+          "noMatch": [
+            "ts3fixes: trailersting result (switch off): would 116472=0, fixed 116473=0, errors 116474=0",
+            "ts3fixes: trailersting result (switch on): would 116472=1, fixed 116473=1, errors 116474=0",
+            "trailersting result (switch off): would 116472=1, fixed 116473=0, errors 116474=0"
+          ]
+        },
+        "^ts3fixes: trailersting result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: trailersting result (switch on): would 116472=1, fixed 116473=1, errors 116474=0"
+          ],
+          "noMatch": [
+            "ts3fixes: trailersting result (switch on): would 116472=1, fixed 116473=0, errors 116474=0",
+            "ts3fixes: trailersting result (switch off): would 116472=1, fixed 116473=0, errors 116474=0",
+            "trailersting result (switch on): would 116472=1, fixed 116473=1, errors 116474=0"
+          ]
+        },
+        "^ts3fixes: trailersting result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: trailersting result (switch on): would 116472=1, fixed 116473=1, errors 116474=2"
+          ],
+          "noMatch": [
+            "ts3fixes: trailersting result (switch on): would 116472=1, fixed 116473=1, errors 116474=0",
+            "ts3fixes: trailersting result (switch off): would 116472=1, fixed 116473=0, errors 116474=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

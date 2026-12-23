@@ -390985,5 +390985,1464 @@
         ]
       }
     }
+  },
+  {
+    "id": "caravancancel-force",
+    "bug": "GypsyCaravan: a click on the partner's order in the act sends the asking Sim out of his order while the act goes on; before the act the partner plays it alone (docs/12299)",
+    "fix": "ts3fixes WoohooEnd.cs: caravancancel (default on, EA bug fix), docs/12299",
+    "save": "Baseline-BP-Spring",
+    "note": "Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116463 up). on: 'verdict: FIXED' (fixed 116464 up). errors 116465 = 0.",
+    "switches": [
+      "caravancancel"
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "caravancancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "caravancancel_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "note": "the test Sims leave"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"caravancancel force (switch off): cases 2, wrong 2; cancel in the act: the asking Sim's order ended before the act did True, a Sim still counts as inside True; cancel before the act: the partner played it alone True, a Sim still counts as inside True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"caravancancel force (switch on): cases 2, wrong 0; cancel in the act: the asking Sim's order ended before the act did False, a Sim still counts as inside False; cancel before the act: the partner played it alone False, a Sim still counts as inside False; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"caravancancel force (switch off): cases 2, wrong 2; cancel in the act: the asking Sim's order ended before the act did True, a Sim still counts as inside True; cancel before the act: the partner played it alone True, a Sim still counts as inside True; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"caravancancel force (switch off): not finished\", \"x\": 1}",
+          "{\"line\": \"caravancancel force (switch off): not reached: the act did not begin; so far\", \"x\": 1}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "caravancancel result (switch off): would 116463=2, fixed 116464=0, errors 116465=0"
+        ],
+        "noMatch": [
+          "caravancancel result (switch off): would 116463=0, fixed 116464=0, errors 116465=0",
+          "caravancancel result (switch on): would 116463=2, fixed 116464=2, errors 116465=0"
+        ]
+      },
+      "\"caravancancel\":false": {
+        "match": [
+          "{\"caravancancel\":false}"
+        ],
+        "noMatch": [
+          "{\"caravancancel\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"caravancancel force (switch on): cases 2, wrong 0; cancel in the act: the asking Sim's order ended before the act did False, a Sim still counts as inside False; cancel before the act: the partner played it alone False, a Sim still counts as inside False; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"caravancancel force (switch off): cases 2, wrong 2; cancel in the act: the asking Sim's order ended before the act did True, a Sim still counts as inside True; cancel before the act: the partner played it alone True, a Sim still counts as inside True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"caravancancel force (switch on): cases 2, wrong 0; cancel in the act: the asking Sim's order ended before the act did False, a Sim still counts as inside False; cancel before the act: the partner played it alone False, a Sim still counts as inside False; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"caravancancel force (switch on): not finished\", \"x\": 1}",
+          "{\"line\": \"caravancancel force (switch on): not reached: the act did not begin; so far\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "caravancancel result (switch on): would 116463=2, fixed 116464=2, errors 116465=0"
+        ],
+        "noMatch": [
+          "caravancancel result (switch on): would 116463=2, fixed 116464=0, errors 116465=0",
+          "caravancancel result (switch on): would 116463=2, fixed 116464=2, errors 116465=1"
+        ]
+      },
+      "\"caravancancel\":true": {
+        "match": [
+          "{\"caravancancel\":true}"
+        ],
+        "noMatch": [
+          "{\"caravancancel\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "GypsyCaravan",
+          "name": "gypsy",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a GypsyCaravan on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caravancancel": false
+        },
+        "mustMatch": "\"caravancancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "caravancancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the two test Sims join the household"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "off arm: game time runs"
+      },
+      {
+        "cmd": "caravancancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own orders; the watcher acts at the right moment"
+      },
+      {
+        "cmd": "caravancancel_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "caravancancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the orders were not over in 900 s"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaravancancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "caravancancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: both Sims as before"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caravancancel": true
+        },
+        "mustMatch": "\"caravancancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "caravancancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the two test Sims (the same two)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "on arm: game time runs"
+      },
+      {
+        "cmd": "caravancancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own orders; the watcher acts at the right moment"
+      },
+      {
+        "cmd": "caravancancel_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "caravancancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the orders were not over in 900 s"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaravancancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "caravancancel_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "waitS": 3,
+        "note": "on arm: the test Sims leave"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caravancancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ]
+  },
+  {
+    "id": "caravanfxreset-force",
+    "bug": "GypsyCaravan: the WooHoo effect stays on for good when the partner is reset in the act (docs/12299)",
+    "fix": "ts3fixes WoohooEnd.cs: caravanfxreset (default on, EA bug fix), docs/12299",
+    "save": "Baseline-BP-Spring",
+    "note": "Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116475 up). on: 'verdict: FIXED' (fixed 116476 up). errors 116477 = 0.",
+    "switches": [
+      "caravanfxreset"
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "caravanfxreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "caravanfxreset_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "note": "the test Sims leave"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"caravanfxreset force (switch off): cases 1, wrong 1; partner reset in the act: the caravan's effect stays on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"caravanfxreset force (switch on): cases 1, wrong 0; partner reset in the act: the caravan's effect stays on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"caravanfxreset force (switch off): cases 1, wrong 1; partner reset in the act: the caravan's effect stays on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"caravanfxreset force (switch off): not finished\", \"x\": 1}",
+          "{\"line\": \"caravanfxreset force (switch off): not reached: the act did not begin; so far\", \"x\": 1}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "caravanfxreset result (switch off): would 116475=1, fixed 116476=0, errors 116477=0"
+        ],
+        "noMatch": [
+          "caravanfxreset result (switch off): would 116475=0, fixed 116476=0, errors 116477=0",
+          "caravanfxreset result (switch on): would 116475=1, fixed 116476=1, errors 116477=0"
+        ]
+      },
+      "\"caravanfxreset\":false": {
+        "match": [
+          "{\"caravanfxreset\":false}"
+        ],
+        "noMatch": [
+          "{\"caravanfxreset\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"caravanfxreset force (switch on): cases 1, wrong 0; partner reset in the act: the caravan's effect stays on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"caravanfxreset force (switch off): cases 1, wrong 1; partner reset in the act: the caravan's effect stays on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"caravanfxreset force (switch on): cases 1, wrong 0; partner reset in the act: the caravan's effect stays on False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"caravanfxreset force (switch on): not finished\", \"x\": 1}",
+          "{\"line\": \"caravanfxreset force (switch on): not reached: the act did not begin; so far\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "caravanfxreset result (switch on): would 116475=1, fixed 116476=1, errors 116477=0"
+        ],
+        "noMatch": [
+          "caravanfxreset result (switch on): would 116475=1, fixed 116476=0, errors 116477=0",
+          "caravanfxreset result (switch on): would 116475=1, fixed 116476=1, errors 116477=1"
+        ]
+      },
+      "\"caravanfxreset\":true": {
+        "match": [
+          "{\"caravanfxreset\":true}"
+        ],
+        "noMatch": [
+          "{\"caravanfxreset\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "GypsyCaravan",
+          "name": "gypsy",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a GypsyCaravan on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caravanfxreset": false
+        },
+        "mustMatch": "\"caravanfxreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "caravanfxreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the two test Sims join the household"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "off arm: game time runs"
+      },
+      {
+        "cmd": "caravanfxreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own orders; the watcher acts at the right moment"
+      },
+      {
+        "cmd": "caravanfxreset_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "caravanfxreset_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the orders were not over in 900 s"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaravanfxresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "caravanfxreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: both Sims as before"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caravanfxreset": true
+        },
+        "mustMatch": "\"caravanfxreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "caravanfxreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the two test Sims (the same two)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "on arm: game time runs"
+      },
+      {
+        "cmd": "caravanfxreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own orders; the watcher acts at the right moment"
+      },
+      {
+        "cmd": "caravanfxreset_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "caravanfxreset_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the orders were not over in 900 s"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaravanfxresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "caravanfxreset_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "waitS": 3,
+        "note": "on arm: the test Sims leave"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caravanfxreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ]
+  },
+  {
+    "id": "cavecancel-force",
+    "bug": "UnderwaterCave: the partner clicked away in the act swims off while the act goes on (docs/12299)",
+    "fix": "ts3fixes WoohooEnd.cs: cavecancel (default on, EA bug fix), docs/12299",
+    "save": "menu",
+    "note": "Setup: a new Isla Paradiso game (Island Paradise). The cave must already be in that world, on a dive lot; without one the setup step stops with \"no free underwater cave on a dive lot\" and there is no result. Nothing stands in for the cave. Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116466 up). on: 'verdict: FIXED' (fixed 116467 up). errors 116468 = 0.",
+    "switches": [
+      "cavecancel"
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cavecancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cavecancel_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "note": "the test Sims leave"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cavecancel force (switch off): cases 1, wrong 1; partner clicked away in the act: he left before it was over True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cavecancel force (switch on): cases 1, wrong 0; partner clicked away in the act: he left before it was over False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cavecancel force (switch off): cases 1, wrong 1; partner clicked away in the act: he left before it was over True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"cavecancel force (switch off): not finished\", \"x\": 1}",
+          "{\"line\": \"cavecancel force (switch off): not reached: the act did not begin; so far\", \"x\": 1}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cavecancel result (switch off): would 116466=1, fixed 116467=0, errors 116468=0"
+        ],
+        "noMatch": [
+          "cavecancel result (switch off): would 116466=0, fixed 116467=0, errors 116468=0",
+          "cavecancel result (switch on): would 116466=1, fixed 116467=1, errors 116468=0"
+        ]
+      },
+      "\"cavecancel\":false": {
+        "match": [
+          "{\"cavecancel\":false}"
+        ],
+        "noMatch": [
+          "{\"cavecancel\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cavecancel force (switch on): cases 1, wrong 0; partner clicked away in the act: he left before it was over False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cavecancel force (switch off): cases 1, wrong 1; partner clicked away in the act: he left before it was over True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cavecancel force (switch on): cases 1, wrong 0; partner clicked away in the act: he left before it was over False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"cavecancel force (switch on): not finished\", \"x\": 1}",
+          "{\"line\": \"cavecancel force (switch on): not reached: the act did not begin; so far\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cavecancel result (switch on): would 116466=1, fixed 116467=1, errors 116468=0"
+        ],
+        "noMatch": [
+          "cavecancel result (switch on): would 116466=1, fixed 116467=0, errors 116468=0",
+          "cavecancel result (switch on): would 116466=1, fixed 116467=1, errors 116468=1"
+        ]
+      },
+      "\"cavecancel\":true": {
+        "match": [
+          "{\"cavecancel\":true}"
+        ],
+        "noMatch": [
+          "{\"cavecancel\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "IslaParadiso.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "new Isla Paradiso game: the two need a dive lot with a cave"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cavecancel": false
+        },
+        "mustMatch": "\"cavecancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cavecancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the two test Sims join the household"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "off arm: game time runs"
+      },
+      {
+        "cmd": "cavecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own orders; the watcher acts at the right moment"
+      },
+      {
+        "cmd": "cavecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "cavecancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the orders were not over in 900 s"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CavecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cavecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: both Sims as before"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cavecancel": true
+        },
+        "mustMatch": "\"cavecancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cavecancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the two test Sims (the same two)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "on arm: game time runs"
+      },
+      {
+        "cmd": "cavecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own orders; the watcher acts at the right moment"
+      },
+      {
+        "cmd": "cavecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "cavecancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the orders were not over in 900 s"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CavecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cavecancel_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "waitS": 3,
+        "note": "on arm: the test Sims leave"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cavecancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ]
+  },
+  {
+    "id": "cavebusy-force",
+    "bug": "UnderwaterCave: the asking Sim's own use of the cave throws out the waiting order of his partner (docs/12299)",
+    "fix": "ts3fixes WoohooEnd.cs: cavebusy (default on, EA bug fix), docs/12299",
+    "save": "menu",
+    "note": "Setup: a new Isla Paradiso game (Island Paradise). The cave must already be in that world, on a dive lot; without one the setup step stops with \"no free underwater cave on a dive lot\" and there is no result. Nothing stands in for the cave. 25 m of swimming as the partner's first order is our own number. Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116469 up). on: 'verdict: FIXED' (fixed 116470 up). errors 116471 = 0.",
+    "switches": [
+      "cavebusy"
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cavebusy": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cavebusy_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "note": "the test Sims leave"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cavebusy force (switch off): cases 1, wrong 1; partner with another order first: the two got to the act False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cavebusy force (switch on): cases 1, wrong 0; partner with another order first: the two got to the act True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cavebusy force (switch off): cases 1, wrong 1; partner with another order first: the two got to the act False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"cavebusy force (switch off): not finished\", \"x\": 1}",
+          "{\"line\": \"cavebusy force (switch off): not reached: the act did not begin; so far\", \"x\": 1}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cavebusy result (switch off): would 116469=1, fixed 116470=0, errors 116471=0"
+        ],
+        "noMatch": [
+          "cavebusy result (switch off): would 116469=0, fixed 116470=0, errors 116471=0",
+          "cavebusy result (switch on): would 116469=1, fixed 116470=1, errors 116471=0"
+        ]
+      },
+      "\"cavebusy\":false": {
+        "match": [
+          "{\"cavebusy\":false}"
+        ],
+        "noMatch": [
+          "{\"cavebusy\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cavebusy force (switch on): cases 1, wrong 0; partner with another order first: the two got to the act True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cavebusy force (switch off): cases 1, wrong 1; partner with another order first: the two got to the act False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cavebusy force (switch on): cases 1, wrong 0; partner with another order first: the two got to the act True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"cavebusy force (switch on): not finished\", \"x\": 1}",
+          "{\"line\": \"cavebusy force (switch on): not reached: the act did not begin; so far\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cavebusy result (switch on): would 116469=1, fixed 116470=1, errors 116471=0"
+        ],
+        "noMatch": [
+          "cavebusy result (switch on): would 116469=1, fixed 116470=0, errors 116471=0",
+          "cavebusy result (switch on): would 116469=1, fixed 116470=1, errors 116471=1"
+        ]
+      },
+      "\"cavebusy\":true": {
+        "match": [
+          "{\"cavebusy\":true}"
+        ],
+        "noMatch": [
+          "{\"cavebusy\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "IslaParadiso.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "new Isla Paradiso game: the two need a dive lot with a cave"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cavebusy": false
+        },
+        "mustMatch": "\"cavebusy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cavebusy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the two test Sims join the household"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "off arm: game time runs"
+      },
+      {
+        "cmd": "cavebusy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own orders; the watcher acts at the right moment"
+      },
+      {
+        "cmd": "cavebusy_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "cavebusy_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the orders were not over in 900 s"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CavebusyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cavebusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: both Sims as before"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cavebusy": true
+        },
+        "mustMatch": "\"cavebusy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cavebusy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the two test Sims (the same two)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "on arm: game time runs"
+      },
+      {
+        "cmd": "cavebusy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own orders; the watcher acts at the right moment"
+      },
+      {
+        "cmd": "cavebusy_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "cavebusy_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the orders were not over in 900 s"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CavebusyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cavebusy_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "waitS": 3,
+        "note": "on arm: the test Sims leave"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cavebusy": true
+        },
+        "note": "switch back to the default"
+      }
+    ]
+  },
+  {
+    "id": "trailersting-force",
+    "bug": "Actor trailer, sarcophagus and five other places: a conception without its sound (docs/12299)",
+    "fix": "ts3fixes WoohooEnd.cs: trailersting (default on, EA bug fix), docs/12299",
+    "save": "Baseline-BP-Spring",
+    "note": "Two of the seven places. Whether the sound was given is read from the fix's own counter, nobody listens. EA's chance is 100 for these two orders and put back. Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116472 up). on: 'verdict: FIXED' (fixed 116473 up). errors 116474 = 0.",
+    "switches": [
+      "trailersting"
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "trailersting": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "trailersting_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "note": "the test Sims leave"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"trailersting force (switch off): cases 2, wrong 2; ActorTrailer: conceived, sound given False; Sarcophagus: conceived, sound given False; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"trailersting force (switch on): cases 2, wrong 0; ActorTrailer: conceived, sound given True; Sarcophagus: conceived, sound given True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"trailersting force (switch off): cases 2, wrong 2; ActorTrailer: conceived, sound given False; Sarcophagus: conceived, sound given False; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"trailersting force (switch off): not finished\", \"x\": 1}",
+          "{\"line\": \"trailersting force (switch off): not reached: the act did not begin; so far\", \"x\": 1}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "trailersting result (switch off): would 116472=2, fixed 116473=0, errors 116474=0"
+        ],
+        "noMatch": [
+          "trailersting result (switch off): would 116472=0, fixed 116473=0, errors 116474=0",
+          "trailersting result (switch on): would 116472=2, fixed 116473=2, errors 116474=0"
+        ]
+      },
+      "\"trailersting\":false": {
+        "match": [
+          "{\"trailersting\":false}"
+        ],
+        "noMatch": [
+          "{\"trailersting\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"trailersting force (switch on): cases 2, wrong 0; ActorTrailer: conceived, sound given True; Sarcophagus: conceived, sound given True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"trailersting force (switch off): cases 2, wrong 2; ActorTrailer: conceived, sound given False; Sarcophagus: conceived, sound given False; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"trailersting force (switch on): cases 2, wrong 0; ActorTrailer: conceived, sound given True; Sarcophagus: conceived, sound given True; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"trailersting force (switch on): not finished\", \"x\": 1}",
+          "{\"line\": \"trailersting force (switch on): not reached: the act did not begin; so far\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "trailersting result (switch on): would 116472=2, fixed 116473=2, errors 116474=0"
+        ],
+        "noMatch": [
+          "trailersting result (switch on): would 116472=2, fixed 116473=0, errors 116474=0",
+          "trailersting result (switch on): would 116472=2, fixed 116473=2, errors 116474=1"
+        ]
+      },
+      "\"trailersting\":true": {
+        "match": [
+          "{\"trailersting\":true}"
+        ],
+        "noMatch": [
+          "{\"trailersting\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "ActorTrailer",
+          "name": "trailer",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a ActorTrailer on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Sarcophagus",
+          "name": "sarcoph",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a Sarcophagus on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trailersting": false
+        },
+        "mustMatch": "\"trailersting\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "trailersting_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the two test Sims join the household"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "off arm: game time runs"
+      },
+      {
+        "cmd": "trailersting_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own orders; the watcher acts at the right moment"
+      },
+      {
+        "cmd": "trailersting_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "trailersting_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the orders were not over in 900 s"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrailerstingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "trailersting_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: both Sims as before"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trailersting": true
+        },
+        "mustMatch": "\"trailersting\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "trailersting_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the two test Sims (the same two)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "on arm: game time runs"
+      },
+      {
+        "cmd": "trailersting_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own orders; the watcher acts at the right moment"
+      },
+      {
+        "cmd": "trailersting_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "trailersting_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the orders were not over in 900 s"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrailerstingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "trailersting_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "waitS": 3,
+        "note": "on arm: the test Sims leave"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trailersting": true
+        },
+        "note": "switch back to the default"
+      }
+    ]
   }
 ]

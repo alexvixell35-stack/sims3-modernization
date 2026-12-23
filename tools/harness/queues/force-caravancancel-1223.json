@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro caravancancel-force (2026-12-23): caravancancel off then on (runtime switch, default on): GypsyCaravan: a click on the partner's order in the act sends the asking Sim out of his order while the act goes on; before the act the partner plays it alone (docs/12299); off = BROKEN (would 116463), on = FIXED (fixed 116464). Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-caravancancel",
+      "note": "[est 12 min] caravancancel off then on (runtime switch, default on): GypsyCaravan: a click on the partner's order in the act sends the asking Sim out of his order while the act goes on; before the act the partner plays it alone (docs/12299); off = BROKEN (would 116463), on = FIXED (fixed 116464). ",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "caravancancel-force"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCaravancancel(, |$)": 1,
+        "^ts3fixes: caravancancel result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: caravancancel result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: caravancancel result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCaravancancel(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCaravancancel, kZzz",
+            "ts3fixes: settings on: kCaravancancel"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCaravancancelX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: caravancancel result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: caravancancel result (switch off): would 116463=1, fixed 116464=0, errors 116465=0"
+          ],
+          "noMatch": [
+            "ts3fixes: caravancancel result (switch off): would 116463=0, fixed 116464=0, errors 116465=0",
+            "ts3fixes: caravancancel result (switch on): would 116463=1, fixed 116464=1, errors 116465=0",
+            "caravancancel result (switch off): would 116463=1, fixed 116464=0, errors 116465=0"
+          ]
+        },
+        "^ts3fixes: caravancancel result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: caravancancel result (switch on): would 116463=1, fixed 116464=1, errors 116465=0"
+          ],
+          "noMatch": [
+            "ts3fixes: caravancancel result (switch on): would 116463=1, fixed 116464=0, errors 116465=0",
+            "ts3fixes: caravancancel result (switch off): would 116463=1, fixed 116464=0, errors 116465=0",
+            "caravancancel result (switch on): would 116463=1, fixed 116464=1, errors 116465=0"
+          ]
+        },
+        "^ts3fixes: caravancancel result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: caravancancel result (switch on): would 116463=1, fixed 116464=1, errors 116465=2"
+          ],
+          "noMatch": [
+            "ts3fixes: caravancancel result (switch on): would 116463=1, fixed 116464=1, errors 116465=0",
+            "ts3fixes: caravancancel result (switch off): would 116463=1, fixed 116464=0, errors 116465=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

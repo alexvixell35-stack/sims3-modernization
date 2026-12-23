@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro caravanfxreset-force (2026-12-23): caravanfxreset off then on (runtime switch, default on): GypsyCaravan: the WooHoo effect stays on for good when the partner is reset in the act (docs/12299); off = BROKEN (would 116475), on = FIXED (fixed 116476). Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-caravanfxreset",
+      "note": "[est 12 min] caravanfxreset off then on (runtime switch, default on): GypsyCaravan: the WooHoo effect stays on for good when the partner is reset in the act (docs/12299); off = BROKEN (would 116475), on = FIXED (fixed 116476). ",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "caravanfxreset-force"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCaravanfxreset(, |$)": 1,
+        "^ts3fixes: caravanfxreset result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: caravanfxreset result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: caravanfxreset result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCaravanfxreset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCaravanfxreset, kZzz",
+            "ts3fixes: settings on: kCaravanfxreset"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCaravanfxresetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: caravanfxreset result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: caravanfxreset result (switch off): would 116475=1, fixed 116476=0, errors 116477=0"
+          ],
+          "noMatch": [
+            "ts3fixes: caravanfxreset result (switch off): would 116475=0, fixed 116476=0, errors 116477=0",
+            "ts3fixes: caravanfxreset result (switch on): would 116475=1, fixed 116476=1, errors 116477=0",
+            "caravanfxreset result (switch off): would 116475=1, fixed 116476=0, errors 116477=0"
+          ]
+        },
+        "^ts3fixes: caravanfxreset result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: caravanfxreset result (switch on): would 116475=1, fixed 116476=1, errors 116477=0"
+          ],
+          "noMatch": [
+            "ts3fixes: caravanfxreset result (switch on): would 116475=1, fixed 116476=0, errors 116477=0",
+            "ts3fixes: caravanfxreset result (switch off): would 116475=1, fixed 116476=0, errors 116477=0",
+            "caravanfxreset result (switch on): would 116475=1, fixed 116476=1, errors 116477=0"
+          ]
+        },
+        "^ts3fixes: caravanfxreset result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: caravanfxreset result (switch on): would 116475=1, fixed 116476=1, errors 116477=2"
+          ],
+          "noMatch": [
+            "ts3fixes: caravanfxreset result (switch on): would 116475=1, fixed 116476=1, errors 116477=0",
+            "ts3fixes: caravanfxreset result (switch off): would 116475=1, fixed 116476=0, errors 116477=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
