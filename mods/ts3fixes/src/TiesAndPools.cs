@@ -37,6 +37,17 @@ namespace Ts3Fixes
 
         static void TapDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
 
+        static readonly Dictionary<string, bool> sTapSaid = new Dictionary<string, bool>();  // each kind of error is written to the log once
+
+        static void TapThrew(string sw, int would, Exception e)
+        {
+            PatchCounters()[would + 2]++;
+            string kind = sw + e.GetType().Name;
+            if (sTapSaid.ContainsKey(kind)) return;
+            sTapSaid[kind] = true;
+            DiagLine(sw + ": threw " + e);
+        }
+
         static bool TapHave(string sw, object m, string name)
         {
             if (m != null) return true;
@@ -78,7 +89,8 @@ namespace Ts3Fixes
 
         // ---- siblingsafterparents ---------------------------------------------------------------------------------------
 
-        static int TapParents(Genealogy g) { return ((List<Genealogy>)sTapParents.GetValue(g)).Count; }
+        // -1: no list at all
+        static int TapParents(Genealogy g) { List<Genealogy> l = (List<Genealogy>)sTapParents.GetValue(g); return l == null ? -1 : l.Count; }
 
         public class TapClearHook
         {
@@ -96,23 +108,31 @@ namespace Ts3Fixes
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kTapSiblings + 2]++; }
+                catch (Exception e) { TapThrew("siblingsafterparents", kTapSiblings, e); }
                 ClearOrig();
-                try
-                {
-                    if (pairs == null) return;
-                    int lost = 0, back = 0;
-                    foreach (KeyValuePair<Genealogy, Genealogy> p in pairs) if (TapWrite(TapParents(p.Key), TapParents(p.Value), Genealogy.IsSibling(p.Key, p.Value))) lost++;
-                    if (lost == 0 || !TapTry("siblingsafterparents", kTapSiblings)) return;
-                    foreach (KeyValuePair<Genealogy, Genealogy> p in pairs)
-                        if (TapWrite(TapParents(p.Key), TapParents(p.Value), Genealogy.IsSibling(p.Key, p.Value))) p.Key.AddSibling(p.Value);  // EA's way for siblings without parents
-                    foreach (KeyValuePair<Genealogy, Genealogy> p in pairs) if (TapParents(p.Key) == 0 && TapParents(p.Value) == 0 && !(Genealogy.IsSibling(p.Key, p.Value) && Genealogy.IsSibling(p.Value, p.Key))) back++;
-                    TapDone(back == 0, kTapSiblings);
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kTapSiblings + 2]++; }
+                if (pairs != null) TapClearAfter(pairs);
             }
             public void ClearOrig() { }
+        }
+
+        // The game looks up the handler with the address behind the call: a try that starts directly after EA's body would also catch
+        // what EA's body throws, count it as ours and swallow it. So the second half has its own method.
+        static void TapClearAfter(List<KeyValuePair<Genealogy, Genealogy>> pairs)
+        {
+            try
+            {
+                // a copied family tree can have no list of parents at all (EA's Genealogy.Clone); EA's sibling rules throw on it
+                for (int i = pairs.Count - 1; i >= 0; i--) if (TapParents(pairs[i].Key) < 0 || TapParents(pairs[i].Value) < 0) pairs.RemoveAt(i);
+                int lost = 0, back = 0;
+                foreach (KeyValuePair<Genealogy, Genealogy> p in pairs) if (TapWrite(TapParents(p.Key), TapParents(p.Value), Genealogy.IsSibling(p.Key, p.Value))) lost++;
+                if (lost == 0 || !TapTry("siblingsafterparents", kTapSiblings)) return;
+                foreach (KeyValuePair<Genealogy, Genealogy> p in pairs)
+                    if (TapWrite(TapParents(p.Key), TapParents(p.Value), Genealogy.IsSibling(p.Key, p.Value))) p.Key.AddSibling(p.Value);  // EA's way for siblings without parents
+                foreach (KeyValuePair<Genealogy, Genealogy> p in pairs) if (TapParents(p.Key) == 0 && TapParents(p.Value) == 0 && !(Genealogy.IsSibling(p.Key, p.Value) && Genealogy.IsSibling(p.Value, p.Key))) back++;
+                TapDone(back == 0, kTapSiblings);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { TapThrew("siblingsafterparents", kTapSiblings, e); }
         }
 
         // ---- stepfamilyrules --------------------------------------------------------------------------------------------
@@ -132,7 +152,7 @@ namespace Ts3Fixes
                     return true;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kTapStep + 2]++; }
+                catch (Exception e) { TapThrew("stepfamilyrules", kTapStep, e); }
                 return blood;
             }
             public bool BloodOrig(Genealogy other) { return false; }
@@ -190,7 +210,7 @@ namespace Ts3Fixes
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kTapDipper + 2]++; }
+                catch (Exception e) { TapThrew("dipperlistnull", kTapDipper, e); }
                 ReactOrig(skinnyDipperIDList);
             }
             public static void ReactOrig(List<ulong> skinnyDipperIDList) { }
@@ -201,17 +221,22 @@ namespace Ts3Fixes
             public void GoneHook()
             {
                 GoneOrig();
-                try
-                {
-                    SwimmingInPool p = (SwimmingInPool)(object)this;
-                    Pool pool = p.ContainerPool as Pool;
-                    Sim s = sTapSwimmer.GetValue(p) as Sim;
-                    if (pool != null && s != null && s.SimDescription != null && (bool)sTapNaked.GetValue(p) && ShortcutOn("dipperlistnull")) pool.RemoveSkinnyDipper(s);  // as when he gets out
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kTapDipper + 2]++; }
+                TapGoneAfter((SwimmingInPool)(object)this);
             }
             public void GoneOrig() { }
+        }
+
+        // its own method for the same reason as TapClearAfter
+        static void TapGoneAfter(SwimmingInPool p)
+        {
+            try
+            {
+                Pool pool = p.ContainerPool as Pool;
+                Sim s = sTapSwimmer.GetValue(p) as Sim;
+                if (pool != null && s != null && s.SimDescription != null && (bool)sTapNaked.GetValue(p) && ShortcutOn("dipperlistnull")) pool.RemoveSkinnyDipper(s);  // as when he gets out
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { TapThrew("dipperlistnull", kTapDipper, e); }
         }
 
         // ---- breathown --------------------------------------------------------------------------------------------------
@@ -227,7 +252,7 @@ namespace Ts3Fixes
                     if (a != null && sim != null && a.BuffManager != null && sim.BuffManager != null && TapMixed(a == sim, a.BuffManager.HasElement(BuffNames.Blizzard), sim.BuffManager.HasElement(BuffNames.Blizzard)) && TapTry("breathown", kTapBreath)) asker = a;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kTapBreath + 2]++; }
+                catch (Exception e) { TapThrew("breathown", kTapBreath, e); }
                 if (asker == null) return LoopOrig(sim);
                 try { sTapActor.SetValue(this, sim); return LoopOrig(sim); }  // EA's count, with the Sim it is made for in the place it looks at
                 finally { sTapActor.SetValue(this, asker); TapDone(sTapActor.GetValue(this) == asker, kTapBreath); }
