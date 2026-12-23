@@ -19,7 +19,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kHousecallhold = true;  // ON by default (improvement: EA's own wait, repeated); housecallhold (docs/9201): the patient waits again after a break while the doctor is on the way or there
         [Tunable] public static bool kLecturecount = true;  // ON by default (EA bug fix); lecturecount (docs/9201): a lecture that runs over the end of the day counts once
         [Tunable] public static bool kLecturehour = true;  // ON by default (EA bug fix); lecturehour (docs/9201): the lectures of the day are counted at the end of the shift the teacher has now
-        [Tunable] public static bool kAutographload = true;  // ON by default (crash guard); autographload (docs/9201): a game saved during an autograph session loads without an error
         [Tunable] public static bool kAutographclosing = true;  // ON by default (EA bug fix); autographclosing (docs/9201): fans still waiting when an autograph session closes are not turned down
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

@@ -17,10 +17,9 @@ Two player sources describe `clinicclosing`: the Medicine page of The Sims Wiki 
 | `housecallhold` | on | 79078 / 79079 / 79080 | the patient waits again after a break while the doctor is on the way or there |
 | `lecturecount` | on | 79081 / 79082 / 79083 | a lecture that runs over the end of the day counts once |
 | `lecturehour` | on | 79084 / 79085 / 79086 | the lectures of the day are counted at the end of the shift the teacher has now |
-| `autographload` | on | 79087 / 79088 / 79089 | a game saved during an autograph session loads without an error |
 | `autographclosing` | on | 79090 / 79091 / 79092 | fans still waiting when an autograph session closes are not turned down |
 
-79093-79119 are spare.
+79087-79089 and 79093-79119 are spare.
 
 ## clinicclosing
 
@@ -76,12 +75,6 @@ Two player sources describe `clinicclosing`: the Medicine page of The Sims Wiki 
 - When: Levels 1 to 4 end at 14:00, levels 5 to 7 at 15:00, level 10 at 11:00. A teacher promoted to level 5 has the day of lectures closed an hour before the end of each shift, inside a running lecture.
 - Fix: the alarm moves with the shift when the level changes.
 
-## autographload
-
-- Cause: the session walks through two lists after a load that exist only once a fan has come and once a fan was interrupted.
-- When: Save during an autograph session, load: a script error, and whatever else waits for the same moment of the load behind it is left out.
-- Fix: the two lists are made before EA walks through them.
-
 ## autographclosing
 
 - Cause: the same code as in the clinics: at closing time every fan in the queue counts as turned down.
@@ -93,6 +86,7 @@ Two player sources describe `clinicclosing`: the Medicine page of The Sims Wiki 
 - simler90's core mod replaces `Medical.IsValidTarget` (it leaves out pets, too) and `Medical.VictimTest`. Neither is swapped here; the picker calls whichever version is installed.
 - docs/8802 (`housecallload`) gives the follow-up exam back after a load; it swaps other methods. Merge in any order.
 - docs/9200 (`jobtagoffhours`) lets a house call start after the shift; `jobendnote` says so when a house call finds nobody.
+- The error at the load of a game saved during an autograph session (two lists that are not made yet) is fixed by `autographload` in #1706; this branch had the same hook and leaves it to that PR.
 - `BringRandomSimsToSession` is swapped in SeasonFix1214.cs; not touched here.
 
 ## Looked at and left alone

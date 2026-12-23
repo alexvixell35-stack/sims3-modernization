@@ -14,7 +14,6 @@ namespace Ts3Fixes
         public static object HousecallholdCheck(string what) { return ClnCheck("housecallhold", what, kClnHold); }
         public static object LecturecountCheck(string what) { return ClnCheck("lecturecount", what, kClnLecture); }
         public static object LecturehourCheck(string what) { return ClnCheck("lecturehour", what, kClnHour); }
-        public static object AutographloadCheck1766(string what) { return ClnCheck("autographload", what, kClnFans); }
         public static object AutographclosingCheck(string what) { return ClnCheck("autographclosing", what, kClnFanEnd); }
 
         // would / fixed / errors are three slots in a row

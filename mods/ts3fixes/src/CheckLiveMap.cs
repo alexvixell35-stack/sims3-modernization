@@ -36,7 +36,6 @@ namespace Ts3Fixes
                 case "autographclosing": return EpJoin(EpLive(typeof(ClnFanHook), 0), EpLive(typeof(ClnQuitHook), 0, "sClnMarks", sClnMarks, "get"));
                 case "autographfan": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
                 case "autographfanhh": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
-                case "autographload": return EpJoin(EpLive(typeof(ClnFansHook), 0), EpLive(typeof(ClnQuitHook), 0, "sClnMarks", sClnMarks, "get"));
                 case "automoveinventory": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "automoveinventoryhh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "automovelotpick": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));

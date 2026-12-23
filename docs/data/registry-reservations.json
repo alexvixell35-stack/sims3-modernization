@@ -14168,7 +14168,7 @@
       "from": 9201,
       "to": 9201,
       "by": "ambdeep2-build-1222",
-      "what": "clinicclosing, clinicagain, clinicend, clinicquit, housecallstale, housecallpatient, housecallhold, lecturecount, lecturehour, autographload, autographclosing",
+      "what": "clinicclosing, clinicagain, clinicend, clinicquit, housecallstale, housecallpatient, housecallhold, lecturecount, lecturehour, autographclosing",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 79060,
       "to": 79119,
       "by": "ambdeep2-build-1222",
-      "what": "clinicclosing 79060-79062, clinicagain 79063-79065, clinicend 79066-79068, clinicquit 79069-79071, housecallstale 79072-79074, housecallpatient 79075-79077, housecallhold 79078-79080, lecturecount 79081-79083, lecturehour 79084-79086, autographload 79087-79089, autographclosing 79090-79092, the rest spare",
+      "what": "clinicclosing 79060-79062, clinicagain 79063-79065, clinicend 79066-79068, clinicquit 79069-79071, housecallstale 79072-79074, housecallpatient 79075-79077, housecallhold 79078-79080, lecturecount 79081-79083, lecturehour 79084-79086, autographclosing 79090-79092, the rest spare (79087-79089 too)",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

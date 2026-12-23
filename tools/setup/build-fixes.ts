@@ -36,7 +36,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kHousecallhold value="True" />
     <kLecturecount value="True" />
     <kLecturehour value="True" />
-    <kAutographload value="True" />
     <kAutographclosing value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />

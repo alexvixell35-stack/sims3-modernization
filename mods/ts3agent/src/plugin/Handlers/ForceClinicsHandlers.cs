@@ -36,12 +36,11 @@ namespace Ts3Agent
             Dispatcher.Register("housecallhold_force", delegate (Args a) { return FcnRun(a, 6); });
             Dispatcher.Register("lecturecount_force", delegate (Args a) { return FcnRun(a, 7); });
             Dispatcher.Register("lecturehour_force", delegate (Args a) { return FcnRun(a, 8); });
-            Dispatcher.Register("clnautographload_force", delegate (Args a) { return FcnRun(a, 9); });
-            Dispatcher.Register("autographclosing_force", delegate (Args a) { return FcnRun(a, 10); });
+            Dispatcher.Register("autographclosing_force", delegate (Args a) { return FcnRun(a, 9); });
         }
 
-        static readonly string[] kFcnSwitch = { "clinicclosing", "clinicagain", "clinicend", "clinicquit", "housecallstale", "housecallpatient", "housecallhold", "lecturecount", "lecturehour", "autographload", "autographclosing" };
-        static readonly int[] kFcnWould = { 79060, 79063, 79066, 79069, 79072, 79075, 79078, 79081, 79084, 79087, 79090 };
+        static readonly string[] kFcnSwitch = { "clinicclosing", "clinicagain", "clinicend", "clinicquit", "housecallstale", "housecallpatient", "housecallhold", "lecturecount", "lecturehour", "autographclosing" };
+        static readonly int[] kFcnWould = { 79060, 79063, 79066, 79069, 79072, 79075, 79078, 79081, 79084, 79090 };
         const BindingFlags kFcnAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFcnBase;
         static bool sFcnSet;
@@ -440,14 +439,6 @@ namespace Ts3Agent
                     float left = AlarmManager.Global.GetTimeLeft((AlarmHandle)FcnGet(e, typeof(Education), "mUpdateLecturesHeldHandle"), TimeUnit.Hours), due = SimClock.HoursUntil(e.CurLevel.FinishTime());
                     sFcnBug = Math.Abs(left - due) > 0.2f;
                     sFcnWhat = "the lectures are counted at another hour than the end of the shift " + sFcnBug;
-                    break;
-                }
-                case "autographload":
-                {
-                    AutographSessionSituation a = (AutographSessionSituation)typeof(AutographSessionSituation).GetConstructor(kFcnAll, null, Type.EmptyTypes, null).Invoke(null);
-                    try { a.PostLoad(); } catch (NullReferenceException) { sFcnBug = true; }
-                    a.Dispose();
-                    sFcnWhat = "the load of an autograph session ended with a script error " + sFcnBug;
                     break;
                 }
                 case "autographclosing":

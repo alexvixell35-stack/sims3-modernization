@@ -27,11 +27,10 @@ namespace Ts3Fixes
     //   housecallhold     [79078-79080] the patient waits again after a break while the doctor is on the way or there
     //   lecturecount      [79081-79083] a lecture that runs over the end of the day counts once
     //   lecturehour       [79084-79086] the lectures of the day are counted at the end of the shift the teacher has now
-    //   autographload     [79087-79089] a game saved during an autograph session loads without an error
     //   autographclosing  [79090-79092] fans still waiting when an autograph session closes are not turned down
     public static partial class Fixes
     {
-        const int kClnClose = 79060, kClnAgain = 79063, kClnEnd = 79066, kClnQuit = 79069, kClnStale = 79072, kClnPatient = 79075, kClnHold = 79078, kClnLecture = 79081, kClnHour = 79084, kClnFans = 79087, kClnFanEnd = 79090;
+        const int kClnClose = 79060, kClnAgain = 79063, kClnEnd = 79066, kClnQuit = 79069, kClnStale = 79072, kClnPatient = 79075, kClnHold = 79078, kClnLecture = 79081, kClnHour = 79084, kClnFanEnd = 79090;
         const BindingFlags kClnAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). ClnDone counts fixed, or an error when the changed state
@@ -57,7 +56,6 @@ namespace Ts3Fixes
         static readonly FieldInfo sClnTasks = typeof(Job).GetField("mTasks", kClnAll), sClnPending = typeof(Job).GetField("mPendingTasks", kClnAll), sClnSituation = typeof(MedicalJob).GetField("mSituation", kClnAll), sClnSpec = typeof(Job).GetField("Specification", kClnAll),
             sClnFull = typeof(VaccinationSessionSituation).GetField("mRanFullDuration", kClnAll), sClnPatientOf = typeof(Medical).GetField("mHouseCallSim", kClnAll), sClnHome = typeof(Medical).GetField("mHouseCallLot", kClnAll),
             sClnBefore = typeof(Education.GiveLectures).GetField("mLecturesHeldBeforeStartOfTone", kClnAll), sClnLectures = typeof(Education).GetField("mUpdateLecturesHeldHandle", kClnAll),
-            sClnFanList = typeof(AutographSessionSituation).GetField("mAutographSeekers", kClnAll), sClnFanPause = typeof(AutographSessionSituation).GetField("mInterruptedAutographSeekers", kClnAll),
             sClnDoctors = typeof(MedicalEmergencySituation).GetField("mDoctors", kClnAll);
         static readonly MethodInfo sClnValid = typeof(Medical).GetMethod("IsValidTarget", kClnAll, null, new Type[] { typeof(Sim) }, null), sClnMap = typeof(Job).GetMethod("OnCameraMapViewEnabledCallback", kClnAll, null, new Type[] { typeof(bool) }, null);
         static readonly PropertyInfo sClnMarks = typeof(VaccinationSessionSituation).GetProperty("SuccessRatingThreshold", kClnAll);
@@ -89,8 +87,6 @@ namespace Ts3Fixes
                 Patch(typeof(Education), "LecturesGivenCallback", Type.EmptyTypes, typeof(ClnLectureHook), "CountHook", "CountOrig");
             if (ShortcutOn("lecturehour") && ClnHave("lecturehour", sClnLectures, "Education.mUpdateLecturesHeldHandle"))
                 Patch(typeof(Education), "UpdateLecturesHeldAlarm", Type.EmptyTypes, typeof(ClnHourHook), "HourHook", "HourOrig");
-            if (ShortcutOn("autographload") && ClnHave("autographload", sClnFanList, "AutographSessionSituation.mAutographSeekers") && ClnHave("autographload", sClnFanPause, "AutographSessionSituation.mInterruptedAutographSeekers"))
-                Patch(typeof(AutographSessionSituation), "PostLoad", Type.EmptyTypes, typeof(ClnFansHook), "LoadHook", "LoadOrig");
             if (!sClnWorld && job && (ShortcutOn("clinicagain") || ShortcutOn("clinicend") || ShortcutOn("housecallhold")))
             {
                 sClnWorld = true;
@@ -460,24 +456,6 @@ namespace Ts3Fixes
                 HourOrig();
             }
             public void HourOrig() { }
-        }
-
-        // ---- autographload ---------------------------------------------------------------------------------------------------
-
-        public class ClnFansHook
-        {
-            public void LoadHook()
-            {
-                if ((sClnFanList.GetValue(this) == null || sClnFanPause.GetValue(this) == null) && ClnTry("autographload", kClnFans))
-                {
-                    // EA makes these lists when the first fan needs them, but walks through them after every load
-                    if (sClnFanList.GetValue(this) == null) sClnFanList.SetValue(this, new List<Sim>());
-                    if (sClnFanPause.GetValue(this) == null) sClnFanPause.SetValue(this, Activator.CreateInstance(sClnFanPause.FieldType));
-                    ClnDone(true, kClnFans);
-                }
-                LoadOrig();
-            }
-            public void LoadOrig() { }
         }
     }
 }
