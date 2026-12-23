@@ -337,12 +337,8 @@ namespace Ts3Agent
             GameObject shoes = GmwfReal(typeof(HorseshoeCourt), "horseshoe", a), hop = GmwfReal(typeof(HopscotchCourt), "hopscotch", a);
             Type ts = typeof(HorseshoeCourt), th = typeof(HopscotchCourt);
             int enough = (int)GmwfGet(null, ts, "kHorseshoesScoreToWin");
-            foreach (string f in new string[] { "mPlayerQueue" })
-                foreach (Sim s in new Sim[] { a, b })
-                {
-                    ((Queue<Sim>)GmwfGet(shoes, ts, f)).Enqueue(s);
-                    ((Queue<Sim>)GmwfGet(hop, th, f)).Enqueue(s);
-                }
+            Queue<Sim> throwers = (Queue<Sim>)GmwfGet(shoes, ts, "mPlayerQueue"), hoppers = (Queue<Sim>)GmwfGet(hop, th, "mPlayerQueue");
+            throwers.Enqueue(a); throwers.Enqueue(b); hoppers.Enqueue(a); hoppers.Enqueue(b);
             List<Sim> thrown = (List<Sim>)GmwfGet(shoes, ts, "mPlayersWhoHaveThrown"), hopped = (List<Sim>)GmwfGet(hop, th, "mPlayersWhoHaveHopped");
             thrown.Add(a); thrown.Add(b); hopped.Add(a); hopped.Add(b);
             Dictionary<Sim, int> scores = (Dictionary<Sim, int>)GmwfGet(shoes, ts, "mScores");
@@ -472,7 +468,7 @@ namespace Ts3Agent
             if (grave != null && grave.GhostSpawn(false) && grave.MyGhost != null)
             {
                 ghost = grave.MyGhost;
-                sGmwfBack.Add(delegate { if (!ghost.HasBeenDestroyed && !GmwfGoing(ghost)) grave.GhostToGrave(); });
+                sGmwfBack.Add(delegate { if (ghost.HasBeenDestroyed || GmwfGoing(ghost)) return; grave.GhostCleanup(ghost, true); ghost.Destroy(); });
                 s.BuffManager.AddElement(BuffNames.Haunted, Origin.FromSpell);
                 haunted = s.BuffManager.GetElement(BuffNames.Haunted) as BuffHaunted.BuffInstanceHaunted;
                 if (haunted != null) haunted.mUrnStone = grave;
