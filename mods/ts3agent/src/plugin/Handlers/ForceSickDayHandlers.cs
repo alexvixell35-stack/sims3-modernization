@@ -98,8 +98,8 @@ namespace Ts3Agent
                 int timesBefore = occ.TimesCalledInSick;
                 s.ClearExitReasons();
                 string thrown = "none";
-                try { fin.Invoke(i, null); }
-                catch (TargetInvocationException e) { thrown = e.InnerException != null ? e.InnerException.GetType().Name : e.GetType().Name; }
+                try { ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), i, fin))(); }  // bind-ok: concrete; hooked, so Invoke would throw
+                catch (Exception e) { thrown = e.GetType().Name; }
                 bool eaFlag = occ.IsFakeSickDay, calledInSick = (bool)typeof(Occupation).GetField("mCalledInSick", kSdfAll).GetValue(occ);  // CalledInSick has no getter
                 if (eaFlag) occ.IsFakeSickDay = false;  // the stuck flag of the bug (every rabbit-hole exit throws): not left behind
                 sSdfFacts = s.FullName + " (" + occ.GetType().Name + (sSdfJoined.Length > 0 ? ", joined" : "") + ", no workplace) fake sick call finished: threw " + thrown
