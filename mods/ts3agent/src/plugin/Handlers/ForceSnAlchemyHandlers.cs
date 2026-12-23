@@ -166,7 +166,9 @@ namespace Ts3Agent
                     sFsaPotion = FsaMake("VampiricSunscreenPotion", false, sFsaA);
                     foreach (AlchemyRecipe x in AlchemyRecipe.AlchemyRecipes)  // any elixir this Sim may drink
                         if (x.Category == AlchemyRecipe.AlchemyRecipeCategory.PotionDrink && x.CanSimConsumeAlchemyRecipe(sFsaA)) { sFsaPotion.Destroy(); sFsaPotion = FsaMake(x.Key, false, sFsaA); break; }
-                    if (sFsaPotion.TheAlchemyRecipe.Category != AlchemyRecipe.AlchemyRecipeCategory.PotionDrink || !sFsaA.Inventory.TryToAdd(sFsaPotion)) throw new McpException("potionreset_force: no elixir this Sim can drink");
+                    if (sFsaPotion.TheAlchemyRecipe.Category != AlchemyRecipe.AlchemyRecipeCategory.PotionDrink) throw new McpException("potionreset_force: no elixir this Sim can drink");
+                    // TryToAdd destroys an elixir given to an NPC and still says true
+                    if (!sFsaA.Inventory.TryToAddTemporary(sFsaPotion) || sFsaPotion.HasBeenDestroyed || !sFsaPotion.InInventory) throw new McpException("potionreset_force: the elixir did not stay in the inventory");
                     sFsaA.InteractionQueue.CancelAllInteractions();
                     break;
                 case 1:
