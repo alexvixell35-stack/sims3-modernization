@@ -48,14 +48,15 @@ namespace Ts3Fixes
 
         static Dictionary<Type, int> sLjnOrders = new Dictionary<Type, int>();  // replaced as a whole, never changed: read by the background scorer
         static string sLjnMissing = "";
-        static readonly FieldInfo sLjnRemind = typeof(VenueFlowUtility).GetField("mRemindVenueGuestsToLeave", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo sLjnRemind = typeof(VenueFlowUtility).GetField("mRemindVenueGuestsToLeave", BindingFlags.Instance | BindingFlags.NonPublic),
+            sLjnTimers = typeof(AlarmManager).GetField("mTimers", BindingFlags.Instance | BindingFlags.NonPublic);
 
         static void ApplyLotJoin()
         {
             LjnFind();
             AutonomyT.GetJoiningInAutonomyMultiplier(null, new List<Sim>());  // prepared here, not first on the background scorer
             Patch(typeof(AutonomyT), "CalculateScoreForObjectInteraction", new Type[] { typeof(InteractionObjectPair), typeof(ScoreDebugInfo).MakeByRefType() }, typeof(LjnScoreHook), "ScoreHook", "ScoreOrig");
-            if (sLjnRemind == null) AppliedLog().Add("venueorphan: VenueFlowUtility.mRemindVenueGuestsToLeave was not found, not patched");
+            if (sLjnRemind == null || sLjnTimers == null) AppliedLog().Add("venueorphan: VenueFlowUtility.mRemindVenueGuestsToLeave or AlarmManager.mTimers was not found, not patched");
             else Patch(typeof(VenueFlowUtility), "OnClose", Type.EmptyTypes, typeof(LjnCloseHook), "CloseHook", "CloseOrig");
             World.OnWorldLoadFinishedEventHandler -= LjnWorldLoaded;
             World.OnWorldLoadFinishedEventHandler += LjnWorldLoaded;
@@ -139,7 +140,8 @@ namespace Ts3Fixes
             try
             {
                 AlarmHandle h = (AlarmHandle)sLjnRemind.GetValue(v);
-                if (!(AlarmManager.Global.GetTimeLeft(h, TimeUnit.Minutes) > 0f)) return;  // none, or already stopped
+                System.Collections.IDictionary t = sLjnTimers.GetValue(AlarmManager.Global) as System.Collections.IDictionary;
+                if (t == null || !t.Contains(h)) return;  // none, or already stopped
                 bool on = ShortcutOn("venueorphan");
                 PatchCounters()[on ? kLjnVenue + 1 : kLjnVenue]++;
                 if (!on) return;

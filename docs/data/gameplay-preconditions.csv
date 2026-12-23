@@ -343,3 +343,5 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+watchjoin_force,ForceLotJoinHandlers,Live,"none (forced repro, test set-up): four made objects, a townie is put on their use list, another is asked for his score; all removed",stress,,handler,none
+venueorphan_force,ForceLotJoinHandlers,Live,"none (forced repro, test set-up): a kind of venue without a lot here closes twice and opens; its alarms are removed",stress,,handler,none

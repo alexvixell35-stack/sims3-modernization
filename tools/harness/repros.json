@@ -270679,6 +270679,358 @@
     ]
   },
   {
+    "id": "watchjoin-force",
+    "bug": "watching or joining others is scored as if the object were taken (docs/12393)",
+    "fix": "ts3fixes LotJoin.cs: watchjoin (default on, EA bug fix), docs/12393",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12393, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119391 up). on: 'verdict: FIXED' (fixed 119392 up). errors 119393 = 0.",
+    "switches": [
+      "watchjoin"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WatchjoinCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "watchjoin": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"watchjoin\":false"
+      },
+      {
+        "cmd": "watchjoin_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WatchjoinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "watchjoin": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"watchjoin\":true"
+      },
+      {
+        "cmd": "watchjoin_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WatchjoinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "watchjoin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "watchjoin": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "watchjoin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"watchjoin force (switch off): of 20 invitations 11 with nothing to do, 0 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"watchjoin force (switch on): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"watchjoin force (switch off): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"watchjoin force (switch on): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"watchjoin force (switch off): of 20 invitations 11 with nothing to do, 0 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"watchjoin force (switch off): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "watchjoin result (switch off): would 119391=1, fixed 119392=0, errors 119393=0"
+        ],
+        "noMatch": [
+          "watchjoin result (switch on): would 119391=1, fixed 119392=1, errors 119393=0",
+          "watchjoin result (switch off): would 119391=0, fixed 119392=0, errors 119393=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "watchjoin result (switch on): would 119391=1, fixed 119392=1, errors 119393=0"
+        ],
+        "noMatch": [
+          "watchjoin result (switch off): would 119391=1, fixed 119392=0, errors 119393=0",
+          "watchjoin result (switch on): would 119391=1, fixed 119392=1, errors 119393=2",
+          "watchjoin result (switch on): would 119391=1, fixed 119392=0, errors 119393=0"
+        ]
+      },
+      "\"watchjoin\":false": {
+        "match": [
+          "{\"watchjoin\":false}"
+        ],
+        "noMatch": [
+          "{\"watchjoin\":true}"
+        ]
+      },
+      "\"watchjoin\":true": {
+        "match": [
+          "{\"watchjoin\":true}"
+        ],
+        "noMatch": [
+          "{\"watchjoin\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "watchjoin check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "watchjoin check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "venueorphan-force",
+    "bug": "a venue keeps sending guests out in opening hours after a bachelor party (docs/12393)",
+    "fix": "ts3fixes LotJoin.cs: venueorphan (default on, EA bug fix), docs/12393",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12393, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119394 up). on: 'verdict: FIXED' (fixed 119395 up). errors 119396 = 0.",
+    "switches": [
+      "venueorphan"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueorphanCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueorphan": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"venueorphan\":false"
+      },
+      {
+        "cmd": "venueorphan_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueorphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueorphan": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"venueorphan\":true"
+      },
+      {
+        "cmd": "venueorphan_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueorphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "venueorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "venueorphan": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "venueorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"venueorphan force (switch off): of 20 invitations 11 with nothing to do, 0 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"venueorphan force (switch on): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"venueorphan force (switch off): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"venueorphan force (switch on): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"venueorphan force (switch off): of 20 invitations 11 with nothing to do, 0 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"venueorphan force (switch off): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "venueorphan result (switch off): would 119394=1, fixed 119395=0, errors 119396=0"
+        ],
+        "noMatch": [
+          "venueorphan result (switch on): would 119394=1, fixed 119395=1, errors 119396=0",
+          "venueorphan result (switch off): would 119394=0, fixed 119395=0, errors 119396=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "venueorphan result (switch on): would 119394=1, fixed 119395=1, errors 119396=0"
+        ],
+        "noMatch": [
+          "venueorphan result (switch off): would 119394=1, fixed 119395=0, errors 119396=0",
+          "venueorphan result (switch on): would 119394=1, fixed 119395=1, errors 119396=2",
+          "venueorphan result (switch on): would 119394=1, fixed 119395=0, errors 119396=0"
+        ]
+      },
+      "\"venueorphan\":false": {
+        "match": [
+          "{\"venueorphan\":false}"
+        ],
+        "noMatch": [
+          "{\"venueorphan\":true}"
+        ]
+      },
+      "\"venueorphan\":true": {
+        "match": [
+          "{\"venueorphan\":true}"
+        ],
+        "noMatch": [
+          "{\"venueorphan\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "venueorphan check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "venueorphan check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
