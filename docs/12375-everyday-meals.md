@@ -28,4 +28,4 @@ No tuning value changes. All code claims are [verified, decompiled] unless marke
 `mealchatorder-force`, `dishwasherabsolve-force`, queue `everyday-1223`. Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
 - `mealchatorder-force` asks EA's step directly, with different orders in the queue. No meal is eaten and nobody sits at a table; the plate afterwards is not shown.
-- `dishwasherabsolve-force` runs three real washes: finished, broken off, without trouble. It needs an awake child or teen in the played household. The food synthesizer is not shown.
+- `dishwasherabsolve-force` runs three real washes: finished, broken off, without trouble. It needs an awake child or teen in the played household; without one the setup makes a test child, and undo takes it away. The food synthesizer is not shown.

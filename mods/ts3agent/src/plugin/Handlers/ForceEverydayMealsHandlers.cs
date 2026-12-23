@@ -14,6 +14,7 @@ using Sims3.Gameplay.Objects.Appliances;
 using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
@@ -31,6 +32,7 @@ namespace Ts3Agent
         static readonly List<GameObject> sFevPlates = new List<GameObject>();
         static float sFevWas, sFevRow, sFevMark, sFevFull, sFevBroken;
         static string sFevWhat;
+        static SimDescription sFevChild;  // made here when the household has nobody who can be in trouble
         static bool sFevBug, sFevCtl, sFevGone1, sFevStopped;
 
         static void RegisterForceEverydayMeals()
@@ -112,11 +114,42 @@ namespace Ts3Agent
         // ---- dishwasherabsolve: three real washes ---------------------------------------------------------------------------
         static void FevWashSetup()
         {
+            FevWashFind();
+            if (sFevSim == null) { FevChild(); FevWashFind(); }
+            if (sFevSim == null) throw new McpException("setup: no awake child or teen of the played household on a lot with a working dishwasher" + (sFevChild == null ? "" : ", a test child was made") + " (Generations; buy_object type Dishwasher first)");
+            FevWashReady();
+        }
+
+        // A child of the played household beside one of its Sims on a lot with a dishwasher; undo takes it away again.
+        static void FevChild()
+        {
+            Household h = Household.ActiveHousehold;
+            Sim near = null;
+            foreach (Sim s in h.Sims)
+                if (near == null && s != null && !s.HasBeenDestroyed && s.InWorld && s.LotCurrent != null && s.LotCurrent.GetObjects<Dishwasher>().Length > 0) near = s;
+            if (near == null) throw new McpException("setup: nobody of the played household is on a lot with a dishwasher");
+            SimDescription d = Sims3.Gameplay.CAS.Genetics.MakeSim(CASAgeGenderFlags.Child, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+            if (d == null) throw new McpException("setup: no test child was made");
+            d.FirstName = "Test"; d.LastName = "Child";
+            sFevChild = d;
+            h.Add(d);
+            World.FindGoodLocationParams f = new World.FindGoodLocationParams(near.Position);
+            f.RequiredRoomID = near.RoomId;
+            Vector3 pos, fwd;
+            if (!GlobalFunctions.FindGoodLocation(near, f, out pos, out fwd)) pos = near.Position;
+            if (d.Instantiate(pos) == null) throw new McpException("setup: the test child did not come into the world");
+        }
+
+        static void FevWashFind()
+        {
             foreach (Sim s in Household.ActiveHousehold.Sims)
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.CanBePunished && !s.IsSleeping && s.LotCurrent != null)
                     foreach (Dishwasher d in s.LotCurrent.GetObjects<Dishwasher>())
                         if (sFevSim == null && d.InWorld && !d.Repairable.Broken) { sFevSim = s; sFevWasher = d; }
-            if (sFevSim == null) throw new McpException("setup: no awake child or teen of the played household on a lot with a working dishwasher (Generations; buy_object Dishwasher first)");
+        }
+
+        static void FevWashReady()
+        {
             object[] row = { Punishment.AbsolvingActionType.DoingDishes, 0f };
             typeof(Punishment).GetMethod("TryGetTroublePointsForAbsolvingAction", kFevAll).Invoke(null, row);
             sFevRow = (float)row[1];
@@ -177,6 +210,13 @@ namespace Ts3Agent
             foreach (GameObject g in sFevPlates) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFevPlates.Clear();
             if (sFevFood != null && !sFevFood.HasBeenDestroyed) sFevFood.Destroy();
+            if (sFevChild != null)
+            {
+                if (sFevChild.CreatedSim != null && !sFevChild.CreatedSim.HasBeenDestroyed) sFevChild.CreatedSim.Destroy();
+                if (sFevChild.Household != null) sFevChild.Household.Remove(sFevChild);
+                sFevChild.Dispose();
+                sFevChild = null;
+            }
             sFevSim = null; sFevFood = null; sFevWasher = null; sFevBase = null; sFevWhat = null;
             sFevWas = sFevRow = sFevMark = sFevFull = sFevBroken = 0f; sFevBug = sFevCtl = sFevGone1 = sFevStopped = false;
         }

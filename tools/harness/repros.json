@@ -270905,7 +270905,7 @@
     "bug": "a finished wash in the dishwasher does not count for a child or teen in trouble (docs/12375)",
     "fix": "ts3fixes EverydayMeals.cs: dishwasherabsolve (default on, EA bug fix), docs/12375",
     "save": "Baseline-BP-Spring",
-    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12375, Repros.",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12375, Repros. Without an awake child or teen in the played household the setup makes a test child; undo takes it away.",
     "expect": "off: 'verdict: BROKEN' (would 118764 up). on: 'verdict: FIXED' (fixed 118765 up). errors 118766 = 0.",
     "switches": [
       "dishwasherabsolve"
@@ -270914,8 +270914,8 @@
       {
         "cmd": "buy_object",
         "args": {
-          "name": "Dishwasher",
-          "nth": 0,
+          "type": "Dishwasher",
+          "name": "dishwasher",
           "free": true
         },
         "waitS": 3,
