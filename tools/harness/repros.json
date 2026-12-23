@@ -270679,6 +270679,192 @@
     ]
   },
   {
+    "id": "werewolfbiteelig-force",
+    "bug": "BuffOnceBittenTwiceShy.ShouldAdd / OnRemoval test only 'no occult yet': a werewolf bite turns a ghost or a pregnant Sim into a werewolf, which EA's own OccultWerewolf.CanBecomeWerewolf refuses (docs/2068)",
+    "fix": "ts3fixes WerewolfFix1215.cs: werewolfbiteelig + werewolfbiteelighh (default on, EA bug), docs/2068",
+    "save": "Baseline-BP-Spring (Supernatural loaded; any human NPC young adult or older)",
+    "note": "Case trace: the bite's SocialCallback adds the buff with BuffManager.AddElement -> AddBuff -> Buff.ShouldAdd; BuffOnceBittenTwiceShy.ShouldAdd refuses only a Grim Reaper or a Sim with an occult, then Buff.ShouldAdd checks only the buff's disallowed occults (a ghost flag is not an occult type), so nothing later refuses a ghost; OnRemoval then adds the werewolf occult. The force step flags a plain NPC a ghost (SimDescription.IsGhost, the flag CanBecomeWerewolf reads) for one synchronous call of EA's ShouldAdd on that NPC's BuffManager and puts the flag back; no buff and no occult is added. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 24240 up; on fixed 24241 (NPC) up; errors 24243 = 0.",
+    "switches": [
+      "werewolfbiteelig",
+      "werewolfbiteelighh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "werewolfbiteelig": false,
+          "werewolfbiteelighh": false
+        },
+        "mustMatch": "\"werewolfbiteelig\":false",
+        "waitS": 1,
+        "note": "arm off (werewolfbiteelighh too)"
+      },
+      {
+        "cmd": "werewolfbiteelig_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a plain human NPC young adult or older"
+      },
+      {
+        "cmd": "werewolfbiteelig_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: NPC flagged ghost for one call of EA's BuffOnceBittenTwiceShy.ShouldAdd, flag put back"
+      },
+      {
+        "cmd": "werewolfbiteelig_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WerewolfFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "werewolfbiteelig": true,
+          "werewolfbiteelighh": true
+        },
+        "mustMatch": "\"werewolfbiteelig\":true",
+        "waitS": 1,
+        "note": "arm on (werewolfbiteelighh too)"
+      },
+      {
+        "cmd": "werewolfbiteelig_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a plain human NPC young adult or older"
+      },
+      {
+        "cmd": "werewolfbiteelig_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: NPC flagged ghost for one call of EA's BuffOnceBittenTwiceShy.ShouldAdd, flag put back"
+      },
+      {
+        "cmd": "werewolfbiteelig_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WerewolfFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "werewolfbiteelig": true,
+          "werewolfbiteelighh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "werewolfbiteelig": true,
+          "werewolfbiteelighh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"werewolfbiteelig force (switch off): Ann Lee flagged ghost; CanBecomeWerewolf False, bite buff ShouldAdd True; would 1, refused 0, errors 0; verdict: BROKEN\",\"would_24240\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"werewolfbiteelig force (switch on): Ann Lee flagged ghost; CanBecomeWerewolf False, bite buff ShouldAdd False; would 0, refused 1, errors 0; verdict: FIXED\",\"would_24240\":0}",
+          "{\"line\":\"werewolfbiteelig force (switch off): Ann Lee flagged ghost; CanBecomeWerewolf False, bite buff ShouldAdd True; would 1, refused 0, errors 0; verdict: NOBUG\",\"would_24240\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"werewolfbiteelig force (switch on): Ann Lee flagged ghost; CanBecomeWerewolf False, bite buff ShouldAdd False; would 0, refused 1, errors 0; verdict: FIXED\",\"would_24240\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"werewolfbiteelig force (switch off): Ann Lee flagged ghost; CanBecomeWerewolf False, bite buff ShouldAdd True; would 1, refused 0, errors 0; verdict: BROKEN\",\"would_24240\":1}",
+          "{\"line\":\"werewolfbiteelig force (switch on): Ann Lee flagged ghost; CanBecomeWerewolf False, bite buff ShouldAdd False; would 0, refused 1, errors 0; verdict: NOBUG\",\"would_24240\":0}"
+        ]
+      },
+      "\"werewolfbiteelig\":false": {
+        "match": [
+          "{\"werewolfbiteelig\":false,\"werewolfbiteelighh\":false}"
+        ],
+        "noMatch": [
+          "{\"werewolfbiteelig\":true}"
+        ]
+      },
+      "\"werewolfbiteelig\":true": {
+        "match": [
+          "{\"werewolfbiteelig\":true,\"werewolfbiteelighh\":true}"
+        ],
+        "noMatch": [
+          "{\"werewolfbiteelig\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "werewolfbiteelig result (switch off): would 24240=1, fixed 24241=0, fixed hh 24242=0, errors 24243=0, turn skipped 24244=0, would turn 24245=0"
+        ],
+        "noMatch": [
+          "werewolfbiteelig result (switch on): would 24240=1, fixed 24241=1, fixed hh 24242=0, errors 24243=0, turn skipped 24244=0, would turn 24245=0",
+          "werewolfbiteelig result (switch off): would 24240=0, fixed 24241=0, fixed hh 24242=0, errors 24243=0, turn skipped 24244=0, would turn 24245=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "werewolfbiteelig result (switch on): would 24240=1, fixed 24241=1, fixed hh 24242=0, errors 24243=0, turn skipped 24244=0, would turn 24245=0"
+        ],
+        "noMatch": [
+          "werewolfbiteelig result (switch on): would 24240=1, fixed 24241=0, fixed hh 24242=0, errors 24243=0, turn skipped 24244=0, would turn 24245=0",
+          "werewolfbiteelig result (switch on): would 24240=1, fixed 24241=1, fixed hh 24242=0, errors 24243=2, turn skipped 24244=0, would turn 24245=0",
+          "werewolfbiteelig result (switch off): would 24240=1, fixed 24241=0, fixed hh 24242=0, errors 24243=0, turn skipped 24244=0, would turn 24245=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,191 +274049,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "werewolfbiteelig-force",
-    "bug": "BuffOnceBittenTwiceShy.ShouldAdd / OnRemoval test only 'no occult yet': a werewolf bite turns a ghost or a pregnant Sim into a werewolf, which EA's own OccultWerewolf.CanBecomeWerewolf refuses (docs/2068)",
-    "fix": "ts3fixes WerewolfFix1215.cs: werewolfbiteelig + werewolfbiteelighh (default on, EA bug), docs/2068",
-    "save": "Baseline-BP-Spring (Supernatural loaded; any human NPC young adult or older)",
-    "note": "Case trace: the bite's SocialCallback adds the buff with BuffManager.AddElement -> AddBuff -> Buff.ShouldAdd; BuffOnceBittenTwiceShy.ShouldAdd refuses only a Grim Reaper or a Sim with an occult, then Buff.ShouldAdd checks only the buff's disallowed occults (a ghost flag is not an occult type), so nothing later refuses a ghost; OnRemoval then adds the werewolf occult. The force step flags a plain NPC a ghost (SimDescription.IsGhost, the flag CanBecomeWerewolf reads) for one synchronous call of EA's ShouldAdd on that NPC's BuffManager and puts the flag back; no buff and no occult is added. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 24240 up; on fixed 24241 (NPC) up; errors 24243 = 0.",
-    "switches": [
-      "werewolfbiteelig",
-      "werewolfbiteelighh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "werewolfbiteelig": false,
-          "werewolfbiteelighh": false
-        },
-        "mustMatch": "\"werewolfbiteelig\":false",
-        "waitS": 1,
-        "note": "arm off (werewolfbiteelighh too)"
-      },
-      {
-        "cmd": "werewolfbiteelig_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a plain human NPC young adult or older"
-      },
-      {
-        "cmd": "werewolfbiteelig_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: NPC flagged ghost for one call of EA's BuffOnceBittenTwiceShy.ShouldAdd, flag put back"
-      },
-      {
-        "cmd": "werewolfbiteelig_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WerewolfFix1215Check",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "werewolfbiteelig": true,
-          "werewolfbiteelighh": true
-        },
-        "mustMatch": "\"werewolfbiteelig\":true",
-        "waitS": 1,
-        "note": "arm on (werewolfbiteelighh too)"
-      },
-      {
-        "cmd": "werewolfbiteelig_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a plain human NPC young adult or older"
-      },
-      {
-        "cmd": "werewolfbiteelig_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: NPC flagged ghost for one call of EA's BuffOnceBittenTwiceShy.ShouldAdd, flag put back"
-      },
-      {
-        "cmd": "werewolfbiteelig_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WerewolfFix1215Check",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "werewolfbiteelig": true,
-          "werewolfbiteelighh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "werewolfbiteelig": true,
-          "werewolfbiteelighh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"werewolfbiteelig force (switch off): Ann Lee flagged ghost; CanBecomeWerewolf False, bite buff ShouldAdd True; would 1, refused 0, errors 0; verdict: BROKEN\",\"would_24240\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"werewolfbiteelig force (switch on): Ann Lee flagged ghost; CanBecomeWerewolf False, bite buff ShouldAdd False; would 0, refused 1, errors 0; verdict: FIXED\",\"would_24240\":0}",
-          "{\"line\":\"werewolfbiteelig force (switch off): Ann Lee flagged ghost; CanBecomeWerewolf False, bite buff ShouldAdd True; would 1, refused 0, errors 0; verdict: NOBUG\",\"would_24240\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"werewolfbiteelig force (switch on): Ann Lee flagged ghost; CanBecomeWerewolf False, bite buff ShouldAdd False; would 0, refused 1, errors 0; verdict: FIXED\",\"would_24240\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"werewolfbiteelig force (switch off): Ann Lee flagged ghost; CanBecomeWerewolf False, bite buff ShouldAdd True; would 1, refused 0, errors 0; verdict: BROKEN\",\"would_24240\":1}",
-          "{\"line\":\"werewolfbiteelig force (switch on): Ann Lee flagged ghost; CanBecomeWerewolf False, bite buff ShouldAdd False; would 0, refused 1, errors 0; verdict: NOBUG\",\"would_24240\":0}"
-        ]
-      },
-      "\"werewolfbiteelig\":false": {
-        "match": [
-          "{\"werewolfbiteelig\":false,\"werewolfbiteelighh\":false}"
-        ],
-        "noMatch": [
-          "{\"werewolfbiteelig\":true}"
-        ]
-      },
-      "\"werewolfbiteelig\":true": {
-        "match": [
-          "{\"werewolfbiteelig\":true,\"werewolfbiteelighh\":true}"
-        ],
-        "noMatch": [
-          "{\"werewolfbiteelig\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "werewolfbiteelig result (switch off): would 24240=1, fixed 24241=0, fixed hh 24242=0, errors 24243=0, turn skipped 24244=0, would turn 24245=0"
-        ],
-        "noMatch": [
-          "werewolfbiteelig result (switch on): would 24240=1, fixed 24241=1, fixed hh 24242=0, errors 24243=0, turn skipped 24244=0, would turn 24245=0",
-          "werewolfbiteelig result (switch off): would 24240=0, fixed 24241=0, fixed hh 24242=0, errors 24243=0, turn skipped 24244=0, would turn 24245=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "werewolfbiteelig result (switch on): would 24240=1, fixed 24241=1, fixed hh 24242=0, errors 24243=0, turn skipped 24244=0, would turn 24245=0"
-        ],
-        "noMatch": [
-          "werewolfbiteelig result (switch on): would 24240=1, fixed 24241=0, fixed hh 24242=0, errors 24243=0, turn skipped 24244=0, would turn 24245=0",
-          "werewolfbiteelig result (switch on): would 24240=1, fixed 24241=1, fixed hh 24242=0, errors 24243=2, turn skipped 24244=0, would turn 24245=0",
-          "werewolfbiteelig result (switch off): would 24240=1, fixed 24241=0, fixed hh 24242=0, errors 24243=0, turn skipped 24244=0, would turn 24245=0"
-        ]
-      }
-    }
   }
 ]
