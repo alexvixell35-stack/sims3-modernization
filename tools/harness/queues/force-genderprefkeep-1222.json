@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-genderprefkeep",
-      "note": "[est 8 min] genderprefkeep off then on (runtime switch, default on): a real trip to France with one step towards men there, then home; off = BROKEN (would 113900), on = FIXED (fixed 113901).",
+      "note": "[est 40 min] genderprefkeep off then on (runtime switch, default on): a real trip to France with one step towards men there, then home; off = BROKEN (would 113900), on = FIXED (fixed 113901).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
