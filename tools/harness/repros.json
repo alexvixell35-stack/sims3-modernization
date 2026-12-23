@@ -270679,6 +270679,204 @@
     ]
   },
   {
+    "id": "ghostjobload-force",
+    "bug": "ActiveCareer.OnLoadFixup calls only CurrentJob.OnLoadFixup(); a set-up Ghost Hunter job that is not the current job keeps no scan / banish / exorcise / investigate interaction after a load, and GoToOccupationJobLocation returns early for a set-up job, so it can never be finished (docs/4801)",
+    "fix": "ts3fixes GhostJobLoad.cs (switch ghostjobload, tuning kGhostJobLoad, default on): after EA's OnLoadFixup, EA's GhostHunterJob.OnLoadFixup runs once for every other set-up Ghost Hunter job; ScanForGhosts.NumberOfInstances resets on world quit; counters 42410 would, 42411 fixed, 42412 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ActiveCareer.OnLoadFixup -> base (Occupation, XpBasedCareer: no job work) -> alarms -> `if (CurrentJob != null) CurrentJob.OnLoadFixup()`, no other job is touched. The step ghostjobload_force has an NPC adult with no job join EA's Ghost Hunter career, makes a customer job with EA's CreateRandomJobForCustomer and sets it up with EA's SetupTasks (no current job location, so it is not the current job), takes back the unsaved Scan count a load loses, runs EA's OnLoadFixup(false) on the career and reads the counters, then removes the duplicate task listener that call added and the NPC quits (EA's LeaveJob shuts the job down). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm ghostjobload_would (42410) +1; on arm ghostjobload_fixed (42411) +1.",
+    "switches": [
+      "ghostjobload"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostjobload": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hooks stay installed)",
+        "mustMatch": "\"ghostjobload\":false"
+      },
+      {
+        "cmd": "ghostjobload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC Ghost Hunter with a set-up job that is not current"
+      },
+      {
+        "cmd": "ghostjobload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's load fixup, then the NPC quits"
+      },
+      {
+        "cmd": "ghostjobload_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA behaviour seen",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostJobLoadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostjobload": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"ghostjobload\":true"
+      },
+      {
+        "cmd": "ghostjobload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC Ghost Hunter with a set-up job that is not current"
+      },
+      {
+        "cmd": "ghostjobload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's load fixup, then the NPC quits"
+      },
+      {
+        "cmd": "ghostjobload_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: fixed",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostJobLoadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostjobload": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostjobload": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"ghostjobload\":false": {
+        "match": [
+          "{\"ghostjobload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostjobload\":true,\"x\":false}"
+        ]
+      },
+      "\"ghostjobload\":true": {
+        "match": [
+          "{\"ghostjobload\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"ghostjobload\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"ghostjobload force (switch off): load fixup with 1 set-up jobs not current, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ghostjobload force (switch on): load fixup with 1 set-up jobs not current, would +1, fixed +0, errors +0; verdict: FIXED\"}",
+          "{\"line\":\"ghostjobload force (switch off): load fixup with 1 set-up jobs not current, would +1, fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"ghostjobload force (switch on): load fixup with 1 set-up jobs not current, would +1, fixed +0, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ghostjobload force (switch off): load fixup with 1 set-up jobs not current, would +1, fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"ghostjobload force (switch on): load fixup with 1 set-up jobs not current, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostjobload result (switch off): would 42410=1, fixed 42411=0, errors 42412=0, resets 42413=0",
+          "\"ghostjobload result (switch off): would 42410=1, fixed 42411=0, errors 42412=0, resets 42413=0\""
+        ],
+        "noMatch": [
+          "ghostjobload result (switch off): would 42410=0, fixed 42411=0, errors 42412=0, resets 42413=0",
+          "ghostjobload result (switch on): would 42410=1, fixed 42411=2, errors 42412=0, resets 42413=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostjobload result (switch on): would 42410=1, fixed 42411=2, errors 42412=0, resets 42413=0",
+          "\"ghostjobload result (switch on): would 42410=1, fixed 42411=2, errors 42412=0, resets 42413=0\""
+        ],
+        "noMatch": [
+          "ghostjobload result (switch on): would 42410=1, fixed 42411=0, errors 42412=0, resets 42413=0",
+          "ghostjobload result (switch on): would 42410=1, fixed 42411=2, errors 42412=1, resets 42413=0",
+          "ghostjobload result (switch off): would 42410=1, fixed 42411=0, errors 42412=0, resets 42413=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,203 +274061,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "ghostjobload-force",
-    "bug": "ActiveCareer.OnLoadFixup calls only CurrentJob.OnLoadFixup(); a set-up Ghost Hunter job that is not the current job keeps no scan / banish / exorcise / investigate interaction after a load, and GoToOccupationJobLocation returns early for a set-up job, so it can never be finished (docs/4801)",
-    "fix": "ts3fixes GhostJobLoad.cs (switch ghostjobload, tuning kGhostJobLoad, default on): after EA's OnLoadFixup, EA's GhostHunterJob.OnLoadFixup runs once for every other set-up Ghost Hunter job; ScanForGhosts.NumberOfInstances resets on world quit; counters 42410 would, 42411 fixed, 42412 errors",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: ActiveCareer.OnLoadFixup -> base (Occupation, XpBasedCareer: no job work) -> alarms -> `if (CurrentJob != null) CurrentJob.OnLoadFixup()`, no other job is touched. The step ghostjobload_force has an NPC adult with no job join EA's Ghost Hunter career, makes a customer job with EA's CreateRandomJobForCustomer and sets it up with EA's SetupTasks (no current job location, so it is not the current job), takes back the unsaved Scan count a load loses, runs EA's OnLoadFixup(false) on the career and reads the counters, then removes the duplicate task listener that call added and the NPC quits (EA's LeaveJob shuts the job down). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm ghostjobload_would (42410) +1; on arm ghostjobload_fixed (42411) +1.",
-    "switches": [
-      "ghostjobload"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "setup": true,
-        "args": {
-          "enabled": false,
-          "sim": "household"
-        },
-        "waitS": 5,
-        "note": "household still, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostjobload": false
-        },
-        "waitS": 1,
-        "note": "off arm: runtime switch off (the hooks stay installed)",
-        "mustMatch": "\"ghostjobload\":false"
-      },
-      {
-        "cmd": "ghostjobload_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC Ghost Hunter with a set-up job that is not current"
-      },
-      {
-        "cmd": "ghostjobload_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's load fixup, then the NPC quits"
-      },
-      {
-        "cmd": "ghostjobload_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "off arm: EA behaviour seen",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhostJobLoadCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: would counter rose",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostjobload": true
-        },
-        "waitS": 1,
-        "note": "on arm",
-        "mustMatch": "\"ghostjobload\":true"
-      },
-      {
-        "cmd": "ghostjobload_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC Ghost Hunter with a set-up job that is not current"
-      },
-      {
-        "cmd": "ghostjobload_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's load fixup, then the NPC quits"
-      },
-      {
-        "cmd": "ghostjobload_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "on arm: fixed",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhostJobLoadCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: fixed counter rose, no errors",
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostjobload": true
-        },
-        "waitS": 1,
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ghostjobload": true
-        },
-        "waitS": 1,
-        "note": "default"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        },
-        "waitS": 1,
-        "note": "autonomy back on"
-      }
-    ],
-    "regexCases": {
-      "\"ghostjobload\":false": {
-        "match": [
-          "{\"ghostjobload\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ghostjobload\":true,\"x\":false}"
-        ]
-      },
-      "\"ghostjobload\":true": {
-        "match": [
-          "{\"ghostjobload\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"ghostjobload\":false,\"x\":true}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"ghostjobload force (switch off): load fixup with 1 set-up jobs not current, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ghostjobload force (switch on): load fixup with 1 set-up jobs not current, would +1, fixed +0, errors +0; verdict: FIXED\"}",
-          "{\"line\":\"ghostjobload force (switch off): load fixup with 1 set-up jobs not current, would +1, fixed +0, errors +0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"ghostjobload force (switch on): load fixup with 1 set-up jobs not current, would +1, fixed +0, errors +0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ghostjobload force (switch off): load fixup with 1 set-up jobs not current, would +1, fixed +0, errors +0; verdict: BROKEN\"}",
-          "{\"line\":\"ghostjobload force (switch on): load fixup with 1 set-up jobs not current, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ghostjobload result (switch off): would 42410=1, fixed 42411=0, errors 42412=0, resets 42413=0",
-          "\"ghostjobload result (switch off): would 42410=1, fixed 42411=0, errors 42412=0, resets 42413=0\""
-        ],
-        "noMatch": [
-          "ghostjobload result (switch off): would 42410=0, fixed 42411=0, errors 42412=0, resets 42413=0",
-          "ghostjobload result (switch on): would 42410=1, fixed 42411=2, errors 42412=0, resets 42413=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ghostjobload result (switch on): would 42410=1, fixed 42411=2, errors 42412=0, resets 42413=0",
-          "\"ghostjobload result (switch on): would 42410=1, fixed 42411=2, errors 42412=0, resets 42413=0\""
-        ],
-        "noMatch": [
-          "ghostjobload result (switch on): would 42410=1, fixed 42411=0, errors 42412=0, resets 42413=0",
-          "ghostjobload result (switch on): would 42410=1, fixed 42411=2, errors 42412=1, resets 42413=0",
-          "ghostjobload result (switch off): would 42410=1, fixed 42411=0, errors 42412=0, resets 42413=0"
-        ]
-      }
-    }
   }
 ]
