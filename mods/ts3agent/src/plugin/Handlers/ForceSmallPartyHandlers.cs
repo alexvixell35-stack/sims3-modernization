@@ -164,12 +164,13 @@ namespace Ts3Agent
             {
                 try
                 {
+                    DialogExpect(new Args(new Dictionary<string, object> { { "seconds", 60 } }));  // else the harness's autopilot answers the party dialog first
                     string what = "";
                     int right = 0, houses = 0;
                     for (int i = 0; i < kinds.Length; i++)
                     {
                         PartyPickerDialog.PartyInfo info = PartyPickerDialog.Show(kinds[i], new List<PhoneSimPicker.SimPickerInfo>(), thumb, true, 23f, 5f, -1f, -1f, PartyPickerDialog.ClothingType.kNone, false);
-                        if (info == null || info.PartyType != kinds[i]) { sFsmqFail = "the party dialog was closed without Okay, or for another party: " + kinds[i]; return; }
+                        if (info == null || info.PartyType != kinds[i]) { sFsmqFail = "the party dialog was closed without Okay, or for another party: " + kinds[i] + (info == null ? ", closed" : ", got " + info.PartyType); return; }
                         float used = HouseParty.HousePartyParams.PercentageChanceOfBringingAFriend;
                         float shipped = i == 3 ? house : ((PartyParams)FsmqField(own[i], field[i]).GetValue(null)).PercentageChanceOfBringingAFriend;
                         what += (i > 0 ? ", " : "") + kinds[i] + " own " + shipped + " used " + used;
