@@ -283,6 +283,7 @@ namespace Ts3Fixes
         // and the journal (base copy) credits the harvester. The rest is EA's order. Counters: [3208] extras kept / journals
         // credited to the harvester, [3209] extras lost (switch off), [3210] errors.
         static readonly MethodInfo sHeHarvest = B12M(typeof(HarvestPlant), "HarvestHarvestable", typeof(GameObject), typeof(Sim), typeof(BurglarSituation));
+        delegate void HeManipFn(Sim actor, GameObject g);
         static readonly MethodInfo sHeManip = B12M(typeof(HarvestPlant), "ManipulateHarvestable", typeof(Sim), typeof(GameObject));
         static readonly MethodInfo sHeJournal = B12M(typeof(HarvestPlant), "UpdateGardeningSkillJournal", typeof(Sims3.Gameplay.Skills.Gardening), typeof(PlantDefinition), typeof(List<GameObject>));
         static Sim sHeActor;  // the harvester while our DoHarvest runs (sim thread only)
@@ -338,7 +339,7 @@ namespace Ts3Fixes
                 if (science != null && RandomUtil.RandomChance01(ScienceSkill.kSuccessRateBonusesGardening[science.SkillLevel]))
                     HeAddExtras(hp, actor, burglarSituation, ScienceSkill.kNumExtraHarvestables[science.SkillLevel], list);
                 if (list.Count == 0) return false;
-                foreach (GameObject g in list) sHeManip.Invoke(hp, new object[] { actor, g });
+                foreach (GameObject g in list) ((HeManipFn)Fixes.Bind(typeof(HeManipFn), hp, sHeManip))(actor, g);
                 Sims3.Gameplay.Skills.Gardening skill = actor.SkillManager.GetSkill<Sims3.Gameplay.Skills.Gardening>(SkillNames.Gardening);
                 Collecting collecting = actor.SkillManager.GetSkill<Collecting>(SkillNames.Collecting);
                 int difficulty = hp.PlantDef.GetSkillDifficulty();
