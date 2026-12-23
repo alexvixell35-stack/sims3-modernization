@@ -129,8 +129,8 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFkpSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FkpUndo(); sFkpSet = true; FkpSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFkpSet; FkpUndo(); return r; }
+            if (op == "setup") { FkpUndo(a); sFkpSet = true; FkpSetup(part, r, a); return r; }
+            if (op == "undo") { r["undone"] = sFkpSet; FkpUndo(a); return r; }
             if (!sFkpSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 100084) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -148,7 +148,7 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FkpSetup(int part, Dictionary<string, object> r)
+        static void FkpSetup(int part, Dictionary<string, object> r, Args a)
         {
             string sw = kFkpSwitch[part];
             switch (sw)
@@ -183,6 +183,7 @@ namespace Ts3Agent
                     if (home.Count < 2) throw new McpException("holidayselect_force: the household needs two Sims");
                     sFkpWas = PlumbBob.SelectedActor;
                     sFkpSim = home[home.Count - 1];  // not the first of the household
+                    Util.SelectGuard(sFkpSim, a);
                     PlumbBob.SelectActor(sFkpSim);
                     break;
                 }
@@ -274,7 +275,7 @@ namespace Ts3Agent
             return sFkpWhat;
         }
 
-        static void FkpUndo()
+        static void FkpUndo(Args a)
         {
             if (sFkpPet != null && SimDescription.Find(sFkpId) != null)
             {
@@ -282,7 +283,7 @@ namespace Ts3Agent
                 if (sFkpPet.Household != null) sFkpPet.Household.Remove(sFkpPet);
                 sFkpPet.Dispose();
             }
-            if (sFkpWas != null && !sFkpWas.HasBeenDestroyed) PlumbBob.SelectActor(sFkpWas);
+            if (sFkpWas != null && !sFkpWas.HasBeenDestroyed && sFkpWas.Household == Household.ActiveHousehold) { Util.SelectGuard(sFkpWas, a); PlumbBob.SelectActor(sFkpWas); }
             foreach (GameObject o in sFkpMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFkpMade.Clear();
             sFkpPet = null; sFkpId = 0; sFkpLitter = null; sFkpHunt = null; sFkpFound = sFkpLeft = null; sFkpSim = sFkpWas = null; sFkpHall = null; sFkpWhat = null; sFkpBug = false;
