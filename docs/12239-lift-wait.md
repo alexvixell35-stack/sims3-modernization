@@ -52,8 +52,9 @@ it on this rule sees only what it left.
 ## 4. Repro
 
 `standwaitmutual-force` (Bridgeport save): two adults of the household at a free lift door, one 0.9 m in front of it, the other 2.5-4 m
-behind. The walker is sent to the other floor and takes the door's lane through EA's `LockRoutingLane` as soon as he walks; the other gets the
-same order and has to wait for that lane, in his way. The test takes the lane early; in a normal walk EA takes it later.
+behind. The state is made by the test: the walker (the one behind) gets the door's lane through EA's `LockRoutingLane` before anybody is ordered. The other
+is sent to the other floor and has to wait for that lane, in front of the door. When he stands in the game's lane wait, the walker gets the same order.
+From there the game's own code runs. In a normal walk EA takes the lane later. The rule's counters count for the whole town, so the test takes only what they gain while the walker is in the obstacle wait.
 
 - off: BROKEN when the walker stood 8 sim-minutes at one spot (our own limit; EA's wait is 20) and would went up.
 - on: FIXED when he reached the door or the lift and fixed went up.
@@ -61,7 +62,8 @@ same order and has to wait for that lane, in his way. The test takes the lane ea
 - `KEPT`: the rule saw the wait and left it to the game (for example, a Sim at the route's end). A gap in the rule at lifts, if it comes up.
 
 First run, 2026-12-23: NO CASE in the off arm, the on arm did not run. The game ran fast and the test looked once a second: the walker was at the door
-before the test took the lane. Now a task looks every tick, both get their order in the same tick, the walker starts up to 6 m off, and the game runs at normal speed. Not run since.
+before the test took the lane. Second run, 2026-12-23, both ordered in the same tick and watched every tick: no verdict again. The other stood 0.9 m from the door and took the lane first.
+Both times the test was at fault; the rule is unchanged. The set-up above has not run yet.
 
 The same load's log has the rule at work in ordinary play, switch on, outside the test: two townies near a portal, one on a visit to a bar and one on the way to a
 meal in a restaurant, walked on after 2.1 and 2.4 sim-minutes; in both cases the one Sim in the way stood in a walk of its own. So the case comes up in a normal game. The

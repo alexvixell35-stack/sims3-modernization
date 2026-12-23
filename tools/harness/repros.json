@@ -187,20 +187,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"standwaitmutual force (switch off): state made by the test: the walker holds the lift door's lane True, the other waits for it in his way; the walker got to the door False, stood 8.4 sim-min at one spot, 11.0 sim-min after the order; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"standwaitmutual force (switch off): state made by the test: the walker holds the lift door's lane True, the other waits for it True, the walker was in the game's obstacle wait True 0.9 m from him; the walker got to the door False, stood 8.4 sim-min at one spot, 11.0 sim-min after the order; would 1, fixed 0 while he waited (0 for others in town), kept 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"standwaitmutual force (switch on): state made by the test: the walker holds the lift door's lane True, the other waits for it in his way; the walker got to the door True, stood 0.6 sim-min at one spot, 3.0 sim-min after the order; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"standwaitmutual force (switch off): state made by the test: the walker holds the lift door's lane True, the other waits for it in his way; the walker got to the door False, stood 8.4 sim-min at one spot, 11.0 sim-min after the order; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"standwaitmutual force (switch on): state made by the test: the walker holds the lift door's lane True, the other waits for it True, the walker was in the game's obstacle wait True 0.9 m from him; the walker got to the door True, stood 0.6 sim-min at one spot, 3.0 sim-min after the order; would 0, fixed 1 while he waited (0 for others in town), kept 0, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"standwaitmutual force (switch off): state made by the test: the walker holds the lift door's lane True, the other waits for it True, the walker was in the game's obstacle wait True 0.9 m from him; the walker got to the door False, stood 8.4 sim-min at one spot, 11.0 sim-min after the order; would 1, fixed 0 while he waited (0 for others in town), kept 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"standwaitmutual force (switch on): state made by the test: the walker holds the lift door's lane True, the other waits for it in his way; the walker got to the door True, stood 0.6 sim-min at one spot, 3.0 sim-min after the order; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"standwaitmutual force (switch on): state made by the test: the walker holds the lift door's lane True, the other waits for it True, the walker was in the game's obstacle wait True 0.9 m from him; the walker got to the door True, stood 0.6 sim-min at one spot, 3.0 sim-min after the order; would 0, fixed 1 while he waited (0 for others in town), kept 0, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"standwaitmutual force (switch off): state made by the test: the walker holds the lift door's lane True, the other waits for it in his way; the walker got to the door False, stood 8.4 sim-min at one spot, 11.0 sim-min after the order; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"standwaitmutual force (switch on): state made by the test: the walker holds the lift door's lane True, the other waits for it in his way; the walker got to the door True, stood 0.6 sim-min at one spot, 3.0 sim-min after the order; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"standwaitmutual force (switch off): state made by the test: the walker holds the lift door's lane True, the other waits for it True, the walker was in the game's obstacle wait True 0.9 m from him; the walker got to the door False, stood 8.4 sim-min at one spot, 11.0 sim-min after the order; would 1, fixed 0 while he waited (0 for others in town), kept 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"standwaitmutual force (switch on): state made by the test: the walker holds the lift door's lane True, the other waits for it True, the walker was in the game's obstacle wait True 0.9 m from him; the walker got to the door True, stood 0.6 sim-min at one spot, 3.0 sim-min after the order; would 0, fixed 1 while he waited (0 for others in town), kept 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"standwaitmutual\":false": {
