@@ -1,6 +1,6 @@
 # 6803. Elixir and bot shop stock, the money challenge's fee cut, Gatherer space rocks (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ElixirShop.cs`, checks in `ElixirShopChecks.cs`.
+Status: `gathererrocks` proven in game 2026-12-23 (off value 54 = cost times rock type, on 230 = ten times 23, errors 0) and still off. The results of the other switches are in the PR. Source `mods/ts3fixes/src/ElixirShop.cs`, checks in `ElixirShopChecks.cs`.
 Each fix has its own switch. A swap is installed, with an original stub, only when its switch is on at load. No tuning value changes.
 All code claims are [verified, decompiled, shipped XML] unless marked otherwise.
 
@@ -47,11 +47,12 @@ Fix: the second factor counts as 1 while EA's daily sale runs. Nothing else read
 `Rock.AnalyzeMe` stores the rock's value and then multiplies a local by `GathererTraitSpaceRocksAnalyzeBetter`. The local only picks
 the notice, so a Gatherer is told "rare" about an ordinary rock. With the switch on, the value is multiplied as well.
 
-Off by default because EA's shipped factor is 10: space rocks would be worth ten times as much. The notice still shows the value from
-before the factor, because EA builds the text inside the same method.
+The factor is EA's shipped 10, used unchanged. Still off by default: the notice names the value from before the factor, because EA
+builds the text inside the same method. A Gatherer would read a tenth of what the rock is really worth. The notice has to name the new
+value first.
 
-Siblings ("computed, then unused"): the Gatherer's gem cut (#1142) and werewolf hunt (`gathererhunt`, docs/6100, off for the same
-reason). Insect, metal, harvest and seed quality apply theirs.
+Siblings ("computed, then unused"): the Gatherer's gem cut (#1142) and werewolf hunt (`gathererhunt`, docs/6100, on by
+default in #1639). Insect, metal, harvest and seed quality apply theirs.
 
 ## Works with
 
@@ -74,4 +75,4 @@ Off must read `verdict: BROKEN` with `would` up, on `verdict: FIXED` with `fixed
 repro does not make a real save and load, and the bot shop (same helper) is not forced.
 The proof for `shopstockorphan` is its repro with a real save and reload; the short one only empties the list by hand and counts nothing.
 
-Repro built, not yet run in game.
+`gathererrocks-force` ran on 2026-12-23: off BROKEN, on FIXED, errors 0.

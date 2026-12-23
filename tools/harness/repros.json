@@ -271091,7 +271091,7 @@
     "bug": "Rock.AnalyzeMe stores the value first and then multiplies a local by GathererTraitSpaceRocksAnalyzeBetter, which only picks the notice (docs/6803)",
     "fix": "ts3fixes ElixirShop.cs: gathererrocks (default off), docs/6803",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: mStoredCost is written once, before the trait test; RockGemMetalBase.Cost and Value read that field. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: mStoredCost is written once, before the trait test; RockGemMetalBase.Cost and Value read that field. Built 2026-12-22 from code, run in the game 2026-12-23: off BROKEN, on FIXED.",
     "expect": "off: 'verdict: BROKEN' (would 57066 up). on: 'verdict: FIXED' (fixed 57067 up). errors 57068 = 0.",
     "switches": [
       "gathererrocks"
