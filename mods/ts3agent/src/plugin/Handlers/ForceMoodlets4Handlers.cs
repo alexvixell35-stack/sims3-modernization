@@ -56,7 +56,7 @@ namespace Ts3Agent
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy
-                    && !s.SimDescription.IsImaginaryFriend && !s.SimDescription.IsBonehilda && s.OccultManager.CurrentOccultTypes == OccultTypes.None && s.Service == null && s.Household != null && s.LotCurrent != null && s.CurrentOutfitCategory == OutfitCategories.Everyday
+                    && !s.SimDescription.IsImaginaryFriend && !s.SimDescription.IsBonehilda && s.OccultManager.CurrentOccultTypes == Sims3.UI.Hud.OccultTypes.None && s.Service == null && s.Household != null && s.LotCurrent != null && s.CurrentOutfitCategory == OutfitCategories.Everyday
                     && !s.SimDescription.HasSpecialOutfit("UniversitySwag") && !s.DoesSimHaveTransformationBuff() && !s.OccultManager.DisallowClothesChange() && !s.BuffManager.DisallowClothesChange(OutfitCategories.Singed)
                     && !s.HasExitReason(ExitReason.Default) && !s.BuffManager.HasAnyElement(BuffNames.GotFleasHuman, BuffNames.Singed, BuffNames.SingedElectricity)) return s;
             throw new McpException("no adult townsperson in everyday clothes on a lot");
