@@ -270679,6 +270679,144 @@
     ]
   },
   {
+    "id": "privacyoutdoor-forced",
+    "bug": "A PrivacySituation (toilet, urinal, shower, bath) takes its room from the washer's RoomId and, while it runs, locks every portal into that room and bars other Sims from it. Nothing checks for indoors: a Sim at an outdoor shower or toilet is in room 0, the lot's whole outside, so doors and stairs into the outside are locked and the outside is barred for everyone else on that lot (Icopolis ico-1220r, Riverside Public Pool)",
+    "fix": "ts3fixes PrivacyOutdoor.cs: privacyoutdoor (default on after the in-game A/B), an outdoor privacy situation locks no portal and bars nobody",
+    "save": "Baseline-BP (base game only: GenericPrivacySituation and Lot.IsRoomRestricted are base-game; needs one human Sim standing outside and a second human Sim instantiated)",
+    "note": "Case trace (ilspycmd Sims3GameplaySystems PrivacySituation / GenericPrivacySituation / Lot): GenericPrivacySituation(Lot, params Sim[]) calls PrivacySituation(lot, syncTarget), whose RegisterCallbacks sets mRoomId = SyncTarget.RoomId and calls Lot.RegisterRoomRestrictionCheckCallback(mRoomId, OnAllowedInRoomCheck) with no indoor test; Lot.IsRoomRestricted(roomId, sim) calls every callback registered for that room. repro_privacyoutdoor builds the situation for a Sim standing outside (RoomIdIsOutside), asks EA's IsRoomRestricted(room, other Sim) once, then Exit()s it (CleanUp unregisters). The callback is swapped by PoHook.RoomHook: OFF counts would ([16360] privacyoutdoor_would, EA's answer kept), ON allows the Sim ([4127] privacyoutdoor_room). Start() is not called, so no ClearRoom shooing runs. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: privacyoutdoor_would >= 1, EA's behaviour kept; ON arm: privacyoutdoor_room >= 1; privacyoutdoor_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "privacyoutdoor_would>=1,privacyoutdoor_room>=1,privacyoutdoor_errors<1",
+    "regexCases": {
+      "\"privacyoutdoor\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"privacyoutdoor\":false,\"privacyoutdoor_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"privacyoutdoor\":true,\"privacyoutdoor_errors\":0}"
+        ]
+      },
+      "\"outside\":true": {
+        "match": [
+          "{\"outside\":true,\"room\":0,\"washer\":\"A B\",\"restricted\":true,\"exited\":true}"
+        ],
+        "noMatch": [
+          "{\"outside\":false}"
+        ]
+      },
+      "\"privacyoutdoor_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"privacyoutdoor_would\":1,\"privacyoutdoor_errors\":0}",
+          "{\"privacyoutdoor_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"privacyoutdoor_would\":0,\"privacyoutdoor_errors\":0}"
+        ]
+      },
+      "\"privacyoutdoor\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"privacyoutdoor\":true,\"privacyoutdoor_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"privacyoutdoor\":false,\"privacyoutdoor_errors\":0}"
+        ]
+      },
+      "\"privacyoutdoor_room\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"privacyoutdoor_room\":1,\"privacyoutdoor_errors\":0}",
+          "{\"privacyoutdoor_room\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"privacyoutdoor_room\":0,\"privacyoutdoor_errors\":0}"
+        ]
+      },
+      "\"privacyoutdoor_errors\":0[,}]": {
+        "match": [
+          "{\"privacyoutdoor_room\":1,\"privacyoutdoor_errors\":0,\"x\":1}",
+          "{\"privacyoutdoor_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"privacyoutdoor_room\":1,\"privacyoutdoor_errors\":3}",
+          "{\"privacyoutdoor_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "privacyoutdoor": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"privacyoutdoor\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_privacyoutdoor",
+        "args": {},
+        "waitS": 2,
+        "note": "OFF arm: EA's GenericPrivacySituation for a Sim standing outside, then EA's Lot.IsRoomRestricted for another Sim",
+        "mustMatch": "\"outside\":true",
+        "hollow": "no human Sim stood outside, the outdoor case was not built",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"privacyoutdoor_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "privacyoutdoor": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"privacyoutdoor\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_privacyoutdoor",
+        "args": {},
+        "waitS": 2,
+        "note": "ON arm: EA's GenericPrivacySituation for a Sim standing outside, then EA's Lot.IsRoomRestricted for another Sim (fresh state)",
+        "mustMatch": "\"outside\":true",
+        "hollow": "no human Sim stood outside, the outdoor case was not built",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"privacyoutdoor_room\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"privacyoutdoor_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "privacyoutdoor": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,143 +274001,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "privacyoutdoor-forced",
-    "bug": "A PrivacySituation (toilet, urinal, shower, bath) takes its room from the washer's RoomId and, while it runs, locks every portal into that room and bars other Sims from it. Nothing checks for indoors: a Sim at an outdoor shower or toilet is in room 0, the lot's whole outside, so doors and stairs into the outside are locked and the outside is barred for everyone else on that lot (Icopolis ico-1220r, Riverside Public Pool)",
-    "fix": "ts3fixes PrivacyOutdoor.cs: privacyoutdoor (default on after the in-game A/B), an outdoor privacy situation locks no portal and bars nobody",
-    "save": "Baseline-BP (base game only: GenericPrivacySituation and Lot.IsRoomRestricted are base-game; needs one human Sim standing outside and a second human Sim instantiated)",
-    "note": "Case trace (ilspycmd Sims3GameplaySystems PrivacySituation / GenericPrivacySituation / Lot): GenericPrivacySituation(Lot, params Sim[]) calls PrivacySituation(lot, syncTarget), whose RegisterCallbacks sets mRoomId = SyncTarget.RoomId and calls Lot.RegisterRoomRestrictionCheckCallback(mRoomId, OnAllowedInRoomCheck) with no indoor test; Lot.IsRoomRestricted(roomId, sim) calls every callback registered for that room. repro_privacyoutdoor builds the situation for a Sim standing outside (RoomIdIsOutside), asks EA's IsRoomRestricted(room, other Sim) once, then Exit()s it (CleanUp unregisters). The callback is swapped by PoHook.RoomHook: OFF counts would ([16360] privacyoutdoor_would, EA's answer kept), ON allows the Sim ([4127] privacyoutdoor_room). Start() is not called, so no ClearRoom shooing runs. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "OFF arm: privacyoutdoor_would >= 1, EA's behaviour kept; ON arm: privacyoutdoor_room >= 1; privacyoutdoor_errors 0. Built from code (repro-1221), not yet run in game.",
-    "fixesRequire": "privacyoutdoor_would>=1,privacyoutdoor_room>=1,privacyoutdoor_errors<1",
-    "regexCases": {
-      "\"privacyoutdoor\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"privacyoutdoor\":false,\"privacyoutdoor_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"privacyoutdoor\":true,\"privacyoutdoor_errors\":0}"
-        ]
-      },
-      "\"outside\":true": {
-        "match": [
-          "{\"outside\":true,\"room\":0,\"washer\":\"A B\",\"restricted\":true,\"exited\":true}"
-        ],
-        "noMatch": [
-          "{\"outside\":false}"
-        ]
-      },
-      "\"privacyoutdoor_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"privacyoutdoor_would\":1,\"privacyoutdoor_errors\":0}",
-          "{\"privacyoutdoor_would\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"privacyoutdoor_would\":0,\"privacyoutdoor_errors\":0}"
-        ]
-      },
-      "\"privacyoutdoor\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"privacyoutdoor\":true,\"privacyoutdoor_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"privacyoutdoor\":false,\"privacyoutdoor_errors\":0}"
-        ]
-      },
-      "\"privacyoutdoor_room\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"privacyoutdoor_room\":1,\"privacyoutdoor_errors\":0}",
-          "{\"privacyoutdoor_room\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"privacyoutdoor_room\":0,\"privacyoutdoor_errors\":0}"
-        ]
-      },
-      "\"privacyoutdoor_errors\":0[,}]": {
-        "match": [
-          "{\"privacyoutdoor_room\":1,\"privacyoutdoor_errors\":0,\"x\":1}",
-          "{\"privacyoutdoor_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"privacyoutdoor_room\":1,\"privacyoutdoor_errors\":3}",
-          "{\"privacyoutdoor_errors\":10}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "privacyoutdoor": false
-        },
-        "note": "OFF arm: switch read-back",
-        "mustMatch": "\"privacyoutdoor\":false",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_privacyoutdoor",
-        "args": {},
-        "waitS": 2,
-        "note": "OFF arm: EA's GenericPrivacySituation for a Sim standing outside, then EA's Lot.IsRoomRestricted for another Sim",
-        "mustMatch": "\"outside\":true",
-        "hollow": "no human Sim stood outside, the outdoor case was not built",
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "OFF: would-fix counted, EA's behaviour kept",
-        "mustMatch": "\"privacyoutdoor_would\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "privacyoutdoor": true
-        },
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"privacyoutdoor\":true",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_privacyoutdoor",
-        "args": {},
-        "waitS": 2,
-        "note": "ON arm: EA's GenericPrivacySituation for a Sim standing outside, then EA's Lot.IsRoomRestricted for another Sim (fresh state)",
-        "mustMatch": "\"outside\":true",
-        "hollow": "no human Sim stood outside, the outdoor case was not built",
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: fixed counted",
-        "mustMatch": "\"privacyoutdoor_room\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: errors 0",
-        "mustMatch": "\"privacyoutdoor_errors\":0[,}]",
-        "waitS": 1,
-        "max": 300
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "privacyoutdoor": true
-        },
-        "note": "back to the branch defaults (Instantiator.cs)",
-        "waitS": 1,
-        "max": 300
-      }
-    ]
   }
 ]
