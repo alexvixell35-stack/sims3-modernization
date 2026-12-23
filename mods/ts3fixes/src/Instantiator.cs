@@ -530,6 +530,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kMoveReachGuard = true;  // movereachguard (docs/2048): an exception in a move's arrival or wave callback is logged and EA's Exit() ends the move (EA: the move never ends); never household, selected or unknown-scope Sims
         [Tunable] public static bool kMoveReachGuardHh = true;   // movereachguardhh, default ON: movereachguard for the player's moves
         [Tunable] public static bool kMoveFlagKeep = false;  // moveflagkeep (docs/2048): the move-in-progress flag stays set while another move still walks (the marriage move's second group)
+        [Tunable] public static bool kBorrowHorse = true;  // ON by default; borrowhorse (docs/12316): a pregnant horse of another family is not offered to ride and never borrowed; a family member who swims is skipped when permission is asked
+        [Tunable] public static bool kGuardAsleep = true;  // ON by default; guardasleep (docs/12316): "Guard" on an object lists no sleeping pets
+        [Tunable] public static bool kGuardHouseRoute = true;  // ON by default; guardhouseroute (docs/12316): a pet whose walk to the front door broke off still guards the house
+        [Tunable] public static bool kLureEmpty = true;  // ON by default; lureempty (docs/12316): the cat in its bag gets no "Lure..." entry when nobody can be lured
         [Tunable] public static bool kSaunaWooHooPreg = true;     // ON by default (2026-12-10 import, docs/500): sauna WooHoo is not offered on a visibly pregnant target (EA tested the actor twice) (EaBugs500.cs)
         [Tunable] public static bool kVampCureTrait = false;  // vampcuretrait (docs/2036): a Sim cured of vampirism loses VampireHiddenTrait (EA keeps it for a Sim not instantiated and for a child or teen, and the trait makes the Sim a vampire again); never household, selected or unknown-scope Sims
         [Tunable] public static bool kVampCureTraitHh = false;   // vampcuretraithh: vampcuretrait for household and selected Sims too (with vampcuretrait)

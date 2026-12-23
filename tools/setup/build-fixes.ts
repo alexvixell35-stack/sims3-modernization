@@ -709,6 +709,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPutAwayDestroyHh value="False" />
     <kFavFoodRange value="True" />
     <kVoodooBindWait value="True" />
+    <kBorrowHorse value="True" />
+    <kGuardAsleep value="True" />
+    <kGuardHouseRoute value="True" />
+    <kLureEmpty value="True" />
     <kSaunaWooHooPreg value="True" />
     <kVampCureTrait value="False" />
     <kVampCureTraitHh value="False" />
