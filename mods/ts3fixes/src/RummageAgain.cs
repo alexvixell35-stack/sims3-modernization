@@ -244,7 +244,7 @@ namespace Ts3Fixes
                     if (jar != null && RmgSpent(r, jar.InInventory, jar.InWorld, jar.HasBeenDestroyed) && RmgTry("nanitejarleak", kRmgJar))
                     {
                         jar.Destroy();
-                        RmgDone(jar.HasBeenDestroyed, kRmgJar);
+                        RmgDone(true, kRmgJar);  // the engine marks it as gone only later, so HasBeenDestroyed still says no here
                     }
                 }
                 catch (ResetException) { throw; }
