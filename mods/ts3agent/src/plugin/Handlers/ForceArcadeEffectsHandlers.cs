@@ -77,15 +77,15 @@ namespace Ts3Agent
         {
             string sw = kArxfSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "undo") { r["undone"] = sArxfPart >= 0; ArxfUndo(); return r; }
+            if (op == "undo") { r["undone"] = sArxfPart >= 0; ArxfUndo(a); return r; }
             if (op == "setup")
             {
                 string kind = a.Str("case", kArxfCases[part][0]);
                 if (Array.IndexOf(kArxfCases[part], kind) < 0) throw new McpException(sw + "_force: case " + string.Join("|", kArxfCases[part]));
-                ArxfUndo();
+                ArxfUndo(a);
                 sArxfPart = part;
                 sArxfCase = kind;
-                ArxfTakeSim();
+                ArxfTakeSim(a);
                 if (part < 2) ArxfTableSetup(); else if (part == 2) ArxfGumballSetup(); else if (part == 3) ArxfBearSetup(); else ArxfNaniteSetup();
                 r["ready"] = true;
                 return r;
@@ -143,7 +143,7 @@ namespace Ts3Agent
         // ---- the Sim, the objects ----------------------------------------------------------------------------------------
 
         // An adult of the player's household on the home lot, made the selected Sim
-        static void ArxfTakeSim()
+        static void ArxfTakeSim(Args a)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
@@ -151,6 +151,7 @@ namespace Ts3Agent
                 SimDescription d = s.SimDescription;
                 if (!d.YoungAdultOrAbove || d.IsPregnant || d.IsGhost || d.IsRobot || d.IsMummy) continue;
                 Sim before = Sim.ActiveActor;
+                Util.SelectGuard(s, a);
                 if (before != s && !PlumbBob.SelectActor(s)) continue;
                 s.InteractionQueue.CancelAllInteractions();
                 sArxfSelected = before;
@@ -356,7 +357,7 @@ namespace Ts3Agent
 
         // ---- undo --------------------------------------------------------------------------------------------------------
 
-        static void ArxfUndo()
+        static void ArxfUndo(Args a)
         {
             sArxfRunId++;  // ends the task
             for (int i = sArxfNumbers.Count - 1; i >= 0; i--) sArxfNumbers[i].Key.SetValue(null, sArxfNumbers[i].Value);
@@ -370,7 +371,7 @@ namespace Ts3Agent
                 if (sArxfSkill) s.SkillManager.RemoveElement(SkillNames.BotBuilding);
             }
             for (int i = sArxfMade.Count - 1; i >= 0; i--) if (sArxfMade[i] != null && !sArxfMade[i].HasBeenDestroyed) sArxfMade[i].Destroy();
-            if (sArxfSelected != null && !sArxfSelected.HasBeenDestroyed && sArxfSelected != Sim.ActiveActor && sArxfSelected.Household == Household.ActiveHousehold) PlumbBob.SelectActor(sArxfSelected);
+            if (sArxfSelected != null && !sArxfSelected.HasBeenDestroyed && sArxfSelected != Sim.ActiveActor && sArxfSelected.Household == Household.ActiveHousehold) { Util.SelectGuard(sArxfSelected, a); PlumbBob.SelectActor(sArxfSelected); }
             sArxfMade.Clear(); sArxfHad.Clear(); sArxfSeen.Clear();
             sArxfSim = sArxfSelected = null; sArxfTable = null; sArxfBase = null; sArxfPart = -1;
             sArxfCase = sArxfWhat = sArxfVoidWhy = null;
