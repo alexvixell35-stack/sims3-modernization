@@ -270932,9 +270932,22 @@
         "args": {
           "op": "end"
         },
-        "mustMatch": "\"ready\":\\s*true",
-        "waitS": 60,
-        "note": "off arm: wait until the paper has a taker or the errand is over"
+        "waitS": 1,
+        "note": "off arm: wait until the paper has a taker or the errand is over",
+        "until": {
+          "cmd": "dogpaperreader_force",
+          "args": {
+            "op": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "dogpaperreader_force",
@@ -270993,9 +271006,22 @@
         "args": {
           "op": "end"
         },
-        "mustMatch": "\"ready\":\\s*true",
-        "waitS": 60,
-        "note": "on arm: wait until the paper has a taker or the errand is over"
+        "waitS": 1,
+        "note": "on arm: wait until the paper has a taker or the errand is over",
+        "until": {
+          "cmd": "dogpaperreader_force",
+          "args": {
+            "op": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "dogpaperreader_force",
@@ -271100,14 +271126,6 @@
           "dogpaperreader result (switch off): would 112053=1, fixed 112054=0, errors 112055=0",
           "dogpaperreader result (switch on): would 112053=1, fixed 112054=1, errors 112055=2",
           "dogpaperreader result (switch on): would 112053=1, fixed 112054=0, errors 112055=0"
-        ]
-      },
-      "\"ready\":\\s*true": {
-        "match": [
-          "{\"ready\": true}"
-        ],
-        "noMatch": [
-          "{\"ready\": false}"
         ]
       }
     }

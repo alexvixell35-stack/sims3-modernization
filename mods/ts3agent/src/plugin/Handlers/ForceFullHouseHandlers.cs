@@ -155,7 +155,11 @@ namespace Ts3Agent
                 }
                 r["ready"] = true;
             }
-            else r["ready"] = false;
+            else
+            {
+                r["ready"] = false;
+                r["why"] = "the dog does " + (sFfhDog.CurrentInteraction == null ? "nothing" : sFfhDog.CurrentInteraction.GetType().Name) + ", " + (int)(sFfhDog.Position - sFfhPaper.Position).Length() + " m from the paper, exit reason " + sFfhDog.ExitReason;
+            }
             return r;
         }
 
