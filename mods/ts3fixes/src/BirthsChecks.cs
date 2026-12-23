@@ -22,9 +22,10 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = BrtThere(true, true, false) && !BrtThere(false, true, false) && !BrtThere(true, false, false) && !BrtThere(true, true, true)
+            bool rows = BrtThere(true, true, true, true, false) && BrtThere(false, true, true, true, false) && BrtThere(true, true, false, false, false) && BrtThere(true, false, false, false, true)
+                && !BrtThere(false, false, false, false, false) && !BrtThere(false, true, false, false, false) && !BrtThere(true, true, true, false, false) && !BrtThere(true, true, true, true, true) && !BrtThere(false, false, false, true, false)
                 && BrtTaken(true, false, 0f, 30f) && !BrtTaken(false, false, 0f, 30f) && !BrtTaken(false, true, 29f, 30f) && BrtTaken(false, true, 30f, 30f)
-                && BrtStopped(1f, 10f) && !BrtStopped(10f, 10f) && !BrtStopped(9.95f, 10f) && !BrtStopped(12f, 10f);
+                && BrtStopped(100f, 101f, 10f, false) && !BrtStopped(100f, 111f, 10f, false) && !BrtStopped(100f, 101f, 10f, true);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

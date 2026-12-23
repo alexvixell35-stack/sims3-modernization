@@ -270683,7 +270683,7 @@
     "bug": "Pregnancy.HaveBabyHospital hands a newborn to every teen or older on the mother's followers list and takes them all along home, and nobody is ever taken off that list (docs/12282)",
     "fix": "ts3fixes Births.cs: birthleftfollower (default on, EA bug fix), docs/12282",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the partner takes the mother to the hospital, his order is cancelled, the twins come: one is in his arms across town. The repro starts EA's own birth order with a companion on the list who never comes. A baby in his arms needs twins (a chance, raised to EA's cap); the verdict is the list. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: the partner takes the mother to the hospital, his order is cancelled, the twins come: one is in his arms across town. The repro starts EA's own birth order; when the mother is inside, a companion who is elsewhere is put on her list and called off, and the birth is due. A baby in his arms needs twins (a chance, raised to EA's cap); the verdict is the list. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116093 up). on: 'verdict: FIXED' (fixed 116094 up). errors 116095 = 0.",
     "switches": [
       "birthleftfollower"

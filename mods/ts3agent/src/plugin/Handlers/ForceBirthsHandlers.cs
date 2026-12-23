@@ -92,20 +92,31 @@ namespace Ts3Agent
             sFbrtPet.AddExitReason(ExitReason.UserCanceled);
         }
 
+        // The mother is in the hospital: the companion is put on her list and called off, and the birth is due. (On the list before, he
+        // would travel with her.)
+        static void FbrtBirth()
+        {
+            if (sFbrtStopped || sFbrtMom == null || sFbrtMom.HasBeenDestroyed || sFbrtDad.HasBeenDestroyed || sFbrtMom.CurrentInteraction != sFbrtBirth || !sFbrtMom.SimInRabbitHolePosture) return;
+            sFbrtDad.InteractionQueue.CancelAllInteractions();
+            if (sFbrtDad.LotCurrent == sFbrtBirth.Target.LotCurrent) return;  // he works or walks there: wait till he is gone
+            sFbrtStopped = true;
+            sFbrtBirth.AddFollower(sFbrtDad);
+            sFbrtBirth.BabyShouldBeBorn = true;
+        }
+
         static void FbrtTrigger(int part)
         {
             Pregnancy p = part < 2 ? sFbrtMom.SimDescription.Pregnancy : null;
             if (part == 0)
             {
-                // the birth is due, and the companion on the list never came: the state after his order was cancelled
+                // the state after the companion's order was cancelled: he is on the list and somewhere else (FbrtBirth)
                 RabbitHole hospital = RabbitHole.GetClosestRabbitHoleOfType(RabbitHoleType.Hospital, sFbrtMom.Position);
                 if (hospital == null) throw new McpException("setup: no hospital in this town");
                 FbrtField(typeof(Pregnancy), "mMultipleBabiesMultiplier").SetValue(p, 100f);
                 sFbrtMom.BuffManager.AddElement(BuffNames.BabyIsComing, Origin.FromPregnancy);
                 sFbrtBirth = Pregnancy.HaveBabyHospital.Singleton.CreateInstance(hospital, sFbrtMom, new InteractionPriority(InteractionPriorityLevel.Pregnancy), false, false) as Pregnancy.HaveBabyHospital;
-                sFbrtBirth.AddFollower(sFbrtDad);
-                sFbrtBirth.BabyShouldBeBorn = true;
                 if (!sFbrtMom.InteractionQueue.Add(sFbrtBirth)) throw new McpException("setup: the mother does not take the order");
+                sFbrtAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, FbrtBirth, 1f, TimeUnit.Minutes, "Ts3Agent births repro", AlarmType.NeverPersisted, null);
                 return;
             }
             if (part == 1)
@@ -126,7 +137,7 @@ namespace Ts3Agent
             if (part == 0)
             {
                 List<Sim> born = FbrtField(typeof(Pregnancy.HaveBabyHospital), "mNewborns").GetValue(sFbrtBirth) as List<Sim>;
-                if (born == null) throw new McpException("setup: no baby yet, mother does " + (sFbrtMom.CurrentInteraction == null ? "nothing" : sFbrtMom.CurrentInteraction.GetType().Name));
+                if (born == null) throw new McpException("setup: no baby yet, birth due " + sFbrtStopped + ", mother does " + (sFbrtMom.CurrentInteraction == null ? "nothing" : sFbrtMom.CurrentInteraction.GetType().Name));
                 bug = sFbrtBirth.SimFollowers != null && sFbrtBirth.SimFollowers.Contains(sFbrtDad);
                 int lost = 0;
                 foreach (Sim b in born) if (b == null || b.HasBeenDestroyed) lost++;

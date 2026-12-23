@@ -16,7 +16,7 @@ namespace Ts3Fixes
     // Births, and rubbish a pet did not eat (docs/12282). All ON by default. No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
-    //   birthleftfollower [116093-116095] who is not in the hospital with the mother when the baby comes gets no baby in his arms and is not
+    //   birthleftfollower [116093-116095] who is not at the hospital with the mother when the baby comes gets no baby in his arms and is not
     //                                     taken along on her way home; who is there but will not be taken home by EA's own test carries none
     //   pregdadback       [116096-116098] the father of an unborn child is known again when his body was made after the mother's
     //   trasheatcancel    [116099-116101] a pet stopped before it has eaten the rubbish has not eaten it and is not sick from it
@@ -28,7 +28,6 @@ namespace Ts3Fixes
     {
         const int kBrtLeft = 116093, kBrtDad = 116096, kBrtEat = 116099;
         const BindingFlags kBrtAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        const float kBrtRound = 0.1f;  // minutes, for rounding of the game clock only
 
         static readonly FieldInfo sBrtLiking = typeof(Pregnancy).GetField("kLikingToGoHomeWithMother", kBrtAll);
         static readonly Type sBrtEat = typeof(TrashPile).GetNestedType("PetEat", kBrtAll);
@@ -63,13 +62,15 @@ namespace Ts3Fixes
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
-        // With the mother: his order for this birth runs, he is inside, and nobody has called him off.
-        internal static bool BrtThere(bool order, bool inside, bool calledOff) { return order && inside && !calledOff; }
+        // With the mother: on the hospital's lot (inside, at the door, still on his way in, or his order never began because the baby was
+        // due when they arrived), and not on his way out: his order for this birth was called off, or has run and he is outside again.
+        internal static bool BrtThere(bool onLot, bool order, bool begun, bool inside, bool calledOff) { return (onLot || order && inside) && !(order && (calledOff || begun && !inside)); }
 
         // EA's test for the way home (AfterExitingRabbitHole).
         internal static bool BrtTaken(bool sameHome, bool known, float liking, float gate) { return sameHome || known && liking >= gate; }
 
-        internal static bool BrtStopped(float eaten, float minutes) { return eaten < minutes - kBrtRound; }
+        // EA's test at the end of the loop (DoTimedLoop) turned round. finished: EA itself ended the meal early, the pet has had enough.
+        internal static bool BrtStopped(float start, float now, float minutes, bool finished) { return !finished && !(now - start > minutes); }
 
         static void BrtError(int slot, string sw, Exception e)
         {
@@ -82,7 +83,8 @@ namespace Ts3Fixes
         static bool BrtIsThere(Sim s, Pregnancy.HaveBabyHospital birth)
         {
             Pregnancy.GoToHospital go = s.CurrentInteraction as Pregnancy.GoToHospital;
-            return BrtThere(go != null && go.HaveBabyInst == birth, s.SimInRabbitHolePosture, s.HasExitReason(ExitReason.Canceled));
+            bool order = go != null && go.HaveBabyInst == birth;
+            return BrtThere(s.LotCurrent != null && s.LotCurrent == birth.Target.LotCurrent, order, order && go.StandardEntryCalled, s.SimInRabbitHolePosture, s.HasExitReason(ExitReason.Canceled));
         }
 
         // after: EA has congratulated everybody who is there; now who would keep a baby he is not taken home with?
@@ -139,6 +141,7 @@ namespace Ts3Fixes
                 if (p.Dad != null && !p.Dad.HasBeenDestroyed) return;
                 SimDescription d = SimDescription.Find(p.DadDescriptionId);
                 if (d == null || d.Household == null || !d.IsMale || !d.YoungAdultOrAbove || d.CreatedSim == null || d.CreatedSim.HasBeenDestroyed) return;
+                if (d.IsDead && !d.IsPlayableGhost) return;  // his ghost, out for the night
                 int[] c = PatchCounters();
                 if (!ShortcutOn("pregdadback")) { c[kBrtDad]++; return; }
                 ((BrtVoid)Bind(typeof(BrtVoid), p, sPregCheckDad))();
@@ -166,7 +169,7 @@ namespace Ts3Fixes
         // ---- trasheatcancel ---------------------------------------------------------------------------------------------------
 
         // Pets at their rubbish: when the loop began. Gone after the meal; a pet reset in the middle leaves its entry until the next clean-out.
-        static readonly Dictionary<InteractionInstance, DateAndTime> sBrtMeals = new Dictionary<InteractionInstance, DateAndTime>();
+        static readonly Dictionary<InteractionInstance, float> sBrtMeals = new Dictionary<InteractionInstance, float>();
 
         public class BrtStartHook
         {
@@ -174,7 +177,7 @@ namespace Ts3Fixes
             {
                 StartOrig();
                 if (sBrtMeals.Count > 64) sBrtMeals.Clear();  // then EA's rule for the meals of this moment
-                sBrtMeals[(InteractionInstance)(object)this] = SimClock.CurrentTime();
+                sBrtMeals[(InteractionInstance)(object)this] = SimClock.ElapsedTime(TimeUnit.Minutes);  // as DoTimedLoop does next
             }
             public void StartOrig() { }
         }
@@ -183,11 +186,11 @@ namespace Ts3Fixes
         {
             try
             {
-                DateAndTime start;
+                float start;
                 TrashPile.IPetBaseInteractionDefinition d = meal.InteractionDefinition as TrashPile.IPetBaseInteractionDefinition;
                 if (!sBrtMeals.TryGetValue(meal, out start)) return false;  // begun before a load
                 sBrtMeals.Remove(meal);
-                if (d == null || !BrtStopped(SimClock.ElapsedTime(TimeUnit.Minutes, start), d.MinutesToRunInteraction)) return false;
+                if (d == null || !BrtStopped(start, SimClock.ElapsedTime(TimeUnit.Minutes), d.MinutesToRunInteraction, meal.InstanceActor.HasExitReason(ExitReason.Finished))) return false;
                 int[] c = PatchCounters();
                 if (!ShortcutOn("trasheatcancel")) { c[kBrtEat]++; return false; }
                 c[kBrtEat + 1]++;
