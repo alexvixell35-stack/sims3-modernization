@@ -71,12 +71,13 @@ namespace Ts3Agent
             List<Sim> r = new List<Sim>();
             foreach (Sim s in LotManager.Actors)
             {
-                if (r.Count == n) break;
                 if (s == null || s.HasBeenDestroyed || s == Sim.ActiveActor || !s.IsHuman || s.SimDescription.ChildOrBelow || s.SimDescription.IsPregnant || s.Service != null || s.IsSleeping || s.Household == null || s.Household.IsSpecialHousehold || !s.InWorld || s.Posture == null || !(s.Posture is Sim.StandingPosture)) continue;
                 if ((s.Position - far.Position).Length() < 60f) continue;
                 r.Add(s);
             }
             if (r.Count < n) throw new McpException("setup: only " + r.Count + " of " + n + " free Sims far from the building");
+            r.Sort(delegate(Sim a, Sim b) { return (b.Position - far.Position).Length().CompareTo((a.Position - far.Position).Length()); });  // the farthest first
+            r.RemoveRange(n, r.Count - n);
             return r;
         }
 
@@ -116,7 +117,11 @@ namespace Ts3Agent
             if (op == "stop")
             {
                 for (int i = 0; i < 2; i++)
-                    if (sMgfGuests[i].CurrentInteraction != sMgfOrders[i] || sMgfOrders[i].StandardEntryCalled) throw new McpException("setup: guest " + i + " is not on his way (" + (sMgfGuests[i].CurrentInteraction == null ? "nothing" : sMgfGuests[i].CurrentInteraction.GetType().Name) + ")");
+                {
+                    if (sMgfOrders[i].StandardEntryCalled) throw new McpException("setup: guest " + i + " is inside already, " + (int)(sMgfGuests[i].Position - sMgfHosts[i].Target.Position).Length() + " m from the restaurant");
+                    if (!sMgfGuests[i].InteractionQueue.HasInteraction(sMgfOrders[i])) throw new McpException("setup: guest " + i + " has lost his order");
+                    if (sMgfGuests[i].CurrentInteraction != sMgfOrders[i]) throw new McpException("setup: guest " + i + " has not set out yet (" + (sMgfGuests[i].CurrentInteraction == null ? "nothing" : sMgfGuests[i].CurrentInteraction.GetType().Name) + ")");
+                }
                 bool open = sMgfOrders[1].CancellableByPlayer;
                 ((MgfVoid)MgfBind(typeof(MgfVoid), sMgfHosts[1], "DisallowCancel"))();  // EA's alarm at 75 %
                 if (sMgfOrders[1].CancellableByPlayer) throw new McpException("control failed: EA's lock leaves the order open");
@@ -152,12 +157,20 @@ namespace Ts3Agent
                 MgfUndo();
                 sMgfSim = Sim.ActiveActor;
                 if (sMgfSim.SimDescription.ChildOrBelow || sMgfSim.SimDescription.Elder || sMgfSim.LotCurrent == null || sMgfSim.LotCurrent.IsWorldLot) throw new McpException("setup: needs a played teen or adult who is on a lot");
-                GameObject table = null;
-                foreach (Sims3.Gameplay.Objects.TableDining t in sMgfSim.LotCurrent.GetObjects<Sims3.Gameplay.Objects.TableDining>()) if (t.GetContainedObject(Slot.ContainmentSlot_0) == null) { table = t; break; }
-                if (table == null) throw new McpException("setup: no dining table with a free place");
-                sMgfCake = MgfNewCake(table.Position);
-                sMgfCake.AddToWorld();
-                if (!sMgfCake.ParentToSlot(table, Slot.ContainmentSlot_0)) throw new McpException("setup: the cake does not go onto the table");
+                // slot 0 is a chair's or a plate's place on most tables; a cake goes into one of the middle ones, as when the player puts it there
+                bool put = false; int tables = 0;
+                foreach (Sims3.Gameplay.Objects.TableDining t in sMgfSim.LotCurrent.GetObjects<Sims3.Gameplay.Objects.TableDining>())
+                {
+                    tables++;
+                    foreach (Slot at0 in t.CenterContainmentSlots)
+                    {
+                        if (put || t.GetContainedObject(at0) != null) continue;
+                        if (sMgfCake == null) { sMgfCake = MgfNewCake(t.Position); sMgfCake.AddToWorld(); }
+                        put = sMgfCake.ParentToSlot(t, at0);
+                    }
+                    if (put) break;
+                }
+                if (!put) throw new McpException("setup: the cake goes onto none of the " + tables + " dining tables on the lot");
                 MgfMark(118864);
                 sMgfSim.InteractionQueue.CancelAllInteractions();
                 InteractionDefinition d = (InteractionDefinition)typeof(Cake).GetNestedType("CelebrateBirthday", kMgfAll).GetField("Singleton", kMgfAll).GetValue(null);

@@ -270733,7 +270733,7 @@
           "op": "start"
         },
         "timeoutS": 60,
-        "waitS": 6,
+        "waitS": 1,
         "note": "off arm: start"
       },
       {
@@ -270790,7 +270790,7 @@
           "op": "start"
         },
         "timeoutS": 60,
-        "waitS": 6,
+        "waitS": 1,
         "note": "on arm: start"
       },
       {
