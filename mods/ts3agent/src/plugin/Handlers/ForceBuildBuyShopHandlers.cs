@@ -53,6 +53,11 @@ namespace Ts3Agent
         static string sFbsSellError;
         static GameObject sFbsFood;
         static int[] sFbsHad;        // urns, their dead Sims, unsellable things in the family inventory before "Sell All"
+        static bool sFbsOpening;     // the task that opens buy mode runs
+        static bool sFbsStop;        // op live: that task gives up
+        static string sFbsFail;      // what was missing when it gave up
+        static readonly List<string> sFbsModes = new List<string>();  // every change of the game mode since the setup
+        static int sFbsWatchTick;
         static Household sFbsHouse;  // the household object of that world: a loaded save has another one
 
         static Inventory FbsFamily()
@@ -111,7 +116,114 @@ namespace Ts3Agent
         static void FbsMode(params string[] ok)
         {
             string now = SubState();
-            if (Array.IndexOf(ok, now) < 0) throw new McpException("not available: " + now + " (" + string.Join(" or ", ok) + " only)");
+            if (Array.IndexOf(ok, now) < 0) throw new McpException("not available: " + now + " (" + string.Join(" or ", ok) + " only)" + FbsModes());
+        }
+
+        static string FbsModes() { lock (sFbsModes) return sFbsModes.Count == 0 ? "" : "; modes: " + string.Join(", ", sFbsModes.ToArray()); }
+
+        // Notes every change of the game mode, with the window on top and the last job of the agent: shows who left buy mode.
+        static void FbsWatch()
+        {
+            if (sFbsWatchTick != 0 && System.Environment.TickCount - sFbsWatchTick < 5000) return;
+            sFbsWatchTick = System.Environment.TickCount;
+            Simulator.AddObject(new FbsWatchTask());
+        }
+
+        class FbsWatchTask : Task  // a class of its own as AutopilotTask: it runs while the repro saves
+        {
+            public override void Simulate()
+            {
+                string last = null;
+                while (sFbsSet)
+                {
+                    sFbsWatchTick = System.Environment.TickCount;
+                    string now = SubState();
+                    if (now != last)
+                    {
+                        string job = null;
+                        lock (sAsyncLog) if (sAsyncLog.Count > 0) job = Convert.ToString(sAsyncLog[sAsyncLog.Count - 1]);
+                        string line = System.DateTime.UtcNow.ToString("HH:mm:ss.fff") + " " + (now ?? "none") + " (window " + FbsWindow() + ", last agent job " + (job ?? "none") + ")";
+                        lock (sFbsModes) { if (sFbsModes.Count >= 12) sFbsModes.RemoveAt(0); sFbsModes.Add(line); }
+                        last = now;
+                    }
+                    Simulator.Sleep(0);
+                }
+                sFbsWatchTick = 0;
+                Simulator.DestroyObject(ObjectId);
+            }
+        }
+
+        static string FbsWindow()
+        {
+            WindowBase w = UIManager.GetModalWindow();
+            if (w == null) return "none";
+            List<string> texts = new List<string>();
+            try { CollectTexts(w, texts, 0); } catch (Exception) { }  // a window that is closing; its type is enough
+            return texts.Count > 0 ? "'" + texts[0] + "'" : w.GetType().Name;
+        }
+
+        // What buy mode still lacks for a sale; null = ready. The catalogue is not asked for: it is empty until a category is chosen.
+        static string FbsMissing()
+        {
+            string now = SubState();
+            if (now != "BuyModeState")
+            {
+                string why = null;
+                bool ok = InWorldSubState.IsBuildBuyValid(HomeLot(), ref why, false);
+                return "buy mode is not on (" + now + ", allowed on the home lot " + ok + (why != null ? ", " + why : "") + ", window " + FbsWindow() + ", " + BuyBlock() + ")";
+            }
+            object c = BuyCtl();
+            if (c == null || !BuyController.Active) return "buy mode is on, its window is not there";
+            return FbsGet(c, typeof(BuyController), "mFamilyInventory") == null ? "the buy window has no family inventory" : null;
+        }
+
+        // Opens buy mode in a task of its own and runs then() in the same tick it is ready. Safe to repeat.
+        static void FbsOpen(string label, Work then)
+        {
+            if (sFbsOpening) return;
+            FbsMode("LiveModeState", "BuyModeState");
+            sFbsOpening = true; sFbsStop = false; sFbsFail = null;
+            FbsWatch();
+            RunAsync(label, delegate
+            {
+                try
+                {
+                    int t0 = System.Environment.TickCount, asked = t0 - 3000;
+                    string miss;
+                    while ((miss = FbsMissing()) != null)
+                    {
+                        if (sFbsStop) return;
+                        int now = System.Environment.TickCount;
+                        if (now - t0 > 90000) { sFbsFail = "after 90 s " + miss; return; }
+                        if (SubState() == "LiveModeState" && now - asked >= 3000) { asked = now; GameStates.TransitionToBuyMode(HomeLot(), null); }
+                        Simulator.Sleep(0);
+                    }
+                    if (then != null && !sFbsStop) then();
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sFbsFail = DescribeError(e); }
+                finally { sFbsOpening = false; }
+            });
+        }
+
+        // EA's own question is on screen, not some other window.
+        static bool FbsAsked()
+        {
+            WindowBase w = sFbsSelling ? UIManager.GetModalWindow() : null;
+            if (w == null) return false;
+            List<string> texts = new List<string>();
+            CollectTexts(w, texts, 0);
+            return texts.Contains(Sims3.UI.Responder.Instance.LocalizationModel.LocalizeString("Ui/Caption/Buy/FamilyInventory:SellAllPrompt"));
+        }
+
+        static void FbsStartSale()
+        {
+            object c = BuyCtl();
+            Sims3.UI.Function sell = (Sims3.UI.Function)FbsFn(typeof(Sims3.UI.Function), c, typeof(BuyController), "SellAllTask");
+            sFbsSelling = true; sFbsSellDone = false; sFbsSellError = null;
+            sFbsFunds = Household.ActiveHousehold.FamilyFunds;
+            OwnDialogs(true);  // the autopilot would answer the question itself
+            Simulator.AddObject(new Sims3.UI.OneShotFunctionTask(delegate { FbsSellAll(sell); }));
         }
 
         // EA's own button task, with a real end signal. An error in it leaves its progress window open, so that is closed here.
@@ -120,7 +232,7 @@ namespace Ts3Agent
             try { sell(); }
             catch (ResetException) { throw; }
             catch (Exception e) { sFbsSellError = DescribeError(e); ProgressDialog.Close(); }
-            finally { sFbsSelling = false; sFbsSellDone = true; }
+            finally { sFbsSelling = false; sFbsSellDone = true; OwnDialogs(false); }
         }
 
         // op live: one step on the way back to live mode; repeat it until live is true. A sale that is running is not interrupted.
@@ -128,7 +240,8 @@ namespace Ts3Agent
         {
             string now = SubState();
             r["state"] = now;
-            r["live"] = now == "LiveModeState";
+            sFbsStop = true;
+            r["live"] = now == "LiveModeState" && !sFbsOpening;
             if (now == "LiveModeState" || !GameStates.IsInWorld()) return r;
             WindowBase modal = UIManager.GetModalWindow();
             ShoppingController shop = modal as ShoppingController;
@@ -144,39 +257,39 @@ namespace Ts3Agent
                 try { RespondDialog(new Args(no)); r["dialog"] = "cancelled"; return r; }
                 catch (McpException e) { r["dialog"] = e.Message; }
             }
-            if (sFbsSelling) return r;
+            if (sFbsSelling || sFbsOpening) return r;
             if (World.HandToolGetObjectHeld().IsValid) World.HandToolDetach();
             RunAsync("back to live mode", delegate { GameStates.TransitionToLiveMode(); });
             return r;
         }
 
-        // op do: the steps inside buy, build or shop mode; each checks its own mode. sellall starts the button's own task (answer
-        // its question with respond_dialog #2), pick and handsell are the hand tool sale, build / buy switch the mode, funds counts
-        // the listeners, shift is Shift + double click on the first row of the sell tab. To be polled, safe to repeat: sold, loaded,
-        // pick, handsold, build, buy, shop.
+        // op do: the steps inside buy, build or shop mode; each checks its own mode. open opens buy mode. sellall opens it too and
+        // starts the button's own task in the same tick; asked = its question is on screen (answer it with respond_dialog #2). pick and handsell are the hand tool sale, build / buy switch the mode, funds counts
+        // the listeners, shift is Shift + double click on the first row of the sell tab. To be polled, safe to repeat: open, sellall,
+        // sold, loaded, pick, handsold, build, buy, shop.
         static object FbsDo(string what, Dictionary<string, object> r)
         {
             switch (what)
             {
-                case "sellall":
-                {
-                    FbsMode("BuyModeState");
-                    BuyController c = BuyCtl() as BuyController;
-                    if (c == null || FbsGet(c, typeof(BuyController), "mFamilyInventory") == null) throw new McpException("buy mode has no family inventory yet");
-                    if (sFbsSelling) throw new McpException("Sell All is running already");
-                    Sims3.UI.Function sell = (Sims3.UI.Function)FbsFn(typeof(Sims3.UI.Function), c, typeof(BuyController), "SellAllTask");
-                    sFbsSelling = true; sFbsSellDone = false; sFbsSellError = null;
-                    sFbsFunds = Household.ActiveHousehold.FamilyFunds;
-                    Simulator.AddObject(new Sims3.UI.OneShotFunctionTask(delegate { FbsSellAll(sell); }));
+                case "open":
+                    r["there"] = FbsMissing() == null;
+                    if (sFbsFail != null) { r["failed"] = sFbsFail + FbsModes(); return r; }
+                    if (!(bool)r["there"]) FbsOpen("buy mode", null);
                     break;
-                }
+                case "sellall":
+                    r["asked"] = FbsAsked();
+                    if (sFbsFail != null || sFbsSellError != null) { r["failed"] = (sFbsFail ?? "Sell All failed: " + sFbsSellError) + FbsModes(); return r; }
+                    if (sFbsSellDone) { r["failed"] = "Sell All ended without an answer to its question" + FbsModes(); return r; }
+                    if (!sFbsSelling) FbsOpen("sell all", FbsStartSale);
+                    else if (!(bool)r["asked"]) r["waits_for"] = "the question of Sell All; window " + FbsWindow();
+                    break;
                 case "sold":
                 {
+                    if (sFbsSellError != null) { r["failed"] = "Sell All failed: " + sFbsSellError; return r; }
                     FbsMode("BuyModeState");
-                    if (sFbsSellError != null) throw new McpException("Sell All failed: " + sFbsSellError);
                     sFbsFoodSold = sFbsSellDone && sFbsFood != null && sFbsFood.HasBeenDestroyed && Household.ActiveHousehold.FamilyFunds > sFbsFunds;
                     int[] n = FbsCount();
-                    r["asked"] = sFbsSelling && UIManager.GetModalWindow() != null;
+                    r["asked"] = FbsAsked();
                     r["finished"] = sFbsSellDone;
                     r["sold"] = sFbsFoodSold;
                     r["urns"] = n[0]; r["dead"] = n[1]; r["unsellable"] = n[2];
@@ -251,7 +364,7 @@ namespace Ts3Agent
             string sw = kFbsSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
             if (op == "live") return FbsLive(r);
-            if (op == "undo" && SubState() != "LiveModeState") { FbsLive(r); r["pending"] = true; return r; }
+            if (op == "undo" && (SubState() != "LiveModeState" || sFbsOpening)) { FbsLive(r); r["pending"] = true; return r; }
             // the shop is a mode of its own: its trigger and read run while the window is open
             if (sw == "shiftstack" && (op == "trigger" || op == "read")) FbsShop();
             else if (op != "do") RequireLive();
@@ -411,6 +524,7 @@ namespace Ts3Agent
             sFbsMade.Clear();
             sFbsSold = null; sFbsWhat = null; sFbsBug = false; sFbsSales = 0;
             sFbsSet = false; sFbsBase = null;
+            sFbsFail = null; lock (sFbsModes) sFbsModes.Clear();
             sFbsSelling = sFbsSellDone = sFbsFoodSold = false; sFbsSellError = null; sFbsHad = null; sFbsHouse = null;
             if (sFbsFood != null && !sFbsFood.HasBeenDestroyed) sFbsFood.Destroy();
             sFbsFood = null;

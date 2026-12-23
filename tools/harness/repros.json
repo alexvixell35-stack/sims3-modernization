@@ -273910,42 +273910,17 @@
         "note": "off arm: starts the count"
       },
       {
-        "cmd": "buy_open",
-        "waitS": 15,
-        "until": {
-          "cmd": "cas_state",
-          "all": [
-            {
-              "path": "buy_catalog"
-            },
-            {
-              "path": "state",
-              "equals": "BuyModeState"
-            }
-          ],
-          "maxS": 180
-        }
-      },
-      {
         "cmd": "sellallkeep_force",
         "args": {
           "op": "do",
           "what": "sellall"
         },
-        "waitS": 3
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "do",
-          "what": "sold"
-        },
-        "waitS": 2,
+        "waitS": 1,
         "until": {
           "cmd": "sellallkeep_force",
           "args": {
             "op": "do",
-            "what": "sold"
+            "what": "sellall"
           },
           "all": [
             {
@@ -273953,10 +273928,11 @@
               "equals": true
             }
           ],
-          "everyS": 2,
-          "maxS": 60
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 120
         },
-        "note": "the question is on screen"
+        "note": "opens buy mode and starts the button's task at once; the question is on screen"
       },
       {
         "cmd": "respond_dialog",
@@ -273990,7 +273966,8 @@
             }
           ],
           "everyS": 2,
-          "maxS": 120
+          "maxS": 120,
+          "failOn": "failed"
         },
         "note": "the button's own task has ended, the food is sold and paid"
       },
@@ -274154,42 +274131,17 @@
         "note": "on arm: starts the count"
       },
       {
-        "cmd": "buy_open",
-        "waitS": 15,
-        "until": {
-          "cmd": "cas_state",
-          "all": [
-            {
-              "path": "buy_catalog"
-            },
-            {
-              "path": "state",
-              "equals": "BuyModeState"
-            }
-          ],
-          "maxS": 180
-        }
-      },
-      {
         "cmd": "sellallkeep_force",
         "args": {
           "op": "do",
           "what": "sellall"
         },
-        "waitS": 3
-      },
-      {
-        "cmd": "sellallkeep_force",
-        "args": {
-          "op": "do",
-          "what": "sold"
-        },
-        "waitS": 2,
+        "waitS": 1,
         "until": {
           "cmd": "sellallkeep_force",
           "args": {
             "op": "do",
-            "what": "sold"
+            "what": "sellall"
           },
           "all": [
             {
@@ -274197,10 +274149,11 @@
               "equals": true
             }
           ],
-          "everyS": 2,
-          "maxS": 60
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 120
         },
-        "note": "the question is on screen"
+        "note": "opens buy mode and starts the button's task at once; the question is on screen"
       },
       {
         "cmd": "respond_dialog",
@@ -274234,7 +274187,8 @@
             }
           ],
           "everyS": 2,
-          "maxS": 120
+          "maxS": 120,
+          "failOn": "failed"
         },
         "note": "the button's own task has ended, the food is sold and paid"
       },
@@ -274531,21 +274485,29 @@
         "note": "off arm: listens for sales"
       },
       {
-        "cmd": "buy_open",
-        "waitS": 15,
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 1,
         "until": {
-          "cmd": "cas_state",
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
           "all": [
             {
-              "path": "buy_catalog"
-            },
-            {
-              "path": "state",
-              "equals": "BuyModeState"
+              "path": "there",
+              "equals": true
             }
           ],
-          "maxS": 180
-        }
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 120
+        },
+        "note": "buy mode with its window and the family inventory; the catalogue is not needed"
       },
       {
         "cmd": "sellcountonce_force",
@@ -274692,21 +274654,29 @@
         "note": "on arm: listens for sales"
       },
       {
-        "cmd": "buy_open",
-        "waitS": 15,
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 1,
         "until": {
-          "cmd": "cas_state",
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
           "all": [
             {
-              "path": "buy_catalog"
-            },
-            {
-              "path": "state",
-              "equals": "BuyModeState"
+              "path": "there",
+              "equals": true
             }
           ],
-          "maxS": 180
-        }
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 120
+        },
+        "note": "buy mode with its window and the family inventory; the catalogue is not needed"
       },
       {
         "cmd": "sellcountonce_force",
@@ -275190,21 +275160,29 @@
         "note": "off arm: starts the count"
       },
       {
-        "cmd": "buy_open",
-        "waitS": 15,
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 1,
         "until": {
-          "cmd": "cas_state",
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
           "all": [
             {
-              "path": "buy_catalog"
-            },
-            {
-              "path": "state",
-              "equals": "BuyModeState"
+              "path": "there",
+              "equals": true
             }
           ],
-          "maxS": 180
-        }
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 120
+        },
+        "note": "buy mode with its window and the family inventory; the catalogue is not needed"
       },
       {
         "cmd": "fundslistenonce_force",
@@ -275349,21 +275327,29 @@
         "note": "on arm: starts the count"
       },
       {
-        "cmd": "buy_open",
-        "waitS": 15,
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 1,
         "until": {
-          "cmd": "cas_state",
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
           "all": [
             {
-              "path": "buy_catalog"
-            },
-            {
-              "path": "state",
-              "equals": "BuyModeState"
+              "path": "there",
+              "equals": true
             }
           ],
-          "maxS": 180
-        }
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 120
+        },
+        "note": "buy mode with its window and the family inventory; the catalogue is not needed"
       },
       {
         "cmd": "fundslistenonce_force",

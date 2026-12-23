@@ -65,4 +65,6 @@ What was measured: nothing yet, the game has not been run. The repro of `fundsli
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, do, live, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
+The catalogue plays no part: it is empty (0 items) until a category is chosen, also when all is well. `do open` and `do sellall` open buy mode themselves and ask only for its window and the family inventory. `sellall` starts the button's own task in the same tick, so nothing can close buy mode in between, and keeps the autopilot from answering the question. In the first run buy mode was open for at least 2 seconds and then live mode was back, without a buy_close; what closed it is not known. A failed step now names what is missing and lists every change of the mode with the window on top and the last agent job.
+
 Each step inside buy, build or shop mode checks its own mode and is waited for. `live` closes an open question or shop, puts a held object down and goes back to live mode; it runs before every undo and first in the cleanup, so a failed run does not leave the game in buy mode. `sellallkeep-force` ends in the save it loaded (SellAllKeep-Repro): run it alone, last in a load.
