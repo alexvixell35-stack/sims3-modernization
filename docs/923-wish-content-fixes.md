@@ -1,7 +1,7 @@
 # 923. Wish content fixes: nineteen EA bugs in single wishes
 
 Seventeen wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
-`ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
+`ts3fixes` switch, default off at the time (v0.3.5 RC: the twelve with in-game off BROKEN / on FIXED are ON except `wishdateroothh` and `wishpetgatehh`, which rewrite persisted household wish state at load and stay OFF without a save matrix; of the seven code-verified ones six are ON since 2026-12-15 on offline tests only, `wishlifetimeload` stays OFF), in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
 `tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546, 5560-5577, 5589-5598 and 5606-5608 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
 this doc is about the content of single wishes.
 

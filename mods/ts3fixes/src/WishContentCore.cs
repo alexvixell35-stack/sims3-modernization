@@ -169,3 +169,11 @@ namespace Ts3Fixes
         }
     }
 }
+// mutant: ["off reads the list as any","return on && hasList && count == 0;","return hasList && count == 0;"]
+// mutant: ["loser wins the fight wish","return actorWonFight ? !wasRecipient : wasRecipient;","return actorWonFight;"]
+// mutant: ["other mod trait entry overwritten","if (on) return namesWrong ? 1 : 0;","if (on) return 1;"]
+// mutant: ["trigger of another mod overwritten","if (on) return isEaTrigger ? 1 : 0;","if (on) return 1;"]
+// mutant: ["off does not put the data back","return changedBefore && isFix ? 2 : 0;","return 0;"]
+// mutant: ["excluded child wish scaled","|| weight < 0f || scale == 1f) return ea;","|| scale == 1f) return ea;"]
+// mutant: ["school first with a school","return on && child && noSchool;","return on && child;"]
+// mutant: ["waiting root completed without the trait","return !on ? 0 : simHasTrait ? 2 : 1;","return !on ? 0 : 2;"]
