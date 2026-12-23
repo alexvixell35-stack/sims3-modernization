@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+bookreturn_force,ForceBookHabitsHandlers,Live,"none (forced repro, test set-up): an NPC at home who has just finished a novel from the own shelf; asks where the book goes",stress,,handler,none
+booksputaway_force,ForceBookHabitsHandlers,Live,"none (forced repro, test set-up): an idle NPC and a bookshelf of the town as the model; makes a new bookshelf and looks for the order",stress,,handler,none
+readstarted_force,ForceBookHabitsHandlers,Live,"none (forced repro, test set-up): an NPC at home with a begun novel in the pocket; gives the order 'Read Something",stress,,handler,none
+readwritten_force,ForceBookHabitsHandlers,Live,"none (forced repro, test set-up): an NPC with a shelf that offers one novel by a Sim; lets the NPC pick a book",stress,,handler,none
