@@ -19,7 +19,7 @@ namespace Ts3Fixes
     // Autonomy has no memory of that, and the ITUN advertises rake to maids, babysitters and Neat Sims (200 each), so they
     // can pick it again and again and do nothing.
     // Fix: Run keeps EA's tile when it passes Test's rule. Otherwise it takes the closest leaf tile of the lot that does
-    // (tile distance, other levels after the same level; at most kRkrTries routability tests), so Run works on the
+    // (tile distance, other levels after the same level; at most kRkrqTries routability tests), so Run works on the
     // set Test promised. With no such tile Run returns false as EA does. The rake itself is EA's Rake, pushed the way EA
     // pushes it. The hook goes in only when the switch is on at load.
     // Counters: [41810] runs given a rakeable tile EA would not have given (on), [41811] runs where EA's tile is missing
@@ -27,17 +27,17 @@ namespace Ts3Fixes
     // tile, [41814] runs with no rakeable tile (false, as EA).
     public static partial class Fixes
     {
-        const int kRkrFixed = 41810, kRkrWould = 41811, kRkrErrors = 41812, kRkrKept = 41813, kRkrNone = 41814;
-        const int kRkrTries = 30;
+        const int kRkrqFixed = 41810, kRkrqWould = 41811, kRkrqErrors = 41812, kRkrqKept = 41813, kRkrqNone = 41814;
+        const int kRkrqTries = 30;
 
         static void ApplyRakeRoom()
         {
             if (!ShortcutOn("rakeroom")) return;
-            Patch(typeof(LeafPile.AutonomousRake), "Run", Type.EmptyTypes, typeof(RkrHook), "RunHook", "RunOrig");
+            Patch(typeof(LeafPile.AutonomousRake), "Run", Type.EmptyTypes, typeof(RkrqHook), "RunHook", "RunOrig");
         }
 
         // EA's CanLocationBeRakedBySim (private), the rule Test applies.
-        static bool RkrRakeable(Sim actor, Lot lot, LotLocation tile)
+        static bool RkrqRakeable(Sim actor, Lot lot, LotLocation tile)
         {
             if (actor.SimDescription.IsServicePerson)
             {
@@ -51,40 +51,40 @@ namespace Ts3Fixes
         }
 
         // Pure: sort key of a candidate tile (same level first, then squared tile distance).
-        internal static long RkrKey(LotLocation t, LotLocation start)
+        internal static long RkrqKey(LotLocation t, LotLocation start)
         {
             long dx = t.mX - start.mX, dz = t.mZ - start.mZ;
             return (t.mLevel == start.mLevel ? 0L : 1L << 40) + dx * dx + dz * dz;
         }
 
         // Pure: 0 = keep EA's tile, 1 = take ours, 2 = none (false as EA when EA has nothing).
-        internal static int RkrAnswer(bool eaValid, bool eaRakeable, bool oursFound)
+        internal static int RkrqAnswer(bool eaValid, bool eaRakeable, bool oursFound)
         {
             if (eaValid && eaRakeable) return 0;
             return oursFound ? 1 : 2;
         }
 
         // The tile Run should use. eaTile = EA's choice; returns Invalid when none passes.
-        static LotLocation RkrChoose(Sim actor, Lot lot, LotLocation start, LotLocation eaTile, out bool eaOk)
+        static LotLocation RkrqChoose(Sim actor, Lot lot, LotLocation start, LotLocation eaTile, out bool eaOk)
         {
-            eaOk = eaTile != LotLocation.Invalid && RkrRakeable(actor, lot, eaTile);
+            eaOk = eaTile != LotLocation.Invalid && RkrqRakeable(actor, lot, eaTile);
             if (eaOk) return eaTile;
             LotLocation[] tiles = World.GetLeavesTiles(lot.LotId, LotLocation.Invalid);
             if (tiles == null || tiles.Length == 0) return LotLocation.Invalid;
             List<KeyValuePair<long, LotLocation>> c = new List<KeyValuePair<long, LotLocation>>(tiles.Length);
-            for (int i = 0; i < tiles.Length; i++) c.Add(new KeyValuePair<long, LotLocation>(RkrKey(tiles[i], start) * 4096 + i, tiles[i]));
+            for (int i = 0; i < tiles.Length; i++) c.Add(new KeyValuePair<long, LotLocation>(RkrqKey(tiles[i], start) * 4096 + i, tiles[i]));
             c.Sort(delegate(KeyValuePair<long, LotLocation> a, KeyValuePair<long, LotLocation> b) { return a.Key.CompareTo(b.Key); });
             int tried = 0;
             foreach (KeyValuePair<long, LotLocation> kv in c)
             {
                 if (kv.Value == eaTile) continue;  // already failed
-                if (++tried > kRkrTries) break;
-                if (RkrRakeable(actor, lot, kv.Value)) return kv.Value;
+                if (++tried > kRkrqTries) break;
+                if (RkrqRakeable(actor, lot, kv.Value)) return kv.Value;
             }
             return LotLocation.Invalid;
         }
 
-        public class RkrHook
+        public class RkrqHook
         {
             public bool RunHook()
             {
@@ -102,19 +102,19 @@ namespace Ts3Fixes
                 try
                 {
                     LotLocation ea = LeafPile.Rake.GetClosestLeafPuddle(lotId, start);
-                    tile = RkrChoose(actor, lot, start, ea, out eaOk);
+                    tile = RkrqChoose(actor, lot, start, ea, out eaOk);
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { c[kRkrErrors]++; return RunOrig(); }
-                int a = RkrAnswer(eaOk, eaOk, tile != LotLocation.Invalid);
-                if (a == 0) { c[kRkrKept]++; return RunOrig(); }
-                if (a == 2) { c[kRkrNone]++; return RunOrig(); }
-                if (!on) { c[kRkrWould]++; return RunOrig(); }
+                catch (Exception) { c[kRkrqErrors]++; return RunOrig(); }
+                int a = RkrqAnswer(eaOk, eaOk, tile != LotLocation.Invalid);
+                if (a == 0) { c[kRkrqKept]++; return RunOrig(); }
+                if (a == 2) { c[kRkrqNone]++; return RunOrig(); }
+                if (!on) { c[kRkrqWould]++; return RunOrig(); }
                 LeafPile.Rake rake = LeafPile.Rake.Singleton.CreateInstance(Terrain.Singleton, actor, self.GetPriority(), self.Autonomous, self.CancellableByPlayer) as LeafPile.Rake;
-                if (rake == null) { c[kRkrErrors]++; return RunOrig(); }
+                if (rake == null) { c[kRkrqErrors]++; return RunOrig(); }
                 rake.Hit = new GameObjectHit(GameObjectHitType.Terrain);
                 World.GetWorldPosition(lotId, tile, ref rake.Hit.mPoint);
-                c[kRkrFixed]++;
+                c[kRkrqFixed]++;
                 return actor.InteractionQueue.TryPushAsContinuation(self, rake);
             }
             public bool RunOrig() { return false; } // receives LeafPile.AutonomousRake.Run's original header
@@ -134,16 +134,16 @@ namespace Ts3Fixes
             bool on = ShortcutOn("rakeroom");
             if (what == "result")
             {
-                string line = "rakeroom result (switch " + (on ? "on" : "off") + "): would 41811=" + c[kRkrWould] + ", fixed 41810=" + c[kRkrFixed]
-                    + ", kept 41813=" + c[kRkrKept] + ", none 41814=" + c[kRkrNone] + ", errors 41812=" + c[kRkrErrors];
+                string line = "rakeroom result (switch " + (on ? "on" : "off") + "): would 41811=" + c[kRkrqWould] + ", fixed 41810=" + c[kRkrqFixed]
+                    + ", kept 41813=" + c[kRkrqKept] + ", none 41814=" + c[kRkrqNone] + ", errors 41812=" + c[kRkrqErrors];
                 DiagLine(line);
                 return line;
             }
             if (what == "run")
             {
                 LotLocation s = new LotLocation(0, 0, 0, 3);
-                bool rows = RkrAnswer(true, true, true) == 0 && RkrAnswer(true, false, true) == 1 && RkrAnswer(false, false, true) == 1 && RkrAnswer(false, false, false) == 2
-                    && RkrKey(new LotLocation(1, 1, 0, 0), s) == 2 && RkrKey(new LotLocation(0, 0, 1, 0), s) > RkrKey(new LotLocation(30, 30, 0, 0), s);
+                bool rows = RkrqAnswer(true, true, true) == 0 && RkrqAnswer(true, false, true) == 1 && RkrqAnswer(false, false, true) == 1 && RkrqAnswer(false, false, false) == 2
+                    && RkrqKey(new LotLocation(1, 1, 0, 0), s) == 2 && RkrqKey(new LotLocation(0, 0, 1, 0), s) > RkrqKey(new LotLocation(30, 30, 0, 0), s);
                 return "rakeroom check: rows=" + rows + "; verdict: " + (rows ? "OK" : "UNEXPECTED");
             }
             if (what != "force") return "rakeroom <run|result|force>";
@@ -158,13 +158,13 @@ namespace Ts3Fixes
             short room = 0;
             foreach (LotLocation t in tiles) if (t.mRoom >= room) room = (short)(t.mRoom + 1);
             start.mRoom = room;  // a room with no leaf tile: the Sim stands indoors
-            int f0 = c[kRkrFixed], w0 = c[kRkrWould], e0 = c[kRkrErrors];
+            int f0 = c[kRkrqFixed], w0 = c[kRkrqWould], e0 = c[kRkrqErrors];
             LotLocation ea = LeafPile.Rake.GetClosestLeafPuddle(lot.LotId, start);
             bool eaOk;
-            LotLocation tile = RkrChoose(sim, lot, start, ea, out eaOk);
-            int a = RkrAnswer(eaOk, eaOk, tile != LotLocation.Invalid);
-            if (a == 1) c[on ? kRkrFixed : kRkrWould]++;
-            int fixd = c[kRkrFixed] - f0, would = c[kRkrWould] - w0, err = c[kRkrErrors] - e0;
+            LotLocation tile = RkrqChoose(sim, lot, start, ea, out eaOk);
+            int a = RkrqAnswer(eaOk, eaOk, tile != LotLocation.Invalid);
+            if (a == 1) c[on ? kRkrqFixed : kRkrqWould]++;
+            int fixd = c[kRkrqFixed] - f0, would = c[kRkrqWould] - w0, err = c[kRkrqErrors] - e0;
             string verdict = err > 0 || ea != LotLocation.Invalid || a != 1 ? "NOBUG" : on ? (fixd > 0 ? "FIXED" : "NOBUG") : (would > 0 ? "BROKEN" : "NOBUG");
             string line2 = "rakeroom force (switch " + (on ? "on" : "off") + "): " + sim.FullName + " on " + lot.Name + ", " + tiles.Length + " leaf tiles, start room " + room
                 + ", EA tile " + (ea == LotLocation.Invalid ? "none" : "found") + ", rakeable tile " + (tile == LotLocation.Invalid ? "none" : "found") + "; would +" + would + ", fixed +" + fixd + ", errors +" + err + "; verdict: " + verdict;
