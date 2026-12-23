@@ -8,7 +8,6 @@ Status: built from code, default ON since 2026-12-21, **not yet run in game**. S
 
 - `HealthManager.mSickCheckAlarm` ("Periodic Sick Alarm", callback `TimedSickCheck`). `HealthManager.Startup`, run by `SimDescription.Instantiate`, arms it only when the handle is invalid. With a stale handle the Sim's periodic illness check (Seasons) stops for good.
 - `HealthManager.mSickIncubationAlarm` (callback `ActivateSickness`). `GetSick` needs the handle invalid, so the Sim can never catch an illness again.
-- `PrivateEye.mOpportunitiesAlarmHandle` (callback `PlaceOpportunityCall`). `OnStartup` and `OnSetupWorkDayAlarms` schedule the next case call only when the handle is invalid, so the private eye gets no more case calls.
 - `ActiveFireFighter.mGratefulSimAlarm` (callback `PlaceGratefulCall`, 5 Sim hours after a rescue). `StartGratefulSimAlarm` arms it only when the handle is invalid, so the firefighter gets no more thank-you calls. `ActiveFireFighter.mReturnToStationAlarm` (callback `ReturnToStation`): `StartReturnToStationAlarm` arms only when the handle is invalid, so the firefighter no longer goes back to the station by itself, and `CanWorkFromCurrentLot` treats a set handle as "may work from this lot". EA's `OnDispose`, run when the Sim object goes, leaves both set; only `LeaveJobNow` clears them. Added by the angles-H sweep.
 - `InventingSkill.mDetonateWarningHandle` (callback `ForgetDetonateAlarmCallback`, 2 days). `NotifyOfCommunityDetonation` gives a warning while the handle is invalid and a fine while it is set. With a dead alarm, the next detonation after the notice period is fined without a warning. Added by the angles-H sweep.
 
@@ -16,7 +15,7 @@ EA's evident intent: these alarms run for the Sim's whole life, re-armed by the 
 
 ## 2. Fix
 
-A hook runs before EA's `HealthManager.Startup`, `PrivateEye.OnStartup`, `PrivateEye.OnSetupWorkDayAlarms`, `ActiveFireFighter.OnStartup` (run by `Sim.OnStartup` for every new Sim object) and `InventingSkill.NotifyOfCommunityDetonation`. When the handle is set and `AlarmManager.Global` keeps no timer under it that runs this object's callback (the handle is gone, or the number now belongs to another alarm), the handle is set to `kInvalidHandle`. EA's own gated re-arm then runs as usual. The handle is written directly: EA's `RemoveAlarm` on it could hit another alarm that reuses the number. It only acts with an instantiated Sim, because EA's re-arm needs one. A pending alarm, or an alarm table that cannot be read, is left to EA.
+A hook runs before EA's `HealthManager.Startup`, `ActiveFireFighter.OnStartup` (run by `Sim.OnStartup` for every new Sim object) and `InventingSkill.NotifyOfCommunityDetonation`. When the handle is set and `AlarmManager.Global` keeps no timer under it that runs this object's callback (the handle is gone, or the number now belongs to another alarm), the handle is set to `kInvalidHandle`. EA's own gated re-arm then runs as usual. The handle is written directly: EA's `RemoveAlarm` on it could hit another alarm that reuses the number. It only acts with an instantiated Sim, because EA's re-arm needs one. A pending alarm, or an alarm table that cannot be read, is left to EA.
 
 The handles are saved Sim data. A household or unknown-scope Sim therefore needs `simalarmstalehh`. With only `simalarmstale` on, those cases are counted (12902) and left to EA.
 
@@ -37,6 +36,7 @@ Check: `SimAlarmStaleCheck run|result` gives decision rows (gone, reused by anot
   - Werewolf moon alarms (re-armed by the occult's own setup);
   - Buff-instance and posture alarms (die with the Sim);
   - `SocialComponent` adoption alarms (the component is rebuilt with the Sim).
+- `PrivateEye.mOpportunitiesAlarmHandle` (the case calls) has the same fault. `pialarmstale` (docs/4813, #1588) fixes it, so this fix leaves the private eye alone.
 - The angles-H sweep widened the rule to handles of an alarm owned by another Sim or object (172 hits, 84 gates). Not changed: `Daycare` (its `OnDispose` removes the alarms), `Career` / `Medical` / `CelebrityManager` free stuff (they remove and re-add, with no gate), `Punishment`, `SleepDreamManager` and dreams timers (they live on the Sim object), situation and interaction handles (they die with their owner), and `TraitManager.mTraitDesiredItemsAlarm` (already converted, `s9-trait-desire-alarm-refresh-instead-of-toggle`).
 - NRaas Overwatch and ErrorTrap clean dead references and alarms in general. Neither resets these handles. No code was taken from them.
 

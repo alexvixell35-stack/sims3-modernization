@@ -3,7 +3,7 @@ namespace Ts3Fixes
     // simalarmstale harness check (docs/2410). Read-only: nothing in the world changes.
     public static partial class Fixes
     {
-        // SimAlarmStaleCheck run: a saved HealthManager / PrivateEye alarm handle whose alarm died with the Sim object is reset
+        // SimAlarmStaleCheck run: a saved HealthManager / ActiveFireFighter / InventingSkill alarm handle whose alarm died with the Sim object is reset
         //   before EA's gated re-arm (NPC: simalarmstale, household: simalarmstalehh).
         //   Rows: handle set + no timer of this owner's callback -> stale; a timer of this owner's callback, an unset handle,
         //   an unreadable table or another owner's timer under the number -> as listed.

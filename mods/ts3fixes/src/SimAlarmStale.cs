@@ -12,7 +12,7 @@ namespace Ts3Fixes
 {
     // simalarmstale / simalarmstalehh (tunings kSimAlarmStale / kSimAlarmStaleHousehold, off by default; docs/2410). EA bug fix.
     //
-    // [verified, decompiled HealthManager / PrivateEye / AlarmManager / SimDescription.Instantiate] Saved SimDescription-level
+    // [verified, decompiled HealthManager / AlarmManager / SimDescription.Instantiate] Saved SimDescription-level
     // data keeps the handle of an alarm owned by the Sim object (Sim.AddAlarm puts it in AlarmManager.Global, indexed by the
     // Sim), and only the alarm's own callback resets the handle. AlarmManager.OnDispose drops the alarm when the Sim object
     // goes (a townie despawned, a household rebuilt after a trip, any re-creation of the Sim), and the handle stays set. EA's
@@ -21,8 +21,6 @@ namespace Ts3Fixes
     //   SimDescription.Instantiate) arms it only when the handle is invalid, so the Sim's periodic illness check stops for good;
     // - HealthManager.mSickIncubationAlarm (ActivateSickness): GetSick needs the handle invalid, so the Sim can never catch
     //   an illness again;
-    // - PrivateEye.mOpportunitiesAlarmHandle (PlaceOpportunityCall): OnStartup / OnSetupWorkDayAlarms schedule the next case
-    //   call only when the handle is invalid, so the private eye gets no more case calls;
     // - ActiveFireFighter.mGratefulSimAlarm (PlaceGratefulCall): StartGratefulSimAlarm arms the thank-you call only when the
     //   handle is invalid, so the firefighter gets no more thank-you calls; mReturnToStationAlarm (ReturnToStation):
     //   StartReturnToStationAlarm arms only when invalid, and CanWorkFromCurrentLot counts a set handle as "may work from
@@ -30,11 +28,12 @@ namespace Ts3Fixes
     //   OnDispose (run when the Sim object goes) leaves both handles set; only LeaveJobNow clears them;
     // - InventingSkill.mDetonateWarningHandle (ForgetDetonateAlarmCallback): NotifyOfCommunityDetonation warns first and fines
     //   only while the handle is set, so with a dead alarm every later detonation is fined without the warning.
-    // Fix: before EA's HealthManager.Startup, PrivateEye.OnStartup, PrivateEye.OnSetupWorkDayAlarms, ActiveFireFighter.OnStartup
+    // Fix: before EA's HealthManager.Startup, ActiveFireFighter.OnStartup
     // and InventingSkill.NotifyOfCommunityDetonation, a handle under which
     // AlarmManager.Global keeps no timer running this object's callback is reset to kInvalidHandle, so EA's own gated re-arm
     // runs. The handle is written directly (EA's RemoveAlarm on it could hit another alarm that reuses the number). Only with an
     // instantiated Sim (EA's re-arm needs one). A pending alarm, or a table that cannot be read, is left to EA.
+    // The Private Eye's case-call handle has the same fault; pialarmstale (docs/4813, PR #1588) fixes it.
     // Same shape as deflectcooldown (docs/2163, CelebrityManager) and gumballstale (docs/2390).
     // The handles are saved Sim data: household / unknown-scope Sims need simalarmstalehh.
     //
@@ -48,7 +47,6 @@ namespace Ts3Fixes
         static readonly FieldInfo sSasSickCheck = typeof(HealthManager).GetField("mSickCheckAlarm", kSasAll);
         static readonly FieldInfo sSasIncubation = typeof(HealthManager).GetField("mSickIncubationAlarm", kSasAll);
         static readonly FieldInfo sSasOwner = typeof(HealthManager).GetField("mOwnerDescription", kSasAll);
-        static readonly FieldInfo sSasPeOpp = typeof(PrivateEye).GetField("mOpportunitiesAlarmHandle", kSasAll);
         static readonly FieldInfo sSasFfGrateful = typeof(ActiveFireFighter).GetField("mGratefulSimAlarm", kSasAll);
         static readonly FieldInfo sSasFfReturn = typeof(ActiveFireFighter).GetField("mReturnToStationAlarm", kSasAll);
         static readonly FieldInfo sSasDetonate = typeof(InventingSkill).GetField("mDetonateWarningHandle", kSasAll);
@@ -60,12 +58,6 @@ namespace Ts3Fixes
             if (sSasSickCheck != null && sSasIncubation != null && sSasOwner != null)
                 Patch(typeof(HealthManager), "Startup", Type.EmptyTypes, typeof(SasHealthHook), "StartupHook", "StartupOrig");
             else AppliedLog().Add("simalarmstale: HealthManager handles not found, HealthManager.Startup not patched");
-            if (sSasPeOpp != null)
-            {
-                Patch(typeof(PrivateEye), "OnStartup", Type.EmptyTypes, typeof(SasPeHook), "StartupHook", "StartupOrig");
-                Patch(typeof(PrivateEye), "OnSetupWorkDayAlarms", new Type[] { typeof(bool) }, typeof(SasPeHook), "SetupHook", "SetupOrig");
-            }
-            else AppliedLog().Add("simalarmstale: PrivateEye.mOpportunitiesAlarmHandle not found, PrivateEye not patched");
             if (sSasFfGrateful != null && sSasFfReturn != null)
                 Patch(typeof(ActiveFireFighter), "OnStartup", Type.EmptyTypes, typeof(SasFfHook), "StartupHook", "StartupOrig");
             else AppliedLog().Add("simalarmstale: ActiveFireFighter handles not found, ActiveFireFighter not patched");
@@ -148,24 +140,6 @@ namespace Ts3Fixes
                 StartupOrig();
             }
             public void StartupOrig() { } // HealthManager.Startup
-        }
-
-        public class SasPeHook
-        {
-            public void StartupHook()
-            {
-                PrivateEye pe = (PrivateEye)(object)this;
-                SasSweep(pe, pe.OwnerDescription, sSasPeOpp, "PlaceOpportunityCall", null, null);
-                StartupOrig();
-            }
-            public void StartupOrig() { } // PrivateEye.OnStartup
-            public void SetupHook(bool removeJobCreationAlarms)
-            {
-                PrivateEye pe = (PrivateEye)(object)this;
-                SasSweep(pe, pe.OwnerDescription, sSasPeOpp, "PlaceOpportunityCall", null, null);
-                SetupOrig(removeJobCreationAlarms);
-            }
-            public void SetupOrig(bool removeJobCreationAlarms) { } // PrivateEye.OnSetupWorkDayAlarms
         }
 
         public class SasFfHook
