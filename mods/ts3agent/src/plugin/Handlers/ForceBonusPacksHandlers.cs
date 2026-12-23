@@ -317,10 +317,29 @@ namespace Ts3Agent
 
         static bool BnpfNear(float a, float b) { return Math.Abs(a - b) < 0.01f; }
 
+        // Hidden or not, as EA's own group of the trait asks (AddElement refuses the other way). When it does not fit beside his own, one of his
+        // own makes room until undo.
+        static void BnpfGive(Sim s, TraitNames t)
+        {
+            TraitManager m = s.TraitManager;
+            if (m.AddHiddenElement(t) || m.AddElement(t)) return;
+            Trait other;
+            if (!m.IsConflictingTrait(t, out other) || other == null)
+            {
+                other = null;
+                foreach (Trait x in m.List) if (!x.IsReward && x.CasGroup != Sims3.UI.CAS.TraitGroup.None) other = x;
+            }
+            if (other == null) return;
+            TraitNames own = other.Guid;
+            m.RemoveElement(own);
+            sBnpfBack.Add(delegate { if (!s.HasBeenDestroyed && !s.TraitManager.HasElement(own) && !s.TraitManager.AddElement(own)) s.TraitManager.AddHiddenElement(own); });
+            if (!m.AddHiddenElement(t)) m.AddElement(t);
+        }
+
         // A trait this Sim does not have, until undo.
         static void BnpfTrait(Sim s, TraitNames t)
         {
-            s.TraitManager.AddHiddenElement(t);
+            BnpfGive(s, t);
             sBnpfBack.Add(delegate { if (!s.HasBeenDestroyed) s.TraitManager.RemoveElement(t); });
             if (!s.TraitManager.HasElement(t)) throw new McpException("setup: the trait " + t + " was refused");
         }
