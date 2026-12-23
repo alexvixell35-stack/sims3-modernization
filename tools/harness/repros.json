@@ -270679,6 +270679,1587 @@
     ]
   },
   {
+    "id": "teddylimit-force",
+    "bug": "the list of seven limits (`kMummyTeddyBearThresholds`) is read with the number of bears made so far before that number is compared with the maximum. After the seventh bear the index is past the end (docs/12302)",
+    "fix": "ts3fixes LongSaves.cs: teddylimit (default on, EA bug fix), docs/12302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The counter is saved and never goes down. From then on every try with Mummitomium among the metals ends in a script error, and no Compendium or Supernovium comes out of such a set. Only a collector gets there, over a long time. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 110060 up). on: 'verdict: FIXED' (fixed 110061 up). errors 110062 = 0.",
+    "switches": [
+      "teddylimit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teddylimit": false
+        },
+        "mustMatch": "\"teddylimit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "teddylimit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a display with Mummitomium and iron; the counter of bears stands at the end of the list"
+      },
+      {
+        "cmd": "teddylimit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the metals are transfigured"
+      },
+      {
+        "cmd": "teddylimit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeddylimitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "teddylimit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teddylimit": true
+        },
+        "mustMatch": "\"teddylimit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "teddylimit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a display with Mummitomium and iron; the counter of bears stands at the end of the list"
+      },
+      {
+        "cmd": "teddylimit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the metals are transfigured"
+      },
+      {
+        "cmd": "teddylimit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeddylimitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "teddylimit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teddylimit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "teddylimit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "teddylimit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"teddylimit force (switch off): Mummitomium after the last bear: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"teddylimit force (switch on): Mummitomium after the last bear: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"teddylimit force (switch off): Mummitomium after the last bear: script error; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"teddylimit force (switch on): Mummitomium after the last bear: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"teddylimit force (switch off): Mummitomium after the last bear: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"teddylimit force (switch on): Mummitomium after the last bear: script error; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"teddylimit\":false": {
+        "match": [
+          "{\"teddylimit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"teddylimit\":true}"
+        ]
+      },
+      "\"teddylimit\":true": {
+        "match": [
+          "{\"teddylimit\":true}"
+        ],
+        "noMatch": [
+          "{\"teddylimit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "teddylimit result (switch off): would 110060=1, fixed 110061=0, errors 110062=0"
+        ],
+        "noMatch": [
+          "teddylimit result (switch on): would 110060=1, fixed 110061=1, errors 110062=0",
+          "teddylimit result (switch off): would 110060=0, fixed 110061=0, errors 110062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "teddylimit result (switch on): would 110060=1, fixed 110061=1, errors 110062=0"
+        ],
+        "noMatch": [
+          "teddylimit result (switch off): would 110060=1, fixed 110061=0, errors 110062=0",
+          "teddylimit result (switch on): would 110060=1, fixed 110061=1, errors 110062=2",
+          "teddylimit result (switch on): would 110060=1, fixed 110061=0, errors 110062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "unicornfoalkeep-force",
+    "bug": "`Pregnancy.ExportContent` and `ImportContent` leave out the two values that say what kind of occult the mother and the father are. After the import both are None, and `PetPregnancy.CreateNewborns` asks only these two (docs/12302)",
+    "fix": "ts3fixes LongSaves.cs: unicornfoalkeep (default on, EA bug fix), docs/12302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A mare in foal by a unicorn (or a unicorn mare) goes into the bin or to another town with her Sim data. Only the small random chance of a unicorn foal is left. An ordinary save and load keeps the values. Human babies are not affected: nothing reads the values for them. Not checked: whether the game lets a mare who already shows be packed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 110063 up). on: 'verdict: FIXED' (fixed 110064 up). errors 110065 = 0.",
+    "switches": [
+      "unicornfoalkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornfoalkeep": false
+        },
+        "mustMatch": "\"unicornfoalkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "unicornfoalkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the record of a unicorn stallion, not in town"
+      },
+      {
+        "cmd": "unicornfoalkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a mare in foal by him is packed and unpacked, then 60 foals are drawn"
+      },
+      {
+        "cmd": "unicornfoalkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnicornfoalkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "unicornfoalkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornfoalkeep": true
+        },
+        "mustMatch": "\"unicornfoalkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "unicornfoalkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the record of a unicorn stallion, not in town"
+      },
+      {
+        "cmd": "unicornfoalkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a mare in foal by him is packed and unpacked, then 60 foals are drawn"
+      },
+      {
+        "cmd": "unicornfoalkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnicornfoalkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "unicornfoalkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornfoalkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornfoalkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "unicornfoalkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"unicornfoalkeep force (switch off): a packed mare in foal by a unicorn: 0 of 60 draws a unicorn, EA values kept True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"unicornfoalkeep force (switch on): a packed mare in foal by a unicorn: 0 of 60 draws a unicorn, EA values kept True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"unicornfoalkeep force (switch off): a packed mare in foal by a unicorn: 0 of 60 draws a unicorn, EA values kept True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"unicornfoalkeep force (switch on): a packed mare in foal by a unicorn: 0 of 60 draws a unicorn, EA values kept True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"unicornfoalkeep force (switch off): a packed mare in foal by a unicorn: 0 of 60 draws a unicorn, EA values kept True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"unicornfoalkeep force (switch on): a packed mare in foal by a unicorn: 0 of 60 draws a unicorn, EA values kept True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"unicornfoalkeep\":false": {
+        "match": [
+          "{\"unicornfoalkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"unicornfoalkeep\":true}"
+        ]
+      },
+      "\"unicornfoalkeep\":true": {
+        "match": [
+          "{\"unicornfoalkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"unicornfoalkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "unicornfoalkeep result (switch off): would 110063=1, fixed 110064=0, errors 110065=0"
+        ],
+        "noMatch": [
+          "unicornfoalkeep result (switch on): would 110063=1, fixed 110064=1, errors 110065=0",
+          "unicornfoalkeep result (switch off): would 110063=0, fixed 110064=0, errors 110065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "unicornfoalkeep result (switch on): would 110063=1, fixed 110064=1, errors 110065=0"
+        ],
+        "noMatch": [
+          "unicornfoalkeep result (switch off): would 110063=1, fixed 110064=0, errors 110065=0",
+          "unicornfoalkeep result (switch on): would 110063=1, fixed 110064=1, errors 110065=2",
+          "unicornfoalkeep result (switch on): would 110063=1, fixed 110064=0, errors 110065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "elderoffworld-force",
+    "bug": "`AgingManager.AgeTransitionWithoutCake` lets an elder die only when he has a body in the world. Without one it just cancels the alarms, and the next day the same happens again (docs/12302)",
+    "fix": "ts3fixes LongSaves.cs: elderoffworld (default off), docs/12302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The five aliens exist only during a visit at night, the death alarm fires between noon and midnight. So nobody ever leaves the household, no new alien is made, and after about six weeks every visitor is an elder, for the rest of the save. Mermaids: the same unless they happen to be at a dive lot at that hour. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 110066 up). on: 'verdict: FIXED' (fixed 110067 up). errors 110068 = 0.",
+    "switches": [
+      "elderoffworld"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elderoffworld": false
+        },
+        "mustMatch": "\"elderoffworld\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an elder without a body is put into the alien household"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: his last day comes"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElderoffworldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elderoffworld": true
+        },
+        "mustMatch": "\"elderoffworld\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an elder without a body is put into the alien household"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: his last day comes"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElderoffworldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elderoffworld": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "elderoffworld": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"elderoffworld force (switch off): an elder without a body reaches his last day: still alive True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"elderoffworld force (switch on): an elder without a body reaches his last day: still alive True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"elderoffworld force (switch off): an elder without a body reaches his last day: still alive True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"elderoffworld force (switch on): an elder without a body reaches his last day: still alive True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"elderoffworld force (switch off): an elder without a body reaches his last day: still alive True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"elderoffworld force (switch on): an elder without a body reaches his last day: still alive True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"elderoffworld\":false": {
+        "match": [
+          "{\"elderoffworld\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"elderoffworld\":true}"
+        ]
+      },
+      "\"elderoffworld\":true": {
+        "match": [
+          "{\"elderoffworld\":true}"
+        ],
+        "noMatch": [
+          "{\"elderoffworld\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "elderoffworld result (switch off): would 110066=1, fixed 110067=0, errors 110068=0"
+        ],
+        "noMatch": [
+          "elderoffworld result (switch on): would 110066=1, fixed 110067=1, errors 110068=0",
+          "elderoffworld result (switch off): would 110066=0, fixed 110067=0, errors 110068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "elderoffworld result (switch on): would 110066=1, fixed 110067=1, errors 110068=0"
+        ],
+        "noMatch": [
+          "elderoffworld result (switch off): would 110066=1, fixed 110067=0, errors 110068=0",
+          "elderoffworld result (switch on): would 110066=1, fixed 110067=1, errors 110068=2",
+          "elderoffworld result (switch on): would 110066=1, fixed 110067=0, errors 110068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "elderservice-force",
+    "bug": "the same line as in `elderoffworld` (docs/12302)",
+    "fix": "ts3fixes LongSaves.cs: elderservice (default off), docs/12302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Retired maids and mail carriers the family likes are kept by the game and stay elders for ever. The player may want exactly that, so this is a choice of its own. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 110069 up). on: 'verdict: FIXED' (fixed 110070 up). errors 110071 = 0.",
+    "switches": [
+      "elderservice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elderservice": false
+        },
+        "mustMatch": "\"elderservice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "elderservice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an elder without a body is put into the service household"
+      },
+      {
+        "cmd": "elderservice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: his last day comes"
+      },
+      {
+        "cmd": "elderservice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElderserviceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "elderservice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elderservice": true
+        },
+        "mustMatch": "\"elderservice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "elderservice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an elder without a body is put into the service household"
+      },
+      {
+        "cmd": "elderservice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: his last day comes"
+      },
+      {
+        "cmd": "elderservice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElderserviceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "elderservice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elderservice": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "elderservice": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "elderservice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"elderservice force (switch off): an elder without a body reaches his last day: still alive True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"elderservice force (switch on): an elder without a body reaches his last day: still alive True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"elderservice force (switch off): an elder without a body reaches his last day: still alive True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"elderservice force (switch on): an elder without a body reaches his last day: still alive True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"elderservice force (switch off): an elder without a body reaches his last day: still alive True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"elderservice force (switch on): an elder without a body reaches his last day: still alive True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"elderservice\":false": {
+        "match": [
+          "{\"elderservice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"elderservice\":true}"
+        ]
+      },
+      "\"elderservice\":true": {
+        "match": [
+          "{\"elderservice\":true}"
+        ],
+        "noMatch": [
+          "{\"elderservice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "elderservice result (switch off): would 110069=1, fixed 110070=0, errors 110071=0"
+        ],
+        "noMatch": [
+          "elderservice result (switch on): would 110069=1, fixed 110070=1, errors 110071=0",
+          "elderservice result (switch off): would 110069=0, fixed 110070=0, errors 110071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "elderservice result (switch on): would 110069=1, fixed 110070=1, errors 110071=0"
+        ],
+        "noMatch": [
+          "elderservice result (switch off): would 110069=1, fixed 110070=0, errors 110071=0",
+          "elderservice result (switch on): would 110069=1, fixed 110070=1, errors 110071=2",
+          "elderservice result (switch on): would 110069=1, fixed 110070=0, errors 110071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nomausoleumdead-force",
+    "bug": "`KillSim.KillSimExecute` puts a known Sim who dies off-screen into a mausoleum. In a town without one it returns before the grave is made and before `Dispose` (docs/12302)",
+    "fix": "ts3fixes LongSaves.cs: nomausoleumdead (default off), docs/12302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Only in towns without a mausoleum. The Sim is in no household, has no grave and no ghost, and stays in the save as a full Sim. A load does not remove him either. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 110072 up). on: 'verdict: FIXED' (fixed 110073 up). errors 110074 = 0.",
+    "switches": [
+      "nomausoleumdead"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nomausoleumdead": false
+        },
+        "mustMatch": "\"nomausoleumdead\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nomausoleumdead_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a dead Sim without household and grave, known only to a service Sim"
+      },
+      {
+        "cmd": "nomausoleumdead_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the nightly pass runs"
+      },
+      {
+        "cmd": "nomausoleumdead_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NomausoleumdeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nomausoleumdead_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nomausoleumdead": true
+        },
+        "mustMatch": "\"nomausoleumdead\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nomausoleumdead_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a dead Sim without household and grave, known only to a service Sim"
+      },
+      {
+        "cmd": "nomausoleumdead_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the nightly pass runs"
+      },
+      {
+        "cmd": "nomausoleumdead_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NomausoleumdeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nomausoleumdead_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nomausoleumdead": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nomausoleumdead": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nomausoleumdead_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nomausoleumdead force (switch off): a dead Sim without a grave: still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nomausoleumdead force (switch on): a dead Sim without a grave: still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nomausoleumdead force (switch off): a dead Sim without a grave: still there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nomausoleumdead force (switch on): a dead Sim without a grave: still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nomausoleumdead force (switch off): a dead Sim without a grave: still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nomausoleumdead force (switch on): a dead Sim without a grave: still there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nomausoleumdead\":false": {
+        "match": [
+          "{\"nomausoleumdead\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nomausoleumdead\":true}"
+        ]
+      },
+      "\"nomausoleumdead\":true": {
+        "match": [
+          "{\"nomausoleumdead\":true}"
+        ],
+        "noMatch": [
+          "{\"nomausoleumdead\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nomausoleumdead result (switch off): would 110072=1, fixed 110073=0, errors 110074=0"
+        ],
+        "noMatch": [
+          "nomausoleumdead result (switch on): would 110072=1, fixed 110073=1, errors 110074=0",
+          "nomausoleumdead result (switch off): would 110072=0, fixed 110073=0, errors 110074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nomausoleumdead result (switch on): would 110072=1, fixed 110073=1, errors 110074=0"
+        ],
+        "noMatch": [
+          "nomausoleumdead result (switch off): would 110072=1, fixed 110073=0, errors 110074=0",
+          "nomausoleumdead result (switch on): would 110072=1, fixed 110073=1, errors 110074=2",
+          "nomausoleumdead result (switch on): would 110072=1, fixed 110073=0, errors 110074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "minisimhome-force",
+    "bug": "every resident or service Sim who leaves the town writes a small record (MiniSim). The daily purge of the game follows family links from the living, so a Sim without relatives is never reached. `savecleanup` (in the mod, off) takes only records of other worlds (docs/12302)",
+    "fix": "ts3fixes LongSaves.cs: minisimhome (default off), docs/12302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Measured in our 14-day saves (docs/09): 51 to 65 new records a week, about 0.2 KB each. Small. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 110075 up). on: 'verdict: FIXED' (fixed 110076 up). errors 110077 = 0.",
+    "switches": [
+      "minisimhome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "minisimhome": false
+        },
+        "mustMatch": "\"minisimhome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "minisimhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the record of a Sim who has left the town"
+      },
+      {
+        "cmd": "minisimhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the nightly pass runs"
+      },
+      {
+        "cmd": "minisimhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MinisimhomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "minisimhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "minisimhome": true
+        },
+        "mustMatch": "\"minisimhome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "minisimhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the record of a Sim who has left the town"
+      },
+      {
+        "cmd": "minisimhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the nightly pass runs"
+      },
+      {
+        "cmd": "minisimhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MinisimhomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "minisimhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "minisimhome": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "minisimhome": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "minisimhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"minisimhome force (switch off): the record of a gone Sim nobody knows: still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"minisimhome force (switch on): the record of a gone Sim nobody knows: still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"minisimhome force (switch off): the record of a gone Sim nobody knows: still there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"minisimhome force (switch on): the record of a gone Sim nobody knows: still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"minisimhome force (switch off): the record of a gone Sim nobody knows: still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"minisimhome force (switch on): the record of a gone Sim nobody knows: still there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"minisimhome\":false": {
+        "match": [
+          "{\"minisimhome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"minisimhome\":true}"
+        ]
+      },
+      "\"minisimhome\":true": {
+        "match": [
+          "{\"minisimhome\":true}"
+        ],
+        "noMatch": [
+          "{\"minisimhome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "minisimhome result (switch off): would 110075=1, fixed 110076=0, errors 110077=0"
+        ],
+        "noMatch": [
+          "minisimhome result (switch on): would 110075=1, fixed 110076=1, errors 110077=0",
+          "minisimhome result (switch off): would 110075=0, fixed 110076=0, errors 110077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "minisimhome result (switch on): would 110075=1, fixed 110076=1, errors 110077=0"
+        ],
+        "noMatch": [
+          "minisimhome result (switch off): would 110075=1, fixed 110076=0, errors 110077=0",
+          "minisimhome result (switch on): would 110075=1, fixed 110076=1, errors 110077=2",
+          "minisimhome result (switch on): would 110075=1, fixed 110076=0, errors 110077=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "save-longsaves",
+    "bug": "Old aliens, dead Sims without a grave and records of gone Sims stay in the save; a packed mare forgets the unicorn (docs/12302)",
+    "fix": "ts3fixes LongSaves.cs, docs/12302",
+    "save": "Baseline-BP-Spring",
+    "note": "One case of each switch is made, then saved and loaded, off then on; on: saved and loaded once more. Households, Sims, relationships, family links, urns and records must be the same before the save and after the load. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (all still there, foal lost). on: 'verdict: FIXED' twice (all gone, foal keeps the unicorn). 'CHANGED' = a number differs between save and load.",
+    "switches": [
+      "teddylimit",
+      "unicornfoalkeep",
+      "elderoffworld",
+      "elderservice",
+      "nomausoleumdead",
+      "minisimhome"
+    ],
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "a moment, so that everything is back after the load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2,
+        "note": "nothing moves between the numbers"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teddylimit": false,
+          "unicornfoalkeep": false,
+          "elderoffworld": false,
+          "elderservice": false,
+          "nomausoleumdead": false,
+          "minisimhome": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "do",
+          "what": "clean"
+        },
+        "waitS": 5,
+        "note": "what the save has already goes first, so that the numbers count only our cases"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "do",
+          "what": "make"
+        },
+        "waitS": 5,
+        "note": "one case of each switch"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "do",
+          "what": "count"
+        },
+        "waitS": 5,
+        "note": "the numbers before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "LongSaves-all-off"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "LongSaves-all-off.sims3",
+          "reload": true
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "a moment, so that everything is back after the load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2,
+        "note": "nothing moves between the numbers"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "waitS": 5,
+        "note": "off arm verdict after the load",
+        "mustMatch": "load \\(switches off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Baseline-BP-Spring.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "note": "fresh save"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "a moment, so that everything is back after the load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2,
+        "note": "nothing moves between the numbers"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teddylimit": true,
+          "unicornfoalkeep": true,
+          "elderoffworld": true,
+          "elderservice": true,
+          "nomausoleumdead": true,
+          "minisimhome": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "do",
+          "what": "clean"
+        },
+        "waitS": 5,
+        "note": "what the save has already goes first, so that the numbers count only our cases"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "do",
+          "what": "make"
+        },
+        "waitS": 5,
+        "note": "one case of each switch"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "do",
+          "what": "count"
+        },
+        "waitS": 5,
+        "note": "the numbers before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "LongSaves-all-on"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "LongSaves-all-on.sims3",
+          "reload": true
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "a moment, so that everything is back after the load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2,
+        "note": "nothing moves between the numbers"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "waitS": 5,
+        "note": "on arm verdict after the load",
+        "mustMatch": "load \\(switches on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "LongSaves-all-on"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "LongSaves-all-on.sims3",
+          "reload": true
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "a moment, so that everything is back after the load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2,
+        "note": "nothing moves between the numbers"
+      },
+      {
+        "cmd": "elderoffworld_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "waitS": 5,
+        "note": "the same after a second save and load",
+        "mustMatch": "load \\(switches on\\).*verdict: FIXED"
+      }
+    ],
+    "regexCases": {
+      "load \\(switches off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"longsaves load (switches off): alien elder x; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"longsaves load (switches on): alien elder x; verdict: FIXED\"}",
+          "{\"line\": \"longsaves load (switches off): alien elder x; verdict: CHANGED\"}"
+        ]
+      },
+      "load \\(switches on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"longsaves load (switches on): alien elder x; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"longsaves load (switches off): alien elder x; verdict: BROKEN\"}",
+          "{\"line\": \"longsaves load (switches on): alien elder x; verdict: CHANGED\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1586 +275444,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "teddylimit-force",
-    "bug": "the list of seven limits (`kMummyTeddyBearThresholds`) is read with the number of bears made so far before that number is compared with the maximum. After the seventh bear the index is past the end (docs/12302)",
-    "fix": "ts3fixes LongSaves.cs: teddylimit (default on, EA bug fix), docs/12302",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The counter is saved and never goes down. From then on every try with Mummitomium among the metals ends in a script error, and no Compendium or Supernovium comes out of such a set. Only a collector gets there, over a long time. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 110060 up). on: 'verdict: FIXED' (fixed 110061 up). errors 110062 = 0.",
-    "switches": [
-      "teddylimit"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "teddylimit": false
-        },
-        "mustMatch": "\"teddylimit\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "teddylimit_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a display with Mummitomium and iron; the counter of bears stands at the end of the list"
-      },
-      {
-        "cmd": "teddylimit_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the metals are transfigured"
-      },
-      {
-        "cmd": "teddylimit_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TeddylimitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "teddylimit_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "teddylimit": true
-        },
-        "mustMatch": "\"teddylimit\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "teddylimit_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a display with Mummitomium and iron; the counter of bears stands at the end of the list"
-      },
-      {
-        "cmd": "teddylimit_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the metals are transfigured"
-      },
-      {
-        "cmd": "teddylimit_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TeddylimitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "teddylimit_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "teddylimit": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "teddylimit": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "teddylimit_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"teddylimit force (switch off): Mummitomium after the last bear: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"teddylimit force (switch on): Mummitomium after the last bear: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"teddylimit force (switch off): Mummitomium after the last bear: script error; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"teddylimit force (switch on): Mummitomium after the last bear: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"teddylimit force (switch off): Mummitomium after the last bear: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"teddylimit force (switch on): Mummitomium after the last bear: script error; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"teddylimit\":false": {
-        "match": [
-          "{\"teddylimit\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"teddylimit\":true}"
-        ]
-      },
-      "\"teddylimit\":true": {
-        "match": [
-          "{\"teddylimit\":true}"
-        ],
-        "noMatch": [
-          "{\"teddylimit\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "teddylimit result (switch off): would 110060=1, fixed 110061=0, errors 110062=0"
-        ],
-        "noMatch": [
-          "teddylimit result (switch on): would 110060=1, fixed 110061=1, errors 110062=0",
-          "teddylimit result (switch off): would 110060=0, fixed 110061=0, errors 110062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "teddylimit result (switch on): would 110060=1, fixed 110061=1, errors 110062=0"
-        ],
-        "noMatch": [
-          "teddylimit result (switch off): would 110060=1, fixed 110061=0, errors 110062=0",
-          "teddylimit result (switch on): would 110060=1, fixed 110061=1, errors 110062=2",
-          "teddylimit result (switch on): would 110060=1, fixed 110061=0, errors 110062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "unicornfoalkeep-force",
-    "bug": "`Pregnancy.ExportContent` and `ImportContent` leave out the two values that say what kind of occult the mother and the father are. After the import both are None, and `PetPregnancy.CreateNewborns` asks only these two (docs/12302)",
-    "fix": "ts3fixes LongSaves.cs: unicornfoalkeep (default on, EA bug fix), docs/12302",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A mare in foal by a unicorn (or a unicorn mare) goes into the bin or to another town with her Sim data. Only the small random chance of a unicorn foal is left. An ordinary save and load keeps the values. Human babies are not affected: nothing reads the values for them. Not checked: whether the game lets a mare who already shows be packed. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 110063 up). on: 'verdict: FIXED' (fixed 110064 up). errors 110065 = 0.",
-    "switches": [
-      "unicornfoalkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornfoalkeep": false
-        },
-        "mustMatch": "\"unicornfoalkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "unicornfoalkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the record of a unicorn stallion, not in town"
-      },
-      {
-        "cmd": "unicornfoalkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: a mare in foal by him is packed and unpacked, then 60 foals are drawn"
-      },
-      {
-        "cmd": "unicornfoalkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.UnicornfoalkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "unicornfoalkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornfoalkeep": true
-        },
-        "mustMatch": "\"unicornfoalkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "unicornfoalkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the record of a unicorn stallion, not in town"
-      },
-      {
-        "cmd": "unicornfoalkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: a mare in foal by him is packed and unpacked, then 60 foals are drawn"
-      },
-      {
-        "cmd": "unicornfoalkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.UnicornfoalkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "unicornfoalkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornfoalkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "unicornfoalkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "unicornfoalkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"unicornfoalkeep force (switch off): a packed mare in foal by a unicorn: 0 of 60 draws a unicorn, EA values kept True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"unicornfoalkeep force (switch on): a packed mare in foal by a unicorn: 0 of 60 draws a unicorn, EA values kept True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"unicornfoalkeep force (switch off): a packed mare in foal by a unicorn: 0 of 60 draws a unicorn, EA values kept True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"unicornfoalkeep force (switch on): a packed mare in foal by a unicorn: 0 of 60 draws a unicorn, EA values kept True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"unicornfoalkeep force (switch off): a packed mare in foal by a unicorn: 0 of 60 draws a unicorn, EA values kept True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"unicornfoalkeep force (switch on): a packed mare in foal by a unicorn: 0 of 60 draws a unicorn, EA values kept True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"unicornfoalkeep\":false": {
-        "match": [
-          "{\"unicornfoalkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"unicornfoalkeep\":true}"
-        ]
-      },
-      "\"unicornfoalkeep\":true": {
-        "match": [
-          "{\"unicornfoalkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"unicornfoalkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "unicornfoalkeep result (switch off): would 110063=1, fixed 110064=0, errors 110065=0"
-        ],
-        "noMatch": [
-          "unicornfoalkeep result (switch on): would 110063=1, fixed 110064=1, errors 110065=0",
-          "unicornfoalkeep result (switch off): would 110063=0, fixed 110064=0, errors 110065=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "unicornfoalkeep result (switch on): would 110063=1, fixed 110064=1, errors 110065=0"
-        ],
-        "noMatch": [
-          "unicornfoalkeep result (switch off): would 110063=1, fixed 110064=0, errors 110065=0",
-          "unicornfoalkeep result (switch on): would 110063=1, fixed 110064=1, errors 110065=2",
-          "unicornfoalkeep result (switch on): would 110063=1, fixed 110064=0, errors 110065=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "elderoffworld-force",
-    "bug": "`AgingManager.AgeTransitionWithoutCake` lets an elder die only when he has a body in the world. Without one it just cancels the alarms, and the next day the same happens again (docs/12302)",
-    "fix": "ts3fixes LongSaves.cs: elderoffworld (default off), docs/12302",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The five aliens exist only during a visit at night, the death alarm fires between noon and midnight. So nobody ever leaves the household, no new alien is made, and after about six weeks every visitor is an elder, for the rest of the save. Mermaids: the same unless they happen to be at a dive lot at that hour. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 110066 up). on: 'verdict: FIXED' (fixed 110067 up). errors 110068 = 0.",
-    "switches": [
-      "elderoffworld"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "elderoffworld": false
-        },
-        "mustMatch": "\"elderoffworld\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an elder without a body is put into the alien household"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: his last day comes"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ElderoffworldCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "elderoffworld": true
-        },
-        "mustMatch": "\"elderoffworld\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an elder without a body is put into the alien household"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: his last day comes"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ElderoffworldCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "elderoffworld": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "elderoffworld": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"elderoffworld force (switch off): an elder without a body reaches his last day: still alive True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"elderoffworld force (switch on): an elder without a body reaches his last day: still alive True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"elderoffworld force (switch off): an elder without a body reaches his last day: still alive True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"elderoffworld force (switch on): an elder without a body reaches his last day: still alive True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"elderoffworld force (switch off): an elder without a body reaches his last day: still alive True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"elderoffworld force (switch on): an elder without a body reaches his last day: still alive True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"elderoffworld\":false": {
-        "match": [
-          "{\"elderoffworld\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"elderoffworld\":true}"
-        ]
-      },
-      "\"elderoffworld\":true": {
-        "match": [
-          "{\"elderoffworld\":true}"
-        ],
-        "noMatch": [
-          "{\"elderoffworld\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "elderoffworld result (switch off): would 110066=1, fixed 110067=0, errors 110068=0"
-        ],
-        "noMatch": [
-          "elderoffworld result (switch on): would 110066=1, fixed 110067=1, errors 110068=0",
-          "elderoffworld result (switch off): would 110066=0, fixed 110067=0, errors 110068=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "elderoffworld result (switch on): would 110066=1, fixed 110067=1, errors 110068=0"
-        ],
-        "noMatch": [
-          "elderoffworld result (switch off): would 110066=1, fixed 110067=0, errors 110068=0",
-          "elderoffworld result (switch on): would 110066=1, fixed 110067=1, errors 110068=2",
-          "elderoffworld result (switch on): would 110066=1, fixed 110067=0, errors 110068=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "elderservice-force",
-    "bug": "the same line as in `elderoffworld` (docs/12302)",
-    "fix": "ts3fixes LongSaves.cs: elderservice (default off), docs/12302",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Retired maids and mail carriers the family likes are kept by the game and stay elders for ever. The player may want exactly that, so this is a choice of its own. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 110069 up). on: 'verdict: FIXED' (fixed 110070 up). errors 110071 = 0.",
-    "switches": [
-      "elderservice"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "elderservice": false
-        },
-        "mustMatch": "\"elderservice\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "elderservice_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an elder without a body is put into the service household"
-      },
-      {
-        "cmd": "elderservice_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: his last day comes"
-      },
-      {
-        "cmd": "elderservice_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ElderserviceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "elderservice_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "elderservice": true
-        },
-        "mustMatch": "\"elderservice\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "elderservice_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an elder without a body is put into the service household"
-      },
-      {
-        "cmd": "elderservice_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: his last day comes"
-      },
-      {
-        "cmd": "elderservice_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ElderserviceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "elderservice_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "elderservice": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "elderservice": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "elderservice_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"elderservice force (switch off): an elder without a body reaches his last day: still alive True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"elderservice force (switch on): an elder without a body reaches his last day: still alive True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"elderservice force (switch off): an elder without a body reaches his last day: still alive True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"elderservice force (switch on): an elder without a body reaches his last day: still alive True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"elderservice force (switch off): an elder without a body reaches his last day: still alive True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"elderservice force (switch on): an elder without a body reaches his last day: still alive True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"elderservice\":false": {
-        "match": [
-          "{\"elderservice\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"elderservice\":true}"
-        ]
-      },
-      "\"elderservice\":true": {
-        "match": [
-          "{\"elderservice\":true}"
-        ],
-        "noMatch": [
-          "{\"elderservice\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "elderservice result (switch off): would 110069=1, fixed 110070=0, errors 110071=0"
-        ],
-        "noMatch": [
-          "elderservice result (switch on): would 110069=1, fixed 110070=1, errors 110071=0",
-          "elderservice result (switch off): would 110069=0, fixed 110070=0, errors 110071=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "elderservice result (switch on): would 110069=1, fixed 110070=1, errors 110071=0"
-        ],
-        "noMatch": [
-          "elderservice result (switch off): would 110069=1, fixed 110070=0, errors 110071=0",
-          "elderservice result (switch on): would 110069=1, fixed 110070=1, errors 110071=2",
-          "elderservice result (switch on): would 110069=1, fixed 110070=0, errors 110071=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "nomausoleumdead-force",
-    "bug": "`KillSim.KillSimExecute` puts a known Sim who dies off-screen into a mausoleum. In a town without one it returns before the grave is made and before `Dispose` (docs/12302)",
-    "fix": "ts3fixes LongSaves.cs: nomausoleumdead (default off), docs/12302",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Only in towns without a mausoleum. The Sim is in no household, has no grave and no ghost, and stays in the save as a full Sim. A load does not remove him either. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 110072 up). on: 'verdict: FIXED' (fixed 110073 up). errors 110074 = 0.",
-    "switches": [
-      "nomausoleumdead"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nomausoleumdead": false
-        },
-        "mustMatch": "\"nomausoleumdead\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "nomausoleumdead_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a dead Sim without household and grave, known only to a service Sim"
-      },
-      {
-        "cmd": "nomausoleumdead_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the nightly pass runs"
-      },
-      {
-        "cmd": "nomausoleumdead_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NomausoleumdeadCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nomausoleumdead_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nomausoleumdead": true
-        },
-        "mustMatch": "\"nomausoleumdead\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "nomausoleumdead_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a dead Sim without household and grave, known only to a service Sim"
-      },
-      {
-        "cmd": "nomausoleumdead_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the nightly pass runs"
-      },
-      {
-        "cmd": "nomausoleumdead_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NomausoleumdeadCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nomausoleumdead_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nomausoleumdead": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "nomausoleumdead": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "nomausoleumdead_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"nomausoleumdead force (switch off): a dead Sim without a grave: still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nomausoleumdead force (switch on): a dead Sim without a grave: still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"nomausoleumdead force (switch off): a dead Sim without a grave: still there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"nomausoleumdead force (switch on): a dead Sim without a grave: still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nomausoleumdead force (switch off): a dead Sim without a grave: still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"nomausoleumdead force (switch on): a dead Sim without a grave: still there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"nomausoleumdead\":false": {
-        "match": [
-          "{\"nomausoleumdead\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"nomausoleumdead\":true}"
-        ]
-      },
-      "\"nomausoleumdead\":true": {
-        "match": [
-          "{\"nomausoleumdead\":true}"
-        ],
-        "noMatch": [
-          "{\"nomausoleumdead\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "nomausoleumdead result (switch off): would 110072=1, fixed 110073=0, errors 110074=0"
-        ],
-        "noMatch": [
-          "nomausoleumdead result (switch on): would 110072=1, fixed 110073=1, errors 110074=0",
-          "nomausoleumdead result (switch off): would 110072=0, fixed 110073=0, errors 110074=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "nomausoleumdead result (switch on): would 110072=1, fixed 110073=1, errors 110074=0"
-        ],
-        "noMatch": [
-          "nomausoleumdead result (switch off): would 110072=1, fixed 110073=0, errors 110074=0",
-          "nomausoleumdead result (switch on): would 110072=1, fixed 110073=1, errors 110074=2",
-          "nomausoleumdead result (switch on): would 110072=1, fixed 110073=0, errors 110074=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "minisimhome-force",
-    "bug": "every resident or service Sim who leaves the town writes a small record (MiniSim). The daily purge of the game follows family links from the living, so a Sim without relatives is never reached. `savecleanup` (in the mod, off) takes only records of other worlds (docs/12302)",
-    "fix": "ts3fixes LongSaves.cs: minisimhome (default off), docs/12302",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Measured in our 14-day saves (docs/09): 51 to 65 new records a week, about 0.2 KB each. Small. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 110075 up). on: 'verdict: FIXED' (fixed 110076 up). errors 110077 = 0.",
-    "switches": [
-      "minisimhome"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "minisimhome": false
-        },
-        "mustMatch": "\"minisimhome\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "minisimhome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the record of a Sim who has left the town"
-      },
-      {
-        "cmd": "minisimhome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the nightly pass runs"
-      },
-      {
-        "cmd": "minisimhome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MinisimhomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "minisimhome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "minisimhome": true
-        },
-        "mustMatch": "\"minisimhome\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "minisimhome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the record of a Sim who has left the town"
-      },
-      {
-        "cmd": "minisimhome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the nightly pass runs"
-      },
-      {
-        "cmd": "minisimhome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MinisimhomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "minisimhome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "minisimhome": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "minisimhome": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "minisimhome_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"minisimhome force (switch off): the record of a gone Sim nobody knows: still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"minisimhome force (switch on): the record of a gone Sim nobody knows: still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"minisimhome force (switch off): the record of a gone Sim nobody knows: still there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"minisimhome force (switch on): the record of a gone Sim nobody knows: still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"minisimhome force (switch off): the record of a gone Sim nobody knows: still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"minisimhome force (switch on): the record of a gone Sim nobody knows: still there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"minisimhome\":false": {
-        "match": [
-          "{\"minisimhome\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"minisimhome\":true}"
-        ]
-      },
-      "\"minisimhome\":true": {
-        "match": [
-          "{\"minisimhome\":true}"
-        ],
-        "noMatch": [
-          "{\"minisimhome\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "minisimhome result (switch off): would 110075=1, fixed 110076=0, errors 110077=0"
-        ],
-        "noMatch": [
-          "minisimhome result (switch on): would 110075=1, fixed 110076=1, errors 110077=0",
-          "minisimhome result (switch off): would 110075=0, fixed 110076=0, errors 110077=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "minisimhome result (switch on): would 110075=1, fixed 110076=1, errors 110077=0"
-        ],
-        "noMatch": [
-          "minisimhome result (switch off): would 110075=1, fixed 110076=0, errors 110077=0",
-          "minisimhome result (switch on): would 110075=1, fixed 110076=1, errors 110077=2",
-          "minisimhome result (switch on): would 110075=1, fixed 110076=0, errors 110077=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "save-longsaves",
-    "bug": "Old aliens, dead Sims without a grave and records of gone Sims stay in the save; a packed mare forgets the unicorn (docs/12302)",
-    "fix": "ts3fixes LongSaves.cs, docs/12302",
-    "save": "Baseline-BP-Spring",
-    "note": "One case of each switch is made, then saved and loaded, off then on; on: saved and loaded once more. Households, Sims, relationships, family links, urns and records must be the same before the save and after the load. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (all still there, foal lost). on: 'verdict: FIXED' twice (all gone, foal keeps the unicorn). 'CHANGED' = a number differs between save and load.",
-    "switches": [
-      "teddylimit",
-      "unicornfoalkeep",
-      "elderoffworld",
-      "elderservice",
-      "nomausoleumdead",
-      "minisimhome"
-    ],
-    "steps": [
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 10,
-        "note": "a moment, so that everything is back after the load"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "pause"
-        },
-        "waitS": 2,
-        "note": "nothing moves between the numbers"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "teddylimit": false,
-          "unicornfoalkeep": false,
-          "elderoffworld": false,
-          "elderservice": false,
-          "nomausoleumdead": false,
-          "minisimhome": false
-        },
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "do",
-          "what": "clean"
-        },
-        "waitS": 5,
-        "note": "what the save has already goes first, so that the numbers count only our cases"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "do",
-          "what": "make"
-        },
-        "waitS": 5,
-        "note": "one case of each switch"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "do",
-          "what": "count"
-        },
-        "waitS": 5,
-        "note": "the numbers before the save"
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "LongSaves-all-off"
-        },
-        "waitS": 30
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "LongSaves-all-off.sims3",
-          "reload": true
-        },
-        "waitS": 10
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 10,
-        "note": "a moment, so that everything is back after the load"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "pause"
-        },
-        "waitS": 2,
-        "note": "nothing moves between the numbers"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "do",
-          "what": "after"
-        },
-        "waitS": 5,
-        "note": "off arm verdict after the load",
-        "mustMatch": "load \\(switches off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "Baseline-BP-Spring.sims3",
-          "reload": true
-        },
-        "waitS": 10,
-        "note": "fresh save"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 10,
-        "note": "a moment, so that everything is back after the load"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "pause"
-        },
-        "waitS": 2,
-        "note": "nothing moves between the numbers"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "teddylimit": true,
-          "unicornfoalkeep": true,
-          "elderoffworld": true,
-          "elderservice": true,
-          "nomausoleumdead": true,
-          "minisimhome": true
-        },
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "do",
-          "what": "clean"
-        },
-        "waitS": 5,
-        "note": "what the save has already goes first, so that the numbers count only our cases"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "do",
-          "what": "make"
-        },
-        "waitS": 5,
-        "note": "one case of each switch"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "do",
-          "what": "count"
-        },
-        "waitS": 5,
-        "note": "the numbers before the save"
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "LongSaves-all-on"
-        },
-        "waitS": 30
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "LongSaves-all-on.sims3",
-          "reload": true
-        },
-        "waitS": 10
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 10,
-        "note": "a moment, so that everything is back after the load"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "pause"
-        },
-        "waitS": 2,
-        "note": "nothing moves between the numbers"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "do",
-          "what": "after"
-        },
-        "waitS": 5,
-        "note": "on arm verdict after the load",
-        "mustMatch": "load \\(switches on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "LongSaves-all-on"
-        },
-        "waitS": 30
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "LongSaves-all-on.sims3",
-          "reload": true
-        },
-        "waitS": 10
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 10,
-        "note": "a moment, so that everything is back after the load"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "pause"
-        },
-        "waitS": 2,
-        "note": "nothing moves between the numbers"
-      },
-      {
-        "cmd": "elderoffworld_force",
-        "args": {
-          "op": "do",
-          "what": "after"
-        },
-        "waitS": 5,
-        "note": "the same after a second save and load",
-        "mustMatch": "load \\(switches on\\).*verdict: FIXED"
-      }
-    ],
-    "regexCases": {
-      "load \\(switches off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"longsaves load (switches off): alien elder x; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"longsaves load (switches on): alien elder x; verdict: FIXED\"}",
-          "{\"line\": \"longsaves load (switches off): alien elder x; verdict: CHANGED\"}"
-        ]
-      },
-      "load \\(switches on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"longsaves load (switches on): alien elder x; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"longsaves load (switches off): alien elder x; verdict: BROKEN\"}",
-          "{\"line\": \"longsaves load (switches on): alien elder x; verdict: CHANGED\"}"
-        ]
-      }
-    }
   }
 ]
