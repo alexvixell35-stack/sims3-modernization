@@ -44,6 +44,7 @@ namespace Ts3Agent
         const BindingFlags kFcxAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFcxBase;
         static bool sFcxSet;
+        static string sFcxFound = "";
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
         static Sim FcxPick(params Sim[] not)
         {
@@ -363,35 +364,50 @@ namespace Ts3Agent
                     CarNpc car = CarNpcManager.Singleton.CreateNpcCar(CarNpcManager.NpcCars.Taxi);
                     sFcxMade.Add(car);
                     FcxTimeFn drive = (FcxTimeFn)FcxFn(typeof(FcxTimeFn), CarNpcManager.Singleton, typeof(CarNpcManager), "DriveFromPointToMatrixWithinTime");
-                    Matrix44 to = Quaternion.MakeFromForwardVector(dir).ToMatrix();
-                    to.pos = curb.P4;
                     const float limit = 10f;  // sim-minutes, what most of EA's callers give
                     float t = SimClock.ElapsedTime(TimeUnit.Minutes), far = limit * car.CarSpeed, way = 0f;  // EA's distance for the start
-                    sFcxWhat = "no start for the car was found"; sFcxBug = false;
+                    sFcxWhat = "setup: the search for a start has not ended"; sFcxBug = false;
                     sFcxBusy = true;
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
                         try
                         {
-                            // EA's own search for the start. Of eight answers the one whose road is nearest to 1.25 x the straight line:
-                            // a much longer one the car can't finish in twice the time either, which is all the fix gives it.
+                            // EA's own search for the start gives one answer per curb. The home first, then other lots, until the road is 0.9 to 1.5 x
+                            // the straight line: on a longer one the car is not there in twice the time either, which is all the fix gives it.
+                            List<Lot> lots = new List<Lot>();
+                            lots.Add(Sim.ActiveActor.LotHome);
+                            foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && !l.IsHouseboatLot() && l != lots[0] && lots.Count < 40) lots.Add(l);
+                            int asked = 0, noCurb = 0, noStart = 0, noRoute = 0, noFit = 0;
+                            string first = "";
                             Vector3 from = Vector3.Empty;
-                            for (int i = 0; i < 8; i++)
+                            Matrix44 to = new Matrix44();
+                            foreach (Lot l in lots)
                             {
+                                asked++;
+                                Vector3 c, d;
+                                try { c = FcxRoad(l, out d); } catch (McpException) { noCurb++; continue; }
                                 Vector3[] at;
                                 Quaternion[] turn;
-                                if (!World.FindPlaceOnRoadOffScreen(car.Proxy, curb, FindPlaceOnRoadOption.Road, far, out at, out turn)) continue;
+                                if (!World.FindPlaceOnRoadOffScreen(car.Proxy, c, FindPlaceOnRoadOption.Road, far, out at, out turn)) { noStart++; continue; }
+                                to = Quaternion.MakeFromForwardVector(d).ToMatrix();
+                                to.pos = c.P4;
                                 Route plan = car.CarRoutingComponent.CreateRoute();
                                 plan.PlanToMatrixFromPoint(ref at[0], ref to);
-                                if (!plan.PlanResult.Succeeded()) continue;
-                                float m = plan.GetDistanceRemaining();
-                                if (way == 0f || Math.Abs(m - 1.25f * far) < Math.Abs(way - 1.25f * far)) { way = m; from = at[0]; }
+                                if (!plan.PlanResult.Succeeded()) { noRoute++; continue; }
+                                float m = plan.GetRouteLength();  // not GetDistanceRemaining: that one takes off how far the car is along the way, and this car is not in the world yet
+                                if (first == "") first = m.ToString("0") + " m by road, distance remaining " + plan.GetDistanceRemaining().ToString("0") + " m";
+                                if (m < 0.9f * far || m > 1.5f * far) { noFit++; Simulator.Sleep(0u); continue; }
+                                way = m; from = at[0]; curb = c;
+                                break;
                             }
-                            if (way == 0f) return;
-                            sFcxWhat = "the car has not arrived";
+                            sFcxFound = "lots asked " + asked + ": no curb " + noCurb + ", no start " + noStart + ", no route " + noRoute + ", road too short or too long " + noFit + "; first start: " + (first == "" ? "none" : first);
+                            if (way == 0f) { sFcxWhat = "setup: no start for the car was found (" + sFcxFound + ")"; return; }
+                            sFcxWhat = "setup: the car has not arrived";
                             t = SimClock.ElapsedTime(TimeUnit.Minutes);
                             drive(car, from, to, limit);
                         }
+                        catch (ResetException) { throw; }
+                        catch (Exception e) { sFcxWhat = "setup: the drive failed: " + e.GetType().Name + " " + e.Message; }
                         finally { sFcxBusy = false; }
                     }));
                     // watches the way: the camera stays on the car, and a step it can't have driven at the speed it had is a jump
@@ -436,7 +452,7 @@ namespace Ts3Agent
                             if (seenLast) seen++;
                         }
                         sFcxBug = jump > 0f;
-                        sFcxWhat = "a late car in view jumps to the curb " + sFcxBug + " (" + jump.ToString("0.0") + " m in one go from " + left.ToString("0.0") + " m away, driven at most " + top.ToString("0.0") + " m per sim-minute, in view " + seen + " of " + ticks + " ticks, ended after " + (now - t).ToString("0.00") + " of " + limit + " sim-minutes, " + (car.Position - curb).Length().ToString("0.0") + " m from the curb; the start is " + far.ToString("0") + " m away, " + way.ToString("0") + " m by road)";
+                        sFcxWhat = "a late car in view jumps to the curb " + sFcxBug + " (" + jump.ToString("0.0") + " m in one go from " + left.ToString("0.0") + " m away, driven at most " + top.ToString("0.0") + " m per sim-minute, in view " + seen + " of " + ticks + " ticks, ended after " + (now - t).ToString("0.00") + " of " + limit + " sim-minutes, " + (car.Position - curb).Length().ToString("0.0") + " m from the curb; the start is " + far.ToString("0") + " m away, " + way.ToString("0") + " m by road; " + sFcxFound + ")";
                     }));
                     break;
                 }
@@ -466,6 +482,7 @@ namespace Ts3Agent
 
         static string FcxRead(int part, out bool bug)
         {
+            if (sFcxWhat != null && sFcxWhat.StartsWith("setup: ")) throw new McpException(kFcxSwitch[part] + "_force " + sFcxWhat);  // no verdict without a case
             bug = sFcxBug;
             return sFcxWhat;
         }
