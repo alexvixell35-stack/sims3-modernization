@@ -19,7 +19,8 @@ namespace Ts3Agent
     // Forced repros for docs/12300 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // alarmsurvive: two alarms of our own. agingsteps: EA's daily pass with aging off (nobody has a birthday), after the first Sim of the
-    // list got a broken midlife crisis record; undo gives him his own back.
+    // list got a broken midlife crisis record; undo gives him his own back. In a new world no Sim has a count of days in his age yet
+    // (int.MaxValue, which EA never counts up): the two get a count for the test.
     public static partial class Handlers
     {
         static void RegisterForceAlarmSurvive()
@@ -42,7 +43,7 @@ namespace Ts3Agent
         static SimDescription sFalFirst, sFalLast;
         static MidlifeCrisisManager sFalOld;
         static bool sFalSwapped;
-        static int sFalDays;
+        static int sFalDays, sFalFirstWas, sFalLastWas;
 
         static object FalRun(Args a, int part)
         {
@@ -79,12 +80,14 @@ namespace Ts3Agent
                     foreach (AgingState s in all)
                     {
                         SimDescription d = s == null ? null : (SimDescription)FalGet(s, typeof(AgingState), "SimDescription");
-                        if (d == null || d.UserDaysInCurrentAge >= 10000) continue;
+                        if (d == null) continue;
                         if (sFalFirst == null) sFalFirst = d;
-                        sFalLast = d;
+                        else if (!d.YoungAdult) sFalLast = d;  // a young adult could graduate on the test day
                     }
-                    if (sFalFirst == null || sFalFirst == sFalLast) throw new McpException("fewer than two Sims who age");
+                    if (sFalFirst == null || sFalLast == null || sFalFirst == sFalLast) throw new McpException("fewer than two Sims in the list of the aging manager: " + all.Count + " entries");
+                    sFalFirstWas = sFalFirst.UserDaysInCurrentAge; sFalLastWas = sFalLast.UserDaysInCurrentAge;
                     sFalOld = sFalFirst.MidlifeCrisisManager; sFalSwapped = true;
+                    sFalFirst.UserDaysInCurrentAge = 3; sFalLast.UserDaysInCurrentAge = 3;
                     sFalFirst.MidlifeCrisisManager = new MidlifeCrisisManager(null, false);  // a broken one: its daily update throws
                     break;
                 }
@@ -138,7 +141,11 @@ namespace Ts3Agent
                 AlarmManager.Global.RemoveAlarm(sFalAlarm[n]);
                 sFalAlarm[n] = AlarmHandle.kInvalidHandle;
             }
-            if (sFalSwapped) sFalFirst.MidlifeCrisisManager = sFalOld;
+            if (sFalSwapped)
+            {
+                sFalFirst.MidlifeCrisisManager = sFalOld;
+                sFalFirst.UserDaysInCurrentAge = sFalFirstWas; sFalLast.UserDaysInCurrentAge = sFalLastWas;
+            }
             sFalSwapped = false; sFalFirst = null; sFalLast = null; sFalOld = null;
             sFalSet = false; sFalBase = null;
         }
