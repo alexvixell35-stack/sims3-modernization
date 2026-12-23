@@ -344,3 +344,4 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 workpushretry_force,ForceWorkPushRetryHandlers,Live,"none: moves the clock whole hours to just before an NPC's shift (as clock_hour), calls EA's Occupation.CreateGoToWorkHandle and cancels the queued work interaction by script (test set-up, docs/2816)",cheat,,handler,live
+worktripmeasure_force,ForceWorkTripMeasureHandlers,Live,"none: a Sim's EA trip history set to a 0.25 h mean (saved and put back), push-to-enter trips seeded in ts3fixes' in-memory side table, EA's UpdateHistoryOfTimeTakeToReachWork and CreateGoToWorkHandle run (the added alarm removed, the Sim's handle put back); nothing queued (test set-up, docs/2817)",cheat,,handler,live

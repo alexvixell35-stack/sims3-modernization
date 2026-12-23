@@ -14381,6 +14381,26 @@
       "what": "workpushretry 30260-30269 (would / fixed npc / fixed hh / errors / armed / asked / refused / player entry / user cancel / ended); part of the resorts-work-1222 block 30100-30399, written by hand (registry ranges full)",
       "at": "2026-12-22T06:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-2817",
+      "kind": "doc",
+      "from": 2817,
+      "to": 2817,
+      "by": "resorts-work-1222",
+      "what": "worktripmeasure: go-to-work push lead from measured push-to-enter time, capped at the show-up-early window (fix/worktripmeasure); taken by hand (tool ranges full)",
+      "at": "2026-12-22T06:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-30270",
+      "kind": "fixes",
+      "from": 30270,
+      "to": 30279,
+      "by": "resorts-work-1222",
+      "what": "worktripmeasure (fix/worktripmeasure, docs/2817): 10 slots, 30270-30276 used; taken by hand from the batch block 30100-30399 (tool ranges full)",
+      "at": "2026-12-22T06:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -675,6 +675,7 @@ namespace Ts3Fixes
             ApplyBlockedUse();         // docs/686 §10 (BlockedUse.cs): blockeduse ON, blockedusehh off by default (counts either way)
             ApplyMakeBedBoth();        // docs/686 §13 (MakeBedBoth.cs): makebedboth ON, makebedbothhh off by default (counts either way)
             ApplyWorkPushRetry();      // WorkPushRetry.cs (docs/2816): workpushretry, ON; swaps Occupation.CreateGoToWorkHandle only when on at load
+            ApplyWorkTripMeasure();    // WorkTripMeasure.cs (docs/2817): worktripmeasure, ON; swaps Career.get_AverageTimeToReachWork, Occupation.CreateGoToWorkHandle, Career.UpdateHistoryOfTimeTakeToReachWork only when on at load
             ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
             ApplySprinklerBasement();  // docs/745 (SprinklerBasement.cs): sprinklerbasement, off by default (counts either way); swaps Sprinkler.PlacePuddleIfSprayable
@@ -2074,6 +2075,7 @@ namespace Ts3Fixes
         // [30220-30223] ptopayevent (PtoPayEvent.cs, docs/2812): would (doubled pay event, runtime switch off) / fixed (inner event dropped) / errors / spare.
         // [30250-30252] workleadclamp (WorkLeadClamp.cs, docs/2815): would (lead above the window, runtime switch off) / fixed / errors; 30253-30259 spare.
         // [30260-30269] workpushretry (WorkPushRetry.cs, docs/2816): would / fixed npc / fixed hh / errors / armed / asked / refused / player entry / user cancel / ended.
+        // [30270-30276] worktripmeasure (WorkTripMeasure.cs, docs/2817; block 30270-30279): would (runtime switch off) / lead raised / lead capped / errors / trips measured / enters discarded / side-table entries pruned.
         const int kCounterSlots = 111010;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2926,6 +2928,7 @@ namespace Ts3Fixes
                 case "makebedbothhh": return Instantiator.kMakeBedBothHousehold;  // MakeBedBoth.cs: the same for household and selected Sims (stands alone), off
                 case "makebedbothlog": return Instantiator.kMakeBedBothLog;  // MakeBedBoth.cs (docs/686 §13): one line per act, off
                 case "bunkmakebed": return Instantiator.kBunkMakeBed;  // BunkMakeBed.cs (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots, NPCs, ON in the v0.3.5 RC
+                case "worktripmeasure": return Instantiator.kWorkTripMeasure;  // WorkTripMeasure.cs (docs/2817): go-to-work push lead = max(EA mean, measured push-to-enter), capped at the show-up-early window - 5 min, ON
                 case "bunkmakebedhh": return Instantiator.kBunkMakeBedHousehold;  // BunkMakeBed.cs: the same for household and selected Sims (stands alone), ON in the v0.3.5 RC
                 case "workpushretry": return Instantiator.kWorkPushRetry;  // WorkPushRetry.cs (docs/2816): EA's go-to-work push asked again every 15 sim-minutes until the shift counts as skipped, ON (EA-plausible quality of life)
                 case "reachuse": return Instantiator.kReachUse;  // ReachUse.cs (docs/686 §12): an NPC's chore (fire, mop, pick up, plant) whose spot is closed is done from within reach; chores at a slot get blockeduse's rules, off

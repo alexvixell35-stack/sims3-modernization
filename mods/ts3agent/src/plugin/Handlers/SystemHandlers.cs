@@ -34,6 +34,7 @@ namespace Ts3Agent
             RegisterForceAlarmSurvive(); // ForceAlarmSurviveHandlers.cs, repros alarmsurvive-force, agingsteps-force (docs/12300)
             RegisterForceVampSun(); // ForceVampSunHandlers.cs, repros vampgoinside-force, vampumbrella-force, eclipsefog-force, altarexitwait-force (docs/6603)
             RegisterForceWorkPushRetry(); // ForceWorkPushRetryHandlers.cs, repro workpushretry-force (docs/2816)
+            RegisterForceWorkTripMeasure(); // ForceWorkTripMeasureHandlers.cs, repro worktripmeasure-force (docs/2817)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
