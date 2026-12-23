@@ -343,3 +343,5 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+cowplantvictim_force,ForceLeftovers1223Handlers,Live,"none (forced repro, test set-up): two residents, EA's cow plant class on a toy's body, whose hunger alarm is removed and which is taken away",stress,,handler,live
+dancerchild_force,ForceLeftovers1223Handlers,Live,"none (forced repro, test set-up): a resident, a child and a cat made for it, EA's wall cat dancer; the toy's place lists are changed and put back",stress,,handler,live

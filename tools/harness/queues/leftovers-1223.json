@@ -1,0 +1,143 @@
+{
+  "note": "The two forced repros of docs/12363 in one game session (2026-12-23), each off then on (runtime switches). The cow plant comes last: it may need the Store item. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-dancerchild",
+      "note": "[est 14 min] dancerchild off then on (runtime switch, default on): the order at the wall cat dancer with room for a child only, then for a grown-up only; off = BROKEN (would 118414), on = FIXED (118415).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "dancerchild-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDancerChild(, |$)": 1,
+        "^ts3fixes: dancerchild result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: dancerchild result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDancerChild(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDancerChild, kZzz",
+            "ts3fixes: settings on: kDancerChild"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDancerChildX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: dancerchild result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: dancerchild result (switch off): would 118414=1, fixed 118415=0"
+          ],
+          "noMatch": [
+            "ts3fixes: dancerchild result (switch off): would 118414=0, fixed 118415=0",
+            "ts3fixes: dancerchild result (switch on): would 118414=1, fixed 118415=1",
+            "dancerchild result (switch off): would 118414=1, fixed 118415=0"
+          ]
+        },
+        "^ts3fixes: dancerchild result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: dancerchild result (switch on): would 118414=1, fixed 118415=1"
+          ],
+          "noMatch": [
+            "ts3fixes: dancerchild result (switch on): would 118414=1, fixed 118415=0",
+            "ts3fixes: dancerchild result (switch off): would 118414=1, fixed 118415=1",
+            "dancerchild result (switch on): would 118414=1, fixed 118415=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-cowplantvictim",
+      "note": "[est 14 min] cowplantvictim off then on (runtime switch, default on): another Sim comes to a hungry cow plant after the lured one cancelled; off = BROKEN (would 118411), on = FIXED (118412).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cowplantvictim-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCowPlantVictim(, |$)": 1,
+        "^ts3fixes: cowplantvictim result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: cowplantvictim result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCowPlantVictim(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCowPlantVictim, kZzz",
+            "ts3fixes: settings on: kCowPlantVictim"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCowPlantVictimX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cowplantvictim result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: cowplantvictim result (switch off): would 118411=1, fixed 118412=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cowplantvictim result (switch off): would 118411=0, fixed 118412=0",
+            "ts3fixes: cowplantvictim result (switch on): would 118411=1, fixed 118412=1",
+            "cowplantvictim result (switch off): would 118411=1, fixed 118412=0"
+          ]
+        },
+        "^ts3fixes: cowplantvictim result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: cowplantvictim result (switch on): would 118411=1, fixed 118412=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cowplantvictim result (switch on): would 118411=1, fixed 118412=0",
+            "ts3fixes: cowplantvictim result (switch off): would 118411=1, fixed 118412=1",
+            "cowplantvictim result (switch on): would 118411=1, fixed 118412=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

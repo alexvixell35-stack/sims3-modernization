@@ -270679,6 +270679,488 @@
     ]
   },
   {
+    "id": "dancerchild-force",
+    "bug": "\"not enough room\" at the wall cat dancer looks at the grown-ups' places even when a child is to play (docs/12363)",
+    "fix": "ts3fixes Leftovers1223.cs: dancerchild (default on, EA bug fix), docs/12363",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A resident, a child and a cat made for the test, and EA's wall toy on a spot with one blocked and one free place; the test puts these two in for the grown-ups' and the children's places and asks EA's own test of the order. Controls: a grown-up with and without a place, a cat with room for a grown-up, room for everybody, no room at all. Nobody walks or plays, no real furniture. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118414 up). on: 'verdict: FIXED' (118415 up).",
+    "switches": [
+      "dancerchild"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps count Sim minutes (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Leftovers1223Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dancerchild": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"dancerchild\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dancerchild_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "dancerchild_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: the order at the wall cat dancer with room for a child only, then for a grown-up only"
+      },
+      {
+        "cmd": "dancerchild_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "dancerchild force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Leftovers1223Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "dancerchild result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dancerchild_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dancerchild": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"dancerchild\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dancerchild_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "dancerchild_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: the order at the wall cat dancer with room for a child only, then for a grown-up only"
+      },
+      {
+        "cmd": "dancerchild_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "dancerchild force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Leftovers1223Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "dancerchild result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dancerchild_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dancerchild": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dancerchild_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "leftovers1223 check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "leftovers1223 check: hooks missing: VdnRoomHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"dancerchild\":false": {
+        "match": [
+          "{\"dancerchild\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dancerchild\":true}"
+        ]
+      },
+      "\"dancerchild\":true": {
+        "match": [
+          "{\"dancerchild\":true}"
+        ],
+        "noMatch": [
+          "{\"dancerchild\":false}"
+        ]
+      },
+      "dancerchild force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dancerchild force (switch off): only the children's places free: offered to a child False, to a cat False; only the grown-ups' places free: offered to a child True; controls ok; would 3, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dancerchild force (switch off): only the children's places free: offered to a child False, to a cat False; only the grown-ups' places free: offered to a child True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"dancerchild force (switch on): only the children's places free: offered to a child True, to a cat True; only the grown-ups' places free: offered to a child False; controls ok; would 0, fixed 3; verdict: FIXED\"}"
+        ]
+      },
+      "dancerchild force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dancerchild force (switch on): only the children's places free: offered to a child True, to a cat True; only the grown-ups' places free: offered to a child False; controls ok; would 0, fixed 3; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dancerchild force (switch on): only the children's places free: offered to a child False, to a cat False; only the grown-ups' places free: offered to a child True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"dancerchild force (switch off): only the children's places free: offered to a child False, to a cat False; only the grown-ups' places free: offered to a child True; controls ok; would 3, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "dancerchild result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"dancerchild result (switch off): would 118414=1, fixed 118415=0, errors 118416=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"dancerchild result (switch off): would 118414=0, fixed 118415=0, errors 118416=0\"}",
+          "{\"result\": \"dancerchild result (switch on): would 118414=1, fixed 118415=0, errors 118416=0\"}"
+        ]
+      },
+      "dancerchild result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"dancerchild result (switch on): would 118414=0, fixed 118415=1, errors 118416=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"dancerchild result (switch on): would 118414=0, fixed 118415=0, errors 118416=0\"}",
+          "{\"result\": \"dancerchild result (switch off): would 118414=0, fixed 118415=1, errors 118416=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cowplantvictim-force",
+    "bug": "a Sim who was lured by the Store's cow plant and cancelled stays its victim, so the hungry plant lures nobody else (docs/12363)",
+    "fix": "ts3fixes Leftovers1223.cs: cowplantvictim (default on, EA bug fix), docs/12363",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two residents and EA's cow plant class on a toy's body, hungry with the cake out. EA's own callback lures the first, his order is cancelled, then another Sim comes. Controls: the first still has his order; he comes back himself; a Sim is being eaten (cake in, he is at the plant); the cake is in; somebody is at the plant. Walking up, the plant's animation and the meal are not played; every order is cancelled at once, nobody is eaten. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118411 up). on: 'verdict: FIXED' (118412 up).",
+    "switches": [
+      "cowplantvictim"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps count Sim minutes (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Leftovers1223Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cowplantvictim": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cowplantvictim\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cowplantvictim_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "cowplantvictim_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: another Sim comes to a hungry cow plant after the lured one cancelled"
+      },
+      {
+        "cmd": "cowplantvictim_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cowplantvictim force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Leftovers1223Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cowplantvictim result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cowplantvictim_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cowplantvictim": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cowplantvictim\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cowplantvictim_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "cowplantvictim_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: another Sim comes to a hungry cow plant after the lured one cancelled"
+      },
+      {
+        "cmd": "cowplantvictim_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cowplantvictim force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Leftovers1223Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cowplantvictim result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cowplantvictim_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cowplantvictim": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cowplantvictim_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "leftovers1223 check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "leftovers1223 check: hooks missing: VdnLureHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"cowplantvictim\":false": {
+        "match": [
+          "{\"cowplantvictim\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cowplantvictim\":true}"
+        ]
+      },
+      "\"cowplantvictim\":true": {
+        "match": [
+          "{\"cowplantvictim\":true}"
+        ],
+        "noMatch": [
+          "{\"cowplantvictim\":false}"
+        ]
+      },
+      "cowplantvictim force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cowplantvictim force (switch off): after the lured Sim cancelled the plant lures another one False; a Sim being eaten stays the victim True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cowplantvictim force (switch off): after the lured Sim cancelled the plant lures another one False; a Sim being eaten stays the victim True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cowplantvictim force (switch on): after the lured Sim cancelled the plant lures another one True; a Sim being eaten stays the victim True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "cowplantvictim force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cowplantvictim force (switch on): after the lured Sim cancelled the plant lures another one True; a Sim being eaten stays the victim True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cowplantvictim force (switch on): after the lured Sim cancelled the plant lures another one False; a Sim being eaten stays the victim True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cowplantvictim force (switch off): after the lured Sim cancelled the plant lures another one False; a Sim being eaten stays the victim True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "cowplantvictim result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"cowplantvictim result (switch off): would 118411=1, fixed 118412=0, errors 118413=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cowplantvictim result (switch off): would 118411=0, fixed 118412=0, errors 118413=0\"}",
+          "{\"result\": \"cowplantvictim result (switch on): would 118411=1, fixed 118412=0, errors 118413=0\"}"
+        ]
+      },
+      "cowplantvictim result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"cowplantvictim result (switch on): would 118411=0, fixed 118412=1, errors 118413=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cowplantvictim result (switch on): would 118411=0, fixed 118412=0, errors 118413=0\"}",
+          "{\"result\": \"cowplantvictim result (switch off): would 118411=0, fixed 118412=1, errors 118413=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
