@@ -5,11 +5,13 @@ using System.Reflection;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
+using Sims3.Gameplay;
 
 namespace Ts3Agent
 {
@@ -138,12 +140,13 @@ namespace Ts3Agent
                 if (!used && h.GetType() == t && !FljHas((AlarmHandle)rem.GetValue(h))) { v = h; break; }
             }
             if (v == null) throw new McpException("setup: every kind of venue with hours has a lot in this world");
+            FljBody shut = (FljBody)Delegate.CreateDelegate(typeof(FljBody), v, close); // bind-ok: hooked method, no Invoke
             AlarmHandle a = AlarmHandle.kInvalidHandle, b = a;
             try
             {
-                close.Invoke(v, null); a = (AlarmHandle)rem.GetValue(v);
+                shut(); a = (AlarmHandle)rem.GetValue(v);
                 bool first = FljHas(a);
-                close.Invoke(v, null); b = (AlarmHandle)rem.GetValue(v);
+                shut(); b = (AlarmHandle)rem.GetValue(v);
                 bool second = FljHas(b);
                 open.Invoke(v, null);
                 bool left = FljHas(a);
