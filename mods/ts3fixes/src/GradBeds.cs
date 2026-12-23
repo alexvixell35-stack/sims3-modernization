@@ -76,6 +76,8 @@ namespace Ts3Fixes
                 Patch(typeof(MovingDialog), "Show", new Type[] { typeof(IMovingModel) }, typeof(GrbShowHook), "ShowHook", "ShowOrig");
                 Patch(typeof(GameplayMovingModel), "Reset", Type.EmptyTypes, typeof(GrbModelHook), "ResetHook", "ResetOrig");
                 Patch(typeof(GameplayMovingModel), "Apply", Type.EmptyTypes, typeof(GrbModelHook), "ApplyHook", "ApplyOrig");
+                World.OnWorldLoadFinishedEventHandler -= GrbWorldLoaded;
+                World.OnWorldLoadFinishedEventHandler += GrbWorldLoaded;
             }
             if (ShortcutOn("harpcolouralarm") && GrbHave("harpcolouralarm", sGrbAlarm, "LaserHarp.mColorChangeAlarm"))
                 Patch(typeof(LaserHarp), "StopLasers", new Type[] { typeof(VisualEffect.TransitionType) }, typeof(GrbHarpHook), "StopHook", "StopOrig");
@@ -101,6 +103,13 @@ namespace Ts3Fixes
         // Route claims the half when the Sim stands at the bed. Two ends of Run right behind it leave without a posture, and only the
         // posture gives the half back.
 
+        // Postures lie on top of each other: whatever he does on the bed, one of them is the bed's.
+        static bool GrbOnBed(Sim s, Bed bed)
+        {
+            for (Posture p = s.Posture; p != null; p = p.PreviousPosture) if (p.Container == bed) return true;
+            return false;
+        }
+
         static void GrbFreeHalf(object order, bool done)
         {
             if (done) return;
@@ -111,7 +120,7 @@ namespace Ts3Fixes
                 Sim s = me.InstanceActor;
                 if (bed == null || bed.HasBeenDestroyed || s == null || s.HasBeenDestroyed || bed.PartComp == null) return;
                 BedData half = bed.GetPartContaining(s);
-                if (!GrbClaimLeft(done, half != null, s.Posture != null && s.Posture.Container == bed) || !GrbTry("murphyhalffree", kGrbBed)) return;
+                if (!GrbClaimLeft(done, half != null, GrbOnBed(s, bed)) || !GrbTry("murphyhalffree", kGrbBed)) return;
                 bed.SetContainedObject(half, null);
                 PatchCounters()[kGrbBed + 1]++;
             }
@@ -223,8 +232,11 @@ namespace Ts3Fixes
         // After the player's yes the computer and the phone send the roommates away and then open the window. Here the sending away waits
         // for the confirmed move. Until then the window shows the household without them, as in EA's game.
 
+        static bool sGrbNow;  // the confirmed move sends them away: this call isn't held (the move order is still running)
         static ulong sGrbHeldFor;  // the Sim whose order asked, between EA's two calls
         static GameplayMovingModel sGrbModel;  // the open window's model, while its roommates are still there
+
+        static void GrbWorldLoaded(object sender, EventArgs e) { sGrbNow = false; sGrbHeldFor = 0; sGrbModel = null; }
 
         // The Sim whose move order calls this now, or null: other callers (the service is ended, the way home from university) keep EA's way.
         static Sim GrbMover()
@@ -249,7 +261,7 @@ namespace Ts3Fixes
                 try
                 {
                     Sim s = kickExistingRoommates ? GrbMover() : null;
-                    if (s != null && GrbTry("movekeeproommates", kGrbMove)) { sGrbHeldFor = s.SimDescription.SimDescriptionId; return; }
+                    if (s != null && !sGrbNow && GrbTry("movekeeproommates", kGrbMove)) { sGrbHeldFor = s.SimDescription.SimDescriptionId; return; }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kGrbMove + 2]++; }
@@ -310,7 +322,9 @@ namespace Ts3Fixes
                 if ((object)this as GameplayMovingModel == sGrbModel && sGrbModel != null)
                 {
                     sGrbModel = null;
-                    Household.RoommateManager.StopAcceptingRoommates(true);  // the move is confirmed: EA's step, now
+                    sGrbNow = true;
+                    try { Household.RoommateManager.StopAcceptingRoommates(true); }  // the move is confirmed: EA's step, now
+                    finally { sGrbNow = false; }
                 }
                 ApplyOrig();
             }
