@@ -30,6 +30,7 @@ namespace Ts3Agent
         {
             Dispatcher.Register("tipexact_force", delegate (Args a) { return SfdOp(a, "tipexact"); });
             Dispatcher.Register("callpetpass_force", delegate (Args a) { return SfdOp(a, "callpetpass"); });
+            Dispatcher.Register("pedestalwalk_force", delegate (Args a) { return SfdOp(a, "pedestalwalk"); });
             Dispatcher.Register("moundtrout_force", delegate (Args a) { return SfdOp(a, "moundtrout"); });
             Dispatcher.Register("moundtwo_force", delegate (Args a) { return SfdOp(a, "moundtwo"); });
         }
@@ -101,6 +102,7 @@ namespace Ts3Agent
                 case "moundtrout": return SfdTrout();
                 case "tipexact": return SfdTip(what == "mural");
                 case "callpetpass": return SfdPet();
+                case "pedestalwalk": return SfdBot(what);
                 default: return SfdTwo();
             }
         }
@@ -537,6 +539,137 @@ namespace Ts3Agent
                 sSfdGood = kept && inside && !after;
                 sSfdWhat = "cat called in twice, the waiting call cancelled: pass kept on the way " + kept + ", cat inside " + inside + ", pass afterwards " + after + "; reset on the way: pass gone True";
             }
+        }
+
+        // ---- pedestalwalk --------------------------------------------------------------------------------------------------
+
+        static int sSfdAsked;
+
+        // Is a question with two answers on screen? Then this answer is clicked, once per question.
+        static bool SfdAnswer(bool yes, WindowBase last, out WindowBase shown)
+        {
+            OwnDialogs(true);  // the harness leaves the dialogs to this run
+            shown = UIManager.GetModalWindow();
+            if (shown == null || shown == last) return false;
+            string want = Localization.LocalizeString("Ui/Caption/Global:" + (yes ? "Yes" : "No"));
+            foreach (KeyValuePair<WindowBase, object> kv in DialogButtons(shown))
+            {
+                if (kv.Key.Caption != want) continue;
+                WindowBase btn = kv.Key;
+                object glue = kv.Value;
+                MethodInfo invoke = glue.GetType().GetMethod("Invoke", new Type[] { typeof(WindowBase), typeof(UIEventArgs) });
+                UIButtonClickEventArgs args = new UIButtonClickEventArgs();
+                args.Init(kButtonClick, btn, btn, (int)btn.ID, 0, 0, 0f, 0f, 0f, 0f, false, null);
+                RunAsync("pedestalwalk_force answer", delegate { invoke.Invoke(glue, new object[] { btn, args }); });
+                sSfdAsked++;
+                return true;
+            }
+            shown = last;  // another dialog, or its buttons are not there yet
+            return false;
+        }
+
+        static void SfdNoMembers(Household h, List<SimDescription> l)
+        {
+            foreach (SimDescription d in l) { if (d.Household == h) h.Remove(d); d.Dispose(); }
+            l.Clear();
+        }
+
+        static IEnumerable<string> SfdBot(string what)
+        {
+            bool used = what == "used", full = what == "full";
+            if (!used && !full && what != "money") throw new McpException("what: used|full|money");
+            Type shop = typeof(Sims3.Gameplay.Objects.Miscellaneous.Shopping.ServoBotPedestal);
+            Sim buyer = SfdPick();
+            Household h = buyer.Household;
+            if (!h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human)) throw new McpException("the buyer's family is full already");
+            GameObject at = SfdMake("ServoBotPedestal", 0x98DF7B, 0xA0000000);
+            Sims3.Gameplay.Objects.Miscellaneous.Shopping.ServoBotPedestal pedestal = (Sims3.Gameplay.Objects.Miscellaneous.Shopping.ServoBotPedestal)at;
+            ((SfdBack)Delegate.CreateDelegate(typeof(SfdBack), pedestal, shop.GetMethod("CreateMannequinRandomly", kSfdAll)))();  // bind-ok: EA's concrete method; a bot to sell, as after the purchase of the pedestal
+            if (pedestal.Mannequin == null) throw new McpException("the pedestal shows no bot");
+            int price = pedestal.ObjectCost;
+            SfdFunds(buyer, price + 5000);
+            InteractionDefinition buy = Sims3.Gameplay.Objects.Miscellaneous.Shopping.ServoBotPedestal.PurchaseBot.Singleton;
+            sSfdBack.Add(delegate { OwnDialogs(false); });
+            WindowBase last = null;
+            sSfdAsked = 0;
+
+            // one buyer with room and money, who says yes
+            List<SimDescription> family = new List<SimDescription>(h.AllSimDescriptions);
+            sSfdBack.Add(delegate
+            {
+                foreach (SimDescription d in new List<SimDescription>(h.AllSimDescriptions))
+                {
+                    if (family.Contains(d)) continue;
+                    Sim bot = d.CreatedSim;
+                    h.Remove(d);
+                    if (bot != null && !bot.HasBeenDestroyed) bot.Destroy();
+                    d.Dispose();
+                }
+            });
+            SfdStand(buyer, at, 5f);
+            SfdMark();
+            InteractionInstance order = SfdOrder(buy, at, buyer);
+            foreach (string w in SfdUntil("one Sim buys a bot", 240f, delegate { WindowBase s; if (SfdAnswer(true, last, out s)) last = s; else if (s == null) last = null; return !SfdQueued(buyer, order); })) yield return w;
+            int bots = h.AllSimDescriptions.Count - family.Count;
+            SfdControl("one buyer: asked " + sSfdAsked + ", bots " + bots + ", paid " + (price + 5000 - h.FamilyFunds) + " of " + price, sSfdAsked == 1 && bots == 1 && h.FamilyFunds == 5000);
+
+            // the case under test; he says no when he is asked, so nothing is bought
+            if (!h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human)) throw new McpException("no room for a second bot: the case would not be the one under test");
+            price = pedestal.ObjectCost;
+            h.SetFamilyFunds(price + 5000);
+            int members = h.AllSimDescriptions.Count;
+            Sim first = null;
+            InteractionInstance looking = null;
+            if (used)
+            {
+                first = SfdPick();
+                Type inspect = SfdInner(shop, "Inspect");
+                SfdSet(null, inspect, "kTimeToSpendViewingSingleObject", 90f);  // he must still be there when the buyer comes
+                SfdStand(buyer, at, 10f);
+                SfdStand(first, at, 3f);
+                looking = SfdOrder(SfdDef(inspect), at, first);
+                foreach (string w in SfdUntil("the first Sim looks at the pedestal", 60f, delegate { return SfdUses(at, first); })) yield return w;
+                // both orders lead to the same place: a step aside, so that the walk of the second one can end
+                Vector3 side = Vector3.CrossProduct(first.ForwardVector, Vector3.UnitY);
+                first.SetPosition(first.Position + side * 1.2f);
+            }
+            else SfdStand(buyer, at, 10f);
+            sSfdAsked = 0;
+            SfdMark();
+            Vector3 from = buyer.Position;
+            order = SfdOrder(buy, at, buyer);
+            foreach (string w in SfdUntil("the buyer sets off", 60f, delegate { return (buyer.Position - from).Length() > 1f; })) yield return w;
+            List<SimDescription> added = new List<SimDescription>();
+            sSfdBack.Add(delegate { SfdNoMembers(h, added); });
+            if (full)
+                while (h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human))
+                {
+                    if (added.Count == 8) throw new McpException("the family does not get full");
+                    SimDescription d = Genetics.MakeSim(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Male, GameUtils.GetCurrentWorld(), 4294967295u);
+                    added.Add(d);
+                    h.Add(d);
+                }
+            else if (!used) h.SetFamilyFunds(price - 1);
+            if (sSfdAsked > 0 || UIManager.GetModalWindow() != null) throw new McpException("the walk was over before the change");
+            members = h.AllSimDescriptions.Count;
+            int money = h.FamilyFunds;
+            bool still = false;
+            foreach (string w in SfdUntil("the buyer walks to the pedestal", 120f, delegate
+            {
+                WindowBase s;
+                if (SfdAnswer(false, last, out s)) last = s; else if (s == null) last = null;
+                bool there = SfdQueued(buyer, order);
+                if (there || sSfdAsked > 0) still |= used && SfdUses(at, first);
+                return !there;
+            })) yield return w;
+            bool firstThere = used && SfdUses(at, first) && SfdQueued(first, looking);
+            SfdTake();
+            bool same = h.AllSimDescriptions.Count == members && h.FamilyFunds == money;
+            sSfdBug = sSfdAsked > 0;
+            sSfdGood = sSfdAsked == 0 && same && (!used || firstThere);
+            // The game has no way to ask for the look of an object. EA's clean-up of every ended buy order sets the look of a free pedestal.
+            sSfdWhat = (used ? "pedestal in use" : full ? "family full during the walk" : "money gone during the walk") + ": the buyer was asked " + (sSfdAsked > 0) + ", members and money unchanged " + same
+                + (used ? ", the first Sim still there " + firstThere + " (seen during the walk " + still + "), pedestal keeps its look of being in use " + (firstThere ? "False: EA's clean-up of the refused order sets the look of a free one" : "not tested") : "");
         }
     }
 }
