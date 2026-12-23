@@ -1692,6 +1692,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kWellFishing = true;  // ON by default; wellfishing (docs/12353): a Commercial Fisherman waits less for a fish at the Store wishing well, as at a pond
+        [Tunable] public static bool kClimbFitnessNut = true;  // ON by default; climbfitnessnut (docs/12353): a Fitness Nut is not fatigued by the Store climbing wall, as after other cardio
+        [Tunable] public static bool kHagglerPedestal = true;  // ON by default; hagglerpedestal (docs/12353): the trait Haggler lowers prices at shopping pedestals as at registers
+        [Tunable] public static bool kLaptopWhiz = true;  // ON by default; laptopwhiz (docs/12353): a Computer Whiz and a Night Owl have more fun playing on Use laptop here, as on a desk computer
+        [Tunable] public static bool kLaptopWebState = true;  // ON by default; laptopwebstate (docs/12353): going back to the web on Use laptop here starts the web once and leaves games open
 
         public const string Version = "0.1.1";
 
