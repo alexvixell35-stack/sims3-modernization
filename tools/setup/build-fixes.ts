@@ -186,6 +186,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStorebuffload value="True" />
     <kResortweddingload value="True" />
     <kSpawnerwaitload value="True" />
+    <kPromdateage value="True" />
+    <kBoothflirty value="True" />
+    <kBachelorleft value="True" />
+    <kBachelorretry value="True" />
+    <kCelebinvitelost value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

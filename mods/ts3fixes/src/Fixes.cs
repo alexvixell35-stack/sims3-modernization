@@ -764,6 +764,7 @@ namespace Ts3Fixes
             ApplyEditTownMoves();      // EditTownMoves.cs (docs/11600): binsplitpockets, mergeproperties, mergeguard; hooks only when on at load
             ApplyChallengeRewards2();  // ChallengeRewards2.cs (docs/12226): progreeter, fireflyall, felinefisher, fireflycatch, neverrefuse; hooks only when on at load
             ApplyLostOnLoad();         // LostOnLoad.cs (docs/12229): storebuffload, resortweddingload, spawnerwaitload; hooks only when on at load
+            ApplyEventRest();          // EventRest.cs (docs/12232): promdateage, boothflirty, bachelorleft, bachelorretry, celebinvitelost; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2167,7 +2168,8 @@ namespace Ts3Fixes
         // [103000-103008] binsplitpockets / mergeproperties / mergeguard (EditTownMoves.cs, docs/11600; block 103000-103029): would / fixed / errors each, in that order.
         // [114300-114314] progreeter / fireflyall / felinefisher / fireflycatch / neverrefuse (ChallengeRewards2.cs, docs/12226; block 114300-114349): would / fixed / errors each, in that order.
         // [114500-114508] storebuffload / resortweddingload / spawnerwaitload (LostOnLoad.cs, docs/12229; block 114500-114549): would / fixed / errors each, in that order.
-        const int kCounterSlots = 114600;
+        // [114650-114664] promdateage / boothflirty / bachelorleft / bachelorretry / celebinvitelost (EventRest.cs, docs/12232; block 114650-114699): would / fixed / errors each, in that order.
+        const int kCounterSlots = 114700;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3048,6 +3050,11 @@ namespace Ts3Fixes
                 case "storebuffload": return Instantiator.kStorebuffload;  // LostOnLoad.cs (docs/12229): moodlets from the Store and the SpellBook curse work again after a load, and more than one Sim can be cursed at a time, ON (EA bug fix)
                 case "resortweddingload": return Instantiator.kResortweddingload;  // LostOnLoad.cs (docs/12229): the wedding of the day at a resort still takes place after a load, as long as its hour has not come, ON (EA bug fix)
                 case "spawnerwaitload": return Instantiator.kSpawnerwaitload;  // LostOnLoad.cs (docs/12229): the places where gems, insects, seeds and other collectables appear go on with their wait after a load, ON (EA bug fix)
+                case "promdateage": return Instantiator.kPromdateage;  // EventRest.cs (docs/12232): a prom date is no date while one of the two is a teen and the other is not, ON (EA bug fix)
+                case "boothflirty": return Instantiator.kBoothflirty;  // EventRest.cs (docs/12232): a flirting, attractive Sim draws with the larger of the two values, ON (EA bug fix)
+                case "bachelorleft": return Instantiator.kBachelorleft;  // EventRest.cs (docs/12232): a bachelor party that is cut short takes costume and party mood off its guests, ON (EA bug fix)
+                case "bachelorretry": return Instantiator.kBachelorretry;  // EventRest.cs (docs/12232): a bachelor party cancelled before it began can be planned again, ON (EA bug fix)
+                case "celebinvitelost": return Instantiator.kCelebinvitelost;  // EventRest.cs (docs/12232): the invitation to a celebrity's party waits until such a party exists, also over a load, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

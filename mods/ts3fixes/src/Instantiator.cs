@@ -169,6 +169,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kStorebuffload = true;  // ON by default (EA bug fix); storebuffload (docs/12229): moodlets from the Store and the SpellBook curse work again after a load, and more than one Sim can be cursed at a time
         [Tunable] public static bool kResortweddingload = true;  // ON by default (EA bug fix); resortweddingload (docs/12229): the wedding of the day at a resort still takes place after a load, as long as its hour has not come
         [Tunable] public static bool kSpawnerwaitload = true;  // ON by default (EA bug fix); spawnerwaitload (docs/12229): the places where gems, insects, seeds and other collectables appear go on with their wait after a load
+        [Tunable] public static bool kPromdateage = true;  // ON by default (EA bug fix); promdateage (docs/12232): a prom date is no date while one of the two is a teen and the other is not
+        [Tunable] public static bool kBoothflirty = true;  // ON by default (EA bug fix); boothflirty (docs/12232): a flirting, attractive Sim draws with the larger of the two values
+        [Tunable] public static bool kBachelorleft = true;  // ON by default (EA bug fix); bachelorleft (docs/12232): a bachelor party that is cut short takes costume and party mood off its guests
+        [Tunable] public static bool kBachelorretry = true;  // ON by default (EA bug fix); bachelorretry (docs/12232): a bachelor party cancelled before it began can be planned again
+        [Tunable] public static bool kCelebinvitelost = true;  // ON by default (EA bug fix); celebinvitelost (docs/12232): the invitation to a celebrity's party waits until such a party exists, also over a load
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro celebinvitelost-force (2026-12-23): celebinvitelost off then on (runtime switch, default on): EA's own request for a celebrity's party is made, the other party is ended with Exit, then a day without a possible host is played through; off = BROKEN (would 114662), on = FIXED (fixed 114663). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-celebinvitelost",
+      "note": "[est 8 min] celebinvitelost off then on (runtime switch, default on): EA's own request for a celebrity's party is made, the other party is ended with Exit, then a day without a possible host is played through; off = BROKEN (would 114662), on = FIXED (fixed 114663).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "celebinvitelost-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCelebinvitelost(, |$)": 1,
+        "^ts3fixes: celebinvitelost result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: celebinvitelost result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: celebinvitelost result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCelebinvitelost(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCelebinvitelost, kZzz",
+            "ts3fixes: settings on: kCelebinvitelost"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCelebinvitelostX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: celebinvitelost result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: celebinvitelost result (switch off): would 114662=1, fixed 114663=0, errors 114664=0"
+          ],
+          "noMatch": [
+            "ts3fixes: celebinvitelost result (switch off): would 114662=0, fixed 114663=0, errors 114664=0",
+            "ts3fixes: celebinvitelost result (switch on): would 114662=1, fixed 114663=1, errors 114664=0",
+            "celebinvitelost result (switch off): would 114662=1, fixed 114663=0, errors 114664=0"
+          ]
+        },
+        "^ts3fixes: celebinvitelost result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: celebinvitelost result (switch on): would 114662=1, fixed 114663=1, errors 114664=0"
+          ],
+          "noMatch": [
+            "ts3fixes: celebinvitelost result (switch on): would 114662=1, fixed 114663=0, errors 114664=0",
+            "ts3fixes: celebinvitelost result (switch off): would 114662=1, fixed 114663=0, errors 114664=0",
+            "celebinvitelost result (switch on): would 114662=1, fixed 114663=1, errors 114664=0"
+          ]
+        },
+        "^ts3fixes: celebinvitelost result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: celebinvitelost result (switch on): would 114662=1, fixed 114663=1, errors 114664=2"
+          ],
+          "noMatch": [
+            "ts3fixes: celebinvitelost result (switch on): would 114662=1, fixed 114663=1, errors 114664=0",
+            "ts3fixes: celebinvitelost result (switch off): would 114662=1, fixed 114663=0, errors 114664=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

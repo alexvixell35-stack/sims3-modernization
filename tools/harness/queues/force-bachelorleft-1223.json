@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bachelorleft-force (2026-12-23): bachelorleft off then on (runtime switch, default on): the party is ended with EA's own Exit; off = BROKEN (would 114656), on = FIXED (fixed 114657). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bachelorleft",
+      "note": "[est 8 min] bachelorleft off then on (runtime switch, default on): the party is ended with EA's own Exit; off = BROKEN (would 114656), on = FIXED (fixed 114657).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bachelorleft-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBachelorleft(, |$)": 1,
+        "^ts3fixes: bachelorleft result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bachelorleft result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bachelorleft result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBachelorleft(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBachelorleft, kZzz",
+            "ts3fixes: settings on: kBachelorleft"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBachelorleftX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bachelorleft result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bachelorleft result (switch off): would 114656=1, fixed 114657=0, errors 114658=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bachelorleft result (switch off): would 114656=0, fixed 114657=0, errors 114658=0",
+            "ts3fixes: bachelorleft result (switch on): would 114656=1, fixed 114657=1, errors 114658=0",
+            "bachelorleft result (switch off): would 114656=1, fixed 114657=0, errors 114658=0"
+          ]
+        },
+        "^ts3fixes: bachelorleft result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bachelorleft result (switch on): would 114656=1, fixed 114657=1, errors 114658=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bachelorleft result (switch on): would 114656=1, fixed 114657=0, errors 114658=0",
+            "ts3fixes: bachelorleft result (switch off): would 114656=1, fixed 114657=0, errors 114658=0",
+            "bachelorleft result (switch on): would 114656=1, fixed 114657=1, errors 114658=0"
+          ]
+        },
+        "^ts3fixes: bachelorleft result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bachelorleft result (switch on): would 114656=1, fixed 114657=1, errors 114658=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bachelorleft result (switch on): would 114656=1, fixed 114657=1, errors 114658=0",
+            "ts3fixes: bachelorleft result (switch off): would 114656=1, fixed 114657=0, errors 114658=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
