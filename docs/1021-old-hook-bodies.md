@@ -46,3 +46,4 @@ Left out (allow.txt, `@v0.3.4` lines):
 - A kept body binds a helper differently now (new overload): checksum differs, the frame is lost as before (no harm); found by `ssremap --dll --old`.
 - A kept body shares its checksum with another method of ours: refused, frame lost as before; found by the same check.
 - Someone "fixes" a kept body: hookbodies FAILs (the base body is no longer kept).
+- A plain git merge puts a change of the live method into the kept copy, without a conflict (it matches the two near-identical bodies the wrong way round): the change never runs. hookbodies compares every `X_v0NN` with X at its release tag and FAILs; on GitHub too (it fetches the tags), for the merge result of a PR and for main after each merge. It does not see a change that a merge dropped altogether.

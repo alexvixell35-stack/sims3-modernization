@@ -10,7 +10,10 @@
 // it (`Class.Method[@ref]  reason`). A const the body names with another value is a changed body (inlined operand). Local types
 // (the checksum skips locals): a struct of ours that the locals use changed its fields, or an allowed body declares other local
 // types: FAIL unless `Class.Method#locals` is allowed. A method new since the base passes. A missing base ref FAILs, except
-// with CI set (a shallow clone): then one SKIP line. Mutants: marker lines below, default check.
+// with CI set (a shallow clone): then one SKIP line.
+// Kept copies: every `X_v0AB` must equal X at the tag v0.A.B. A plain git merge can match the copy with the live X of the other
+// branch and put a change into the copy, without a conflict: the change is then in the tree and never runs. Compared with the tags, so
+// this part also runs on GitHub (CI set: a missing tag is fetched), on the merge result of a PR and on main after each merge. Mutants: marker lines below, default check.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -55,6 +58,8 @@ export const EXTRA = ['GoHomeHook', 'VirtualHomeHook', 'RouteBackoffHook', 'BuRo
 // mutant: ["only entry methods", "for (const c of sleepers) for (const n of methodNames(classes.get(c)!)) want(c, n);", ""]
 // mutant: ["modifiers not compared", "let st = m.index; while (st > 0 && !';{}'.includes(code[st - 1])) st--;", "let st = m.index;"]
 // mutant: ["stub not compared", "if (m[3]) want(m[1], m[3]);", ""]
+// mutant: ["edited copy passes", "if (!was.includes(d.replace(m + '(', () => t[1] + '('))) bad.push", "if (false) bad.push"]
+// mutant: ["last suffix not taken off alone", "/^(\\w+)_v0(\\d)(\\d)$/", "/^(\\w+?)_v0(\\d)(\\d)/"]
 // mutant: ["sSmAllowed not read", "for (const t of allowed[1].matchAll(/typeof\\((\\w+)\\)/g)) sleepers.add(t[1]);", ";"]
 
 // The end of a string or char literal that starts at i, else -1.
@@ -161,6 +166,19 @@ export function keptAs(cs: Cls[] | undefined, name: string, decl: string): strin
     for (const d of methodDecls(cs, m)) if (d.replace(m + '(', () => name + '(') === decl) return m;
   }
   return null;
+}
+
+// Kept copies that are not the released body their name says: `X_v036` against X at v0.3.6 (`release` gives a tag's classes).
+export function dirtyCopies(head: Map<string, Cls[]>, release: (tag: string) => Map<string, Cls[]>): { bad: string[]; copies: number } {
+  const bad: string[] = [];
+  let copies = 0;
+  for (const [c, cs] of head) for (const m of methodNames(cs)) {
+    const t = /^(\w+)_v0(\d)(\d)$/.exec(m);
+    if (!t) continue;
+    const tag = `v0.${t[2]}.${t[3]}`, was = methodDecls(release(tag).get(c), t[1]);
+    for (const d of methodDecls(cs, m)) { copies++; if (!was.includes(d.replace(m + '(', () => t[1] + '('))) bad.push(`${c}.${m} is not ${t[1]} of ${tag}`); }
+  }
+  return { bad, copies };
 }
 
 // Declared local variable types of one normalized declaration, in order, one entry per declarator (source level: no compiler
@@ -463,6 +481,13 @@ function selfCheck(): void {
   ok(both(ov.replace('public bool Orig(int r, int q)', 'public bool Orig(int r, int q) { return q < r; } public bool Orig_v1(int r, int q)'), ov).kept.join() === 'AHook.Orig as Orig_v1', 'one overload changed, kept');
   ok(both(ov.replace('return q > r;', 'return q < r;').replace('return false; } public bool Orig(int r, int q)', 'return true; } public bool Orig_v1(int r) { return false; } public bool Orig(int r, int q)'), ov).changed.join() === 'AHook.Orig', 'two overloads changed, one kept');
   ok(both(ov, base).changed.length === 0, 'a new overload passes');
+  // the copy itself: a merge that puts a change into it (live body as released) fails, for a copy of a copy too
+  const dirty = (h: string) => dirtyCopies(cls(h), t => cls(t === 'v0.3.5' ? base : '')).bad.join();
+  const copy = (body: string) => edited.replace('public bool Orig(int r) { return true; }', `public bool Orig(int r) { return true; }\n public bool Orig_v035(int r) { ${body} }`);
+  ok(dirty(base) === '' && dirty(copy('return false; /* kept */')) === '', 'released copy: ' + dirty(copy('return false;')));
+  ok(dirty(copy('Log(); return false;')) === 'AHook.Orig_v035 is not Orig of v0.3.5', 'change in the copy: ' + dirty(copy('Log(); return false;')));
+  ok(dirty(copy('return false;').replace('_v035', '_v036')) === 'AHook.Orig_v036 is not Orig of v0.3.6', 'copy of another release');
+  ok(dirtyCopies(cls(base.replace('Orig(int r) {', 'Orig_v034_v035(int r) {')), () => cls(base.replace('Orig(int r) {', 'Orig_v034(int r) {'))).bad.length === 0, 'copy of a copy');
   // locals
   ok(localTypes('void F(int p, Sim q){int[]c=P(q);ulong t=1,u=2;foreach(Foo f in l){}try{}catch(Exception e){}for(int i=0;;){}List<Bar>x=null;return t;}').join() === 'int[],ulong,ulong,Foo,Exception,int,List<Bar>', 'local types: ' + localTypes('void F(int p, Sim q){int[]c=P(q);ulong t=1,u=2;foreach(Foo f in l){}try{}catch(Exception e){}for(int i=0;;){}List<Bar>x=null;return t;}').join());
   ok(localTypes('void F(){bool a=G(1,2),b=H(new int[]{1,2});else r=3;}').join() === 'bool,bool', 'declarators and keywords: ' + localTypes('void F(){bool a=G(1,2),b=H(new int[]{1,2});else r=3;}').join());
@@ -497,13 +522,33 @@ function selfCheck(): void {
   console.log(`hookbodies self-check: ${n} cases PASS`);
 }
 
+function copyCheck(): void {
+  const head = new Map<string, Cls[]>(), tags = new Map<string, Map<string, Cls[]>>();
+  for (const f of readdirSync(join(ROOT, SRC))) if (f.endsWith('.cs')) classesOf(readFileSync(join(ROOT, SRC, f), 'utf8'), head);
+  const release = (tag: string) => {
+    let m = tags.get(tag);
+    if (m) return m;
+    if (!hasRef(tag) && process.env.CI) try { git(['fetch', '--quiet', '--depth=1', 'origin', `+refs/tags/${tag}:refs/tags/${tag}`]); } catch { /* named below */ }
+    if (!hasRef(tag)) { console.log(`hookbodies: FAIL, tag ${tag} not found, needed for the kept copies (git fetch origin tag ${tag})`); process.exit(1); }
+    m = new Map(); for (const f of baseSources(tag)) classesOf(f, m);
+    tags.set(tag, m);
+    return m;
+  };
+  const { bad, copies } = dirtyCopies(head, release);
+  for (const b of bad) console.log(`hookbodies: FAIL kept copy ${b}: a kept copy never runs; a merge may have put a change of the live method here. Move it to the live method and put the released text back`);
+  console.log(`hookbodies: ${bad.length ? 'FAIL' : 'PASS'}, ${copies} kept copies compared with their release (${[...tags.keys()].sort().join(', ')}), ${bad.length} edited`);
+  if (bad.length) process.exit(1);
+}
+
 const args = process.argv.slice(2);
 const baseArg = args.find(a => a.startsWith('--base='));
 const hasRef = (r: string) => { try { git(['rev-parse', '--verify', '--quiet', r + '^{commit}']); return true; } catch { return false; } };
 const ref = baseArg ? baseArg.slice(7) : pickBase(DEFAULT_BASES, hasRef);
 selfCheck();
 if (!args.includes('--self-check')) {
-  if (!hasRef(ref)) {
+  const haveRef = hasRef(ref);  // before the tags below are fetched: the comparison with the base stays as it was in CI
+  copyCheck();
+  if (!haveRef) {
     if (process.env.CI) { console.log(`hookbodies: SKIP, base ${ref} not in this clone (CI)`); process.exit(0); }
     console.log(`hookbodies: FAIL, base ${ref} not found (fetch it, or give --base=<ref>)`); process.exit(1);
   }
