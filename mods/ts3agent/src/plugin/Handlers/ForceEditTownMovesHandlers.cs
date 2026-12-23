@@ -114,12 +114,42 @@ namespace Ts3Agent
             foreach (ISimDescription d in new List<ISimDescription>(a.Keys)) if (n-- > 0) { a.Remove(d); b.Add(d, true); }
         }
 
+        // This one goes to the other side. By name: the list of EA's window does not hand out the Sims in the order of the household (r22-sv2b: the last one first).
+        static void FetToTarget(GameEntryMovingModel m, SimDescription who)
+        {
+            Dictionary<ISimDescription, bool> a = (Dictionary<ISimDescription, bool>)typeof(GameEntryMovingModel).GetField("mSourceSimList", kFetAll).GetValue(m), b = (Dictionary<ISimDescription, bool>)typeof(GameEntryMovingModel).GetField("mTargetSimList", kFetAll).GetValue(m);
+            if (a.Remove(who)) b.Add(who, true);
+        }
+
+        // Into the clipboard some ticks after the family was made: its Sims and their apples are then as complete as those of a real family.
+        static void FetStoreLater()
+        {
+            Household h = sFetFamily;
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            {
+                for (int i = 0; i < 20; i++) Simulator.Sleep(0);
+                if (h == sFetFamily && FetBox(h) == null) Bin.Singleton.StoreHousehold(h);
+            }));
+        }
+
+        // Before the split: does the clipboard hold what the Sims had? If not, the numbers after it say nothing about the split.
+        static void FetStoredRight()
+        {
+            HouseholdContents c = FetBox(sFetFamily);
+            if (c == null) throw new McpException("setup: the family is not in the clipboard yet");
+            bool wrong;
+            string p = FetPockets(out wrong), keys = "";
+            foreach (ulong k in c.Inventories) keys += (keys.Length > 0 ? "/" : "") + (k == 0 ? "empty" : "stored");
+            DiagLine("binsplitpockets_force: before the split the pockets hold " + p + " of 0/2/3 (" + keys + ")");
+            if (wrong) throw new McpException("setup: the clipboard holds " + p + " of 0/2/3 before the split (" + keys + ")");
+        }
+
         static void FetSplit(Sim me)  // the one with the empty pocket moves out, inside the clipboard
         {
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
                 GameEntryMovingModel m = new GameEntryMovingModel(sFetFamily);
-                FetToTarget(m, 1);
+                FetToTarget(m, FetSim(0));
                 m.SetHouseholdName(false, "Fetleaver");
                 m.Apply();
             }));
@@ -177,8 +207,8 @@ namespace Ts3Agent
         static object FetDo(string what, Dictionary<string, object> r)
         {
             Sim me = FetMe();
-            if (what == "make") { FetUndo(); sFetSet = true; FetMake(3); FetOwn(me); sFetShared = FetCount(sFetHost.SharedFridgeInventory.Inventory) + FetCount(sFetHost.SharedFamilyInventory.Inventory) + 2; Bin.Singleton.StoreHousehold(sFetFamily); return r; }
-            if (what == "split") { sFetFamily = FetSim(2).Household; FetSplit(me); return r; }
+            if (what == "make") { FetUndo(); sFetSet = true; FetMake(3); FetOwn(me); sFetShared = FetCount(sFetHost.SharedFridgeInventory.Inventory) + FetCount(sFetHost.SharedFamilyInventory.Inventory) + 2; FetStoreLater(); return r; }
+            if (what == "split") { sFetFamily = FetSim(2).Household; FetStoredRight(); FetSplit(me); return r; }
             if (what == "merge") { FetMerge(); return r; }
             if (what != "count") throw new McpException("op do: what is make, split, merge or count");
             bool wrong;
@@ -233,7 +263,7 @@ namespace Ts3Agent
                 case "binsplitpockets":
                 {
                     FetMake(3);
-                    Bin.Singleton.StoreHousehold(sFetFamily);
+                    FetStoreLater();
                     break;
                 }
                 case "mergeproperties":
@@ -259,6 +289,7 @@ namespace Ts3Agent
             {
                 case "binsplitpockets":
                 {
+                    FetStoredRight();
                     FetSplit(me);
                     break;
                 }
