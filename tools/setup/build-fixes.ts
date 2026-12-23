@@ -399,6 +399,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kHouseboatLegMemo value="True" />
     <kHouseboatLegMemoHours value="2" />
     <kHouseboatGangwayRescue value="True" />
+    <kBoatGone value="False" />
+    <kBoatGoneHh value="False" />
     <kBoatRoamCap value="True" />
     <kBoatRoamCapHours value="2" />
     <kBoatRoamCapRoams value="3" />
