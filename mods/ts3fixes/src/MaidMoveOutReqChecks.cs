@@ -25,21 +25,21 @@ namespace Ts3Fixes
             }
             if (what != "run" && what != "sweep") return "maidmoveoutreq <run|sweep|result>";
             bool on = ShortcutOn("maidmoveoutreq");
-            int swept = what == "sweep" ? MmrSweep() : 0;
-            bool rows = MmrEmpty(false, 0, false, false) && !MmrEmpty(true, 0, false, false) && !MmrEmpty(false, 1, false, false)
-                && !MmrEmpty(false, 0, true, false) && !MmrEmpty(false, 0, false, true)
-                && MmrClearAtMoveIn(true, false, true, false) && !MmrClearAtMoveIn(true, true, true, false)
-                && !MmrClearAtMoveIn(false, false, true, false) && !MmrClearAtMoveIn(true, false, false, false) && !MmrClearAtMoveIn(true, false, true, true);
+            int swept = what == "sweep" ? MmrqSweep() : 0;
+            bool rows = MmrqEmpty(false, 0, false, false) && !MmrqEmpty(true, 0, false, false) && !MmrqEmpty(false, 1, false, false)
+                && !MmrqEmpty(false, 0, true, false) && !MmrqEmpty(false, 0, false, true)
+                && MmrqClearAtMoveIn(true, false, true, false) && !MmrqClearAtMoveIn(true, true, true, false)
+                && !MmrqClearAtMoveIn(false, false, true, false) && !MmrqClearAtMoveIn(true, false, false, false) && !MmrqClearAtMoveIn(true, false, true, true);
             int requested = 0, empty = 0;
             Maid maid = Maid.Instance;
-            IDictionary req = maid != null && sMmrRequests != null ? sMmrRequests.GetValue(maid) as IDictionary : null;
+            IDictionary req = maid != null && sMmrqRequests != null ? sMmrqRequests.GetValue(maid) as IDictionary : null;
             if (req != null)
                 foreach (object k in req.Keys)
                 {
                     Lot lot = LotManager.GetLot((ulong)k);
                     if (lot == null || !maid.IsServiceRequested(lot)) continue;
                     requested++;
-                    if (MmrLotEmpty(lot)) empty++;
+                    if (MmrqLotEmpty(lot)) empty++;
                 }
             string verdict = !rows ? "UNEXPECTED" : empty > 0 ? "BROKEN" : on ? "FIXED" : "OK";
             return "maidmoveoutreq check (switch " + (on ? "on" : "off") + "): rows=" + rows + (what == "sweep" ? "; swept " + swept : "")

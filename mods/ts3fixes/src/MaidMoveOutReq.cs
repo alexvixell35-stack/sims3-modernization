@@ -35,79 +35,79 @@ namespace Ts3Fixes
     // Check: MaidMoveOutReqChecks.cs.
     public static partial class Fixes
     {
-        const int kMmrMoveOut = 13250, kMmrMoveIn = 13251, kMmrLoad = 13252, kMmrErrors = 13253, kMmrWould = 14260;
+        const int kMmrqMoveOut = 13250, kMmrqMoveIn = 13251, kMmrqLoad = 13252, kMmrqErrors = 13253, kMmrqWould = 14260;
 
-        static readonly FieldInfo sMmrRequests = typeof(Service).GetField("mLotsRequested", kInstAll);
-        static readonly Dictionary<ulong, Household> sMmrLeft = new Dictionary<ulong, Household>();
+        static readonly FieldInfo sMmrqRequests = typeof(Service).GetField("mLotsRequested", kInstAll);
+        static readonly Dictionary<ulong, Household> sMmrqLeft = new Dictionary<ulong, Household>();
 
         static void ApplyMaidMoveOutReq()
         {
             if (!ShortcutOn("maidmoveoutreq")) return;
-            Patch(typeof(Lot), "MoveOut", new Type[] { typeof(Household) }, typeof(MmrLotHook), "MoveOutHook", "MoveOutOrig");
-            Patch(typeof(Lot), "MoveIn", new Type[] { typeof(Household), typeof(bool) }, typeof(MmrLotHook), "MoveInHook", "MoveInOrig");
-            World.OnWorldLoadFinishedEventHandler -= MmrWorldLoaded;
-            World.OnWorldLoadFinishedEventHandler += MmrWorldLoaded;
+            Patch(typeof(Lot), "MoveOut", new Type[] { typeof(Household) }, typeof(MmrqLotHook), "MoveOutHook", "MoveOutOrig");
+            Patch(typeof(Lot), "MoveIn", new Type[] { typeof(Household), typeof(bool) }, typeof(MmrqLotHook), "MoveInHook", "MoveInOrig");
+            World.OnWorldLoadFinishedEventHandler -= MmrqWorldLoaded;
+            World.OnWorldLoadFinishedEventHandler += MmrqWorldLoaded;
         }
 
         // Pure (also used by the check): is the lot left with nobody a service could be for?
-        internal static bool MmrEmpty(bool hasHousehold, int virtualResidents, bool activeProperty, bool rodentsScenario)
+        internal static bool MmrqEmpty(bool hasHousehold, int virtualResidents, bool activeProperty, bool rodentsScenario)
         {
             return !hasHousehold && virtualResidents == 0 && !activeProperty && !rodentsScenario;
         }
 
         // Pure: at a move-in, clear the requests a recorded earlier household left? Only for a different household.
-        internal static bool MmrClearAtMoveIn(bool recorded, bool sameHousehold, bool lotEmpty, bool onLoad)
+        internal static bool MmrqClearAtMoveIn(bool recorded, bool sameHousehold, bool lotEmpty, bool onLoad)
         {
             return recorded && !sameHousehold && lotEmpty && !onLoad;
         }
 
-        static bool MmrLotEmpty(Lot lot)
+        static bool MmrqLotEmpty(Lot lot)
         {
             if (lot == null || lot.IsWorldLot) return false;
-            return MmrEmpty(lot.Household != null, lot.VirtualSlotsFilled, lot.EffectiveHousehold != null, lot.MoveInScenario is Rodents);
+            return MmrqEmpty(lot.Household != null, lot.VirtualSlotsFilled, lot.EffectiveHousehold != null, lot.MoveInScenario is Rodents);
         }
 
-        static bool MmrAnyRequest(Lot lot)
+        static bool MmrqAnyRequest(Lot lot)
         {
             foreach (Service s in Services.AllServices)
                 if (s != null && s.IsServiceRequested(lot)) return true;
             return false;
         }
 
-        static void MmrWorldLoaded(object sender, EventArgs e)
+        static void MmrqWorldLoaded(object sender, EventArgs e)
         {
-            sMmrLeft.Clear();
-            Simulator.AddObject(new LoopTask(delegate { MmrSweep(); }));
+            sMmrqLeft.Clear();
+            Simulator.AddObject(new LoopTask(delegate { MmrqSweep(); }));
         }
 
         // World load: maid requests on lots nobody lives on.
-        internal static int MmrSweep()
+        internal static int MmrqSweep()
         {
             bool on = ShortcutOn("maidmoveoutreq");
             int n = 0;
             try
             {
                 Maid maid = Maid.Instance;
-                IDictionary req = maid != null && sMmrRequests != null ? sMmrRequests.GetValue(maid) as IDictionary : null;
+                IDictionary req = maid != null && sMmrqRequests != null ? sMmrqRequests.GetValue(maid) as IDictionary : null;
                 if (req == null) return 0;
                 List<ulong> ids = new List<ulong>();
                 foreach (object k in req.Keys) ids.Add((ulong)k);
                 foreach (ulong id in ids)
                 {
                     Lot lot = LotManager.GetLot(id);
-                    if (lot == null || !MmrLotEmpty(lot) || !maid.IsServiceRequested(lot)) continue;
-                    if (!on) { PatchCounters()[kMmrWould]++; continue; }
+                    if (lot == null || !MmrqLotEmpty(lot) || !maid.IsServiceRequested(lot)) continue;
+                    if (!on) { PatchCounters()[kMmrqWould]++; continue; }
                     maid.ClearServiceForLot(lot);
-                    PatchCounters()[kMmrLoad]++;
+                    PatchCounters()[kMmrqLoad]++;
                     n++;
                 }
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kMmrErrors]++; }
+            catch (Exception) { PatchCounters()[kMmrqErrors]++; }
             return n;
         }
 
-        public class MmrLotHook
+        public class MmrqLotHook
         {
             public Household MoveOutHook(Household household)
             {
@@ -116,17 +116,17 @@ namespace Ts3Fixes
                 try
                 {
                     Lot lot = (Lot)(object)this;
-                    if (!MmrLotEmpty(lot)) return left;
+                    if (!MmrqLotEmpty(lot)) return left;
                     bool on = ShortcutOn("maidmoveoutreq");
-                    if (GameStates.IsEditTownState) { if (on) sMmrLeft[lot.LotId] = left; return left; }
-                    sMmrLeft.Remove(lot.LotId);
-                    if (!MmrAnyRequest(lot)) return left;
-                    if (!on) { PatchCounters()[kMmrWould]++; return left; }
+                    if (GameStates.IsEditTownState) { if (on) sMmrqLeft[lot.LotId] = left; return left; }
+                    sMmrqLeft.Remove(lot.LotId);
+                    if (!MmrqAnyRequest(lot)) return left;
+                    if (!on) { PatchCounters()[kMmrqWould]++; return left; }
                     Services.ClearServicesForLot(lot);
-                    PatchCounters()[kMmrMoveOut]++;
+                    PatchCounters()[kMmrqMoveOut]++;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kMmrErrors]++; }
+                catch (Exception) { PatchCounters()[kMmrqErrors]++; }
                 return left;
             }
             public Household MoveOutOrig(Household household) { return null; } // receives Lot.MoveOut(Household)'s original body
@@ -137,22 +137,22 @@ namespace Ts3Fixes
                 {
                     Lot lot = (Lot)(object)this;
                     Household prev;
-                    if (household != null && sMmrLeft.TryGetValue(lot.LotId, out prev))
+                    if (household != null && sMmrqLeft.TryGetValue(lot.LotId, out prev))
                     {
-                        sMmrLeft.Remove(lot.LotId);
-                        if (MmrClearAtMoveIn(true, prev == household, lot.Household == null, bOnLoad) && MmrAnyRequest(lot))
+                        sMmrqLeft.Remove(lot.LotId);
+                        if (MmrqClearAtMoveIn(true, prev == household, lot.Household == null, bOnLoad) && MmrqAnyRequest(lot))
                         {
-                            if (!ShortcutOn("maidmoveoutreq")) PatchCounters()[kMmrWould]++;
+                            if (!ShortcutOn("maidmoveoutreq")) PatchCounters()[kMmrqWould]++;
                             else
                             {
                                 Services.ClearServicesForLot(lot);
-                                PatchCounters()[kMmrMoveIn]++;
+                                PatchCounters()[kMmrqMoveIn]++;
                             }
                         }
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kMmrErrors]++; }
+                catch (Exception) { PatchCounters()[kMmrqErrors]++; }
                 MoveInOrig(household, bOnLoad);
             }
             public void MoveInOrig(Household household, bool bOnLoad) { } // receives Lot.MoveIn(Household, bool)'s original body
