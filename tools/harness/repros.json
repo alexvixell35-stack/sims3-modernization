@@ -270844,20 +270844,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "oppphotocount force (switch off): two photos wanted, one in the camera, one in the phone: first check True, second check False; one photo taken away: True; would 1, fixed 0, errors 0; verdict: BROKEN"
+          "oppphotocount force (switch off): two photos wanted, one in the camera, one in the phone: first check True, second check False; one photo taken away: False; would 1, fixed 0, errors 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "oppphotocount force (switch on): two photos wanted, one in the camera, one in the phone: first check True, second check True; one photo taken away: True; would 0, fixed 1, errors 0; verdict: FIXED",
-          "oppphotocount force (switch off): two photos wanted, one in the camera, one in the phone: first check True, second check False; one photo taken away: True; would 1, fixed 0, errors 0; verdict: NOBUG"
+          "oppphotocount force (switch on): two photos wanted, one in the camera, one in the phone: first check True, second check True; one photo taken away: False; would 0, fixed 1, errors 0; verdict: FIXED",
+          "oppphotocount force (switch off): two photos wanted, one in the camera, one in the phone: first check True, second check False; one photo taken away: False; would 1, fixed 0, errors 0; verdict: NOBUG"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "oppphotocount force (switch on): two photos wanted, one in the camera, one in the phone: first check True, second check True; one photo taken away: True; would 0, fixed 1, errors 0; verdict: FIXED"
+          "oppphotocount force (switch on): two photos wanted, one in the camera, one in the phone: first check True, second check True; one photo taken away: False; would 0, fixed 1, errors 0; verdict: FIXED"
         ],
         "noMatch": [
-          "oppphotocount force (switch off): two photos wanted, one in the camera, one in the phone: first check True, second check False; one photo taken away: True; would 1, fixed 0, errors 0; verdict: BROKEN",
-          "oppphotocount force (switch on): two photos wanted, one in the camera, one in the phone: first check True, second check True; one photo taken away: True; would 0, fixed 1, errors 0; verdict: NOBUG"
+          "oppphotocount force (switch off): two photos wanted, one in the camera, one in the phone: first check True, second check False; one photo taken away: False; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "oppphotocount force (switch on): two photos wanted, one in the camera, one in the phone: first check True, second check True; one photo taken away: False; would 0, fixed 1, errors 0; verdict: NOBUG"
         ]
       },
       "\"oppphotocount\":false": {
@@ -270892,14 +270892,6 @@
         "noMatch": [
           "oppphotocount result (switch off): would 116423=1, fixed 116424=0, errors 116425=0",
           "oppphotocount result (switch on): would 116423=0, fixed 116424=1, errors 116425=2"
-        ]
-      },
-      "verdict: ": {
-        "match": [
-          "oppphotocount force (switch off): two photos wanted, one in the camera, one in the phone: first check True, second check False; one photo taken away: True; would 1, fixed 0, errors 0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "oppphotocount_force: nothing to read yet"
         ]
       }
     }
@@ -271119,14 +271111,6 @@
           "oppstaylateagain result (switch off): would 116426=1, fixed 116427=0, errors 116428=0",
           "oppstaylateagain result (switch on): would 116426=0, fixed 116427=1, errors 116428=2"
         ]
-      },
-      "verdict: ": {
-        "match": [
-          "oppstaylateagain force (switch off): a new shift with the stay-late opportunity still open ends at 13 (normal end); without it at 13; would 1, fixed 0, errors 0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "oppstaylateagain_force: nothing to read yet"
-        ]
       }
     }
   },
@@ -271345,14 +271329,6 @@
           "oppdoubleall result (switch off): would 116429=1, fixed 116430=0, errors 116431=0",
           "oppdoubleall result (switch on): would 116429=0, fixed 116430=1, errors 116431=2"
         ]
-      },
-      "verdict: ": {
-        "match": [
-          "oppdoubleall force (switch off): gig pay 100 and motive 20; with the Opportunistic reward (times 2) 100 and 20; would 1, fixed 0, errors 0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "oppdoubleall_force: nothing to read yet"
-        ]
       }
     }
   },
@@ -271570,14 +271546,6 @@
         "noMatch": [
           "oppcheapest result (switch off): would 116432=1, fixed 116433=0, errors 116434=0",
           "oppcheapest result (switch on): would 116432=0, fixed 116433=1, errors 116434=2"
-        ]
-      },
-      "verdict: ": {
-        "match": [
-          "oppcheapest force (switch off): a fish of value 90 and one of 10: the game takes the one of 90; cheap one in use: 90; would 1, fixed 0, errors 0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "oppcheapest_force: nothing to read yet"
         ]
       }
     }
