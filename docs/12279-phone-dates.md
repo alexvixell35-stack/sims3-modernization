@@ -47,9 +47,13 @@ hours of hanging out, at whose start the date (the group) begins.
 - Fix: for a played Sim whose trip was cancelled by the player, EA's count of tries is set to "used up" before EA's body runs. It takes its own
   way out. A trip that failed for another reason keeps EA's retries. A cancel in the moment of arrival counts as arrived, as before.
 - "By the player" is known from the click itself. The exit reason is no proof: EA's own `CancelAllInteractions()` and `CancelInteraction(id)` leave
-  the same `UserCanceled`. Only the queue on screen calls `HudModel.CancelInteraction` and `HudModel.CancelSocializing` [verified, decompiled:
-  no other caller in both assemblies], so both are hooked and note which step of which Sim was clicked away. A trip that a script cancels keeps
-  EA's retries.
+  the same `UserCanceled`. The queue on screen has three ways out, all in `HudModel`: `CancelInteraction` (an order), `CancelSocializing` (the
+  partner's picture) and `CancelPosture` (the picture of the seat) [verified, decompiled]. `PlayerClick.cs`, a file shared with other fixes, hooks
+  them and notes which orders a click ended; this fix only notes at the click which step an order belongs to. A click on the other half of the
+  chat counts too. A trip that a script cancels keeps EA's retries. (The first version had two hooks of its own and missed the seat picture.)
+- What does not go through a click (checked in EA's code): the trip's order is not an autonomous one (`InteractionFlags.Situation` only), so
+  switching free will off does not end it. Leaving or disbanding a group does not cancel orders either: the two `CancelAllInteractions` in
+  `GroupingSituation` run for NPCs only, and only when they leave for mood, work, energy, a quarrel, romance or too many people.
 - An order clicked away while it still waits in the queue should end at once in EA's own code, which gives up where a script may not wait. That
   the click arrives in such a place is an assumption, not measured; if it does not, the fix acts there too.
 - The chat of a "Meet at" (`MeetUp.OnSocialFailed`) repeats three times in the same way, a minute later. Cancelled by the player it now goes to
@@ -107,7 +111,9 @@ one with another name could be missed). Result:
 `<switch>-force`, queues `force-<switch>-1223`. They use the selected Sim and an idle NPC; notices are counted by their text in the game's list.
 
 - `datenoword-force` covers the refusal at the beginning of the date (tired partner). The other rows of the table have no forced repro.
-- `datetripcancel-force` waits until the trip runs and clicks it away. The chat has no forced repro.
+- `datetripcancel-force` waits until the trip runs, lets EA cancel it once with `CancelAllInteractions` (it must start again), then clicks it away.
+  The chat and a click on a picture have no forced repro.
 - `jamcancelstay-force` gives an order that carries the jam's own failure step and clicks it away. A way to another lot stands in for the way to
-  the instrument; no instruments are needed.
-- Both click as the queue on screen does (`HudModel.CancelInteraction`).
+  the instrument; no instruments are needed. A jam that EA cancels is not tested.
+- Both click as the queue on screen does (`HudModel.CancelInteraction`). Each `<Switch>Check run` prints `click hooks=True (1/1/1)` when the shared
+  file is in place.

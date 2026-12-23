@@ -29,8 +29,8 @@ namespace Ts3Fixes
             bool rows = DtbSilent(true, false, false, true, false) && DtbSilent(true, false, false, false, false) && DtbSilent(true, false, true, false, false)
                 && !DtbSilent(true, false, true, true, false) && !DtbSilent(true, false, true, false, true) && !DtbSilent(true, true, false, true, false) && !DtbSilent(false, false, false, true, false)
                 && DtbStuck(false, true, true, true, false, false) && !DtbStuck(true, true, true, true, false, false) && !DtbStuck(false, false, true, true, false, false)
-                && !DtbStuck(false, true, false, true, false, false) && !DtbStuck(false, true, true, false, false, false) && !DtbStuck(false, true, true, true, true, false) && !DtbStuck(false, true, true, true, false, true);
-            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
+                && !DtbStuck(false, true, false, true, false, false) && !DtbStuck(false, true, true, false, false, false) && !DtbStuck(false, true, true, true, true, false) && !DtbStuck(false, true, true, true, false, true) && PlcRows();
+            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + " " + PlcState() + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
 }

@@ -102,8 +102,9 @@ namespace Ts3Agent
             if (!sFdtbSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 116021) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "eacancel" && part == 1) { FdtbEaCancel(); return r; }
             if (op == "trigger") { sFdtbBase = (int[])c.Clone(); FdtbTrigger(part); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo (datetripcancel also eacancel)");
             if (sFdtbBase == null) throw new McpException(sw + "_force: run op trigger before read");
             bool bad;
             string line = FdtbRead(part, c, out bad);
@@ -124,6 +125,7 @@ namespace Ts3Agent
             if (me.Motives.InMotiveDistress) throw new McpException("setup: the selected Sim is in distress");
             sFdtbNpc = FdtbPick(me);
             me.InteractionQueue.CancelAllInteractions();
+            sFdtbEaOrder = 0;
             if (part == 1) sFdtbTrip = new InviteToLotSituation(me, sFdtbNpc, FdtbLot(), true);  // as the phone call does; both set out
             if (part == 4)  // an order that carries the jam's own failure step; a way to another lot stands in for the way to the instrument
             {
@@ -134,6 +136,17 @@ namespace Ts3Agent
                 if (!me.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
                 sFdtbJamOrder = i.Id;
             }
+        }
+
+        static ulong sFdtbEaOrder;
+
+        // The control: EA cancels the trip under way itself (as an answered phone or lightning does). That is not the player, so it goes on.
+        static void FdtbEaCancel()
+        {
+            InteractionInstance i = FdtbOrder(sFdtbTrip.Lot);
+            if (i == null || sFdtbMe.InteractionQueue.GetCurrentInteraction() != i) throw new McpException("setup: the trip is not running yet");
+            sFdtbEaOrder = i.Id;
+            sFdtbMe.InteractionQueue.CancelAllInteractions();
         }
 
         static void FdtbTrigger(int part)
@@ -151,6 +164,8 @@ namespace Ts3Agent
                 case 1:  // the player cancels the trip under way
                 {
                     InteractionInstance i = FdtbOrder(sFdtbTrip.Lot);
+                    if (sFdtbTrip.SituationExited) throw new McpException("control: the trip did not start again after EA cancelled it");
+                    if (i != null && i.Id == sFdtbEaOrder) throw new McpException("setup: the trip EA cancelled has not ended yet");
                     if (i == null || me.InteractionQueue.GetCurrentInteraction() != i) throw new McpException("setup: the trip is not running yet");
                     if (!Responder.Instance.HudModel.CancelInteraction(i.Id)) throw new McpException("setup: the trip was not cancelled");  // the click on the queue on screen
                     break;
@@ -218,7 +233,7 @@ namespace Ts3Agent
                     bool again = FdtbOrder(sFdtbTrip.Lot) != null;
                     if (!again && !sFdtbTrip.SituationExited) throw new McpException("setup: the cancelled trip has not ended yet");
                     bad = again;
-                    return "the player cancels the trip to the date: it starts again " + again;
+                    return "after EA cancelled the trip it started again " + (sFdtbEaOrder != 0) + "; the player cancels the trip to the date: it starts again " + again;
                 }
                 case 2:
                 {

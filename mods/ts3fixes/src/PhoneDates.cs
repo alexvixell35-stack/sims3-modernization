@@ -10,7 +10,6 @@ using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.UI;
-using HudModel = Sims3.Gameplay.UI.HudModel;
 
 namespace Ts3Fixes
 {
@@ -75,8 +74,8 @@ namespace Ts3Fixes
             if (jam) Patch(typeof(BandInstrumentSituation.JoinJammingSession), "OnFailure", step, typeof(DtbJamHook), "JamHook", "JamOrig");
             if ((stop || jam) && DtbHave("datetripcancel, jamcancelstay", sDtbOnFail, "IopWithCallbacks.mCallbackOnFailure"))
             {
-                Patch(typeof(HudModel), "CancelInteraction", new Type[] { typeof(ulong) }, typeof(DtbClickHook), "ClickHook", "ClickOrig");
-                Patch(typeof(HudModel), "CancelSocializing", Type.EmptyTypes, typeof(DtbTalkHook), "TalkHook", "TalkOrig");
+                ApplyPlayerClick();
+                if (!sPlcTell.Contains(DtbNote)) sPlcTell.Add(DtbNote);
             }
         }
 
@@ -105,71 +104,53 @@ namespace Ts3Fixes
             return g != null && g.IsSimInGroup(b);
         }
 
-        // Which steps did the player click away? The exit reason does not tell: EA's own CancelAllInteractions and CancelInteraction(id) leave
-        // the same UserCanceled. Only the queue on screen goes through HudModel, so a click is noted there, by the situation step whose
-        // failure callback the order carries (the jam's order is not in Situation.Interactions).
+        // Which steps did the player click away? The exit reason does not tell (PlayerClick.cs). The step whose failure callback an order carries
+        // has to be read before EA ends the order (the jam's order is not in Situation.Interactions), so it is noted at the click. A click on
+        // a picture names every order in the queue: a note only says "this order belongs to this step", PlcByPlayer says whether it was ended.
         sealed class DtbClick
         {
             public object Step;
-            public Sim Who;
+            public InteractionInstance Order;
         }
 
         static readonly FieldInfo sDtbOnFail = typeof(IopWithCallbacks).GetField("mCallbackOnFailure", kDtbAll);
         static readonly List<DtbClick> sDtbClicks = new List<DtbClick>();
 
-        // id 0: the chat that is running (the click on the partner's picture)
-        static void DtbNote(ulong id)
+        static void DtbNote(InteractionInstance order, Sim who)
+        {
+            DtbNoteOne(order);
+            DtbNoteOne(order.LinkedInteractionInstance);  // the partner's half of a chat: the step's callback is on one half only
+        }
+
+        static void DtbNoteOne(InteractionInstance i)
         {
             try
             {
-                Sim s = Sim.ActiveActor;
-                if (!DtbAlive(s) || s.InteractionQueue == null || sDtbOnFail == null) return;
-                InteractionInstance head = id == 0 ? s.InteractionQueue.GetCurrentInteraction() : null;
-                foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
-                {
-                    if (i == null || (id == 0 ? i != head : i.Id != id)) continue;
-                    IopWithCallbacks iop = i.InteractionObjectPair as IopWithCallbacks;
-                    Delegate fail = iop == null ? null : sDtbOnFail.GetValue(iop) as Delegate;
-                    object step = fail == null ? null : fail.Target;
-                    bool chat = step is InviteToLotSituation.MeetUp;
-                    if (!chat && (id == 0 || !(step is InviteToLotSituation.BothGoToLot || step is BandInstrumentSituation.JoinJammingSession))) continue;
-                    if (sDtbClicks.Count >= 8) sDtbClicks.RemoveAt(0);  // a step that ended well leaves its note behind
-                    DtbClick c = new DtbClick();
-                    c.Step = step; c.Who = s;
-                    sDtbClicks.Add(c);
-                    return;
-                }
+                IopWithCallbacks iop = i == null ? null : i.InteractionObjectPair as IopWithCallbacks;
+                Delegate fail = iop == null ? null : sDtbOnFail.GetValue(iop) as Delegate;
+                object step = fail == null ? null : fail.Target;
+                if (!(step is InviteToLotSituation.MeetUp || step is InviteToLotSituation.BothGoToLot || step is BandInstrumentSituation.JoinJammingSession)) return;
+                foreach (DtbClick o in sDtbClicks) if (o.Order == i) return;
+                if (sDtbClicks.Count >= 8) sDtbClicks.RemoveAt(0);  // a step that ended well leaves its note behind
+                DtbClick c = new DtbClick();
+                c.Step = step; c.Order = i;
+                sDtbClicks.Add(c);
             }
             catch (Exception) { PatchCounters()[kDtbTrip + 2]++; }
         }
 
-        // Was it the player who broke this step off? The note is used up by asking.
+        // Was it the player who broke this step off? The notes are used up by asking.
         static bool DtbByPlayer(object step, Sim who)
         {
             bool found = false;
             for (int i = sDtbClicks.Count - 1; i >= 0; i--)
-                if (sDtbClicks[i].Step == step && sDtbClicks[i].Who == who) { sDtbClicks.RemoveAt(i); found = true; }
+            {
+                DtbClick c = sDtbClicks[i];
+                if (c.Step != step || c.Order.InstanceActor != who) continue;
+                sDtbClicks.RemoveAt(i);
+                found |= PlcByPlayer(c.Order);
+            }
             return found;
-        }
-
-        public class DtbClickHook
-        {
-            public bool ClickHook(ulong id)
-            {
-                DtbNote(id);
-                return ClickOrig(id);
-            }
-            public bool ClickOrig(ulong id) { return false; }
-        }
-
-        public class DtbTalkHook
-        {
-            public void TalkHook()
-            {
-                DtbNote(0);
-                TalkOrig();
-            }
-            public void TalkOrig() { }
         }
 
         // One of EA's own texts of this situation, said by the Sim it is about.
