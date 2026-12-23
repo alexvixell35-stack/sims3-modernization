@@ -106,7 +106,7 @@ namespace Ts3Fixes
             return n;
         }
 
-        // For the repro: the pass that a load runs.
-        public static object MoneyTreePass(string unused) { return "moneytreestuck pass (switch " + (ShortcutOn("moneytreestuck") ? "on" : "off") + "): stuck trees seen " + MtrPass(); }
+        // For the repro: the pass that a load runs. Not worded "(switch off)": the harness takes such a line for a verdict line.
+        public static object MoneyTreePass(string unused) { return "moneytreestuck pass, switch " + (ShortcutOn("moneytreestuck") ? "on" : "off") + ": stuck trees seen " + MtrPass(); }
     }
 }

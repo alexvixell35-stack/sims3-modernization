@@ -57,6 +57,7 @@ namespace Ts3Agent
         static HarvestPlant sFmtApple;
         static Sim sFmtSim;
         static bool sFmtTrait, sFmtSkill;
+        static readonly List<TraitNames> sFmtOut = new List<TraitNames>();   // his own traits that made room for the Gatherer trait
         static string sFmtWhat;
         static readonly FieldInfo sFmtChance = typeof(TraitTuning).GetField("kGathererTraitExtraHarvestablesChance", kFmtAll);
         static float sFmtWas = -1f;
@@ -110,6 +111,27 @@ namespace Ts3Agent
             }
         }
 
+        // EA refuses a trait that conflicts with one he has, or when he has all the traits of his age (most adults do): those that are in
+        // the way go out until undo.
+        static void FmtGatherer(TraitManager m)
+        {
+            Trait other;
+            while (m.IsConflictingTrait(TraitNames.GathererTrait, out other)) FmtTakeOut(m, other);
+            foreach (Trait t in new List<Trait>(m.List))
+            {
+                if (!m.TraitsMaxed()) break;
+                if (t.IsVisible && !t.IsReward) FmtTakeOut(m, t);
+            }
+            m.AddElement(TraitNames.GathererTrait);
+        }
+
+        static void FmtTakeOut(TraitManager m, Trait t)
+        {
+            sFmtOut.Add(t.Guid);
+            m.RemoveElement(t.Guid);
+            if (m.HasElement(t.Guid)) throw new McpException("a trait could not be taken out");
+        }
+
         // A Gatherer harvests both, the first with harvestextras on, the second with EA's own harvest. The chance for extras is 1 meanwhile.
         static string FmtHarvestBoth()
         {
@@ -117,10 +139,11 @@ namespace Ts3Agent
             sFmtHad.Clear();
             sFmtHad.AddRange(sFmtSim.Inventory.FindAll<GameObject>(false));
             sFmtTrait = !sFmtSim.TraitManager.HasElement(TraitNames.GathererTrait);
-            if (sFmtTrait) sFmtSim.TraitManager.AddElement(TraitNames.GathererTrait);
+            if (sFmtTrait) FmtGatherer(sFmtSim.TraitManager);
             sFmtSkill = sFmtSim.SkillManager.GetElement(SkillNames.Gardening) == null;
             if (sFmtSkill) sFmtSim.SkillManager.AddElement(SkillNames.Gardening);
-            if (!sFmtSim.TraitManager.HasElement(TraitNames.GathererTrait) || sFmtSim.SkillManager.GetElement(SkillNames.Gardening) == null) throw new McpException("no Gatherer trait or Gardening skill");
+            if (!sFmtSim.TraitManager.HasElement(TraitNames.GathererTrait)) throw new McpException("no Gatherer trait, " + sFmtOut.Count + " traits taken out");
+            if (sFmtSim.SkillManager.GetElement(SkillNames.Gardening) == null) throw new McpException("no Gardening skill");
             System.Collections.IDictionary sw = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as System.Collections.IDictionary;
             if (sw == null) throw new McpException("ts3fixes switches missing");
             bool had = sw.Contains("harvestextras");
@@ -279,10 +302,11 @@ namespace Ts3Agent
             {
                 foreach (GameObject g in sFmtSim.Inventory.FindAll<GameObject>(false)) if ((g is HarvestMoneyBag || g is PlantableNonIngredient) && !sFmtHad.Contains(g)) g.Destroy();
                 if (sFmtTrait) sFmtSim.TraitManager.RemoveElement(TraitNames.GathererTrait);
+                foreach (TraitNames t in sFmtOut) sFmtSim.TraitManager.AddElement(t);
                 if (sFmtSkill) sFmtSim.SkillManager.RemoveElement(SkillNames.Gardening);
             }
             foreach (GameObject g in sFmtMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
-            sFmtMade.Clear(); sFmtHad.Clear();
+            sFmtMade.Clear(); sFmtHad.Clear(); sFmtOut.Clear();
             sFmtTree = null; sFmtApple = null; sFmtSim = null; sFmtWhat = null; sFmtTrait = false; sFmtSkill = false;
             sFmtSet = false; sFmtBase = null;
         }
