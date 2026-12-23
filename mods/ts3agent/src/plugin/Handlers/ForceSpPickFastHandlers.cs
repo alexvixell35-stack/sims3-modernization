@@ -31,12 +31,12 @@ namespace Ts3Agent
             internal static Household RunHh(StoryAction act, MethodInfo m, StoryProgressionService.StoryActionCreationParams p)
             {
                 // bind-ok: EA's concrete StoryAction.SelectRandomHousehold (hooked: Invoke threw TargetException in the 12-22 load)
-                return ((HhFn)Delegate.CreateDelegate(typeof(HhFn), act, m))(null, p);
+                return ((HhFn)Delegate.CreateDelegate(typeof(HhFn), act, m))(null, p);  // bind-ok: see above
             }
             internal static SimDescription RunSim(StoryAction act, MethodInfo m, StoryProgressionService.StoryActionCreationParams p)
             {
                 // bind-ok: EA's concrete StoryAction.SelectRandomSimDescription (hooked: Invoke threw TargetException in the 12-22 load)
-                return ((SimFn)Delegate.CreateDelegate(typeof(SimFn), act, m))(null, p, false);
+                return ((SimFn)Delegate.CreateDelegate(typeof(SimFn), act, m))(null, p, false);  // bind-ok: see above
             }
         }
 
