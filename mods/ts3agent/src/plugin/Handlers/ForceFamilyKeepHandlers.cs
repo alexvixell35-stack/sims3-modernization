@@ -142,8 +142,13 @@ namespace Ts3Agent
             foreach (SimDescription d in sFfkSims) if (d.Instantiate(at) == null) throw new McpException("setup: " + d.FirstName + " got no body");
             takes.Genealogy.AddChild(home.Genealogy);
             takes.Genealogy.AddChild(away.Genealogy);
+            // EA marries only two who are a couple already
+            CasRelationship(keeps, takes, LongTermRelationshipTypes.Partner);
+            if (keeps.Partner != takes) keeps.SetPartner(takes);
+            if (keeps.Partner != takes || takes.Partner != keeps) throw new McpException("setup: the two did not become a couple");
             Relationship.Get(keeps.CreatedSim, takes.CreatedSim, true).ProposerDesc = keeps;  // EA: the one who proposed gives the name
             SocialCallback.OnMarried(keeps.CreatedSim, takes.CreatedSim, null, null, null);
+            if (!keeps.IsMarried) throw new McpException("setup: EA refused the wedding (a university town, a move going on, or a town that can't be edited now)");
             sFfkBug = away.LastName == "Ffkone";
             bool h = home.LastName == "Ffkone", p = takes.LastName == "Ffkone" && keeps.LastName == "Ffkone" && keeps.Genealogy.Spouse == takes.Genealogy;
             sFfkCtl = h && p && (sFfkBug || away.LastName == "Ffktwo");
