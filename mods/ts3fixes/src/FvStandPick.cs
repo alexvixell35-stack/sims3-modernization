@@ -20,12 +20,11 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static readonly FieldInfo sFvList = typeof(FVShoppingRegister).GetField("mObjectsForSale", kInstAll);
-        static readonly MethodInfo sFvOwner = typeof(FVShoppingRegister).GetMethod("SimIsInOwnerHousehold", kInstAll | BindingFlags.FlattenHierarchy, null, new Type[] { typeof(Sim) }, null);
         static string sFvMissing = "";
 
         static void ApplyFvStandPick()
         {
-            sFvMissing = ((sFvList == null ? "FVShoppingRegister.mObjectsForSale " : "") + (sFvOwner == null ? "SimIsInOwnerHousehold" : "")).Trim();
+            sFvMissing = sFvList == null ? "FVShoppingRegister.mObjectsForSale" : "";
             if (sFvMissing.Length > 0) { AppliedLog().Add("fvstandpick: not found: " + sFvMissing); return; }
             Patch(typeof(FVShoppingRegister), "AutonomousBuyItem", new Type[] { typeof(Sim) }, typeof(FvStandHook), "BuyHook", "BuyOrig");
         }
