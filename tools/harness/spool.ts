@@ -261,12 +261,15 @@ export async function answersAgain(ping: () => Promise<{ ok?: boolean }>, limitS
 }
 
 // One firing's repros from p.repro on. 'hung' = the game must be loaded again, p says where to go on.
-export async function runRepros(repros: string[], p: Progress, run: (id: string) => { status: number | null; text: string }, answers: () => Promise<number>, tl: (m: string) => void): Promise<'done' | 'hung'> {
+export async function runRepros(repros: string[], p: Progress, run: (id: string) => { status: number | null; text: string }, answers: () => Promise<number>, tl: (m: string) => void, settle?: () => Promise<string>): Promise<'done' | 'hung'> {
   while (p.repro < repros.length) {
     const id = repros[p.repro];
     if (p.hung.includes(id)) { p.out += `NOT RUN ${id}: it hung the game in an earlier firing\n`; p.pass = false; p.repro++; continue; }
     const r = run(id);
     p.out += r.text; p.pass &&= r.status === 0; p.repro++;
+    // a repro that left the game in buy, build or CAS mode would spoil every repro after it: back to live mode, else a restart
+    const left = settle ? await settle() : '';
+    if (left) { p.out += `${left}\n`; tl(`${id}: ${left}`); if (left.startsWith('HUNG')) { p.hung.push(id); return 'hung'; } }
     if (r.status === 0) continue;
     const s = await answers();
     if (s >= 0) { if (s > 2) { p.out += `the agent answered again after ${s.toFixed(0)} s\n`; tl(`${id}: the agent answered again after ${s.toFixed(0)} s, going on`); } continue; }
@@ -306,7 +309,13 @@ async function drive(planFile: string): Promise<number> {
           const a = ['tools/harness/repro.ts', 'run', id, '--no-load', ...(set.length ? ['--set', set.map(([k, v]) => `${k}=${v}`).join(',')] : [])];
           const r = spawnSync(process.execPath, a, { cwd: j.repo, encoding: 'utf8', timeout: cap * 1000, windowsHide: true });
           return { status: r.status, text: `$ node ${a.join(' ')}\n${r.stdout ?? ''}${r.stderr ?? ''}exit ${r.status ?? 'timeout'}\n` };
-        }, () => answersAgain(() => agent('ping'), HUNG_S, sleep), tl);
+        }, () => answersAgain(() => agent('ping'), HUNG_S, sleep), tl, async () => {
+          const g = await agent('game_state'), sub = g.result?.sub_state;
+          if (!g.ok || !g.result?.in_world || sub === 'LiveModeState') return '';
+          await agent('enter_live_mode');
+          const g2 = await agent('game_state');
+          return g2.result?.sub_state === 'LiveModeState' ? `the repro left the game in ${sub}: back in live mode` : `HUNG: the repro left the game in ${sub} and live mode did not come back`;
+        });
         const left = st.repro < j.repros.length || n + 1 < fs.length || jn + 1 < plan.jobs.length;
         if (end === 'hung' && restarts > 0 && left) {
           st.job = jn; st.firing = n; st.spentMs = Date.now() - t0;
