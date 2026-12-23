@@ -140,9 +140,9 @@ namespace Ts3Agent
         {
             // the numbers of free houses are those of the service's last count
             object service = typeof(StoryProgressionService).GetField("sService", kTfaAll).GetValue(null);
-            object demographics = service == null ? null : service.GetType().GetField("mDemographics", kTfaAll).GetValue(service);
+            Demographics demographics = service == null ? null : service.GetType().GetField("mDemographics", kTfaAll).GetValue(service) as Demographics;
             if (demographics == null) throw new McpException("setup: story progression does not run in this world");
-            demographics.GetType().GetMethod("Collect", kTfaAll, null, Type.EmptyTypes, null).Invoke(demographics, null);
+            demographics.Collect();  // called directly: MethodInfo.Invoke on a method ts3fixes swapped throws TargetException
             if (!StoryProgressionService.AllowMoreStoryProgressionMoveIns()) throw new McpException("setup: the town has too few free houses for a story move");
         }
 
