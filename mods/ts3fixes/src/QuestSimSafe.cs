@@ -107,25 +107,27 @@ namespace Ts3Fixes
             if (PatchCounters()[kQss + 2]++ < 5) DiagLine("questsimsafe: error " + e.GetType().Name + ": " + e.Message);
         }
 
+        // Instance methods, as EA's is: with a static hook on an instance method no call from another assembly finds EA's method any more
+        // (the swap brings the hook's signature along), and the caller ends without a result.
         public class QssHook
         {
-            public static bool OldHook(AgingManager self, AgingState state)
+            public bool OldHook(AgingState state)
             {
-                bool old = OldOrig(self, state);
+                bool old = OldOrig(state);
                 if (!old) return false;
                 try { if (state != null && QssHold(QssOwner(state))) return !QssCount(kQss + 3); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { QssError(e); }
                 return old;
             }
-            public static bool OldOrig(AgingManager self, AgingState state) { return false; } // receives EA's body
+            public bool OldOrig(AgingState state) { return false; } // receives EA's body
         }
 
         public class QssMiniHook
         {
-            public static bool MiniHook(AgingManager self, MiniSimDescription msd)
+            public bool MiniHook(MiniSimDescription msd)
             {
-                bool old = MiniOrig(self, msd);
+                bool old = MiniOrig(msd);
                 if (!old) return false;
                 try
                 {
@@ -135,19 +137,19 @@ namespace Ts3Fixes
                 catch (Exception e) { QssError(e); }
                 return old;
             }
-            public static bool MiniOrig(AgingManager self, MiniSimDescription msd) { return false; } // receives EA's (or simler90's) body
+            public bool MiniOrig(MiniSimDescription msd) { return false; } // receives EA's (or simler90's) body
         }
 
         // The death alarm EA set 12 to 24 hours ago: the quest may have begun since then.
         public class QssDeathHook
         {
-            public static void DeathHook(AgingState self)
+            public void DeathHook()
             {
                 bool held = false;
                 try
                 {
                     AgingManager am = AgingManager.Singleton;
-                    SimDescription d = QssOwner(self);
+                    SimDescription d = QssOwner((AgingState)(object)this);
                     if (am != null && am.Enabled && d != null && d.CreatedSim != null && QssHold(d) && QssCount(kQss + 1))
                     {
                         held = true;
@@ -156,9 +158,9 @@ namespace Ts3Fixes
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { QssError(e); }
-                if (!held) DeathOrig(self);
+                if (!held) DeathOrig();
             }
-            public static void DeathOrig(AgingState self) { } // receives EA's body
+            public void DeathOrig() { } // receives EA's body
         }
 
         // run: are the hooks in. result: the counters.
