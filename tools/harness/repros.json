@@ -270679,6 +270679,557 @@
     ]
   },
   {
+    "id": "nearportalclip-force",
+    "bug": "Player (2026-12-12, 'probably our biggest issue atm'): Sims bunch up, wait or re-route near doors and at stair ends. In the code (docs/2012 §1): simpass, the only walker rule that passes Sims near a portal at once, is off in every combo arm and keeps EA's wait for any object in the way; stairstop covers only the walk to a stair lane start (NPCs without stairstophh); EA's obstacle handler forces a replan around any object and a stand-and-wait for Sims it cannot avoid",
+    "fix": "ts3fixes NearPortalClip.cs (rules NearPortalClipCore.cs): nearportalclip (+ nearportalcliphh for household and selected Sims), default off, read at load: within 1.5 m of a door, gate or stair lane a walker blocked only by Sims and minor objects (none at its route end) starts the game's ignore-obstacles timer at the obstacle event, at the wait begin or in a wait; laneplanclip's rule also reads stair lane ends; household door / gate lanes shared; standwaitlaneclip at the 1st held cycle; docs/2012",
+    "save": "IslaParadiso.world, Collins household active (Colonial Casa: inner doors and straight stairs); the combo ip load",
+    "switches": [
+      "nearportalclip",
+      "nearportalcliphh"
+    ],
+    "note": "Run 1 (2026-12-12, npc package): PASS; off: would 16 after the door meet, 21 after the stairs meet; on: 2 passes at the door, 0 at the stairs (the stairs meet's new keeps were 2 at the route's end and 1 object: each goal was the other Sim's start, and EA's stair lane lock kept the 2nd Sim standing there, so the route's-end keep held it); the goals now lie 1.0 / 0.7 m past the other's start (else 0.9 m to a side). Run 2 (2026-12-12, all package, those goals): PASS; off: would 0 -> 23 at the door; on: 2 passes at the door (both household walkers), Omar read 1.2 m short at 25 s while still walking; stairs: no meeting in either arm, because the top goal (1.0 m past Omar's start) lay in another room past the landing and Rosemarie's plan failed (no path, blockers a ladder and a crib), so she never climbed; the 3 'not near' keeps of that read were other Sims (the counters are global). Since then the goal spot must share the start's room and level, and the on arm's door reached_both is polled. Run 4 (5b79ed6dd, all package): PASS, but the staged Sims wandered (household autonomy on despite the setup step) and no pass line named their Go Here; each meet now turns autonomy off for the pair (restored after the meet and in the cleanup), and 'where' counts the passes with each staged Sim as the walker (pair_passes); not yet rerun. Two household Sims set beyond the two lane ends of the nearest door between two rooms (on main: the unlocked door nearest the first Sim whose lane ends lie in two rooms; run 1 used laneplanclip-force's door rule on the fix branch), then of the nearest straight stairs (1.4 / 1.1 / 0.8 m beyond the bottom and the top end, the first routable), and sent at once as the player's Go Here to a spot just past the other's start. Arms off (compare mode: counted as would) / on, in one load; the package must have kNearPortalClip on at load (off at load arms nothing: the off arm then shows nothing). Case check (decompiled SimSteeringAdaptor.HandleEventEncounteredObstacles): two Sims walking head-on, neither ignoring obstacles, start EA's avoidance; a standing or unavoidable Sim inserts ObstacleEncounteredRouteInterruptAction (the stand-and-wait), which the off arm counts as would; EA may also resolve a head-on meeting by its own pass (velocity rule) or the lane lock (one Sim waits for the lane before the zone: no obstacle event, read lanewait lines): then the off arm is HOLLOW, not FAIL. Read per arm: where (reached_both), result (passes by site, kept by reason), the standwait / lanewait lines between the markers.",
+    "expect": "off: 'off: would' >= 1 (door and / or stairs), reached_both may be False after 25 s. on: passes >= 1, reached_both=True at the door within 70 s (polled, a FAIL otherwise), at the stairs read only, no standwait line with a Sim blocker at the portal, errors 0.",
+    "regexCases": {},
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nearportalclip": false,
+          "nearportalcliphh": false
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "normal speed: the waits are real seconds at x1"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the household"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "pass=True; controls .*=True",
+        "note": "offline rules in game"
+      },
+      {
+        "cmd": "patches",
+        "setup": true,
+        "args": {
+          "nearportalclip": false,
+          "nearportalcliphh": false
+        },
+        "waitS": 1,
+        "note": "off: nearportalclip + hh off (compare mode: the package armed it at load); both Sims are household"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Rosemarie Collins"
+        },
+        "waitS": 1,
+        "note": "reset"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Omar Collins"
+        },
+        "waitS": 1,
+        "note": "reset"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "nearportalclip-off-door"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "meet:door:Rosemarie Collins:Omar Collins"
+          ]
+        },
+        "max": 1500,
+        "waitS": 2,
+        "setup": true,
+        "mustMatch": "meet: staged true \\(door\\)",
+        "hollow": "no door on the Collins lot with a routable spot beyond both lane ends: the meeting cannot be staged",
+        "note": "off: Rosemarie Collins beyond one end of the nearest door lane, Omar Collins beyond the other"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "Rosemarie Collins",
+          "enabled": false
+        },
+        "waitS": 0,
+        "note": "off: autonomy off for the staged pair during the meet (the household setup step did not hold: run 4's staged Sims wandered off, A on another level in 3 of 4 meets)"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "Omar Collins",
+          "enabled": false
+        },
+        "waitS": 0,
+        "note": "off: autonomy off for the staged pair during the meet"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "go"
+          ]
+        },
+        "max": 1500,
+        "waitS": 25,
+        "mustMatch": "go: .* queued, .* queued",
+        "note": "off: both Go Here to the other's spot at once (player orders): they meet in the doorway"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "note": "off: both reached? (door)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "note": "off: counters after the door meeting"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 0,
+        "note": "off: autonomy back on for the staged pair (the agent restores the Sims it turned off)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Rosemarie Collins"
+        },
+        "waitS": 1,
+        "note": "reset"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Omar Collins"
+        },
+        "waitS": 1,
+        "note": "reset"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "nearportalclip-off-stairs"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "meet:stairs:Rosemarie Collins:Omar Collins"
+          ]
+        },
+        "max": 1500,
+        "waitS": 2,
+        "setup": true,
+        "mustMatch": "meet: staged true \\(stairs\\)",
+        "hollow": "no stairs on the Collins lot with a routable spot beyond both lane ends: the meeting cannot be staged",
+        "note": "off: Rosemarie Collins beyond one end of the nearest stairs lane, Omar Collins beyond the other"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "Rosemarie Collins",
+          "enabled": false
+        },
+        "waitS": 0,
+        "note": "off: autonomy off for the staged pair during the meet (the household setup step did not hold: run 4's staged Sims wandered off, A on another level in 3 of 4 meets)"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "Omar Collins",
+          "enabled": false
+        },
+        "waitS": 0,
+        "note": "off: autonomy off for the staged pair during the meet"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "go"
+          ]
+        },
+        "max": 1500,
+        "waitS": 25,
+        "mustMatch": "go: .* queued, .* queued",
+        "note": "off: both Go Here to the other's spot at once (player orders): they meet in the stair run / landings"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "note": "off: both reached? (stairs)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "note": "off: counters after the stairs meeting"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 0,
+        "note": "off: autonomy back on for the staged pair (the agent restores the Sims it turned off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 0,
+        "mustMatch": "off: would [1-9]",
+        "hollow": "no near-portal obstacle event in the off arm: the two walks never met (EA routed one around, or the lane lock kept one waiting before the zone); rerun or read the standwait / lanewait lines",
+        "note": "off: compare mode counted the meetings"
+      },
+      {
+        "cmd": "patches",
+        "setup": true,
+        "args": {
+          "nearportalclip": true,
+          "nearportalcliphh": true
+        },
+        "waitS": 1,
+        "note": "on: nearportalclip + hh on; both Sims are household"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Rosemarie Collins"
+        },
+        "waitS": 1,
+        "note": "reset"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Omar Collins"
+        },
+        "waitS": 1,
+        "note": "reset"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "nearportalclip-on-door"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "meet:door:Rosemarie Collins:Omar Collins"
+          ]
+        },
+        "max": 1500,
+        "waitS": 2,
+        "setup": true,
+        "mustMatch": "meet: staged true \\(door\\)",
+        "hollow": "no door on the Collins lot with a routable spot beyond both lane ends: the meeting cannot be staged",
+        "note": "on: Rosemarie Collins beyond one end of the nearest door lane, Omar Collins beyond the other"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "Rosemarie Collins",
+          "enabled": false
+        },
+        "waitS": 0,
+        "note": "on: autonomy off for the staged pair during the meet (the household setup step did not hold: run 4's staged Sims wandered off, A on another level in 3 of 4 meets)"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "Omar Collins",
+          "enabled": false
+        },
+        "waitS": 0,
+        "note": "on: autonomy off for the staged pair during the meet"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "go"
+          ]
+        },
+        "max": 1500,
+        "waitS": 25,
+        "mustMatch": "go: .* queued, .* queued",
+        "note": "on: both Go Here to the other's spot at once (player orders): they meet in the doorway"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+            "args": [
+              "where"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "reached_both=True"
+            }
+          ],
+          "maxS": 45,
+          "everyS": 3
+        },
+        "note": "on: both reached (door), polled up to 45 s after the 25 s wait; reached_both is each Sim's closest approach to its goal, sampled every 0.1 sim-min from go (run 2 read a child 1.2 m short at 25 s, still walking; run 3 had Rosemarie at 0.0 m when her walk ended at 4.1 s and 1.0 m off at the read, moved by a later route of her own); at_goals_now is the spot at the read; the off arm stays read-only (EA's wait may hold a Sim there)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "note": "on: counters after the door meeting"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 0,
+        "note": "on: autonomy back on for the staged pair (the agent restores the Sims it turned off)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Rosemarie Collins"
+        },
+        "waitS": 1,
+        "note": "reset"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Omar Collins"
+        },
+        "waitS": 1,
+        "note": "reset"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "nearportalclip-on-stairs"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "meet:stairs:Rosemarie Collins:Omar Collins"
+          ]
+        },
+        "max": 1500,
+        "waitS": 2,
+        "setup": true,
+        "mustMatch": "meet: staged true \\(stairs\\)",
+        "hollow": "no stairs on the Collins lot with a routable spot beyond both lane ends: the meeting cannot be staged",
+        "note": "on: Rosemarie Collins beyond one end of the nearest stairs lane, Omar Collins beyond the other"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "Rosemarie Collins",
+          "enabled": false
+        },
+        "waitS": 0,
+        "note": "on: autonomy off for the staged pair during the meet (the household setup step did not hold: run 4's staged Sims wandered off, A on another level in 3 of 4 meets)"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "Omar Collins",
+          "enabled": false
+        },
+        "waitS": 0,
+        "note": "on: autonomy off for the staged pair during the meet"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "go"
+          ]
+        },
+        "max": 1500,
+        "waitS": 25,
+        "mustMatch": "go: .* queued, .* queued",
+        "note": "on: both Go Here to the other's spot at once (player orders): they meet in the stair run / landings"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "note": "on: both reached? (stairs)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "note": "on: counters after the stairs meeting"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 0,
+        "note": "on: autonomy back on for the staged pair (the agent restores the Sims it turned off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 0,
+        "mustMatch": "passed at the obstacle event (?:[1-9]\\d*, at the wait's begin \\d+, in a wait \\d+|\\d+, at the wait's begin [1-9]\\d*, in a wait \\d+|\\d+, at the wait's begin \\d+, in a wait [1-9])",
+        "note": "on: at least one pass near the portal"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 0,
+        "mustMatch": "errors 0",
+        "note": "end: nearportalclip errors 0"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,556 +274414,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "nearportalclip-force",
-    "bug": "Player (2026-12-12, 'probably our biggest issue atm'): Sims bunch up, wait or re-route near doors and at stair ends. In the code (docs/2012 §1): simpass, the only walker rule that passes Sims near a portal at once, is off in every combo arm and keeps EA's wait for any object in the way; stairstop covers only the walk to a stair lane start (NPCs without stairstophh); EA's obstacle handler forces a replan around any object and a stand-and-wait for Sims it cannot avoid",
-    "fix": "ts3fixes NearPortalClip.cs (rules NearPortalClipCore.cs): nearportalclip (+ nearportalcliphh for household and selected Sims), default off, read at load: within 1.5 m of a door, gate or stair lane a walker blocked only by Sims and minor objects (none at its route end) starts the game's ignore-obstacles timer at the obstacle event, at the wait begin or in a wait; laneplanclip's rule also reads stair lane ends; household door / gate lanes shared; standwaitlaneclip at the 1st held cycle; docs/2012",
-    "save": "IslaParadiso.world, Collins household active (Colonial Casa: inner doors and straight stairs); the combo ip load",
-    "switches": [
-      "nearportalclip",
-      "nearportalcliphh"
-    ],
-    "note": "Run 1 (2026-12-12, npc package): PASS; off: would 16 after the door meet, 21 after the stairs meet; on: 2 passes at the door, 0 at the stairs (the stairs meet's new keeps were 2 at the route's end and 1 object: each goal was the other Sim's start, and EA's stair lane lock kept the 2nd Sim standing there, so the route's-end keep held it); the goals now lie 1.0 / 0.7 m past the other's start (else 0.9 m to a side). Run 2 (2026-12-12, all package, those goals): PASS; off: would 0 -> 23 at the door; on: 2 passes at the door (both household walkers), Omar read 1.2 m short at 25 s while still walking; stairs: no meeting in either arm, because the top goal (1.0 m past Omar's start) lay in another room past the landing and Rosemarie's plan failed (no path, blockers a ladder and a crib), so she never climbed; the 3 'not near' keeps of that read were other Sims (the counters are global). Since then the goal spot must share the start's room and level, and the on arm's door reached_both is polled. Run 4 (5b79ed6dd, all package): PASS, but the staged Sims wandered (household autonomy on despite the setup step) and no pass line named their Go Here; each meet now turns autonomy off for the pair (restored after the meet and in the cleanup), and 'where' counts the passes with each staged Sim as the walker (pair_passes); not yet rerun. Two household Sims set beyond the two lane ends of the nearest door between two rooms (on main: the unlocked door nearest the first Sim whose lane ends lie in two rooms; run 1 used laneplanclip-force's door rule on the fix branch), then of the nearest straight stairs (1.4 / 1.1 / 0.8 m beyond the bottom and the top end, the first routable), and sent at once as the player's Go Here to a spot just past the other's start. Arms off (compare mode: counted as would) / on, in one load; the package must have kNearPortalClip on at load (off at load arms nothing: the off arm then shows nothing). Case check (decompiled SimSteeringAdaptor.HandleEventEncounteredObstacles): two Sims walking head-on, neither ignoring obstacles, start EA's avoidance; a standing or unavoidable Sim inserts ObstacleEncounteredRouteInterruptAction (the stand-and-wait), which the off arm counts as would; EA may also resolve a head-on meeting by its own pass (velocity rule) or the lane lock (one Sim waits for the lane before the zone: no obstacle event, read lanewait lines): then the off arm is HOLLOW, not FAIL. Read per arm: where (reached_both), result (passes by site, kept by reason), the standwait / lanewait lines between the markers.",
-    "expect": "off: 'off: would' >= 1 (door and / or stairs), reached_both may be False after 25 s. on: passes >= 1, reached_both=True at the door within 70 s (polled, a FAIL otherwise), at the stairs read only, no standwait line with a Sim blocker at the portal, errors 0.",
-    "regexCases": {},
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "nearportalclip": false,
-          "nearportalcliphh": false
-        }
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        }
-      }
-    ],
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "normal speed: the waits are real seconds at x1"
-      },
-      {
-        "cmd": "clock_hour",
-        "setup": true,
-        "args": {
-          "hour": 11
-        },
-        "waitS": 1,
-        "note": "daylight"
-      },
-      {
-        "cmd": "autonomy",
-        "setup": true,
-        "args": {
-          "sim": "household",
-          "enabled": false
-        },
-        "waitS": 1,
-        "note": "nothing but the orders moves the household"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "max": 4000,
-        "waitS": 1,
-        "mustMatch": "pass=True; controls .*=True",
-        "note": "offline rules in game"
-      },
-      {
-        "cmd": "patches",
-        "setup": true,
-        "args": {
-          "nearportalclip": false,
-          "nearportalcliphh": false
-        },
-        "waitS": 1,
-        "note": "off: nearportalclip + hh off (compare mode: the package armed it at load); both Sims are household"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Rosemarie Collins"
-        },
-        "waitS": 1,
-        "note": "reset"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Omar Collins"
-        },
-        "waitS": 1,
-        "note": "reset"
-      },
-      {
-        "cmd": "mem_mark",
-        "args": {
-          "tag": "nearportalclip-off-door"
-        },
-        "note": "log marker"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "meet:door:Rosemarie Collins:Omar Collins"
-          ]
-        },
-        "max": 1500,
-        "waitS": 2,
-        "setup": true,
-        "mustMatch": "meet: staged true \\(door\\)",
-        "hollow": "no door on the Collins lot with a routable spot beyond both lane ends: the meeting cannot be staged",
-        "note": "off: Rosemarie Collins beyond one end of the nearest door lane, Omar Collins beyond the other"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "Rosemarie Collins",
-          "enabled": false
-        },
-        "waitS": 0,
-        "note": "off: autonomy off for the staged pair during the meet (the household setup step did not hold: run 4's staged Sims wandered off, A on another level in 3 of 4 meets)"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "Omar Collins",
-          "enabled": false
-        },
-        "waitS": 0,
-        "note": "off: autonomy off for the staged pair during the meet"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "go"
-          ]
-        },
-        "max": 1500,
-        "waitS": 25,
-        "mustMatch": "go: .* queued, .* queued",
-        "note": "off: both Go Here to the other's spot at once (player orders): they meet in the doorway"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "where"
-          ]
-        },
-        "max": 1500,
-        "waitS": 0,
-        "note": "off: both reached? (door)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "waitS": 1,
-        "note": "off: counters after the door meeting"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        },
-        "waitS": 0,
-        "note": "off: autonomy back on for the staged pair (the agent restores the Sims it turned off)"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Rosemarie Collins"
-        },
-        "waitS": 1,
-        "note": "reset"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Omar Collins"
-        },
-        "waitS": 1,
-        "note": "reset"
-      },
-      {
-        "cmd": "mem_mark",
-        "args": {
-          "tag": "nearportalclip-off-stairs"
-        },
-        "note": "log marker"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "meet:stairs:Rosemarie Collins:Omar Collins"
-          ]
-        },
-        "max": 1500,
-        "waitS": 2,
-        "setup": true,
-        "mustMatch": "meet: staged true \\(stairs\\)",
-        "hollow": "no stairs on the Collins lot with a routable spot beyond both lane ends: the meeting cannot be staged",
-        "note": "off: Rosemarie Collins beyond one end of the nearest stairs lane, Omar Collins beyond the other"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "Rosemarie Collins",
-          "enabled": false
-        },
-        "waitS": 0,
-        "note": "off: autonomy off for the staged pair during the meet (the household setup step did not hold: run 4's staged Sims wandered off, A on another level in 3 of 4 meets)"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "Omar Collins",
-          "enabled": false
-        },
-        "waitS": 0,
-        "note": "off: autonomy off for the staged pair during the meet"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "go"
-          ]
-        },
-        "max": 1500,
-        "waitS": 25,
-        "mustMatch": "go: .* queued, .* queued",
-        "note": "off: both Go Here to the other's spot at once (player orders): they meet in the stair run / landings"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "where"
-          ]
-        },
-        "max": 1500,
-        "waitS": 0,
-        "note": "off: both reached? (stairs)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "waitS": 1,
-        "note": "off: counters after the stairs meeting"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        },
-        "waitS": 0,
-        "note": "off: autonomy back on for the staged pair (the agent restores the Sims it turned off)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "waitS": 0,
-        "mustMatch": "off: would [1-9]",
-        "hollow": "no near-portal obstacle event in the off arm: the two walks never met (EA routed one around, or the lane lock kept one waiting before the zone); rerun or read the standwait / lanewait lines",
-        "note": "off: compare mode counted the meetings"
-      },
-      {
-        "cmd": "patches",
-        "setup": true,
-        "args": {
-          "nearportalclip": true,
-          "nearportalcliphh": true
-        },
-        "waitS": 1,
-        "note": "on: nearportalclip + hh on; both Sims are household"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Rosemarie Collins"
-        },
-        "waitS": 1,
-        "note": "reset"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Omar Collins"
-        },
-        "waitS": 1,
-        "note": "reset"
-      },
-      {
-        "cmd": "mem_mark",
-        "args": {
-          "tag": "nearportalclip-on-door"
-        },
-        "note": "log marker"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "meet:door:Rosemarie Collins:Omar Collins"
-          ]
-        },
-        "max": 1500,
-        "waitS": 2,
-        "setup": true,
-        "mustMatch": "meet: staged true \\(door\\)",
-        "hollow": "no door on the Collins lot with a routable spot beyond both lane ends: the meeting cannot be staged",
-        "note": "on: Rosemarie Collins beyond one end of the nearest door lane, Omar Collins beyond the other"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "Rosemarie Collins",
-          "enabled": false
-        },
-        "waitS": 0,
-        "note": "on: autonomy off for the staged pair during the meet (the household setup step did not hold: run 4's staged Sims wandered off, A on another level in 3 of 4 meets)"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "Omar Collins",
-          "enabled": false
-        },
-        "waitS": 0,
-        "note": "on: autonomy off for the staged pair during the meet"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "go"
-          ]
-        },
-        "max": 1500,
-        "waitS": 25,
-        "mustMatch": "go: .* queued, .* queued",
-        "note": "on: both Go Here to the other's spot at once (player orders): they meet in the doorway"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "where"
-          ]
-        },
-        "max": 1500,
-        "waitS": 0,
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-            "args": [
-              "where"
-            ]
-          },
-          "all": [
-            {
-              "path": "",
-              "matches": "reached_both=True"
-            }
-          ],
-          "maxS": 45,
-          "everyS": 3
-        },
-        "note": "on: both reached (door), polled up to 45 s after the 25 s wait; reached_both is each Sim's closest approach to its goal, sampled every 0.1 sim-min from go (run 2 read a child 1.2 m short at 25 s, still walking; run 3 had Rosemarie at 0.0 m when her walk ended at 4.1 s and 1.0 m off at the read, moved by a later route of her own); at_goals_now is the spot at the read; the off arm stays read-only (EA's wait may hold a Sim there)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "waitS": 1,
-        "note": "on: counters after the door meeting"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        },
-        "waitS": 0,
-        "note": "on: autonomy back on for the staged pair (the agent restores the Sims it turned off)"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Rosemarie Collins"
-        },
-        "waitS": 1,
-        "note": "reset"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Omar Collins"
-        },
-        "waitS": 1,
-        "note": "reset"
-      },
-      {
-        "cmd": "mem_mark",
-        "args": {
-          "tag": "nearportalclip-on-stairs"
-        },
-        "note": "log marker"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "meet:stairs:Rosemarie Collins:Omar Collins"
-          ]
-        },
-        "max": 1500,
-        "waitS": 2,
-        "setup": true,
-        "mustMatch": "meet: staged true \\(stairs\\)",
-        "hollow": "no stairs on the Collins lot with a routable spot beyond both lane ends: the meeting cannot be staged",
-        "note": "on: Rosemarie Collins beyond one end of the nearest stairs lane, Omar Collins beyond the other"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "Rosemarie Collins",
-          "enabled": false
-        },
-        "waitS": 0,
-        "note": "on: autonomy off for the staged pair during the meet (the household setup step did not hold: run 4's staged Sims wandered off, A on another level in 3 of 4 meets)"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "Omar Collins",
-          "enabled": false
-        },
-        "waitS": 0,
-        "note": "on: autonomy off for the staged pair during the meet"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "go"
-          ]
-        },
-        "max": 1500,
-        "waitS": 25,
-        "mustMatch": "go: .* queued, .* queued",
-        "note": "on: both Go Here to the other's spot at once (player orders): they meet in the stair run / landings"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "where"
-          ]
-        },
-        "max": 1500,
-        "waitS": 0,
-        "note": "on: both reached? (stairs)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "waitS": 1,
-        "note": "on: counters after the stairs meeting"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        },
-        "waitS": 0,
-        "note": "on: autonomy back on for the staged pair (the agent restores the Sims it turned off)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "waitS": 0,
-        "mustMatch": "passed at the obstacle event (?:[1-9]\\d*, at the wait's begin \\d+, in a wait \\d+|\\d+, at the wait's begin [1-9]\\d*, in a wait \\d+|\\d+, at the wait's begin \\d+, in a wait [1-9])",
-        "note": "on: at least one pass near the portal"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "waitS": 0,
-        "mustMatch": "errors 0",
-        "note": "end: nearportalclip errors 0"
-      }
-    ]
   }
 ]

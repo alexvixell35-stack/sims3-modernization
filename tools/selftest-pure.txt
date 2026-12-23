@@ -155,6 +155,7 @@ tools/selftest/minihomelot/run.ts
 tools/selftest/moneyfix1214/run.ts
 tools/selftest/mopclaim/run.ts
 tools/selftest/nearestlot/run.ts
+tools/selftest/nearportalclip/run.ts PURE
 tools/selftest/nextplan/run.ts
 tools/selftest/nostart/run.ts
 tools/selftest/npcdriverpool/run.ts
