@@ -270679,6 +270679,212 @@
     ]
   },
   {
+    "id": "seashellfade-force",
+    "bug": "Seashell.CollectSeaShellCommon fades the shell out before Inventory.TryToAdd and restores the opacity only when the add worked, so a refused pick-up leaves an invisible shell in the world that also holds its spawner (docs/2154)",
+    "fix": "ts3fixes SeashellFade.cs: seashellfade (default ON), docs/2154",
+    "save": "Baseline-BP-Spring (needs Island Paradise for Seashell; any world)",
+    "note": "Case trace: CollectSeaShellCommon calls FadeOut, then Inventory.TryToAdd, which is false when CanAdd fails (ValidForThisInventory, or NumSpacesAvailable <= 0 with mMaxInventoryCapacity set); only the success branch calls SetOpacity(1, 0); the false branch returns at once and no caller (Collect, CollectUnderwater) un-fades. The treasure chest caller destroys its shell on false. The force step makes a Conch with EA's Seashell.Make next to the active Sim and caps the Sim's inventory at its item count for the repro (no space left; restored by undo), then calls EA's CollectSeaShellCommon once. Off = EA's false, shell left at opacity 0 (would 28665); on = EA's false, opacity back (fixed 28664). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28665 up; on fixed 28664 up; errors 28666 = 0.",
+    "switches": [
+      "seashellfade"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seashellfade": false
+        },
+        "mustMatch": "\"seashellfade\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "seashellfade_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim, a Conch made by EA's Seashell.Make in front of it, the Sim's inventory capped at its item count (repro only, undo puts it back)"
+      },
+      {
+        "cmd": "seashellfade_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Seashell.CollectSeaShellCommon(sim, shell) once; TryToAdd refuses the shell"
+      },
+      {
+        "cmd": "seashellfade_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeashellFadeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seashellfade_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup changed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seashellfade": true
+        },
+        "mustMatch": "\"seashellfade\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "seashellfade_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim, a Conch made by EA's Seashell.Make in front of it, the Sim's inventory capped at its item count (repro only, undo puts it back)"
+      },
+      {
+        "cmd": "seashellfade_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Seashell.CollectSeaShellCommon(sim, shell) once; TryToAdd refuses the shell"
+      },
+      {
+        "cmd": "seashellfade_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeashellFadeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seashellfade_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup changed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seashellfade": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "seashellfade": true
+        },
+        "note": "switch back to the default (on)"
+      },
+      {
+        "cmd": "seashellfade_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo what setup changed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"seashellfade force (switch off): Ann Lee, Conch, inventory can add False, EA returned False, shell in world True; left faded 1, fix un-faded 0, errors 0; verdict: BROKEN\",\"would_28665\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"seashellfade force (switch on): Ann Lee, Conch, inventory can add False, EA returned False, shell in world True; left faded 0, fix un-faded 1, errors 0; verdict: FIXED\",\"would_28665\":0}",
+          "{\"line\":\"seashellfade force (switch off): Ann Lee, Conch, inventory can add True, EA returned True, shell in world False; left faded 0, fix un-faded 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"seashellfade force (switch on): Ann Lee, Conch, inventory can add False, EA returned False, shell in world True; left faded 0, fix un-faded 1, errors 0; verdict: FIXED\",\"would_28665\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"seashellfade force (switch off): Ann Lee, Conch, inventory can add False, EA returned False, shell in world True; left faded 1, fix un-faded 0, errors 0; verdict: BROKEN\",\"would_28665\":1}",
+          "{\"line\":\"seashellfade force (switch on): Ann Lee, Conch, inventory can add True, EA returned True, shell in world False; left faded 0, fix un-faded 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "seashellfade result (switch off): would 28665=1, fixed 28664=0, errors 28666=0"
+        ],
+        "noMatch": [
+          "seashellfade result (switch off): would 28665=0, fixed 28664=0, errors 28666=0",
+          "seashellfade result (switch on): would 28665=1, fixed 28664=1, errors 28666=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "seashellfade result (switch on): would 28665=1, fixed 28664=1, errors 28666=0"
+        ],
+        "noMatch": [
+          "seashellfade result (switch on): would 28665=1, fixed 28664=0, errors 28666=0",
+          "seashellfade result (switch on): would 28665=1, fixed 28664=1, errors 28666=2",
+          "seashellfade result (switch off): would 28665=1, fixed 28664=1, errors 28666=0"
+        ]
+      },
+      "\"seashellfade\":false": {
+        "match": [
+          "{\"seashellfade\":false}"
+        ],
+        "noMatch": [
+          "{\"seashellfade\":true}",
+          "{\"seashellfadex\":false}"
+        ]
+      },
+      "\"seashellfade\":true": {
+        "match": [
+          "{\"seashellfade\":true}"
+        ],
+        "noMatch": [
+          "{\"seashellfade\":false}",
+          "{\"seashellfadex\":true}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,211 +274069,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "seashellfade-force",
-    "bug": "Seashell.CollectSeaShellCommon fades the shell out before Inventory.TryToAdd and restores the opacity only when the add worked, so a refused pick-up leaves an invisible shell in the world that also holds its spawner (docs/2154)",
-    "fix": "ts3fixes SeashellFade.cs: seashellfade (default ON), docs/2154",
-    "save": "Baseline-BP-Spring (needs Island Paradise for Seashell; any world)",
-    "note": "Case trace: CollectSeaShellCommon calls FadeOut, then Inventory.TryToAdd, which is false when CanAdd fails (ValidForThisInventory, or NumSpacesAvailable <= 0 with mMaxInventoryCapacity set); only the success branch calls SetOpacity(1, 0); the false branch returns at once and no caller (Collect, CollectUnderwater) un-fades. The treasure chest caller destroys its shell on false. The force step makes a Conch with EA's Seashell.Make next to the active Sim and caps the Sim's inventory at its item count for the repro (no space left; restored by undo), then calls EA's CollectSeaShellCommon once. Off = EA's false, shell left at opacity 0 (would 28665); on = EA's false, opacity back (fixed 28664). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28665 up; on fixed 28664 up; errors 28666 = 0.",
-    "switches": [
-      "seashellfade"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "seashellfade": false
-        },
-        "mustMatch": "\"seashellfade\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "seashellfade_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim, a Conch made by EA's Seashell.Make in front of it, the Sim's inventory capped at its item count (repro only, undo puts it back)"
-      },
-      {
-        "cmd": "seashellfade_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's Seashell.CollectSeaShellCommon(sim, shell) once; TryToAdd refuses the shell"
-      },
-      {
-        "cmd": "seashellfade_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SeashellFadeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "seashellfade_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo what setup changed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "seashellfade": true
-        },
-        "mustMatch": "\"seashellfade\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "seashellfade_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim, a Conch made by EA's Seashell.Make in front of it, the Sim's inventory capped at its item count (repro only, undo puts it back)"
-      },
-      {
-        "cmd": "seashellfade_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's Seashell.CollectSeaShellCommon(sim, shell) once; TryToAdd refuses the shell"
-      },
-      {
-        "cmd": "seashellfade_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SeashellFadeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "seashellfade_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo what setup changed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "seashellfade": true
-        },
-        "note": "switch back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "seashellfade": true
-        },
-        "note": "switch back to the default (on)"
-      },
-      {
-        "cmd": "seashellfade_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo what setup changed"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"seashellfade force (switch off): Ann Lee, Conch, inventory can add False, EA returned False, shell in world True; left faded 1, fix un-faded 0, errors 0; verdict: BROKEN\",\"would_28665\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"seashellfade force (switch on): Ann Lee, Conch, inventory can add False, EA returned False, shell in world True; left faded 0, fix un-faded 1, errors 0; verdict: FIXED\",\"would_28665\":0}",
-          "{\"line\":\"seashellfade force (switch off): Ann Lee, Conch, inventory can add True, EA returned True, shell in world False; left faded 0, fix un-faded 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"seashellfade force (switch on): Ann Lee, Conch, inventory can add False, EA returned False, shell in world True; left faded 0, fix un-faded 1, errors 0; verdict: FIXED\",\"would_28665\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"seashellfade force (switch off): Ann Lee, Conch, inventory can add False, EA returned False, shell in world True; left faded 1, fix un-faded 0, errors 0; verdict: BROKEN\",\"would_28665\":1}",
-          "{\"line\":\"seashellfade force (switch on): Ann Lee, Conch, inventory can add True, EA returned True, shell in world False; left faded 0, fix un-faded 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "seashellfade result (switch off): would 28665=1, fixed 28664=0, errors 28666=0"
-        ],
-        "noMatch": [
-          "seashellfade result (switch off): would 28665=0, fixed 28664=0, errors 28666=0",
-          "seashellfade result (switch on): would 28665=1, fixed 28664=1, errors 28666=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "seashellfade result (switch on): would 28665=1, fixed 28664=1, errors 28666=0"
-        ],
-        "noMatch": [
-          "seashellfade result (switch on): would 28665=1, fixed 28664=0, errors 28666=0",
-          "seashellfade result (switch on): would 28665=1, fixed 28664=1, errors 28666=2",
-          "seashellfade result (switch off): would 28665=1, fixed 28664=1, errors 28666=0"
-        ]
-      },
-      "\"seashellfade\":false": {
-        "match": [
-          "{\"seashellfade\":false}"
-        ],
-        "noMatch": [
-          "{\"seashellfade\":true}",
-          "{\"seashellfadex\":false}"
-        ]
-      },
-      "\"seashellfade\":true": {
-        "match": [
-          "{\"seashellfade\":true}"
-        ],
-        "noMatch": [
-          "{\"seashellfade\":false}",
-          "{\"seashellfadex\":true}"
-        ]
-      }
-    }
   }
 ]
