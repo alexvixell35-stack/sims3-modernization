@@ -22,6 +22,7 @@ namespace Ts3Fixes
     // UNEXPECTED (missing: ...), so the repro's mustMatch fails the job. Repros: tools/harness/repros.json <sw>-force.
     public static partial class Fixes
     {
+        delegate void RwLeaderFn(Sim newLeader, Route r);
         static string RwResult(string sw, bool on, int would, int fixd, int err, string extra)
         {
             int[] c = PatchCounters();
@@ -211,7 +212,7 @@ namespace Ts3Fixes
                 if (missing.Length == 0)
                 {
                     who = npc.FullName;
-                    site.Invoke(npc.SimRoutingComponent, new object[] { npc, npc.CreateRoute() });
+                    ((RwLeaderFn)Bind(typeof(RwLeaderFn), npc.SimRoutingComponent, site))(npc, npc.CreateRoute());  // not Invoke: RworldLeads.cs hooks it
                 }
             }
             catch (Exception e) { missing = EpJoin(missing, "threw " + (e.InnerException != null ? e.InnerException.GetType().Name : e.GetType().Name)); }
