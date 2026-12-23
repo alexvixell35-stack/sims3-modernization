@@ -106,6 +106,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kConsignlistnull = true;  // ON by default (EA bug fix); consignlistnull (docs/12213): a consignment shop whose list is missing after a load works again
         [Tunable] public static bool kTreeorphan = true;  // ON by default (EA bug fix); treeorphan (docs/12213): a Tree of Prosperity that is gone does not start its loop again
         [Tunable] public static bool kOppskillmax = true;  // ON by default (EA bug fix); oppskillmax (docs/12213): a "gain a level" step of an opportunity counts as met when the skill is at its top
+        [Tunable] public static bool kTowniepoolid = true;  // ON by default (EA bug fix); towniepoolid (docs/12212): a roommate who leaves gets a household of his own instead of joining a family found by an old id
+        [Tunable] public static bool kAmbrosiabowl = false;  // off by default; ambrosiabowl (docs/12212): the food replicator refuses Ambrosia in the mixing bowl, as it refuses the finished plate
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
