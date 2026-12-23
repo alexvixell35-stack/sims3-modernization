@@ -2,8 +2,8 @@
 
 **Status:** built 2026-12-23 from code, NOT RUN in game. Three switches, all default ON: `examcheatfreeze`, `termdonefee`, `dropoutfail`.
 Source `mods/ts3fixes/src/UniEnd.cs` (checks `UniEndChecks.cs`), agent steps `mods/ts3agent/src/plugin/Handlers/ForceUniEndHandlers.cs` and
-`ForceUniEndVanHandlers.cs`. Counters 116603-116632 (block `fixes-116603`): would / fixed / errors for each switch, in that order:
-116603-116605 examcheatfreeze, 116606-116608 termdonefee, 116609-116611 dropoutfail, 116612-116629 spare, 116630-116632 classtoolate
+`ForceUniEndVanHandlers.cs`. Counters 116603-116629 (block `fixes-116603`): would / fixed / errors for each switch, in that order:
+116603-116605 examcheatfreeze, 116606-116608 termdonefee, 116609-116611 dropoutfail, 116612-116629 spare; 116630-116632 are `classtoolate` on #1735 (block `fixes-116630`)
 (that one is on PR #1735's branch, docs/8500). No tuning value changes. The hooks always go in from `Fixes.Apply()`, the switch is read per call.
 All code claims are [verified, decompiled].
 
