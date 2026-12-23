@@ -270679,6 +270679,143 @@
     ]
   },
   {
+    "id": "portalintroretry-forced",
+    "bug": "docs/2141: TimePortal.TrySpawnTimePortal drops its retry alarm, then returns when Sim.ActiveActor or its LotHome is null: the Into the Future portal intro never comes back this session and an out-of-world portal is left behind",
+    "fix": "ts3fixes PortalIntroRetry.cs: portalintroretry + portalintroretryhh (default ON) arm EA's own 10-minute RepeatSpawnPortalAlarm instead; off: the same read-only test counts would-fix [16181]",
+    "save": "Baseline-BP (needs Into the Future installed and game time past the intro start, kPortalIntroStartTime + 2 h)",
+    "note": "Case check (ilspycmd TimePortal): TrySpawnTimePortal = ClearIntroAlarm; TimePortalExists() (false: Sim.ActiveActor null -> no lot); CanRunIntroSpawn (the step fails before anything if false); CreateObjectOutOfWorld(portal, EP11); Sim.ActiveActor?.LotHome == null -> return without SetupIntroAlarm (the bug). The step clears PlumbBob's selected actor (the state during a household switch), calls EA's TrySpawnTimePortal directly (the hooked method), puts the selected Sim back in the same call and destroys the leaked out-of-world portal. Off: PortalIntroRetryCore.Retry(true, false, true, false) is true -> portalintroretry_would; EA returns. On: the hook arms RepeatSpawnPortalAlarm -> portalintroretry_armed. Cleanup: EA's ClearIntroAlarm, so no portal spawns later in the job.",
+    "expect": "OFF: portalintroretry_would >= 1; ON: portalintroretry_armed >= 1; portalintroretry_errors 0; 0 script errors",
+    "fixesRequire": "portalintroretry_would>=1,portalintroretry_armed>=1,portalintroretry_errors<1",
+    "regexCases": {
+      "\"portalintroretry\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"portalintroretry\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"portalintroretry\":true}"
+        ]
+      },
+      "\"portalintroretry\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"portalintroretry\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"portalintroretry\":false}"
+        ]
+      },
+      "\"portalintroretry_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"portalintroretry_would\":1}",
+          "{\"applied\":\"ok\",\"portalintroretry_would\":12,\"portalintroretry_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"portalintroretry_would\":0}"
+        ]
+      },
+      "\"portalintroretry_armed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"portalintroretry_armed\":2,\"portalintroretry_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"portalintroretry_armed\":0,\"portalintroretry_errors\":0}"
+        ]
+      },
+      "\"portalintroretry_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"portalintroretry_errors\":0,\"portalintroretry_armed\":1}",
+          "{\"applied\":\"ok\",\"portalintroretry_armed\":1,\"portalintroretry_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"portalintroretry_errors\":1,\"portalintroretry_armed\":1}",
+          "{\"applied\":\"ok\",\"portalintroretry_errors\":10}"
+        ]
+      },
+      "repro_portalintroretry trigger can_run=True": {
+        "match": [
+          "{\"line\":\"repro_portalintroretry trigger can_run=True alarm=AlarmHandle(12) leaked=1 active=Bella Goth\"}"
+        ],
+        "noMatch": [
+          "{\"error\":\"repro_portalintroretry: TimePortal.CanRunIntroSpawn is false here (no Into the Future, tutorial, travel world or too early)\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "portalintroretry": false,
+          "portalintroretryhh": false
+        },
+        "mustMatch": "\"portalintroretry\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_portalintroretry",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "repro_portalintroretry trigger can_run=True",
+        "note": "no selected Sim, EA TrySpawnTimePortal",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"portalintroretry_would\":[1-9]",
+        "note": "OFF: would-fix counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portalintroretry": true,
+          "portalintroretryhh": true
+        },
+        "mustMatch": "\"portalintroretry\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_portalintroretry",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "repro_portalintroretry trigger can_run=True",
+        "note": "no selected Sim, EA TrySpawnTimePortal",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"portalintroretry_armed\":[1-9]",
+        "note": "ON: fixed counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"portalintroretry_errors\":0[,}]",
+        "note": "ON: errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "portalintroretry": true,
+          "portalintroretryhh": true
+        }
+      },
+      {
+        "cmd": "repro_portalintroretry",
+        "args": {
+          "op": "cleanup"
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,142 +274000,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "portalintroretry-forced",
-    "bug": "docs/2141: TimePortal.TrySpawnTimePortal drops its retry alarm, then returns when Sim.ActiveActor or its LotHome is null: the Into the Future portal intro never comes back this session and an out-of-world portal is left behind",
-    "fix": "ts3fixes PortalIntroRetry.cs: portalintroretry + portalintroretryhh (default ON) arm EA's own 10-minute RepeatSpawnPortalAlarm instead; off: the same read-only test counts would-fix [16181]",
-    "save": "Baseline-BP (needs Into the Future installed and game time past the intro start, kPortalIntroStartTime + 2 h)",
-    "note": "Case check (ilspycmd TimePortal): TrySpawnTimePortal = ClearIntroAlarm; TimePortalExists() (false: Sim.ActiveActor null -> no lot); CanRunIntroSpawn (the step fails before anything if false); CreateObjectOutOfWorld(portal, EP11); Sim.ActiveActor?.LotHome == null -> return without SetupIntroAlarm (the bug). The step clears PlumbBob's selected actor (the state during a household switch), calls EA's TrySpawnTimePortal directly (the hooked method), puts the selected Sim back in the same call and destroys the leaked out-of-world portal. Off: PortalIntroRetryCore.Retry(true, false, true, false) is true -> portalintroretry_would; EA returns. On: the hook arms RepeatSpawnPortalAlarm -> portalintroretry_armed. Cleanup: EA's ClearIntroAlarm, so no portal spawns later in the job.",
-    "expect": "OFF: portalintroretry_would >= 1; ON: portalintroretry_armed >= 1; portalintroretry_errors 0; 0 script errors",
-    "fixesRequire": "portalintroretry_would>=1,portalintroretry_armed>=1,portalintroretry_errors<1",
-    "regexCases": {
-      "\"portalintroretry\":false": {
-        "match": [
-          "{\"applied\":\"ok\",\"portalintroretry\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"portalintroretry\":true}"
-        ]
-      },
-      "\"portalintroretry\":true": {
-        "match": [
-          "{\"applied\":\"ok\",\"portalintroretry\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"portalintroretry\":false}"
-        ]
-      },
-      "\"portalintroretry_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"portalintroretry_would\":1}",
-          "{\"applied\":\"ok\",\"portalintroretry_would\":12,\"portalintroretry_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"portalintroretry_would\":0}"
-        ]
-      },
-      "\"portalintroretry_armed\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"portalintroretry_armed\":2,\"portalintroretry_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"portalintroretry_armed\":0,\"portalintroretry_errors\":0}"
-        ]
-      },
-      "\"portalintroretry_errors\":0[,}]": {
-        "match": [
-          "{\"applied\":\"ok\",\"portalintroretry_errors\":0,\"portalintroretry_armed\":1}",
-          "{\"applied\":\"ok\",\"portalintroretry_armed\":1,\"portalintroretry_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"portalintroretry_errors\":1,\"portalintroretry_armed\":1}",
-          "{\"applied\":\"ok\",\"portalintroretry_errors\":10}"
-        ]
-      },
-      "repro_portalintroretry trigger can_run=True": {
-        "match": [
-          "{\"line\":\"repro_portalintroretry trigger can_run=True alarm=AlarmHandle(12) leaked=1 active=Bella Goth\"}"
-        ],
-        "noMatch": [
-          "{\"error\":\"repro_portalintroretry: TimePortal.CanRunIntroSpawn is false here (no Into the Future, tutorial, travel world or too early)\"}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "portalintroretry": false,
-          "portalintroretryhh": false
-        },
-        "mustMatch": "\"portalintroretry\":false",
-        "note": "OFF arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_portalintroretry",
-        "args": {
-          "op": "trigger"
-        },
-        "mustMatch": "repro_portalintroretry trigger can_run=True",
-        "note": "no selected Sim, EA TrySpawnTimePortal",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"portalintroretry_would\":[1-9]",
-        "note": "OFF: would-fix counted",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "portalintroretry": true,
-          "portalintroretryhh": true
-        },
-        "mustMatch": "\"portalintroretry\":true",
-        "note": "ON arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_portalintroretry",
-        "args": {
-          "op": "trigger"
-        },
-        "mustMatch": "repro_portalintroretry trigger can_run=True",
-        "note": "no selected Sim, EA TrySpawnTimePortal",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"portalintroretry_armed\":[1-9]",
-        "note": "ON: fixed counted",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"portalintroretry_errors\":0[,}]",
-        "note": "ON: errors 0"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "portalintroretry": true,
-          "portalintroretryhh": true
-        }
-      },
-      {
-        "cmd": "repro_portalintroretry",
-        "args": {
-          "op": "cleanup"
-        }
-      }
-    ]
   }
 ]
