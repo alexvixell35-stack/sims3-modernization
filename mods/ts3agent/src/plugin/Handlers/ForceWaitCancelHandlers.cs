@@ -37,7 +37,7 @@ namespace Ts3Agent
             Dispatcher.Register("linekeep_force", WcfLinekeep);
             Dispatcher.Register("sleepkeep_force", WcfSleepkeep);
             Dispatcher.Register("wfhkeep_force", WcfWfhkeep);
-            Dispatcher.Register("rockkeep_force", WcfRockkeep);
+            Dispatcher.Register("wcnrockkeep_force", WcfRockkeep);
             Dispatcher.Register("swingwatchkeep_force", WcfSwingwatchkeep);
             Dispatcher.Register("dollkeep_force", WcfDollkeep);
             Dispatcher.Register("flirtykeep_force", WcfFlirtykeep);
