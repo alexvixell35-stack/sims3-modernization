@@ -12,7 +12,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             bool on = ShortcutOn("politicalgift");
-            string counts = "would 34616=" + c[kPgWould] + ", pending 34617=" + c[kPgPending] + ", applied 34618=" + c[kPgApplied] + ", dropped 34619=" + c[kPgDropped] + ", errors 34620=" + c[kPgErrors];
+            string counts = "would 34616=" + c[kPgqWould] + ", pending 34617=" + c[kPgqPending] + ", applied 34618=" + c[kPgqApplied] + ", dropped 34619=" + c[kPgqDropped] + ", errors 34620=" + c[kPgqErrors];
             if (what == "result")
             {
                 string line = "politicalgift result (switch " + (on ? "on" : "off") + "): " + counts;
@@ -20,8 +20,8 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return "politicalgift <run|result>";
-            bool rows = PgDecide(true, OccupationNames.Political) == 0 && PgDecide(false, OccupationNames.Political) == 1
-                && PgDecide(false, OccupationNames.Undefined) == 0 && PgDecide(false, OccupationNames.Medical) == 0;
+            bool rows = PgqDecide(true, OccupationNames.Political) == 0 && PgqDecide(false, OccupationNames.Political) == 1
+                && PgqDecide(false, OccupationNames.Undefined) == 0 && PgqDecide(false, OccupationNames.Medical) == 0;
             return "politicalgift check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; " + counts;
         }
     }

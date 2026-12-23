@@ -25,49 +25,49 @@ namespace Ts3Fixes
     // 34621-34623 spare. Check: PoliticalGiftChecks.cs.
     public static partial class Fixes
     {
-        const int kPgWould = 34616, kPgPending = 34617, kPgApplied = 34618, kPgDropped = 34619, kPgErrors = 34620;
-        static FieldInfo sPgTransfer;
-        static readonly Dictionary<ulong, Business.TransferToPoliticalCareerHigh> sPgPending = new Dictionary<ulong, Business.TransferToPoliticalCareerHigh>();
+        const int kPgqWould = 34616, kPgqPending = 34617, kPgqApplied = 34618, kPgqDropped = 34619, kPgqErrors = 34620;
+        static FieldInfo sPgqTransfer;
+        static readonly Dictionary<ulong, Business.TransferToPoliticalCareerHigh> sPgqPending = new Dictionary<ulong, Business.TransferToPoliticalCareerHigh>();
 
         static void ApplyPoliticalGift()
         {
             if (!ShortcutOn("politicalgift")) return;
-            sPgTransfer = typeof(Career).GetField("mTransferCareer", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            if (sPgTransfer == null) { PatchCounters()[kPgErrors]++; AppliedLog().Add("Career.mTransferCareer: not found, politicalgift not installed"); return; }
-            Patch(typeof(Business.TransferToPoliticalCareerHigh), "TankPerformanceMetrics", new Type[] { typeof(Career) }, typeof(PgHook), "TankHook", "TankOrig");
-            Patch(typeof(Career), "DoTransferCareer", Type.EmptyTypes, typeof(PgHook), "DoHook", "DoOrig");
+            sPgqTransfer = typeof(Career).GetField("mTransferCareer", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            if (sPgqTransfer == null) { PatchCounters()[kPgqErrors]++; AppliedLog().Add("Career.mTransferCareer: not found, politicalgift not installed"); return; }
+            Patch(typeof(Business.TransferToPoliticalCareerHigh), "TankPerformanceMetrics", new Type[] { typeof(Career) }, typeof(PgqHook), "TankHook", "TankOrig");
+            Patch(typeof(Career), "DoTransferCareer", Type.EmptyTypes, typeof(PgqHook), "DoHook", "DoOrig");
         }
 
         // Pure (also used by the check): 0 = EA's body as is (already Political, or no pending Political transfer),
         // 1 = remember the gift until the transfer.
-        internal static int PgDecide(bool isPolitical, OccupationNames pending)
+        internal static int PgqDecide(bool isPolitical, OccupationNames pending)
         {
             if (isPolitical) return 0;
             return pending == OccupationNames.Political ? 1 : 0;
         }
 
-        static OccupationNames PgPending(Career c)
+        static OccupationNames PgqPending(Career c)
         {
-            try { return c == null ? OccupationNames.Undefined : (OccupationNames)sPgTransfer.GetValue(c); }
+            try { return c == null ? OccupationNames.Undefined : (OccupationNames)sPgqTransfer.GetValue(c); }
             catch (Exception) { return OccupationNames.Undefined; }
         }
 
-        public class PgHook
+        public class PgqHook
         {
             public void TankHook(Career c)
             {
                 int[] k = PatchCounters();
                 try
                 {
-                    if (PgDecide(c is Political, PgPending(c)) == 1 && c.OwnerDescription != null)
+                    if (PgqDecide(c is Political, PgqPending(c)) == 1 && c.OwnerDescription != null)
                     {
-                        if (!ShortcutOn("politicalgift")) k[kPgWould]++;
-                        else { object self = this; sPgPending[c.OwnerDescription.SimDescriptionId] = (Business.TransferToPoliticalCareerHigh)self; k[kPgPending]++; }
+                        if (!ShortcutOn("politicalgift")) k[kPgqWould]++;
+                        else { object self = this; sPgqPending[c.OwnerDescription.SimDescriptionId] = (Business.TransferToPoliticalCareerHigh)self; k[kPgqPending]++; }
                         return;  // EA's body would skip it too (c is not Political)
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { k[kPgErrors]++; }
+                catch (Exception) { k[kPgqErrors]++; }
                 TankOrig(c);
             }
             public void TankOrig(Career c) { } // receives Business.TransferToPoliticalCareerHigh.TankPerformanceMetrics's body
@@ -80,25 +80,25 @@ namespace Ts3Fixes
                 ulong id = 0;
                 try
                 {
-                    if (sPgPending.Count != 0 && me.OwnerDescription != null)
+                    if (sPgqPending.Count != 0 && me.OwnerDescription != null)
                     {
                         id = me.OwnerDescription.SimDescriptionId;
-                        if (sPgPending.TryGetValue(id, out ev)) sPgPending.Remove(id);
+                        if (sPgqPending.TryGetValue(id, out ev)) sPgqPending.Remove(id);
                     }
                 }
-                catch (Exception) { PatchCounters()[kPgErrors]++; }
+                catch (Exception) { PatchCounters()[kPgqErrors]++; }
                 DoOrig();
                 if (ev == null) return;
                 int[] k = PatchCounters();
                 try
                 {
                     Political p = me.OwnerDescription.Occupation as Political;
-                    if (p == null) { k[kPgDropped]++; return; }
+                    if (p == null) { k[kPgqDropped]++; return; }
                     ev.TankPerformanceMetrics(p);  // EA's own gift: p is Political now
-                    k[kPgApplied]++;
+                    k[kPgqApplied]++;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { k[kPgErrors]++; }
+                catch (Exception) { k[kPgqErrors]++; }
             }
             public void DoOrig() { } // receives Career.DoTransferCareer's body
         }
