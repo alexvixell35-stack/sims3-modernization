@@ -86,31 +86,68 @@ namespace Ts3Agent
             if (s.LotCurrent != o.LotCurrent || (s.Position - o.Position).Length() > 6f) s.SetPosition(FwtqSpot(o.PositionOnFloor));
         }
 
-        // A pan with an easy dish in the state in which a cook who was stopped leaves it, beside the Sim.
-        static FryingPan FwtqPan(Sim s, GameObject stove)
+        // The cook gets the skill of the test dish: only the level, without EA's level-up, so no wish, moodlet or recipe comes of it.
+        // Undo puts level, points and known recipes back, or takes the skill away again when he had none.
+        static Sim sFwtqCook;
+        static bool sFwtqSkillNew;
+        static int sFwtqLevel;
+        static float sFwtqPoints;
+        static List<string> sFwtqKnown;
+
+        static void FwtqSkill(Sim s, int level)
         {
-            int easy = 0;
-            foreach (Recipe rc in Recipe.Recipes)
+            Sims3.Gameplay.Skills.Cooking k = s.SkillManager.GetSkill<Sims3.Gameplay.Skills.Cooking>(Sims3.Gameplay.Skills.SkillNames.Cooking);
+            if (k != null && k.SkillLevel >= level) return;
+            sFwtqSkillNew = k == null;
+            sFwtqCook = s;
+            if (k == null) k = s.SkillManager.AddElement(Sims3.Gameplay.Skills.SkillNames.Cooking) as Sims3.Gameplay.Skills.Cooking;
+            if (k == null) throw new McpException("setup: the cook could not get the cooking skill");
+            sFwtqLevel = k.SkillLevel; sFwtqPoints = k.SkillPoints; sFwtqKnown = k.KnownRecipes == null ? null : new List<string>(k.KnownRecipes);
+            if (k.SkillLevel < level) k.SkillLevel = level;
+        }
+
+        static void FwtqSkillBack()
+        {
+            if (sFwtqCook != null && !sFwtqCook.HasBeenDestroyed)
             {
-                if (rc == null || rc.IsSnack || rc.CookingSkillLevelRequired > 0 || rc.CookingProcessData == null || !rc.CookingProcessData.UsesAStove) continue;
-                easy++;
-                foreach (CookingStepsAndTargetPair pair in rc.CookingProcessData.OrderOfStepsList)
-                {
-                    int i = pair.Steps.IndexOf(CookingStep.PutInFryingPan);
-                    // the stove is the last step of every frying pan dish in EA's list ("Fry", "Mix, Fry", both also with "/Broil")
-                    if (i < 0 || i + 1 >= pair.Steps.Count || pair.Steps[i + 1] != CookingStep.CookOnStove && pair.Steps[i + 1] != CookingStep.CookOnStoveWithChanceOfOven) continue;
-                    FryingPan pan = GlobalFunctions.CreateObjectOutOfWorld("FryingPan") as FryingPan;
-                    if (pan == null) throw new McpException("no frying pan");
-                    pan.CookingProcess = new CookingProcess(rc, null, stove, s.LotHome, Recipe.MealDestination.SurfaceOrEat, Recipe.MealQuantity.Single, Recipe.MealRepetition.MakeOne, "", new string[0], pan, s);
-                    pan.CookingProcess.CurrentStep = CookingStep.Done;  // as MoveToNextStep leaves it before the pan goes to the stove
-                    pan.CookingProcess.RemainingCookingProcess = null;
-                    pan.InitFoodProp();
-                    pan.SetPosition(FwtqSpot(s.PositionOnFloor));
-                    pan.AddToWorld();
-                    return pan;
-                }
+                Sims3.Gameplay.Skills.Cooking k = sFwtqCook.SkillManager.GetSkill<Sims3.Gameplay.Skills.Cooking>(Sims3.Gameplay.Skills.SkillNames.Cooking);
+                if (sFwtqSkillNew) sFwtqCook.SkillManager.RemoveElement(Sims3.Gameplay.Skills.SkillNames.Cooking);
+                else if (k != null) { k.SkillLevel = sFwtqLevel; k.SkillPoints = sFwtqPoints; k.KnownRecipes = sFwtqKnown; }
             }
-            throw new McpException("setup: no recipe for the frying pan that needs no cooking skill (stove recipes without skill: " + easy + " of " + Recipe.Recipes.Count + ")");
+            sFwtqCook = null; sFwtqSkillNew = false; sFwtqKnown = null;
+        }
+
+        // A frying pan dish: "put in the pan" and then "on the stove", as every one of them ends in EA's list ("Fry", "Mix, Fry", both also with "/Broil").
+        static bool FwtqFries(Recipe rc)
+        {
+            if (rc == null || rc.IsSnack || rc.IsPetFood || rc.CookingProcessData == null || !rc.CookingProcessData.UsesAStove) return false;
+            foreach (CookingStepsAndTargetPair pair in rc.CookingProcessData.OrderOfStepsList)
+            {
+                int i = pair.Steps.IndexOf(CookingStep.PutInFryingPan);
+                if (i >= 0 && i + 1 < pair.Steps.Count && (pair.Steps[i + 1] == CookingStep.CookOnStove || pair.Steps[i + 1] == CookingStep.CookOnStoveWithChanceOfOven)) return true;
+            }
+            return false;
+        }
+
+        // A pan with the easiest frying pan dish in the state in which a cook who was stopped leaves it, beside the Sim.
+        static FryingPan FwtqPan(Sim s, GameObject stove, Dictionary<string, object> r)
+        {
+            Recipe rc = null;
+            foreach (Recipe x in Recipe.Recipes) if (FwtqFries(x) && (rc == null || x.CookingSkillLevelRequired < rc.CookingSkillLevelRequired)) rc = x;
+            if (rc == null) throw new McpException("setup: no recipe for the frying pan among " + Recipe.Recipes.Count);
+            Sims3.Gameplay.Skills.Cooking had = s.SkillManager.GetSkill<Sims3.Gameplay.Skills.Cooking>(Sims3.Gameplay.Skills.SkillNames.Cooking);
+            r["recipe"] = rc.Key; r["level"] = rc.CookingSkillLevelRequired; r["cookHad"] = had == null ? -1 : had.SkillLevel;
+            FwtqSkill(s, rc.CookingSkillLevelRequired);
+            FryingPan pan = GlobalFunctions.CreateObjectOutOfWorld("FryingPan") as FryingPan;
+            if (pan == null) throw new McpException("no frying pan");
+            sFwtqPan = pan;  // removed by undo, also when a later line fails
+            pan.CookingProcess = new CookingProcess(rc, null, stove, s.LotHome, Recipe.MealDestination.SurfaceOrEat, Recipe.MealQuantity.Single, Recipe.MealRepetition.MakeOne, "", new string[0], pan, s);
+            pan.CookingProcess.CurrentStep = CookingStep.Done;  // as MoveToNextStep leaves it before the pan goes to the stove
+            pan.CookingProcess.RemainingCookingProcess = null;
+            pan.InitFoodProp();
+            pan.SetPosition(FwtqSpot(s.PositionOnFloor));
+            pan.AddToWorld();
+            return pan;
         }
 
         // A second stove like the first one, for the test only.
@@ -273,7 +310,7 @@ namespace Ts3Agent
 
                     sFwtqHolder = FwtqPick(sFwtqSim);
                     FwtqNear(sFwtqSim, sFwtqObj);
-                    sFwtqPan = FwtqPan(sFwtqSim, sFwtqObj);
+                    sFwtqPan = FwtqPan(sFwtqSim, sFwtqObj, r);
                     foreach (Stove o in all) if (!object.ReferenceEquals(o, sFwtqFree) && !o.InUse) { o.AddToUseList(sFwtqHolder); sFwtqHeld.Add(o); }
                     r["stoves"] = all.Count; r["held"] = sFwtqHeld.Count;
                     break;
@@ -290,7 +327,7 @@ namespace Ts3Agent
                     all = new List<Stove>(sFwtqLot.GetObjects<Stove>());
                     sFwtqHolder = FwtqPick(sFwtqSim);
                     FwtqNear(sFwtqSim, sFwtqObj);
-                    sFwtqPan = FwtqPan(sFwtqSim, sFwtqObj);
+                    sFwtqPan = FwtqPan(sFwtqSim, sFwtqObj, r);
                     foreach (Stove o in all) if (!object.ReferenceEquals(o, sFwtqFree) && !o.InUse) { o.AddToUseList(sFwtqHolder); sFwtqHeld.Add(o); }
                     r["stoves"] = all.Count; r["held"] = sFwtqHeld.Count;
                     break;
@@ -339,6 +376,7 @@ namespace Ts3Agent
             if (sFwtqSim != null && sFwtqOrder != null) sFwtqSim.InteractionQueue.CancelAllInteractions();
             if (sFwtqPan != null && !sFwtqPan.HasBeenDestroyed) sFwtqPan.Destroy();
             if (sFwtqFree != null && !sFwtqFree.HasBeenDestroyed) sFwtqFree.Destroy();
+            FwtqSkillBack();
             if (sFwtqHygiene != null && sFwtqHolder != null && !sFwtqHolder.HasBeenDestroyed) sFwtqHolder.Motives.SetValue(CommodityKind.Hygiene, sFwtqHygiene.Value);
             if (sFwtqMoved)
             {
