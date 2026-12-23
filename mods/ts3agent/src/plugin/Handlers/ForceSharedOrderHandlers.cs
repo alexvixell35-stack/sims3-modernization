@@ -26,19 +26,19 @@ namespace Ts3Agent
     {
         static void RegisterForceSharedOrder()
         {
-            Dispatcher.Register("potionorder_force", delegate (Args a) { return ShfRun(a, 0); });
-            Dispatcher.Register("potioncontinuepay_force", delegate (Args a) { return ShfRun(a, 1); });
-            Dispatcher.Register("orderowncopy_force", delegate (Args a) { return ShfRun(a, 2); });
-            Dispatcher.Register("followercooldown_force", delegate (Args a) { return ShfRun(a, 3); });
+            Dispatcher.Register("potionorder_force", delegate (Args a) { return ShfqRun(a, 0); });
+            Dispatcher.Register("potioncontinuepay_force", delegate (Args a) { return ShfqRun(a, 1); });
+            Dispatcher.Register("orderowncopy_force", delegate (Args a) { return ShfqRun(a, 2); });
+            Dispatcher.Register("followercooldown_force", delegate (Args a) { return ShfqRun(a, 3); });
         }
 
-        static readonly string[] kShfSwitch = { "potionorder", "potioncontinuepay", "orderowncopy", "followercooldown" };
-        static readonly int[] kShfWould = { 74030, 74033, 74036, 74039 };
-        const BindingFlags kShfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sShfBase;
-        static bool sShfSet;
+        static readonly string[] kShfqSwitch = { "potionorder", "potioncontinuepay", "orderowncopy", "followercooldown" };
+        static readonly int[] kShfqWould = { 74030, 74033, 74036, 74039 };
+        const BindingFlags kShfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sShfqBase;
+        static bool sShfqSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim ShfPick(params Sim[] not)
+        static Sim ShfqPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -52,13 +52,13 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T ShfObj<T>(params string[] names) where T : GameObject
+        static T ShfqObj<T>(params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
                 T t = g as T;
-                if (t != null) { sShfMade.Add(t); return t; }
+                if (t != null) { sShfqMade.Add(t); return t; }
                 if (g != null) g.Destroy();
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
@@ -66,30 +66,30 @@ namespace Ts3Agent
         }
 
         // An object with the class T on a model of the base game (EA's own overload; the test needs the class, not the looks).
-        static T ShfNew<T>(string model) where T : GameObject
+        static T ShfqNew<T>(string model) where T : GameObject
         {
             T t = GlobalFunctions.CreateObjectOutOfWorld(model, typeof(T)) as T;
             if (t == null) throw new McpException("could not make a " + typeof(T).Name);
-            sShfMade.Add(t);
+            sShfqMade.Add(t);
             return t;
         }
 
-        static readonly List<GameObject> sShfMade = new List<GameObject>();
-        delegate void ShfVoidFn();
-        static object ShfGet(object o, Type t, string f) { return t.GetField(f, kShfAll).GetValue(o); }
-        static void ShfSet(object o, Type t, string f, object v) { t.GetField(f, kShfAll).SetValue(o, v); }
+        static readonly List<GameObject> sShfqMade = new List<GameObject>();
+        delegate void ShfqVoidFn();
+        static object ShfqGet(object o, Type t, string f) { return t.GetField(f, kShfqAll).GetValue(o); }
+        static void ShfqSet(object o, Type t, string f, object v) { t.GetField(f, kShfqAll).SetValue(o, v); }
         // The method with exactly the delegate's parameters: a definition has two methods called Test.
-        static Delegate ShfFn(Type d, object o, Type t, string m)
+        static Delegate ShfqFn(Type d, object o, Type t, string m)
         {
             ParameterInfo[] ps = d.GetMethod("Invoke").GetParameters();
             Type[] types = new Type[ps.Length];
             for (int i = 0; i < ps.Length; i++) types[i] = ps[i].ParameterType;
-            MethodInfo f = t.GetMethod(m, kShfAll, null, types, null);
+            MethodInfo f = t.GetMethod(m, kShfqAll, null, types, null);
             if (f == null) throw new McpException("force step: " + t.FullName + "." + m + " with these parameters not found");
             return Delegate.CreateDelegate(d, o, f);  // bind-ok: EA's concrete methods
         }
         // AddNext answers no without a word: ask EA's test first and tell its reason.
-        static void ShfPush(Sim s, InteractionInstance i)
+        static void ShfqPush(Sim s, InteractionInstance i)
         {
             InteractionInstanceParameters p = i.GetInteractionParameters();
             GreyedOutTooltipCallback tip = null;
@@ -97,38 +97,38 @@ namespace Ts3Agent
             if (!InteractionDefinitionUtilities.IsPass(why) || !s.InteractionQueue.AddNext(i))
                 throw new McpException("force: EA refuses " + i.GetType().Name + " for " + s.FullName + ": " + why + (tip != null ? " (" + tip() + ")" : ""));
         }
-        static InteractionInstance ShfMake(Type t, IGameObject target, Sim actor)
+        static InteractionInstance ShfqMake(Type t, IGameObject target, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kShfAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kShfqAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
-        static readonly Sim[] sShfSims = new Sim[2];
-        static ChemistryLab sShfLab;
-        static object sShfDef;
-        static List<LogicSkill.PotionType> sShfKnown;
-        static InteractionInstance sShfOrder;
-        static int sShfFunds = -1;
-        static bool sShfBug;
-        static string sShfWhat;
-        delegate bool ShfTestFn(Sim a, PhoneSmart p, bool isAutonomous, ref GreyedOutTooltipCallback tip);
+        static readonly Sim[] sShfqSims = new Sim[2];
+        static ChemistryLab sShfqLab;
+        static object sShfqDef;
+        static List<LogicSkill.PotionType> sShfqKnown;
+        static InteractionInstance sShfqOrder;
+        static int sShfqFunds = -1;
+        static bool sShfqBug;
+        static string sShfqWhat;
+        delegate bool ShfqTestFn(Sim a, PhoneSmart p, bool isAutonomous, ref GreyedOutTooltipCallback tip);
 
-        static object ShfRun(Args a, int part)
+        static object ShfqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kShfSwitch[part], op = a.Str("op", "read");
+            string sw = kShfqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { ShfUndo(); sShfSet = true; ShfSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sShfSet; ShfUndo(); return r; }
-            if (!sShfSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { ShfqUndo(); sShfqSet = true; ShfqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sShfqSet; ShfqUndo(); return r; }
+            if (!sShfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 74041) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sShfBase = (int[])c.Clone(); ShfTrigger(part, r); return r; }
+            if (op == "trigger") { sShfqBase = (int[])c.Clone(); ShfqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sShfBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kShfWould[part];
-            int would = c[ws] - sShfBase[ws], fixd = c[ws + 1] - sShfBase[ws + 1], err = c[ws + 2] - sShfBase[ws + 2];
+            if (sShfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kShfqWould[part];
+            int would = c[ws] - sShfqBase[ws], fixd = c[ws + 1] - sShfqBase[ws + 1], err = c[ws + 2] - sShfqBase[ws + 2];
             bool bug;
-            string detail = ShfRead(part, out bug);
+            string detail = ShfqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -136,138 +136,138 @@ namespace Ts3Agent
             return r;
         }
 
-        static void ShfSetup(int part, Dictionary<string, object> r)
+        static void ShfqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kShfSwitch[part];
+            string sw = kShfqSwitch[part];
             switch (sw)
             {
                 case "potionorder":
                 {
-                    sShfSims[0] = ShfPick();
-                    sShfLab = ShfNew<ChemistryLab>("BookGeneral");
-                    Type make = typeof(ChemistryLab).GetNestedType("MakePotion", kShfAll);
-                    sShfDef = make.GetField("Singleton", kShfAll).GetValue(null);
-                    LogicSkill k = sShfSims[0].SkillManager.AddElement(SkillNames.Logic) as LogicSkill;
-                    sShfKnown = k.DiscoveredPotionTypes;
+                    sShfqSims[0] = ShfqPick();
+                    sShfqLab = ShfqNew<ChemistryLab>("BookGeneral");
+                    Type make = typeof(ChemistryLab).GetNestedType("MakePotion", kShfqAll);
+                    sShfqDef = make.GetField("Singleton", kShfqAll).GetValue(null);
+                    LogicSkill k = sShfqSims[0].SkillManager.AddElement(SkillNames.Logic) as LogicSkill;
+                    sShfqKnown = k.DiscoveredPotionTypes;
                     k.DiscoveredPotionTypes = new List<LogicSkill.PotionType>(new LogicSkill.PotionType[] { LogicSkill.PotionType.MoodEnhancer, LogicSkill.PotionType.StinkJuice });
                     break;
                 }
                 case "potioncontinuepay":
                 {
-                    sShfSims[0] = ShfPick();
-                    Sim s = sShfSims[0];
-                    sShfLab = GlobalFunctions.CreateObjectOutOfWorld("tableChemistry", ProductVersion.EP4) as ChemistryLab;
-                    if (sShfLab == null) throw new McpException("potioncontinuepay_force: no chemistry table (Generations is not installed)");
-                    sShfMade.Add(sShfLab);
+                    sShfqSims[0] = ShfqPick();
+                    Sim s = sShfqSims[0];
+                    sShfqLab = GlobalFunctions.CreateObjectOutOfWorld("tableChemistry", ProductVersion.EP4) as ChemistryLab;
+                    if (sShfqLab == null) throw new McpException("potioncontinuepay_force: no chemistry table (Generations is not installed)");
+                    sShfqMade.Add(sShfqLab);
                     Vector3 pos, fwd;
-                    if (!GlobalFunctions.FindGoodLocation(sShfLab, new World.FindGoodLocationParams(s.Position), out pos, out fwd)) throw new McpException("potioncontinuepay_force: no room for the table");
-                    sShfLab.SetPosition(pos); sShfLab.SetForward(fwd); sShfLab.AddToWorld();
-                    ShfSet(sShfLab, typeof(ChemistryLab), "mPotionProgress", 0.5f);
-                    ShfSet(sShfLab, typeof(ChemistryLab), "mCurrentPotionType", LogicSkill.PotionType.StinkJuice);
+                    if (!GlobalFunctions.FindGoodLocation(sShfqLab, new World.FindGoodLocationParams(s.Position), out pos, out fwd)) throw new McpException("potioncontinuepay_force: no room for the table");
+                    sShfqLab.SetPosition(pos); sShfqLab.SetForward(fwd); sShfqLab.AddToWorld();
+                    ShfqSet(sShfqLab, typeof(ChemistryLab), "mPotionProgress", 0.5f);
+                    ShfqSet(sShfqLab, typeof(ChemistryLab), "mCurrentPotionType", LogicSkill.PotionType.StinkJuice);
                     // EA lets a Sim go on only with a potion he knows
                     LogicSkill k = s.SkillManager.AddElement(SkillNames.Logic) as LogicSkill;
-                    sShfKnown = k.DiscoveredPotionTypes ?? new List<LogicSkill.PotionType>();
+                    sShfqKnown = k.DiscoveredPotionTypes ?? new List<LogicSkill.PotionType>();
                     k.DiscoveredPotionTypes = new List<LogicSkill.PotionType>(new LogicSkill.PotionType[] { LogicSkill.PotionType.StinkJuice });
                     int price = Potion.GetPotionTypeCost(s, LogicSkill.PotionType.StinkJuice);
                     if (price <= 0) throw new McpException("potioncontinuepay_force: the potion costs " + s.FullName + " nothing, so no case");
-                    sShfFunds = s.Household.FamilyFunds;
+                    sShfqFunds = s.Household.FamilyFunds;
                     s.Household.SetFamilyFunds(0);
                     break;
                 }
                 case "orderowncopy":
                 {
-                    sShfSims[0] = ShfPick(); sShfSims[1] = ShfPick(sShfSims);
+                    sShfqSims[0] = ShfqPick(); sShfqSims[1] = ShfqPick(sShfqSims);
                     break;
                 }
                 case "followercooldown":
                 {
-                    sShfSims[0] = ShfPick();
-                    sShfDef = Phone.AskFollowersForMoreDonations.Singleton;
-                    ShfSet(sShfDef, sShfDef.GetType(), "mTicksUntilReuse", SimClock.CurrentTicks + SimClock.ConvertToTicks(60f, TimeUnit.Minutes));  // another Sim has just asked
+                    sShfqSims[0] = ShfqPick();
+                    sShfqDef = Phone.AskFollowersForMoreDonations.Singleton;
+                    ShfqSet(sShfqDef, sShfqDef.GetType(), "mTicksUntilReuse", SimClock.CurrentTicks + SimClock.ConvertToTicks(60f, TimeUnit.Minutes));  // another Sim has just asked
                     break;
                 }
             }
         }
 
-        static void ShfTrigger(int part, Dictionary<string, object> r)
+        static void ShfqTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kShfSwitch[part];
+            string sw = kShfqSwitch[part];
             switch (sw)
             {
                 case "potionorder":
                 {
-                    Type d = sShfDef.GetType();
-                    ShfSet(sShfLab, typeof(ChemistryLab), "mPotionProgress", 0.5f);
-                    ShfSet(sShfLab, typeof(ChemistryLab), "mCurrentPotionType", LogicSkill.PotionType.StinkJuice);
-                    InteractionInstance on = ((InteractionDefinition)sShfDef).CreateInstance(sShfLab, sShfSims[0], new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-                    object becomes = ShfGet(on.InteractionDefinition, d, "CurrPotionType");
-                    ShfSet(sShfLab, typeof(ChemistryLab), "mPotionProgress", 0f);
-                    InteractionInstance fresh = ((InteractionDefinition)sShfDef).CreateInstance(sShfLab, sShfSims[0], new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-                    bool free = (bool)ShfGet(fresh.InteractionDefinition, d, "IsContinuation");
-                    sShfBug = free || (LogicSkill.PotionType)becomes != LogicSkill.PotionType.StinkJuice;
-                    sShfWhat = "a half-done StinkJuice goes on as " + becomes + ", the next new potion is free " + free;
+                    Type d = sShfqDef.GetType();
+                    ShfqSet(sShfqLab, typeof(ChemistryLab), "mPotionProgress", 0.5f);
+                    ShfqSet(sShfqLab, typeof(ChemistryLab), "mCurrentPotionType", LogicSkill.PotionType.StinkJuice);
+                    InteractionInstance on = ((InteractionDefinition)sShfqDef).CreateInstance(sShfqLab, sShfqSims[0], new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+                    object becomes = ShfqGet(on.InteractionDefinition, d, "CurrPotionType");
+                    ShfqSet(sShfqLab, typeof(ChemistryLab), "mPotionProgress", 0f);
+                    InteractionInstance fresh = ((InteractionDefinition)sShfqDef).CreateInstance(sShfqLab, sShfqSims[0], new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+                    bool free = (bool)ShfqGet(fresh.InteractionDefinition, d, "IsContinuation");
+                    sShfqBug = free || (LogicSkill.PotionType)becomes != LogicSkill.PotionType.StinkJuice;
+                    sShfqWhat = "a half-done StinkJuice goes on as " + becomes + ", the next new potion is free " + free;
                     break;
                 }
                 case "potioncontinuepay":
                 {
-                    Type make = typeof(ChemistryLab).GetNestedType("MakePotion", kShfAll);
-                    InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(make.GetNestedType("Definition", kShfAll), new object[] { LogicSkill.PotionType.StinkJuice, true });
-                    sShfOrder = d.CreateInstance(sShfLab, sShfSims[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    ShfPush(sShfSims[0], sShfOrder);
+                    Type make = typeof(ChemistryLab).GetNestedType("MakePotion", kShfqAll);
+                    InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(make.GetNestedType("Definition", kShfqAll), new object[] { LogicSkill.PotionType.StinkJuice, true });
+                    sShfqOrder = d.CreateInstance(sShfqLab, sShfqSims[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    ShfqPush(sShfqSims[0], sShfqOrder);
                     break;
                 }
                 case "orderowncopy":
                 {
                     Type t = typeof(Microwave).Assembly.GetType("Sims3.Gameplay.Objects.Appliances.Microwave_Have");
-                    InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kShfAll | BindingFlags.DeclaredOnly).GetValue(null);
-                    Microwave m = ShfNew<Microwave>("MicrowaveCheap");
-                    InteractionInstance a = d.CreateInstance(m, sShfSims[0], new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-                    InteractionInstance b = d.CreateInstance(m, sShfSims[1], new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-                    sShfBug = (object)a.InteractionDefinition == (object)b.InteractionDefinition;
-                    sShfWhat = "two Sims who take a snack write into one order " + sShfBug;
+                    InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kShfqAll | BindingFlags.DeclaredOnly).GetValue(null);
+                    Microwave m = ShfqNew<Microwave>("MicrowaveCheap");
+                    InteractionInstance a = d.CreateInstance(m, sShfqSims[0], new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+                    InteractionInstance b = d.CreateInstance(m, sShfqSims[1], new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+                    sShfqBug = (object)a.InteractionDefinition == (object)b.InteractionDefinition;
+                    sShfqWhat = "two Sims who take a snack write into one order " + sShfqBug;
                     break;
                 }
                 case "followercooldown":
                 {
-                    PhoneSmart p = ShfNew<PhoneSmart>("PhoneCell");
+                    PhoneSmart p = ShfqNew<PhoneSmart>("PhoneCell");
                     GreyedOutTooltipCallback tip = null;
-                    ((ShfTestFn)ShfFn(typeof(ShfTestFn), sShfDef, sShfDef.GetType(), "Test"))(sShfSims[0], p, false, ref tip);  // his menu
-                    sShfBug = (long)ShfGet(sShfDef, sShfDef.GetType(), "mTicksUntilReuse") > SimClock.CurrentTicks;
-                    sShfWhat = "a Sim who never asked has to wait because another one did " + sShfBug;
+                    ((ShfqTestFn)ShfqFn(typeof(ShfqTestFn), sShfqDef, sShfqDef.GetType(), "Test"))(sShfqSims[0], p, false, ref tip);  // his menu
+                    sShfqBug = (long)ShfqGet(sShfqDef, sShfqDef.GetType(), "mTicksUntilReuse") > SimClock.CurrentTicks;
+                    sShfqWhat = "a Sim who never asked has to wait because another one did " + sShfqBug;
                     break;
                 }
             }
         }
 
-        static string ShfRead(int part, out bool bug)
+        static string ShfqRead(int part, out bool bug)
         {
-            if (kShfSwitch[part] == "potioncontinuepay")
+            if (kShfqSwitch[part] == "potioncontinuepay")
             {
-                bool runs = sShfSims[0].InteractionQueue.HasInteraction(sShfOrder);
-                sShfBug = !runs;
-                sShfWhat = "a paid potion goes on without money in the house " + runs;
+                bool runs = sShfqSims[0].InteractionQueue.HasInteraction(sShfqOrder);
+                sShfqBug = !runs;
+                sShfqWhat = "a paid potion goes on without money in the house " + runs;
             }
-            bug = sShfBug;
-            return sShfWhat;
+            bug = sShfqBug;
+            return sShfqWhat;
         }
 
-        static void ShfUndo()
+        static void ShfqUndo()
         {
-            string sw = sShfDef == null ? "" : sShfDef.GetType().DeclaringType.Name;
+            string sw = sShfqDef == null ? "" : sShfqDef.GetType().DeclaringType.Name;
             if (sw == "MakePotion")
             {
-                ShfSet(sShfDef, sShfDef.GetType(), "IsContinuation", false);
-                ShfSet(sShfDef, sShfDef.GetType(), "CurrPotionType", (LogicSkill.PotionType)0);
+                ShfqSet(sShfqDef, sShfqDef.GetType(), "IsContinuation", false);
+                ShfqSet(sShfqDef, sShfqDef.GetType(), "CurrPotionType", (LogicSkill.PotionType)0);
             }
-            else if (sShfDef != null) ShfSet(sShfDef, sShfDef.GetType(), "mTicksUntilReuse", 0L);
-            if (sShfKnown != null) (sShfSims[0].SkillManager.AddElement(SkillNames.Logic) as LogicSkill).DiscoveredPotionTypes = sShfKnown;
-            if (sShfOrder != null) sShfSims[0].InteractionQueue.CancelAllInteractions();
-            if (sShfFunds >= 0) sShfSims[0].Household.SetFamilyFunds(sShfFunds);
-            foreach (GameObject g in sShfMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
-            sShfMade.Clear();
-            sShfFunds = -1; sShfOrder = null; sShfKnown = null; sShfDef = null; sShfLab = null;
-            sShfSims[0] = null; sShfSims[1] = null; sShfWhat = null; sShfBug = false;
-            sShfSet = false; sShfBase = null;
+            else if (sShfqDef != null) ShfqSet(sShfqDef, sShfqDef.GetType(), "mTicksUntilReuse", 0L);
+            if (sShfqKnown != null) (sShfqSims[0].SkillManager.AddElement(SkillNames.Logic) as LogicSkill).DiscoveredPotionTypes = sShfqKnown;
+            if (sShfqOrder != null) sShfqSims[0].InteractionQueue.CancelAllInteractions();
+            if (sShfqFunds >= 0) sShfqSims[0].Household.SetFamilyFunds(sShfqFunds);
+            foreach (GameObject g in sShfqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sShfqMade.Clear();
+            sShfqFunds = -1; sShfqOrder = null; sShfqKnown = null; sShfqDef = null; sShfqLab = null;
+            sShfqSims[0] = null; sShfqSims[1] = null; sShfqWhat = null; sShfqBug = false;
+            sShfqSet = false; sShfqBase = null;
         }
     }
 }
