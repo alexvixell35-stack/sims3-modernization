@@ -270679,6 +270679,225 @@
     ]
   },
   {
+    "id": "wagonprepare-force",
+    "bug": "When every Welcome Wagon visit fails, WelcomeWagonSituation stays in Prepare for good (empty OnRouteFailure, no alarm) and its 2-3 NPC neighbours keep AllowedToRunMetaAutonomy off until the next move-in (docs/2502)",
+    "fix": "ts3fixes WagonPrepare.cs: wagonprepare (default on, EA bug fix), docs/2502",
+    "save": "Baseline-BP-Spring (active household with a home lot and NPC neighbours at home nearby)",
+    "note": "Case trace: Prepare.Init sets AllowedToRunMetaAutonomy false on each wagoner and forces WelcomeWagonVisitLot with OnSimRoutedToLot (-> Wait) and an empty OnRouteFailure; Prepare has no alarm and the flag returns only in the root's CleanUp, so after all visits fail nothing leaves Prepare. The force step runs EA's Create and the private WaitToStart.Start (Prepare.Init picks the neighbours), then EA's RemoveAllInteractionsFromThisSituation so no visit is left (the all-failed case), and one pass of the fix's poll; setup fails the job if Prepare does not start or a visit stays queued. Evening hour so neighbours are at home; clock paused between steps. The timeout case (13201, would 14031) is not forced. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 14030 up, still in Prepare with meta-autonomy off; on fixed 13200 up, exited and the flag back on; errors 13204 = 0.",
+    "switches": [
+      "wagonprepare"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "evening: NPC neighbours at home (Prepare needs IsAtHome)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "no alarm or queue runs between setup and trigger"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wagonprepare": false
+        },
+        "mustMatch": "\"wagonprepare\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wagonprepare_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Create + WaitToStart.Start (Prepare picks NPC neighbours, forces visits), EA's cancel of every visit"
+      },
+      {
+        "cmd": "wagonprepare_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one pass of the fix's poll"
+      },
+      {
+        "cmd": "wagonprepare_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "wagonprepare_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: exit the situation if still there"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WagonPrepareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wagonprepare": true
+        },
+        "mustMatch": "\"wagonprepare\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wagonprepare_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Create + WaitToStart.Start (Prepare picks NPC neighbours, forces visits), EA's cancel of every visit"
+      },
+      {
+        "cmd": "wagonprepare_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one pass of the fix's poll"
+      },
+      {
+        "cmd": "wagonprepare_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "wagonprepare_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: exit the situation if still there"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WagonPrepareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wagonprepare": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wagonprepare": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wagonprepare_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "exit the forced situation"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"wagonprepare force (switch off): 3 wagoners, visits left 0, situation in Prepare, meta-autonomy off 3; every visit failed but kept 1, exited by the fix 0, errors 0; verdict: BROKEN\",\"would_14030\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wagonprepare force (switch on): 3 wagoners, visits left 0, situation exited, meta-autonomy off 0; every visit failed but kept 0, exited by the fix 1, errors 0; verdict: FIXED\",\"fixed_13200\":1}",
+          "{\"line\":\"wagonprepare force (switch off): 3 wagoners, visits left 0, situation in Prepare, meta-autonomy off 3; every visit failed but kept 1, exited by the fix 0, errors 0; verdict: NOBUG\",\"would_14030\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"wagonprepare force (switch on): 3 wagoners, visits left 0, situation exited, meta-autonomy off 0; every visit failed but kept 0, exited by the fix 1, errors 0; verdict: FIXED\",\"fixed_13200\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wagonprepare force (switch off): 3 wagoners, visits left 0, situation in Prepare, meta-autonomy off 3; every visit failed but kept 1, exited by the fix 0, errors 0; verdict: BROKEN\",\"would_14030\":1}",
+          "{\"line\":\"wagonprepare force (switch on): 3 wagoners, visits left 0, situation exited, meta-autonomy off 0; every visit failed but kept 0, exited by the fix 1, errors 0; verdict: NOBUG\",\"fixed_13200\":1}"
+        ]
+      },
+      "\"wagonprepare\":false": {
+        "match": [
+          "{\"wagonprepare\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wagonprepare\":true}"
+        ]
+      },
+      "\"wagonprepare\":true": {
+        "match": [
+          "{\"wagonprepare\":true}"
+        ],
+        "noMatch": [
+          "{\"wagonprepare\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wagonprepare result (switch off): would 14030=1, would timeout 14031=0, fixed 13200=0, fixed timeout 13201=0, errors 13204=0, from save 13202=0, polls 13203=2"
+        ],
+        "noMatch": [
+          "wagonprepare result (switch on): would 14030=1, would timeout 14031=0, fixed 13200=1, fixed timeout 13201=0, errors 13204=0, from save 13202=0, polls 13203=2",
+          "wagonprepare result (switch off): would 14030=0, would timeout 14031=0, fixed 13200=0, fixed timeout 13201=0, errors 13204=0, from save 13202=0, polls 13203=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wagonprepare result (switch on): would 14030=1, would timeout 14031=0, fixed 13200=1, fixed timeout 13201=0, errors 13204=0, from save 13202=0, polls 13203=2"
+        ],
+        "noMatch": [
+          "wagonprepare result (switch off): would 14030=1, would timeout 14031=0, fixed 13200=0, fixed timeout 13201=0, errors 13204=0, from save 13202=0, polls 13203=2",
+          "wagonprepare result (switch on): would 14030=1, would timeout 14031=0, fixed 13200=1, fixed timeout 13201=0, errors 13204=2, from save 13202=0, polls 13203=2",
+          "wagonprepare result (switch on): would 14030=1, would timeout 14031=0, fixed 13200=0, fixed timeout 13201=0, errors 13204=0, from save 13202=0, polls 13203=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,224 +274082,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "wagonprepare-force",
-    "bug": "When every Welcome Wagon visit fails, WelcomeWagonSituation stays in Prepare for good (empty OnRouteFailure, no alarm) and its 2-3 NPC neighbours keep AllowedToRunMetaAutonomy off until the next move-in (docs/2502)",
-    "fix": "ts3fixes WagonPrepare.cs: wagonprepare (default on, EA bug fix), docs/2502",
-    "save": "Baseline-BP-Spring (active household with a home lot and NPC neighbours at home nearby)",
-    "note": "Case trace: Prepare.Init sets AllowedToRunMetaAutonomy false on each wagoner and forces WelcomeWagonVisitLot with OnSimRoutedToLot (-> Wait) and an empty OnRouteFailure; Prepare has no alarm and the flag returns only in the root's CleanUp, so after all visits fail nothing leaves Prepare. The force step runs EA's Create and the private WaitToStart.Start (Prepare.Init picks the neighbours), then EA's RemoveAllInteractionsFromThisSituation so no visit is left (the all-failed case), and one pass of the fix's poll; setup fails the job if Prepare does not start or a visit stays queued. Evening hour so neighbours are at home; clock paused between steps. The timeout case (13201, would 14031) is not forced. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 14030 up, still in Prepare with meta-autonomy off; on fixed 13200 up, exited and the flag back on; errors 13204 = 0.",
-    "switches": [
-      "wagonprepare"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 20
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "evening: NPC neighbours at home (Prepare needs IsAtHome)"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "paused"
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "no alarm or queue runs between setup and trigger"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wagonprepare": false
-        },
-        "mustMatch": "\"wagonprepare\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "wagonprepare_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's Create + WaitToStart.Start (Prepare picks NPC neighbours, forces visits), EA's cancel of every visit"
-      },
-      {
-        "cmd": "wagonprepare_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: one pass of the fix's poll"
-      },
-      {
-        "cmd": "wagonprepare_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "wagonprepare_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: exit the situation if still there"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WagonPrepareCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wagonprepare": true
-        },
-        "mustMatch": "\"wagonprepare\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "wagonprepare_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's Create + WaitToStart.Start (Prepare picks NPC neighbours, forces visits), EA's cancel of every visit"
-      },
-      {
-        "cmd": "wagonprepare_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: one pass of the fix's poll"
-      },
-      {
-        "cmd": "wagonprepare_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "wagonprepare_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: exit the situation if still there"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WagonPrepareCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wagonprepare": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "wagonprepare": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "wagonprepare_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "exit the forced situation"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        }
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"wagonprepare force (switch off): 3 wagoners, visits left 0, situation in Prepare, meta-autonomy off 3; every visit failed but kept 1, exited by the fix 0, errors 0; verdict: BROKEN\",\"would_14030\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"wagonprepare force (switch on): 3 wagoners, visits left 0, situation exited, meta-autonomy off 0; every visit failed but kept 0, exited by the fix 1, errors 0; verdict: FIXED\",\"fixed_13200\":1}",
-          "{\"line\":\"wagonprepare force (switch off): 3 wagoners, visits left 0, situation in Prepare, meta-autonomy off 3; every visit failed but kept 1, exited by the fix 0, errors 0; verdict: NOBUG\",\"would_14030\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"wagonprepare force (switch on): 3 wagoners, visits left 0, situation exited, meta-autonomy off 0; every visit failed but kept 0, exited by the fix 1, errors 0; verdict: FIXED\",\"fixed_13200\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"wagonprepare force (switch off): 3 wagoners, visits left 0, situation in Prepare, meta-autonomy off 3; every visit failed but kept 1, exited by the fix 0, errors 0; verdict: BROKEN\",\"would_14030\":1}",
-          "{\"line\":\"wagonprepare force (switch on): 3 wagoners, visits left 0, situation exited, meta-autonomy off 0; every visit failed but kept 0, exited by the fix 1, errors 0; verdict: NOBUG\",\"fixed_13200\":1}"
-        ]
-      },
-      "\"wagonprepare\":false": {
-        "match": [
-          "{\"wagonprepare\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"wagonprepare\":true}"
-        ]
-      },
-      "\"wagonprepare\":true": {
-        "match": [
-          "{\"wagonprepare\":true}"
-        ],
-        "noMatch": [
-          "{\"wagonprepare\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "wagonprepare result (switch off): would 14030=1, would timeout 14031=0, fixed 13200=0, fixed timeout 13201=0, errors 13204=0, from save 13202=0, polls 13203=2"
-        ],
-        "noMatch": [
-          "wagonprepare result (switch on): would 14030=1, would timeout 14031=0, fixed 13200=1, fixed timeout 13201=0, errors 13204=0, from save 13202=0, polls 13203=2",
-          "wagonprepare result (switch off): would 14030=0, would timeout 14031=0, fixed 13200=0, fixed timeout 13201=0, errors 13204=0, from save 13202=0, polls 13203=2"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "wagonprepare result (switch on): would 14030=1, would timeout 14031=0, fixed 13200=1, fixed timeout 13201=0, errors 13204=0, from save 13202=0, polls 13203=2"
-        ],
-        "noMatch": [
-          "wagonprepare result (switch off): would 14030=1, would timeout 14031=0, fixed 13200=0, fixed timeout 13201=0, errors 13204=0, from save 13202=0, polls 13203=2",
-          "wagonprepare result (switch on): would 14030=1, would timeout 14031=0, fixed 13200=1, fixed timeout 13201=0, errors 13204=2, from save 13202=0, polls 13203=2",
-          "wagonprepare result (switch on): would 14030=1, would timeout 14031=0, fixed 13200=0, fixed timeout 13201=0, errors 13204=0, from save 13202=0, polls 13203=2"
-        ]
-      }
-    }
   }
 ]
