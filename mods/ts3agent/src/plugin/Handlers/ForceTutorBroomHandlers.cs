@@ -73,35 +73,54 @@ namespace Ts3Agent
 
         static bool FtubRealTutor(int pair) { return FtubTutors(pair) && FtubLesson(pair) != null && sFtubSims[pair * 2].SynchronizationLevel == Sim.SyncLevel.Routed; }
 
-        // Both tutors wait: the first pupil's lesson is taken out of the queue, the second tutor's order is cancelled, both as a player does it.
-        static void FtubEnd(Dictionary<string, object> r)
-        {
-            bool ready = FtubRealTutor(0) && FtubRealTutor(1) && sFtubSims[3].CurrentInteraction == sFtubBusy;
-            r["ready"] = ready;
-            if (!ready) { r["why"] = "tutors wait " + FtubRealTutor(0) + " and " + FtubRealTutor(1) + ", second pupil busy with the test's order " + (sFtubSims[3].CurrentInteraction == sFtubBusy) + " (setup failure, no verdict)"; return; }
-            sFtubSims[1].InteractionQueue.CancelInteraction(FtubLesson(0).Id, ExitReason.UserCanceled);
-            sFtubSims[2].InteractionQueue.CancelInteraction(sFtubSims[2].CurrentInteraction.Id, ExitReason.UserCanceled);
-            sFtubEnded = true;
-            sFtubSeen = null;
-            Simulator.AddObject(new OneShotFunctionTask(delegate { FtubSee(); }));
-        }
-
-        // What it is five sim-minutes later (EA looks once a minute). Read later, a need may have driven the tutor off or the lesson may be over.
+        // Each pair by itself, in the tick in which its tutor waits: the first pupil's lesson is taken out of the queue, the second tutor's order is
+        // cancelled, both as a player does it. Seconds later a tutor may have given up by himself, and that already breaks off what his pupil does.
+        // What it is five sim-minutes after that is noted here (EA looks once a minute). Read later, a need may have driven the tutor off.
         static bool sFtubWaits, sFtubCut, sFtubLesson;
-        static string sFtubSeen, sFtubWhy;
-        static void FtubSee()
+        static readonly bool[] sFtubDid = new bool[2], sFtubNoted = new bool[2];
+        static string sFtubSeen, sFtubWhy, sFtubLost = "";
+
+        static void FtubPairs()
         {
             Sim tutor = sFtubSims[0];
             DateAndTime start = SimClock.CurrentTime();
-            sFtubWhy = "";
-            while (sFtubEnded && sFtubSims[0] == tutor && SimClock.ElapsedTime(TimeUnit.Minutes, start) < 5f)
+            DateAndTime[] at = new DateAndTime[2];
+            string first = "";
+            while (sFtubSet && sFtubSims[0] == tutor && !(sFtubNoted[0] && sFtubNoted[1]) && SimClock.ElapsedTime(TimeUnit.Hours, start) < 4f)  // our number
             {
-                if (sFtubWhy == "" && tutor.ExitReason != ExitReason.None) sFtubWhy = tutor.ExitReason + " after " + SimClock.ElapsedTime(TimeUnit.Minutes, start) + " sim-min";
+                Sim pupil = sFtubSims[3];
+                if (!sFtubDid[1] && sFtubLost == "" && pupil.CurrentInteraction != sFtubBusy)
+                    sFtubLost = "second pupil lost the test's order after " + SimClock.ElapsedTime(TimeUnit.Minutes, start) + " sim-min, exit reason " + pupil.ExitReason + ", second tutor there " + FtubTutors(1) + ", ";
+                for (int k = 0; k < 2; k++)
+                {
+                    if (!sFtubDid[k] && FtubRealTutor(k) && (k == 0 || pupil.CurrentInteraction == sFtubBusy))
+                    {
+                        sFtubDid[k] = true; at[k] = SimClock.CurrentTime();
+                        if (k == 0) sFtubSims[1].InteractionQueue.CancelInteraction(FtubLesson(0).Id, ExitReason.UserCanceled);
+                        else sFtubSims[2].InteractionQueue.CancelInteraction(sFtubSims[2].CurrentInteraction.Id, ExitReason.UserCanceled);
+                    }
+                    else if (sFtubDid[k] && !sFtubNoted[k])
+                    {
+                        if (k == 0 && first == "" && tutor.ExitReason != ExitReason.None) first = tutor.ExitReason + " after " + SimClock.ElapsedTime(TimeUnit.Minutes, at[0]) + " sim-min";
+                        if (SimClock.ElapsedTime(TimeUnit.Minutes, at[k]) < 5f) continue;
+                        if (k == 0) sFtubWaits = FtubTutors(0);
+                        else { sFtubCut = pupil.CurrentInteraction != sFtubBusy; sFtubLesson = FtubLesson(1) != null; }
+                        sFtubNoted[k] = true;
+                    }
+                }
                 Simulator.Sleep(0u);
             }
-            if (!sFtubEnded || sFtubSims[0] != tutor) return;
-            sFtubWaits = FtubTutors(0); sFtubCut = sFtubSims[3].CurrentInteraction != sFtubBusy; sFtubLesson = FtubLesson(1) != null;
-            sFtubSeen = "first tutor's exit reason " + (sFtubWhy == "" ? "none" : sFtubWhy) + ", second pupil does " + (sFtubSims[3].CurrentInteraction == null ? "nothing" : sFtubSims[3].CurrentInteraction.GetType().Name);
+            if (sFtubSims[0] != tutor || !(sFtubNoted[0] && sFtubNoted[1])) return;
+            sFtubSeen = "first tutor's exit reason " + (first == "" ? "none" : first) + ", second pupil does " + (sFtubSims[3].CurrentInteraction == null ? "nothing" : sFtubSims[3].CurrentInteraction.GetType().Name);
+        }
+
+        static void FtubEnd(Dictionary<string, object> r)
+        {
+            if (!(sFtubDid[0] && sFtubDid[1]))
+                throw new McpException("setup: the two tutors have not both waited yet (done " + sFtubDid[0] + " and " + sFtubDid[1] + "; " + sFtubLost + "tutors wait " + FtubRealTutor(0) + " and " + FtubRealTutor(1) + ", second pupil busy with the test's order "
+                    + (sFtubSims[3].CurrentInteraction == sFtubBusy) + ")");
+            r["ready"] = true;
+            sFtubEnded = true;
         }
 
         // Every tick until the spectator is on his way to the jar: then the rider is gone. At most three sim-hours.
@@ -203,6 +222,7 @@ namespace Ts3Agent
                     foreach (InteractionInstance i in tutor.InteractionQueue.InteractionList) if (i != null && i.Target is TutorObject) sFtubT[k] = (TutorObject)i.Target;
                     if (sFtubT[k] == null) throw new McpException("the tutor does not take the order (setup failure)");
                 }
+                Simulator.AddObject(new OneShotFunctionTask(delegate { FtubPairs(); }));
                 return;
             }
             Type watch = typeof(MagicBroomArena).GetNestedType("WatchStuntRide", kFtubAll);
@@ -243,6 +263,8 @@ namespace Ts3Agent
             Array.Clear(sFtubSims, 0, 4); Array.Clear(sFtubT, 0, 2);
             sFtubBusy = null; sFtubArena = null; sFtubRider = null; sFtubChance = null; sFtubEnded = sFtubLeft = sFtubMoney = false;
             sFtubSet = false; sFtubBase = null;
+            sFtubSeen = null; sFtubLost = "";
+            Array.Clear(sFtubDid, 0, 2); Array.Clear(sFtubNoted, 0, 2);
         }
     }
 }
