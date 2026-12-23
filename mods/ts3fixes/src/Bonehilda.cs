@@ -71,7 +71,7 @@ namespace Ts3Fixes
                 Patch(typeof(BonehildaSituation), "ReturnToBox", Type.EmptyTypes, typeof(BonWorkHook), "BoxHook", "BoxOrig");
                 Patch(typeof(BonehildaSituation.Working), "Init", new Type[] { typeof(BonehildaSituation) }, typeof(BonInitHook), "InitHook", "InitOrig");
             }
-            if (sit) Patch(typeof(BonehildaSituation), "OnParticipantDeleted", new Type[] { typeof(Sim) }, typeof(BonGoneHook), "GoneHook", "GoneOrig");
+            if (sit) Patch(typeof(Situation), "NotifyParticipantDeleted", new Type[] { typeof(Sim) }, typeof(BonGoneHook), "GoneHook", "GoneOrig");
             if (orphan || sit)
             {
                 World.OnWorldLoadFinishedEventHandler -= BonWorldLoaded;
@@ -262,18 +262,19 @@ namespace Ts3Fixes
         }
 
         // ---- bonehildasituation ----
+        // On EA's caller of OnParticipantDeleted: that method is empty for her, and Patch refuses empty bodies (the game inlines them, docs/293)
         public class BonGoneHook
         {
             public void GoneHook(Sim participant)
             {
                 GoneOrig(participant);
-                BonehildaSituation sit = (BonehildaSituation)(object)this;
-                if (participant == null || sit.Bonehilda != participant) return;
+                BonehildaSituation sit = (object)this as BonehildaSituation;
+                if (sit == null || participant == null || sit.Bonehilda != participant) return;
                 try { if (BonOn("bonehildasituation", kBonSit)) sit.Exit(); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kBonSit + 2]++; }
             }
-            public void GoneOrig(Sim participant) { } // BonehildaSituation.OnParticipantDeleted
+            public void GoneOrig(Sim participant) { } // Situation.NotifyParticipantDeleted
         }
 
         // ---- saves ----

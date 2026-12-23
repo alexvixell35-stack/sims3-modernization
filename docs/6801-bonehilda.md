@@ -55,7 +55,8 @@ Fix:
 `Situation.sAllSituations` gains one entry per outing, each holding a destroyed Sim. EA walks the list at build mode exit, household
 switch, age-up and parties, and root situations are saved.
 
-Fix: the situation ends when its Bonehilda is destroyed. At load, situations whose Bonehilda is gone are ended.
+Fix: the situation ends when its Bonehilda is destroyed. The hook is on EA's `Situation.NotifyParticipantDeleted`, which `Sim.Dispose` calls for every
+situation. Until 2026-12-23 it was on the empty `OnParticipantDeleted`; `Patch` refuses empty bodies (docs/293), so that hook never went in. At load, situations whose Bonehilda is gone are ended.
 
 Siblings, all root situations with an empty `OnParticipantDeleted`: `AgeUpNpcSituation`, `ImprovedProtestSituation` and
 `OrientationSituation` end themselves in their last state; `TestSituation` is debug only. Bonehilda's was the only one with no `Exit`.
