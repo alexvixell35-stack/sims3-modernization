@@ -15737,6 +15737,26 @@
       "what": "tutorwait 115310-115312, broomtipgone 115313-115315, the rest spare",
       "at": "2026-12-23T13:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12252",
+      "kind": "doc",
+      "from": 12252,
+      "to": 12252,
+      "by": "mail-school-build-1222",
+      "what": "partytripend, foreignvisittrip, svctravelreorder",
+      "at": "2026-12-23T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-115250",
+      "kind": "fixes",
+      "from": 115250,
+      "to": 115279,
+      "by": "mail-school-build-1222",
+      "what": "partytripend 115250-115252, foreignvisittrip 115253-115255, svctravelreorder 115256-115258, the rest spare",
+      "at": "2026-12-23T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -248,6 +248,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpacesimpay value="True" />
     <kTutorwait value="True" />
     <kBroomtipgone value="True" />
+    <kPartytripend value="True" />
+    <kForeignvisittrip value="True" />
+    <kSvctravelreorder value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

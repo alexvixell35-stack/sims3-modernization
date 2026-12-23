@@ -443,3 +443,7 @@ magnetroof_force,ForceMoodlets4Handlers,Live,none: EA's lightning order is run f
 spacesimpay_force,ForceSpaceRidePayHandlers,Live,"none: a space simulator is placed beside a townsperson on a community lot and EA's ride order is given (docs/12253 repro)",stress,"a townsperson with money on a community lot without an owner",handler,live
 tutorwait_force,ForceTutorBroomHandlers,Live,none: two pairs of NPCs are sent to tutor and one side drops out (docs/12254 repro),stress,,handler,none
 broomtipgone_force,ForceTutorBroomHandlers,Live,none: the active Sim watches at a broom arena made for the test and its rider is taken away (docs/12254 repro),stress,,handler,none
+tripedges_trip,ForceTripEdgesHandlers,Live,none: books a visit from abroad / orders a repairman / starts a party abroad / counts (docs/12252 save and trip tests),stress,,handler,live
+partytripend_force,ForceTripEdgesHandlers,Live,none: a party with one guest is set up and our step before the way home is called (docs/12252 repro),stress,,handler,none
+foreignvisittrip_force,ForceTripEdgesHandlers,Live,none: a visit from abroad is booked and EA's step before a trip is called (docs/12252 repro),stress,,handler,none
+svctravelreorder_force,ForceTripEdgesHandlers,Live,none: a repairman is ordered and EA's step before a change of worlds is called (docs/12252 repro),stress,,handler,none

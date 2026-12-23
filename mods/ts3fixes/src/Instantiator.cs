@@ -231,6 +231,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kMagnetroof = true;  // ON by default (EA bug fix); magnetroof (docs/12251): the bolt of Lightning Magnet does not strike while the Sim is indoors or in a rabbit hole
         [Tunable] public static bool kTutorwait = true;  // ON by default (EA bug fix); tutorwait (docs/12254): school tutoring: tutor and pupil notice when the other one drops out
         [Tunable] public static bool kBroomtipgone = true;  // ON by default (EA bug fix); broomtipgone (docs/12254): nobody pays a broom rider who left while the spectator walked to the tip jar
+        [Tunable] public static bool kPartytripend = true;  // ON by default (EA bug fix); partytripend (docs/12252): a party that is on when a trip or term ends gets its result
+        [Tunable] public static bool kForeignvisittrip = true;  // ON by default (EA bug fix); foreignvisittrip (docs/12252): a visit booked with friends from abroad outlives a trip
+        [Tunable] public static bool kSvctravelreorder = true;  // ON by default (EA bug fix); svctravelreorder (docs/12252): a repairman or a pizza on the way when the family leaves is ordered again
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

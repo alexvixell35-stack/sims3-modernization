@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro svctravelreorder-force (2026-12-23): svctravelreorder off then on (runtime switch, default on): EA's step before a change of worlds that takes the service Sims away; off = BROKEN (would 115256), on = FIXED (fixed 115257). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-svctravelreorder",
+      "note": "[est 8 min] svctravelreorder off then on (runtime switch, default on): EA's step before a change of worlds that takes the service Sims away; off = BROKEN (would 115256), on = FIXED (fixed 115257).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "svctravelreorder-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSvctravelreorder(, |$)": 1,
+        "^ts3fixes: svctravelreorder result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: svctravelreorder result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: svctravelreorder result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSvctravelreorder(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSvctravelreorder, kZzz",
+            "ts3fixes: settings on: kSvctravelreorder"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSvctravelreorderX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: svctravelreorder result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: svctravelreorder result (switch off): would 115256=1, fixed 115257=0, errors 115258=0"
+          ],
+          "noMatch": [
+            "ts3fixes: svctravelreorder result (switch off): would 115256=0, fixed 115257=0, errors 115258=0",
+            "ts3fixes: svctravelreorder result (switch on): would 115256=1, fixed 115257=1, errors 115258=0",
+            "svctravelreorder result (switch off): would 115256=1, fixed 115257=0, errors 115258=0"
+          ]
+        },
+        "^ts3fixes: svctravelreorder result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: svctravelreorder result (switch on): would 115256=1, fixed 115257=1, errors 115258=0"
+          ],
+          "noMatch": [
+            "ts3fixes: svctravelreorder result (switch on): would 115256=1, fixed 115257=0, errors 115258=0",
+            "ts3fixes: svctravelreorder result (switch off): would 115256=1, fixed 115257=0, errors 115258=0",
+            "svctravelreorder result (switch on): would 115256=1, fixed 115257=1, errors 115258=0"
+          ]
+        },
+        "^ts3fixes: svctravelreorder result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: svctravelreorder result (switch on): would 115256=1, fixed 115257=1, errors 115258=2"
+          ],
+          "noMatch": [
+            "ts3fixes: svctravelreorder result (switch on): would 115256=1, fixed 115257=1, errors 115258=0",
+            "ts3fixes: svctravelreorder result (switch off): would 115256=1, fixed 115257=0, errors 115258=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

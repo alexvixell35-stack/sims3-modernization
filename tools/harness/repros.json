@@ -329685,5 +329685,1024 @@
         ]
       }
     }
+  },
+  {
+    "id": "partytripend-force",
+    "bug": "the result of a party (notice, moodlet, score, the event \"party over\") is given only when the guests or the hosts leave the lot. The way home takes the host out of the world, and then the party just stops (docs/12252)",
+    "fix": "ts3fixes TripEdges.cs: partytripend (default on, EA bug fix), docs/12252",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A trip or a university term ends while your Sim gives a party. Trips end by themselves, so a party on the last evening is enough. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115250 up). on: 'verdict: FIXED' (fixed 115251 up). errors 115252 = 0.",
+    "switches": [
+      "partytripend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partytripend": false
+        },
+        "mustMatch": "\"partytripend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "partytripend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: the active Sim gives a party, one guest is there"
+      },
+      {
+        "cmd": "partytripend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: our step before the way home runs, then the party is ended as EA does it when the host is taken away"
+      },
+      {
+        "cmd": "partytripend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartytripendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partytripend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partytripend": true
+        },
+        "mustMatch": "\"partytripend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "partytripend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: the active Sim gives a party, one guest is there"
+      },
+      {
+        "cmd": "partytripend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: our step before the way home runs, then the party is ended as EA does it when the host is taken away"
+      },
+      {
+        "cmd": "partytripend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartytripendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partytripend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partytripend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partytripend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "partytripend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"partytripend force (switch off): the party is over True, got a result False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partytripend force (switch on): the party is over True, got a result False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"partytripend force (switch off): the party is over True, got a result False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"partytripend force (switch on): the party is over True, got a result False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partytripend force (switch off): the party is over True, got a result False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"partytripend force (switch on): the party is over True, got a result False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"partytripend\":false": {
+        "match": [
+          "{\"partytripend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"partytripend\":true}"
+        ]
+      },
+      "\"partytripend\":true": {
+        "match": [
+          "{\"partytripend\":true}"
+        ],
+        "noMatch": [
+          "{\"partytripend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "partytripend result (switch off): would 115250=1, fixed 115251=0, errors 115252=0"
+        ],
+        "noMatch": [
+          "partytripend result (switch on): would 115250=1, fixed 115251=1, errors 115252=0",
+          "partytripend result (switch off): would 115250=0, fixed 115251=0, errors 115252=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partytripend result (switch on): would 115250=1, fixed 115251=1, errors 115252=0"
+        ],
+        "noMatch": [
+          "partytripend result (switch off): would 115250=1, fixed 115251=0, errors 115252=0",
+          "partytripend result (switch on): would 115250=1, fixed 115251=1, errors 115252=2",
+          "partytripend result (switch on): would 115250=1, fixed 115251=0, errors 115252=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "foreignvisittrip-force",
+    "bug": "before each trip EA ends every visit from abroad, so that no guest is left in town. This also ends visits that are only booked and have no guest yet, without a word (docs/12252)",
+    "fix": "ts3fixes TripEdges.cs: foreignvisittrip (default on, EA bug fix), docs/12252",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: You invite friends from abroad for 9:00, travel before that and come home at the same hour, because the time at home stands still. Nobody comes. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115253 up). on: 'verdict: FIXED' (fixed 115254 up). errors 115255 = 0.",
+    "switches": [
+      "foreignvisittrip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignvisittrip": false
+        },
+        "mustMatch": "\"foreignvisittrip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "foreignvisittrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a visit from abroad is booked for tomorrow morning or later"
+      },
+      {
+        "cmd": "foreignvisittrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: EA's step before a trip that ends all visits from abroad"
+      },
+      {
+        "cmd": "foreignvisittrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignvisittripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foreignvisittrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignvisittrip": true
+        },
+        "mustMatch": "\"foreignvisittrip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "foreignvisittrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a visit from abroad is booked for tomorrow morning or later"
+      },
+      {
+        "cmd": "foreignvisittrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: EA's step before a trip that ends all visits from abroad"
+      },
+      {
+        "cmd": "foreignvisittrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignvisittripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foreignvisittrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignvisittrip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignvisittrip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "foreignvisittrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"foreignvisittrip force (switch off): booked visits 0 (none); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foreignvisittrip force (switch on): booked visits 0 (none); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"foreignvisittrip force (switch off): booked visits 0 (none); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"foreignvisittrip force (switch on): booked visits 0 (none); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foreignvisittrip force (switch off): booked visits 0 (none); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"foreignvisittrip force (switch on): booked visits 0 (none); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"foreignvisittrip\":false": {
+        "match": [
+          "{\"foreignvisittrip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"foreignvisittrip\":true}"
+        ]
+      },
+      "\"foreignvisittrip\":true": {
+        "match": [
+          "{\"foreignvisittrip\":true}"
+        ],
+        "noMatch": [
+          "{\"foreignvisittrip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foreignvisittrip result (switch off): would 115253=1, fixed 115254=0, errors 115255=0"
+        ],
+        "noMatch": [
+          "foreignvisittrip result (switch on): would 115253=1, fixed 115254=1, errors 115255=0",
+          "foreignvisittrip result (switch off): would 115253=0, fixed 115254=0, errors 115255=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "foreignvisittrip result (switch on): would 115253=1, fixed 115254=1, errors 115255=0"
+        ],
+        "noMatch": [
+          "foreignvisittrip result (switch off): would 115253=1, fixed 115254=0, errors 115255=0",
+          "foreignvisittrip result (switch on): would 115253=1, fixed 115254=1, errors 115255=2",
+          "foreignvisittrip result (switch on): would 115253=1, fixed 115254=0, errors 115255=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "svctravelreorder-force",
+    "bug": "an order is crossed off as soon as the worker is made, and the start of a trip takes the worker away (docs/12252)",
+    "fix": "ts3fixes TripEdges.cs: svctravelreorder (default on, EA bug fix), docs/12252",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: You call the repairman or order a pizza and leave on a trip before he is there. Back home nobody comes. No money was taken. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115256 up). on: 'verdict: FIXED' (fixed 115257 up). errors 115258 = 0.",
+    "switches": [
+      "svctravelreorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svctravelreorder": false
+        },
+        "mustMatch": "\"svctravelreorder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "svctravelreorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a repairman is ordered and on his way"
+      },
+      {
+        "cmd": "svctravelreorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: EA's step before a change of worlds that takes the service Sims away"
+      },
+      {
+        "cmd": "svctravelreorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvctravelreorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "svctravelreorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svctravelreorder": true
+        },
+        "mustMatch": "\"svctravelreorder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "svctravelreorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a repairman is ordered and on his way"
+      },
+      {
+        "cmd": "svctravelreorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: EA's step before a change of worlds that takes the service Sims away"
+      },
+      {
+        "cmd": "svctravelreorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvctravelreorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "svctravelreorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svctravelreorder": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "svctravelreorder": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "svctravelreorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"svctravelreorder force (switch off): repairman on the way False, ordered False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"svctravelreorder force (switch on): repairman on the way False, ordered False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"svctravelreorder force (switch off): repairman on the way False, ordered False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"svctravelreorder force (switch on): repairman on the way False, ordered False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"svctravelreorder force (switch off): repairman on the way False, ordered False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"svctravelreorder force (switch on): repairman on the way False, ordered False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"svctravelreorder\":false": {
+        "match": [
+          "{\"svctravelreorder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"svctravelreorder\":true}"
+        ]
+      },
+      "\"svctravelreorder\":true": {
+        "match": [
+          "{\"svctravelreorder\":true}"
+        ],
+        "noMatch": [
+          "{\"svctravelreorder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "svctravelreorder result (switch off): would 115256=1, fixed 115257=0, errors 115258=0"
+        ],
+        "noMatch": [
+          "svctravelreorder result (switch on): would 115256=1, fixed 115257=1, errors 115258=0",
+          "svctravelreorder result (switch off): would 115256=0, fixed 115257=0, errors 115258=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "svctravelreorder result (switch on): would 115256=1, fixed 115257=1, errors 115258=0"
+        ],
+        "noMatch": [
+          "svctravelreorder result (switch off): would 115256=1, fixed 115257=0, errors 115258=0",
+          "svctravelreorder result (switch on): would 115256=1, fixed 115257=1, errors 115258=2",
+          "svctravelreorder result (switch on): would 115256=1, fixed 115257=0, errors 115258=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripedges-save",
+    "bug": "A visit that was kept over the step before a trip has to be there after a save and a load, and the order too (docs/12252)",
+    "fix": "ts3fixes TripEdges.cs: all three switches on (their default), docs/12252",
+    "save": "Baseline-BP-Spring",
+    "note": "Save-relevant: has to pass before the merge. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "Before and after the load: one visit with one guest and a host, the repairman ordered or on his way; no script error.",
+    "switches": [
+      "partytripend",
+      "foreignvisittrip",
+      "svctravelreorder"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partytripend": true,
+          "foreignvisittrip": true,
+          "svctravelreorder": true
+        },
+        "waitS": 1,
+        "note": "all three on"
+      },
+      {
+        "cmd": "tripedges_trip",
+        "args": {
+          "op": "book"
+        },
+        "waitS": 3,
+        "note": "a visit from abroad is booked"
+      },
+      {
+        "cmd": "tripedges_trip",
+        "args": {
+          "op": "kill"
+        },
+        "waitS": 3,
+        "note": "EA's step before a trip"
+      },
+      {
+        "cmd": "tripedges_trip",
+        "args": {
+          "op": "order"
+        },
+        "waitS": 3,
+        "note": "a repairman is ordered"
+      },
+      {
+        "cmd": "tripedges_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "before the save",
+        "mustMatch": "visits 1 \\(in \\d+ hours, guests 1, host True.*repairman ordered True"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-tripedges"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-tripedges.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-tripedges.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "tripedges_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "after the load",
+        "mustMatch": "visits 1 \\(in \\d+ hours, guests 1, host True.*repairman ordered True"
+      }
+    ],
+    "cleanup": [],
+    "regexCases": {
+      "visits 1 \\(in \\d+ hours, guests 1, host True.*repairman ordered True": {
+        "match": [
+          "{\"line\": \"tripedges count: visits 1 (in 30 hours, guests 1, host True, state WaitForPreparations), repairman ordered True, party moodlets none; counters party | visit | order: 0/1/0 | 0/1/0 | 0/1/0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripedges count: visits 0 (none), repairman ordered True, party moodlets none; counters party | visit | order: 0/1/0 | 0/1/0 | 0/1/0\"}",
+          "{\"line\": \"tripedges count: visits 1 (in 30 hours, guests 1, host True, state WaitForPreparations), repairman ordered False, party moodlets none; counters party | visit | order: 0/1/0 | 0/1/0 | 0/1/0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripedges-trip",
+    "bug": "A real trip with a booked visit and an order at home, and a party abroad when it ends (docs/12252)",
+    "fix": "ts3fixes TripEdges.cs: all three switches on (their default), docs/12252",
+    "save": "Baseline-BP-Spring",
+    "note": "Save-relevant, and the only one with a real trip: run it last and alone. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "At home: the visit is still booked, the repairman is ordered or on his way, a party moodlet is there; no script error. Look for the notice how the party was.",
+    "switches": [
+      "partytripend",
+      "foreignvisittrip",
+      "svctravelreorder"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partytripend": true,
+          "foreignvisittrip": true,
+          "svctravelreorder": true
+        },
+        "waitS": 1,
+        "note": "all three on"
+      },
+      {
+        "cmd": "tripedges_trip",
+        "args": {
+          "op": "book"
+        },
+        "waitS": 3,
+        "note": "a visit from abroad is booked"
+      },
+      {
+        "cmd": "tripedges_trip",
+        "args": {
+          "op": "order"
+        },
+        "waitS": 3,
+        "note": "a repairman is ordered"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "tripedges_trip",
+        "args": {
+          "op": "party"
+        },
+        "waitS": 5,
+        "note": "a party abroad"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "tripedges_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "at home",
+        "mustMatch": "visits 1 \\(in \\d+ hours, guests 1, host True.*repairman ordered True.*party moodlets Threw"
+      }
+    ],
+    "cleanup": [],
+    "regexCases": {
+      "visits 1 \\(in \\d+ hours, guests 1, host True.*repairman ordered True.*party moodlets Threw": {
+        "match": [
+          "{\"line\": \"tripedges count: visits 1 (in 30 hours, guests 1, host True, state WaitForPreparations), repairman ordered True, party moodlets ThrewAGreatParty; counters party | visit | order: 0/1/0 | 0/1/0 | 0/1/0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripedges count: visits 0 (none), repairman ordered True, party moodlets ThrewAGreatParty; counters party | visit | order: 0/1/0 | 0/1/0 | 0/1/0\"}",
+          "{\"line\": \"tripedges count: visits 1 (in 30 hours, guests 1, host True, state WaitForPreparations), repairman ordered False, party moodlets ThrewAGreatParty; counters party | visit | order: 0/1/0 | 0/1/0 | 0/1/0\"}",
+          "{\"line\": \"tripedges count: visits 1 (in 30 hours, guests 1, host True, state WaitForPreparations), repairman ordered True, party moodlets none; counters party | visit | order: 0/1/0 | 0/1/0 | 0/1/0\"}"
+        ]
+      }
+    }
   }
 ]
