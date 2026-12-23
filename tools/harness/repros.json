@@ -270679,6 +270679,202 @@
     ]
   },
   {
+    "id": "svcadultpet-force",
+    "bug": "PoliceSituation.GetNearestHouseholdAdultSim and FirefighterSituation's GetSimToScold pick from every Sim object on the lot that is a household member and young adult or above; a grown dog, cat or horse passes, so the officer talks to / lectures the pet and the firefighter scolds it (docs/2139)",
+    "fix": "ts3fixes SvcAdultPet.cs: svcadultpet (default on, restores EA intent), docs/2139",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: both pickers run one predicate per Sim object the lot query returns and have no later species test: the police picker returns the accepted object nearest to the officer, the firefighter picker a random accepted one, and the callers only test for null. The force step takes a grown animal of the active household (an adult dog made with EA's GeneticsPet.MakeRandomPet and instantiated on the home lot when the household has none; removed by undo) and calls the two predicates themselves on it: PoliceSituation.IsHouseholdAdultSim always, the firefighter's IsAdultSimFromServiceRequestingLot when the animal stands on its home lot (that predicate needs it). The hooks count inside the predicates.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28608 up; on fixed 28609 up; errors 28610 = 0.",
+    "switches": [
+      "svcadultpet"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcadultpet": false
+        },
+        "mustMatch": "\"svcadultpet\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "svcadultpet_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a grown animal of the active household in the world (an adult dog is made on the home lot if there is none)"
+      },
+      {
+        "cmd": "svcadultpet_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's police and firefighter household-adult predicates on that animal"
+      },
+      {
+        "cmd": "svcadultpet_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvcAdultPetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "svcadultpet_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "between the arms: remove the dog if setup made one",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcadultpet": true
+        },
+        "mustMatch": "\"svcadultpet\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "svcadultpet_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a grown animal of the active household in the world (an adult dog is made on the home lot if there is none)"
+      },
+      {
+        "cmd": "svcadultpet_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's police and firefighter household-adult predicates on that animal"
+      },
+      {
+        "cmd": "svcadultpet_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvcAdultPetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcadultpet": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "svcadultpet": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "svcadultpet_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the dog if setup made one"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"svcadultpet force (switch off): Rex Lee (Dog, Adult) as the household adult: police predicate accepts, firefighter predicate accepts; animal accepted 2, refused 0, errors 0; verdict: BROKEN\",\"would_28608\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"svcadultpet force (switch on): Rex Lee (Dog, Adult) as the household adult: police predicate refuses, firefighter predicate refuses; animal accepted 0, refused 2, errors 0; verdict: FIXED\",\"would_28608\":0}",
+          "{\"line\":\"svcadultpet force (switch off): Rex Lee (Dog, Adult) as the household adult: police predicate accepts, firefighter predicate accepts; animal accepted 2, refused 0, errors 0; verdict: NOBUG\",\"would_28608\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"svcadultpet force (switch on): Rex Lee (Dog, Adult) as the household adult: police predicate refuses, firefighter predicate refuses; animal accepted 0, refused 2, errors 0; verdict: FIXED\",\"would_28608\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"svcadultpet force (switch off): Rex Lee (Dog, Adult) as the household adult: police predicate accepts, firefighter predicate accepts; animal accepted 2, refused 0, errors 0; verdict: BROKEN\",\"would_28608\":1}",
+          "{\"line\":\"svcadultpet force (switch on): Rex Lee (Dog, Adult) as the household adult: police predicate refuses, firefighter predicate refuses; animal accepted 0, refused 2, errors 0; verdict: NOBUG\",\"would_28608\":0}"
+        ]
+      },
+      "\"svcadultpet\":false": {
+        "match": [
+          "{\"svcadultpet\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"svcadultpet\":true}"
+        ]
+      },
+      "\"svcadultpet\":true": {
+        "match": [
+          "{\"svcadultpet\":true}"
+        ],
+        "noMatch": [
+          "{\"svcadultpet\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "svcadultpet result (switch off): would 28608=1, fixed 28609=0, errors 28610=0"
+        ],
+        "noMatch": [
+          "svcadultpet result (switch on): would 28608=1, fixed 28609=1, errors 28610=0",
+          "svcadultpet result (switch off): would 28608=0, fixed 28609=0, errors 28610=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "svcadultpet result (switch on): would 28608=1, fixed 28609=1, errors 28610=0"
+        ],
+        "noMatch": [
+          "svcadultpet result (switch off): would 28608=1, fixed 28609=0, errors 28610=0",
+          "svcadultpet result (switch on): would 28608=1, fixed 28609=1, errors 28610=2",
+          "svcadultpet result (switch on): would 28608=1, fixed 28609=0, errors 28610=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,201 +274059,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "svcadultpet-force",
-    "bug": "PoliceSituation.GetNearestHouseholdAdultSim and FirefighterSituation's GetSimToScold pick from every Sim object on the lot that is a household member and young adult or above; a grown dog, cat or horse passes, so the officer talks to / lectures the pet and the firefighter scolds it (docs/2139)",
-    "fix": "ts3fixes SvcAdultPet.cs: svcadultpet (default on, restores EA intent), docs/2139",
-    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: both pickers run one predicate per Sim object the lot query returns and have no later species test: the police picker returns the accepted object nearest to the officer, the firefighter picker a random accepted one, and the callers only test for null. The force step takes a grown animal of the active household (an adult dog made with EA's GeneticsPet.MakeRandomPet and instantiated on the home lot when the household has none; removed by undo) and calls the two predicates themselves on it: PoliceSituation.IsHouseholdAdultSim always, the firefighter's IsAdultSimFromServiceRequestingLot when the animal stands on its home lot (that predicate needs it). The hooks count inside the predicates.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28608 up; on fixed 28609 up; errors 28610 = 0.",
-    "switches": [
-      "svcadultpet"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, Sims instantiated",
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "svcadultpet": false
-        },
-        "mustMatch": "\"svcadultpet\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "svcadultpet_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a grown animal of the active household in the world (an adult dog is made on the home lot if there is none)"
-      },
-      {
-        "cmd": "svcadultpet_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's police and firefighter household-adult predicates on that animal"
-      },
-      {
-        "cmd": "svcadultpet_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SvcAdultPetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "svcadultpet_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "between the arms: remove the dog if setup made one",
-        "waitS": 2
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "svcadultpet": true
-        },
-        "mustMatch": "\"svcadultpet\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "svcadultpet_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a grown animal of the active household in the world (an adult dog is made on the home lot if there is none)"
-      },
-      {
-        "cmd": "svcadultpet_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's police and firefighter household-adult predicates on that animal"
-      },
-      {
-        "cmd": "svcadultpet_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SvcAdultPetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "svcadultpet": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "svcadultpet": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "svcadultpet_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "remove the dog if setup made one"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"svcadultpet force (switch off): Rex Lee (Dog, Adult) as the household adult: police predicate accepts, firefighter predicate accepts; animal accepted 2, refused 0, errors 0; verdict: BROKEN\",\"would_28608\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"svcadultpet force (switch on): Rex Lee (Dog, Adult) as the household adult: police predicate refuses, firefighter predicate refuses; animal accepted 0, refused 2, errors 0; verdict: FIXED\",\"would_28608\":0}",
-          "{\"line\":\"svcadultpet force (switch off): Rex Lee (Dog, Adult) as the household adult: police predicate accepts, firefighter predicate accepts; animal accepted 2, refused 0, errors 0; verdict: NOBUG\",\"would_28608\":0}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"svcadultpet force (switch on): Rex Lee (Dog, Adult) as the household adult: police predicate refuses, firefighter predicate refuses; animal accepted 0, refused 2, errors 0; verdict: FIXED\",\"would_28608\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"svcadultpet force (switch off): Rex Lee (Dog, Adult) as the household adult: police predicate accepts, firefighter predicate accepts; animal accepted 2, refused 0, errors 0; verdict: BROKEN\",\"would_28608\":1}",
-          "{\"line\":\"svcadultpet force (switch on): Rex Lee (Dog, Adult) as the household adult: police predicate refuses, firefighter predicate refuses; animal accepted 0, refused 2, errors 0; verdict: NOBUG\",\"would_28608\":0}"
-        ]
-      },
-      "\"svcadultpet\":false": {
-        "match": [
-          "{\"svcadultpet\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"svcadultpet\":true}"
-        ]
-      },
-      "\"svcadultpet\":true": {
-        "match": [
-          "{\"svcadultpet\":true}"
-        ],
-        "noMatch": [
-          "{\"svcadultpet\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "svcadultpet result (switch off): would 28608=1, fixed 28609=0, errors 28610=0"
-        ],
-        "noMatch": [
-          "svcadultpet result (switch on): would 28608=1, fixed 28609=1, errors 28610=0",
-          "svcadultpet result (switch off): would 28608=0, fixed 28609=0, errors 28610=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "svcadultpet result (switch on): would 28608=1, fixed 28609=1, errors 28610=0"
-        ],
-        "noMatch": [
-          "svcadultpet result (switch off): would 28608=1, fixed 28609=0, errors 28610=0",
-          "svcadultpet result (switch on): would 28608=1, fixed 28609=1, errors 28610=2",
-          "svcadultpet result (switch on): would 28608=1, fixed 28609=0, errors 28610=0"
-        ]
-      }
-    }
   }
 ]
