@@ -10,6 +10,7 @@ namespace Ts3Fixes
     // venuedesireconst / venuedesirefn harness check (docs/3025). Read-only: EA's population math is pure for these calls.
     public static partial class Fixes
     {
+        delegate bool VdTryFn(int populationType, out DesireCurve curve);  // VenuePopulationCurveType as int, as in CurveHook
         // VenueDesireCalcCheck run: the curve-index rows (EA's TryGetDesireCurve mapping for all 16 types, downtown and full
         //   moon on and off), then live: for every public venue with a tuning and every hour 0-23, DesiredNumSims through the
         //   hooks against EA's own method (the hooks pass through while sVdBypass is set), bit for bit, and TryGetDesireCurve
@@ -54,16 +55,16 @@ namespace Ts3Fixes
                 }
                 if (tryCurve == null || seen.ContainsKey(t)) continue;
                 seen[t] = true;
-                Type pt = tryCurve.GetParameters()[0].ParameterType;
+                VdTryFn curve = (VdTryFn)Bind(typeof(VdTryFn), t, tryCurve);  // not Invoke: CurveHook sits on it
                 for (int k = 0; k < 16; k++)
                 {
-                    object[] a1 = { Enum.ToObject(pt, k), null }, a2 = { Enum.ToObject(pt, k), null };
-                    bool r1 = (bool)tryCurve.Invoke(t, a1), r2;
+                    DesireCurve d1, d2;
+                    bool r1 = curve(k, out d1), r2;
                     sVdBypass = true;
-                    try { r2 = (bool)tryCurve.Invoke(t, a2); }
+                    try { r2 = curve(k, out d2); }
                     finally { sVdBypass = false; }
                     compares++;
-                    if (r1 != r2 || !ReferenceEquals(a1[1], a2[1])) diffs++;
+                    if (r1 != r2 || !ReferenceEquals(d1, d2)) diffs++;
                 }
             }
             if (diffs > 0) { if (cst) c[kVdcErrors] += diffs; if (fn) c[kVdfErrors] += diffs; }
