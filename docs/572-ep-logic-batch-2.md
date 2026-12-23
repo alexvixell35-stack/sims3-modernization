@@ -146,6 +146,8 @@ the duplicate switch was removed and its slots 2620-2621 released.
 
 **Fix.** Run the same loop over the horse's traits, using EA's `GetScoreForTrait`.
 
+**Note (2026-12-14, docs/2038 §0).** simler90's core already tests `Horse.HasTrait` here. The hook replaces the body and returns the horse's sum itself (EA's method runs only when the switch is off), so with that core the score is the same, not doubled.
+
 ### §14 `wildhorsegender` (2632-2633, `WildHorseGenderCheck`) [verified]
 
 **Bug.** `WildHorseCreator.DecideGender` returns Female when `!RandomChance(kFemalePercent)`. That gives 20% mares, where the tuning says 80%.

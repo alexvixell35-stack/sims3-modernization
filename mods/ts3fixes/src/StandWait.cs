@@ -36,8 +36,8 @@ namespace Ts3Fixes
     // Nothing is teleported or skipped and no check is dropped; a wait whose plan also fails without people (locked door,
     // object in the way) keeps the game's wait.
     //
-    // Scope: standwaitfix covers Sims the player does not control; household and selected Sims (as waiter or as the
-    // pushed Sim) need standwaitfixhh as well. With the switches off the hooks only
+    // Scope: standwaitfix covers every Sim, household and selected too, as waiter or as the pushed Sim (docs/1024;
+    // standwaitfixhh no longer read). With the switches off the hooks only
     // count: blocked cycles, waits that ran to the timeout, and what the fix would have done (compare mode).
     // standwaitlog writes one line per wait that had blocked cycles. Counters 4300-4319. Check: StandWaitCheck.
     // A blocked cycle whose plan failed on a locked destination portal goes to StandWaitLocked.cs first (standwaitlocked,
@@ -117,6 +117,15 @@ namespace Ts3Fixes
                 // simpass (ShareLanes.cs, docs/686 §8.8) and clipwait (ClipWait.cs, §9), off by default: a wait that goes on past the grace with only Sims in the way ends
                 return SwfCycle(this, mRoutingSim, mInterruptedPath, failedBefore, CycleOrig(controller, userData)) && SpsObstacleCycle(this, mRoutingSim, mInterruptedPath)
                     && NpzCycle(this, mRoutingSim, mInterruptedPath) && ClwObstacleCycle(this, mRoutingSim, mInterruptedPath);  // nearportalclip (NearPortalClip.cs, docs/2012): near a portal at once
+            }
+
+            // CycleHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool CycleHook_v036(object controller, object userData)
+            {
+                bool failedBefore = SwfPlanFailed(mInterruptedPath);
+                // simpass (ShareLanes.cs, docs/686 §8.8) and clipwait (ClipWait.cs, §9), off by default: a wait that goes on past the grace with only Sims in the way ends
+                return SwfCycle(this, mRoutingSim, mInterruptedPath, failedBefore, CycleOrig(controller, userData)) && SpsObstacleCycle(this, mRoutingSim, mInterruptedPath)
+                    && ClwObstacleCycle(this, mRoutingSim, mInterruptedPath);
             }
             public bool CycleOrig(object controller, object userData) { return true; } // receives StandAndWaitCycleHandler's original body
 
@@ -245,7 +254,7 @@ namespace Ts3Fixes
                 if (st.Blocked > c[kSwfLongest]) c[kSwfLongest] = st.Blocked;
                 st.Plan = res.mType + " blocker " + res.mBlockerType;
 
-                bool fixOn = ShortcutOn("standwaitfix"), hhOn = ShortcutOn("standwaitfixhh");
+                bool fixOn = ShortcutOn("standwaitfix"), hhOn = true;  // docs/1024: wait resolution, no teleport, so every Sim (standwaitfixhh unused)
                 bool on = fixOn && SwfInScope(sim, hhOn);
                 st.On = on;
                 if (fixOn && !on) { st.Exempt = true; c[kSwfExempt]++; }
