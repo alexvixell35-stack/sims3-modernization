@@ -984,3 +984,7 @@ arcadeseat_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim plays from th
 gumballexact_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim refills a gumball machine made for the test (docs/12321 repro)",stress,,handler,live
 mummybearname_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim has a display case made for the test turn metals into something else (docs/12321 repro)",stress,,handler,live
 nanitescreen_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim makes nanites at a bot station made for the test and is stopped (docs/12321 repro)",stress,,handler,live
+guardasleep_force,ForcePetOrdersHandlers,Live,"none: EA's list of pets that can guard a kitty bag, for a family made for the test (docs/12316 repro)",stress,,handler,live
+borrowhorse_force,ForcePetOrdersHandlers,Live,"none: EA's test of the order to ask for a ride, on the horse of a family made for the test (docs/12316 repro)",stress,,handler,live
+lureempty_force,ForcePetOrdersHandlers,Live,"none: a test family's cat in a kitty bag, EA's list of lure orders (docs/12316 repro)",stress,,handler,live
+guardhouseroute_force,ForcePetOrdersHandlers,Live,"none: a test family's dog guards its house, the test breaks its walk to the door (docs/12316 repro)",stress,,handler,live

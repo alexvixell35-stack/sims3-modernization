@@ -144,6 +144,7 @@ namespace Ts3Fixes
                 case "boothrefund": return EpJoin(EpJoin(EpLive(typeof(ShcrPhotoHook), 0), EpLive(typeof(ShcrTesterHook), 0, "sShcrMaster", sShcrMaster, typeof(bool))), EpLive(typeof(ShcrWooHook), 0, "sShcrHooer", sShcrHooer, null));
                 case "borrowbed": return EpJoin(EpJoin(EpLive(typeof(ObsAsleepHook), 0), EpLive(typeof(ObsNapTestHook), 0)), EpLive(typeof(ObsSleepTestHook), 0));
                 case "botrepaironce": return EpLive(typeof(HrpBotHook), 0);
+                case "borrowhorse": return EpJoin(EpJoin(EpLive(typeof(PorAskHook), 0), EpLive(typeof(PorBorrowHook), 0)), EpLive(typeof(PorClosestHook), 0));
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerplace": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(BouncerRunHook), 1)), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerrole": return EpLive(typeof(B12BrHook), 3, "sBrDist", sBrDist, typeof(float), "sBrDist", sBrDist, "static");
@@ -573,6 +574,8 @@ namespace Ts3Fixes
                 case "grouptalkstale": return EpLive(typeof(GtHook), 2, "sGtField", sGtField, null, "sGtMembers", sGtMembers, "get");
                 case "grouptickets": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfsNameHook), 0), EpLive(typeof(SfsPayHook), 0)), EpLive(typeof(SfsPriceHook), 0)), EpLive(typeof(SfsStageHook), 0)), EpLive(typeof(SfsTestHook), 0)), EpLive(typeof(SfsTownHook), 0));
                 case "guestfoodleak": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
+                case "guardasleep": return EpLive(typeof(PorGuardHook), 0);
+                case "guardhouseroute": return EpLive(typeof(PorDoorHook), 0);
                 case "guitargnomeboost": return EpLive(typeof(BGgHook), 1);
                 case "gumballexact": return EpLive(typeof(ArxRefillHook), 0, "sArxPrice", sArxPrice, typeof(int), "sArxPrice", sArxPrice, "static");
                 case "gypsyfishpick": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3FishHook), 0, "sS3Fish", sS3Fish, null, "sS3Fish", sS3Fish, "static")), EpLive(typeof(S3RelicHook), 0));
@@ -774,6 +777,7 @@ namespace Ts3Fixes
                 case "magichomework": return EpLive(typeof(MgwHook), 0, "sMgwMagic", sMgwMagic, typeof(bool), "sMgwHalf", sMgwHalf, typeof(float), "sMgwHalf", sMgwHalf, "static");
                 case "magichomeworkreset": return EpLive(typeof(MgwHook), 0, "sMgwMagic", sMgwMagic, typeof(bool), "sMgwHalf", sMgwHalf, typeof(float), "sMgwHalf", sMgwHalf, "static");
                 case "magnetroof": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(M4dBoltHook), 0), EpLive(typeof(M4dFightHook), 0)), EpLive(typeof(M4dMirrorHook), 0)), EpLive(typeof(M4dRoutineHook), 0)), EpLive(typeof(M4dSonicHook), 0)), EpLive(typeof(M4dSwagHook), 0, "sM4dSwagSoh", sM4dSwagSoh, null)), EpLive(typeof(M4dWolfHook), 0));
+                case "lureempty": return EpLive(typeof(PorLureHook), 0);
                 case "maidactiveonly": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maidbonehildaquit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);

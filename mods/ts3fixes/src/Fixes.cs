@@ -940,6 +940,7 @@ namespace Ts3Fixes
             ApplySvcLeaveAlarm();  // docs/12100 (SvcLeaveAlarm.cs): svcleavealarm, off by default
             ApplyConsignReturn();   // docs/2099 (ConsignReturn.cs): consignreturnhh, off by default; swaps the four consignment OnPreReturnHome handlers only when on at load
             ApplyEarlyConsign();   // docs/12308 (EarlyConsign.cs): earlyconsign; guards the trip-home event, the four register hooks above call EcnBefore
+            ApplyPetOrders();  // PetOrders.cs (docs/12316): borrowhorse, guardasleep, guardhouseroute, lureempty, all ON, read per call
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -2357,6 +2358,7 @@ namespace Ts3Fixes
         // [116756-116765] proclaimwait / proclaimaway / lecturelisten (ProclaimFix.cs, docs/12315; block 116753-116782): would / fixed / errors each, in that order; 116765 proclaimwait: no answer came
         // [116846-116851] plumbobkeep / gemcutown (Hideouts1223.cs, docs/12319; block 116846-116875): would / fixed / errors each, in that order.
         // [116906-116920] arcadefx / gumballexact / mummybearname / nanitescreen / arcadeseat (ArcadeEffectsFix.cs, docs/12321; block 116906-116935): would / fixed / errors each, in that order.
+        // [116783-116812] docs/12316: used: 116783-116789 borrowhorse, 116790-116792 guardasleep, 116795-116798 guardhouseroute, 116800-116802 lureempty (PetOrders.cs)
         const int kCounterSlots = 116936;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -4738,6 +4740,10 @@ namespace Ts3Fixes
                 case "putawaydestroyhh": return Instantiator.kPutAwayDestroyHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "favfoodrange": return Instantiator.kFavFoodRange;  // EA bug fix, ON, Sims generated outside a player household (FoodFix.cs, docs/2044)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "borrowhorse": return Instantiator.kBorrowHorse;  // PetOrders.cs (docs/12316): a pregnant horse of another family is not offered to ride and never borrowed; a family member who swims is skipped when permission is asked, ON
+                case "guardasleep": return Instantiator.kGuardAsleep;  // PetOrders.cs (docs/12316): "Guard" on an object lists no sleeping pets, ON
+                case "guardhouseroute": return Instantiator.kGuardHouseRoute;  // PetOrders.cs (docs/12316): a pet whose walk to the front door broke off still guards the house, ON
+                case "lureempty": return Instantiator.kLureEmpty;  // PetOrders.cs (docs/12316): the cat in its bag gets no "Lure..." entry when nobody can be lured, ON
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "tubboombox": return Instantiator.kTubBoomBox;  // TubWooHoo.cs (docs/12306): the last Sim out of a hot tub only takes a boom box of his own household, ON
                 case "woohoopartnernext": return Instantiator.kWoohooPartnerNext;  // TubWooHoo.cs (docs/12306): the partner's half of a WooHoo in the all-in-one bathroom, leaf pile, hay stack and pet house comes next in the queue, ON

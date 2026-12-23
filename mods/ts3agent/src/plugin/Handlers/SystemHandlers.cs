@@ -220,6 +220,7 @@ namespace Ts3Agent
             RegisterForceEggHunt(); // ForceEggHuntHandlers.cs, repros eggcancelkeep-force, egghuntlate-force, egghuntlate-saveload (docs/12311)
             RegisterForceTubWooHoo(); // ForceTubWooHooHandlers.cs, forced repros docs/12306
             RegisterForceProclaim(); // ForceProclaimHandlers.cs, repros proclaimaway-force, proclaimwait-force, lecturelisten-force (docs/12315)
+            RegisterForcePetOrders(); // ForcePetOrdersHandlers.cs, repros for docs/12316
         }
 
         static object Ping(Args a)

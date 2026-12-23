@@ -1116,6 +1116,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kMoveReachGuard = true;  // movereachguard (docs/2048): an exception in a move's arrival or wave callback is logged and EA's Exit() ends the move (EA: the move never ends); never household, selected or unknown-scope Sims
         [Tunable] public static bool kMoveReachGuardHh = true;   // movereachguardhh, default ON: movereachguard for the player's moves
         [Tunable] public static bool kMoveFlagKeep = false;  // moveflagkeep (docs/2048): the move-in-progress flag stays set while another move still walks (the marriage move's second group)
+        [Tunable] public static bool kBorrowHorse = true;  // ON by default; borrowhorse (docs/12316): a pregnant horse of another family is not offered to ride and never borrowed; a family member who swims is skipped when permission is asked
+        [Tunable] public static bool kGuardAsleep = true;  // ON by default; guardasleep (docs/12316): "Guard" on an object lists no sleeping pets
+        [Tunable] public static bool kGuardHouseRoute = true;  // ON by default; guardhouseroute (docs/12316): a pet whose walk to the front door broke off still guards the house
+        [Tunable] public static bool kLureEmpty = true;  // ON by default; lureempty (docs/12316): the cat in its bag gets no "Lure..." entry when nobody can be lured
         [Tunable] public static bool kSaunaWooHooPreg = true;     // ON by default (2026-12-10 import, docs/500): sauna WooHoo is not offered on a visibly pregnant target (EA tested the actor twice) (EaBugs500.cs)
         [Tunable] public static bool kTubBoomBox = true;  // ON by default; tubboombox (docs/12306): the last Sim out of a hot tub only takes a boom box of his own household
         [Tunable] public static bool kWoohooPartnerNext = true;  // ON by default; woohoopartnernext (docs/12306): the partner's half of a WooHoo in the all-in-one bathroom, leaf pile, hay stack and pet house comes next in the queue, not last
