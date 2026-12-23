@@ -24,67 +24,67 @@ namespace Ts3Agent
     {
         static void RegisterForceSnackBowlFunds() { Dispatcher.Register("snackbowlfunds_force", ForceSnackBowlFunds); }
 
-        static Sim sSffSim;
-        static BarAdvanced sSffBar;
-        static Household sSffHh;
-        static int sSffFunds = -1;
-        static bool sSffOffered, sSffTooltip;
-        static int[] sSffBase, sSffAfter;
-        const int kSffWould = 28612, kSffFixed = 28613, kSffErr = 28614;
+        static Sim sSffqSim;
+        static BarAdvanced sSffqBar;
+        static Household sSffqHh;
+        static int sSffqFunds = -1;
+        static bool sSffqOffered, sSffqTooltip;
+        static int[] sSffqBase, sSffqAfter;
+        const int kSffqWould = 28612, kSffqFixed = 28613, kSffqErr = 28614;
 
-        static int[] SffCounters()
+        static int[] SffqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kSffErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kSffqErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static bool SffBarOk(BarAdvanced b) { return b != null && !b.HasBeenDestroyed && b.InWorld && b.CurrentSnackBowl == null && b.LotCurrent != null && !b.LotCurrent.IsWorldLot; }
+        static bool SffqBarOk(BarAdvanced b) { return b != null && !b.HasBeenDestroyed && b.InWorld && b.CurrentSnackBowl == null && b.LotCurrent != null && !b.LotCurrent.IsWorldLot; }
 
-        static bool SffSimOk(Sim s, BarAdvanced b)
+        static bool SffqSimOk(Sim s, BarAdvanced b)
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.IsHuman && s.Household != null && s.LotHome == b.LotCurrent;
         }
 
-        delegate bool SffTestFn(Sim a, BarAdvanced target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
+        delegate bool SffqTestFn(Sim a, BarAdvanced target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
         static object ForceSnackBowlFunds(Args a)
         {
             RequireLive();
             string op = a.Str("op", "read");
-            if (op == "undo") { bool had = sSffFunds >= 0; SffUndo(); Dictionary<string, object> u = Util.Obj(); u["funds_restored"] = had; return u; }
+            if (op == "undo") { bool had = sSffqFunds >= 0; SffqUndo(); Dictionary<string, object> u = Util.Obj(); u["funds_restored"] = had; return u; }
             if (op == "setup")
             {
-                SffUndo();
-                sSffSim = null; sSffBar = null;
+                SffqUndo();
+                sSffqSim = null; sSffqBar = null;
                 Sim active = Sim.ActiveActor;
                 BarAdvanced[] bars = Sims3.Gameplay.Queries.GetObjects<BarAdvanced>();
                 foreach (BarAdvanced b in bars)
-                    if (SffBarOk(b) && active != null && SffSimOk(active, b)) { sSffBar = b; sSffSim = active; break; }
-                if (sSffBar == null)
+                    if (SffqBarOk(b) && active != null && SffqSimOk(active, b)) { sSffqBar = b; sSffqSim = active; break; }
+                if (sSffqBar == null)
                     foreach (BarAdvanced b in bars)
                     {
-                        if (!SffBarOk(b)) continue;
+                        if (!SffqBarOk(b)) continue;
                         foreach (Sim s in b.LotCurrent.GetSims())
-                            if (SffSimOk(s, b)) { sSffBar = b; sSffSim = s; break; }
-                        if (sSffBar != null) break;
+                            if (SffqSimOk(s, b)) { sSffqBar = b; sSffqSim = s; break; }
+                        if (sSffqBar != null) break;
                     }
-                if (sSffBar == null) throw new McpException("snackbowlfunds_force: no professional bar without a snack bowl on the home lot of a Sim who is in the world (" + bars.Length + " bars; did the buy_object step place one?)");
-                sSffHh = sSffSim.Household;
-                sSffFunds = sSffHh.FamilyFunds;
+                if (sSffqBar == null) throw new McpException("snackbowlfunds_force: no professional bar without a snack bowl on the home lot of a Sim who is in the world (" + bars.Length + " bars; did the buy_object step place one?)");
+                sSffqHh = sSffqSim.Household;
+                sSffqFunds = sSffqHh.FamilyFunds;
                 int low = Math.Max(0, SnackBowl.kRefillEmptyCost - 4);
-                sSffHh.SetFamilyFunds(low);
-                if (sSffHh.FamilyFunds >= SnackBowl.kRefillEmptyCost) { SffUndo(); throw new McpException("snackbowlfunds_force: the household funds did not go below the bowl cost"); }
-                sSffBase = (int[])SffCounters().Clone();
-                sSffAfter = null;
+                sSffqHh.SetFamilyFunds(low);
+                if (sSffqHh.FamilyFunds >= SnackBowl.kRefillEmptyCost) { SffqUndo(); throw new McpException("snackbowlfunds_force: the household funds did not go below the bowl cost"); }
+                sSffqBase = (int[])SffqCounters().Clone();
+                sSffqAfter = null;
                 Dictionary<string, object> r = Util.Obj();
-                r["sim"] = sSffSim.FullName; r["bar"] = sSffBar.GetType().Name; r["lot"] = sSffBar.LotCurrent.Name;
-                r["funds_before"] = sSffFunds; r["funds"] = sSffHh.FamilyFunds; r["bowl_cost"] = SnackBowl.kRefillEmptyCost;
+                r["sim"] = sSffqSim.FullName; r["bar"] = sSffqBar.GetType().Name; r["lot"] = sSffqBar.LotCurrent.Name;
+                r["funds_before"] = sSffqFunds; r["funds"] = sSffqHh.FamilyFunds; r["bowl_cost"] = SnackBowl.kRefillEmptyCost;
                 return r;
             }
-            if (sSffSim == null || sSffBar == null || sSffBase == null) throw new McpException("snackbowlfunds_force: run op setup first");
+            if (sSffqSim == null || sSffqBar == null || sSffqBase == null) throw new McpException("snackbowlfunds_force: run op setup first");
             if (op == "trigger")
             {
-                if (!SffBarOk(sSffBar) || !SffSimOk(sSffSim, sSffBar) || sSffSim.FamilyFunds >= SnackBowl.kRefillEmptyCost)
+                if (!SffqBarOk(sSffqBar) || !SffqSimOk(sSffqSim, sSffqBar) || sSffqSim.FamilyFunds >= SnackBowl.kRefillEmptyCost)
                     throw new McpException("snackbowlfunds_force: the setup no longer holds (run op setup again)");
                 const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
                 Type place = typeof(BarAdvanced).GetNestedType("PlaceSnackBowl", BindingFlags.NonPublic | BindingFlags.Public);
@@ -94,32 +94,32 @@ namespace Ts3Agent
                     new Type[] { typeof(Sim), typeof(BarAdvanced), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
                 if (test == null) throw new McpException("snackbowlfunds_force: BarAdvanced+PlaceSnackBowl+Definition.Test not found");
                 GreyedOutTooltipCallback tip = null;
-                sSffBase = (int[])SffCounters().Clone();  // deltas of this one synchronous call only
-                sSffOffered = ((SffTestFn)Delegate.CreateDelegate(typeof(SffTestFn), def, test))(sSffSim, sSffBar, false, ref tip);  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
-                sSffAfter = (int[])SffCounters().Clone();
-                sSffTooltip = tip != null;
+                sSffqBase = (int[])SffqCounters().Clone();  // deltas of this one synchronous call only
+                sSffqOffered = ((SffqTestFn)Delegate.CreateDelegate(typeof(SffqTestFn), def, test))(sSffqSim, sSffqBar, false, ref tip);  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
+                sSffqAfter = (int[])SffqCounters().Clone();
+                sSffqTooltip = tip != null;
                 Dictionary<string, object> t = Util.Obj();
-                t["offered"] = sSffOffered; t["tooltip"] = sSffTooltip;
+                t["offered"] = sSffqOffered; t["tooltip"] = sSffqTooltip;
                 return t;
             }
             if (op != "read") throw new McpException("snackbowlfunds_force: op setup|trigger|read|undo");
-            if (sSffAfter == null) throw new McpException("snackbowlfunds_force: run op trigger before read");
-            int would = sSffAfter[kSffWould] - sSffBase[kSffWould], fix = sSffAfter[kSffFixed] - sSffBase[kSffFixed], err = sSffAfter[kSffErr] - sSffBase[kSffErr];
+            if (sSffqAfter == null) throw new McpException("snackbowlfunds_force: run op trigger before read");
+            int would = sSffqAfter[kSffqWould] - sSffqBase[kSffqWould], fix = sSffqAfter[kSffqFixed] - sSffqBase[kSffqFixed], err = sSffqAfter[kSffqErr] - sSffqBase[kSffqErr];
             bool? on = ModOn("snackbowlfunds");
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fix == 0 && sSffOffered ? "BROKEN" : fix > 0 && would == 0 && !sSffOffered && sSffTooltip ? "FIXED" : "NOBUG";
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fix == 0 && sSffqOffered ? "BROKEN" : fix > 0 && would == 0 && !sSffqOffered && sSffqTooltip ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "snackbowlfunds force (switch " + (on == true ? "on" : "off") + "): Put out snack bowl for " + sSffSim.FullName + " on a "
-                + sSffBar.GetType().Name + " with funds " + sSffSim.FamilyFunds + " below the bowl cost " + SnackBowl.kRefillEmptyCost + ": offered "
-                + (sSffOffered ? "yes" : "no") + ", tooltip " + (sSffTooltip ? "yes" : "no") + "; offered without funds " + would + ", greyed out " + fix
+            res["line"] = "snackbowlfunds force (switch " + (on == true ? "on" : "off") + "): Put out snack bowl for " + sSffqSim.FullName + " on a "
+                + sSffqBar.GetType().Name + " with funds " + sSffqSim.FamilyFunds + " below the bowl cost " + SnackBowl.kRefillEmptyCost + ": offered "
+                + (sSffqOffered ? "yes" : "no") + ", tooltip " + (sSffqTooltip ? "yes" : "no") + "; offered without funds " + would + ", greyed out " + fix
                 + ", errors " + err + "; verdict: " + verdict;
             res["would_28612"] = would; res["fixed_28613"] = fix; res["errors_28614"] = err;
             return res;
         }
 
-        static void SffUndo()
+        static void SffqUndo()
         {
-            try { if (sSffFunds >= 0 && sSffHh != null) sSffHh.SetFamilyFunds(sSffFunds); } catch (Exception) { }
-            sSffFunds = -1;
+            try { if (sSffqFunds >= 0 && sSffqHh != null) sSffqHh.SetFamilyFunds(sSffqFunds); } catch (Exception) { }
+            sSffqFunds = -1;
         }
     }
 }
