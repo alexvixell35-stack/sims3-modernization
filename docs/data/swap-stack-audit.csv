@@ -1787,5 +1787,5 @@ FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOri
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
 LcdSleepHook.Hook,ChildSleep,Cleanup,LessonCuddle.cs,Orig,no,read from code: the end of the sleep,LessonCuddle,keep
 LcdBedHook.Hook,BedSleep,Cleanup,LessonCuddle.cs,Orig,no,read from code: the end of the sleep,LessonCuddle,keep
-LcdPodHook.Hook,DreamPodSleep,Cleanup,LessonCuddle.cs,Orig,no,read from code: the end of the sleep,LessonCuddle,keep
+LcdPodHook.Hook,BedDreamPod.DreamPodSleep,Cleanup,LessonCuddle.cs,Orig,no,read from code: the end of the sleep,LessonCuddle,keep
 LcdStormHook.Hook,DaycareToddlerDropoffSituation,OnStormOff,LessonCuddle.cs,Orig,no,read from code: notice and orders only,LessonCuddle,keep
