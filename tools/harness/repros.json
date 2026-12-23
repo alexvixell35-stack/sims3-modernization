@@ -270734,7 +270734,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.WoohoobathbothCheck",
           "args": [
             "result"
           ]
@@ -270786,7 +270786,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.WoohoobathbothCheck",
           "args": [
             "result"
           ]
@@ -270938,7 +270938,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.PhotoboothbothCheck",
           "args": [
             "result"
           ]
@@ -270990,7 +270990,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.PhotoboothbothCheck",
           "args": [
             "result"
           ]
@@ -271142,7 +271142,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.FireworkcancelCheck",
           "args": [
             "result"
           ]
@@ -271194,7 +271194,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.FireworkcancelCheck",
           "args": [
             "result"
           ]
@@ -271346,7 +271346,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.RoutinegnomeCheck",
           "args": [
             "result"
           ]
@@ -271398,7 +271398,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.RoutinegnomeCheck",
           "args": [
             "result"
           ]
@@ -271550,7 +271550,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.BoothrefundCheck",
           "args": [
             "result"
           ]
@@ -271602,7 +271602,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.BoothrefundCheck",
           "args": [
             "result"
           ]
