@@ -272884,11 +272884,11 @@
   },
   {
     "id": "moneytree-saveload",
-    "bug": "a money tree that a harvest with a bonus seed left empty stays empty in the save and after every load (docs/12200)",
+    "bug": "a money tree that a harvest with a bonus seed left empty is still empty after a save and a load; EA's load code does not repair it (docs/12200)",
     "fix": "ts3fixes MoneyTree.cs: moneytreestuck, moneytreeseed (default on, EA bug fix), docs/12200",
     "save": "Baseline-BP-Spring",
-    "note": "A real save and reload. Two money trees are left empty by the bug itself (moneytreeseed off, one harvest through harvestextras, one through EA's own method), saved, loaded with moneytreestuck off, then the same save with it on. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off load: verdict BROKEN, would 109003 up. on load: stuck 0, verdict FIXED, fixed 109004 up, errors 0.",
+    "note": "A real save and two loads of it. Two money trees are left empty by the bug itself (moneytreeseed off, one harvest through harvestextras, one through EA's own method), saved, loaded with moneytreestuck off, then the same save with it on. The verdict comes from the counters of the pass that the load runs: NRaas Overwatch, where installed, has a delayed pass of its own that repairs the trees a little later, so a look at the trees alone cannot tell. Run 2026-12-23 (r22-new1fix) in its earlier form: stopped at the look after the first load. This form has not been run in game yet.",
+    "expect": "off load: the pass left 2 stuck trees alone, verdict BROKEN (with Overwatch the trees grow again all the same, a little later). on load: repaired 2, stuck 0, verdict FIXED, errors 0. NOBUG in the off load with 0 left alone: EA's load had already repaired them.",
     "switches": [
       "moneytreestuck",
       "moneytreeseed"
@@ -272991,6 +272991,14 @@
         "note": "until the save is written"
       },
       {
+        "cmd": "moneytree_saveload",
+        "args": {
+          "op": "mark"
+        },
+        "mustMatch": "\"marked\":true",
+        "note": "off: the counters before the load"
+      },
+      {
         "cmd": "load_save",
         "args": {
           "file": "Repro-h1222-moneytree.sims3",
@@ -273037,11 +273045,20 @@
       {
         "cmd": "moneytree_saveload",
         "args": {
-          "op": "census"
+          "op": "loadread"
         },
         "waitS": 1,
-        "note": "off: the trees are still empty after the load",
-        "mustMatch": "census \\(switch off\\).*verdict: BROKEN"
+        "mustMatch": "load \\(switch off\\).*left 2 stuck.*verdict: BROKEN",
+        "note": "off: EA's load left both trees stuck, the pass of this load saw them"
+      },
+      {
+        "cmd": "moneytree_saveload",
+        "args": {
+          "op": "overwatch"
+        },
+        "waitS": 1,
+        "mustMatch": "Overwatch pass: (not installed|stuck before 2, after 0)",
+        "note": "off: the trees are emptied again and Overwatch's own pass is run; the next load throws this away"
       },
       {
         "cmd": "reflect_call",
@@ -273071,6 +273088,14 @@
         "mustMatch": "\"moneytreestuck\":true",
         "waitS": 1,
         "note": "moneytreestuck on"
+      },
+      {
+        "cmd": "moneytree_saveload",
+        "args": {
+          "op": "mark"
+        },
+        "mustMatch": "\"marked\":true",
+        "note": "on: the counters before the load"
       },
       {
         "cmd": "load_save",
@@ -273119,11 +273144,11 @@
       {
         "cmd": "moneytree_saveload",
         "args": {
-          "op": "census"
+          "op": "loadread"
         },
         "waitS": 1,
-        "note": "on: after the load no tree is stuck, they grow the next bags",
-        "mustMatch": "census \\(switch on\\).*stuck 0,.*verdict: FIXED"
+        "mustMatch": "load \\(switch on\\).*repaired 2,.*stuck 0,.*verdict: FIXED",
+        "note": "on: the pass of this load repaired both, they grow the next bags"
       },
       {
         "cmd": "reflect_call",
@@ -273233,14 +273258,40 @@
           "moneytree_saveload census (switch off): money trees 2, stuck 0, growing the next bags 2; verdict: FIXED"
         ]
       },
-      "census \\(switch on\\).*stuck 0,.*verdict: FIXED": {
+      "load \\(switch off\\).*left 2 stuck.*verdict: BROKEN": {
         "match": [
-          "moneytree_saveload census (switch on): money trees 2, stuck 0, growing the next bags 2; verdict: FIXED"
+          "moneytree_saveload load (switch off): the pass of this load left 2 stuck trees alone, repaired 0, errors 0; now money trees 2, stuck 0, growing the next bags 2; NRaas Overwatch installed; verdict: BROKEN"
         ],
         "noMatch": [
-          "moneytree_saveload census (switch off): money trees 2, stuck 0, growing the next bags 2; verdict: FIXED",
-          "moneytree_saveload census (switch on): money trees 2, stuck 1, growing the next bags 1; verdict: BROKEN",
-          "moneytree_saveload census (switch on): money trees 2, stuck 0, growing the next bags 0; verdict: NOBUG"
+          "moneytree_saveload load (switch off): the pass of this load left 0 stuck trees alone, repaired 0, errors 0; now money trees 2, stuck 0, growing the next bags 2; NRaas Overwatch installed; verdict: NOBUG",
+          "moneytree_saveload load (switch on): the pass of this load left 0 stuck trees alone, repaired 2, errors 0; now money trees 2, stuck 0, growing the next bags 2; NRaas Overwatch installed; verdict: FIXED"
+        ]
+      },
+      "load \\(switch on\\).*repaired 2,.*stuck 0,.*verdict: FIXED": {
+        "match": [
+          "moneytree_saveload load (switch on): the pass of this load left 0 stuck trees alone, repaired 2, errors 0; now money trees 2, stuck 0, growing the next bags 2; NRaas Overwatch installed; verdict: FIXED"
+        ],
+        "noMatch": [
+          "moneytree_saveload load (switch off): the pass of this load left 2 stuck trees alone, repaired 0, errors 0; now money trees 2, stuck 0, growing the next bags 2; NRaas Overwatch installed; verdict: BROKEN",
+          "moneytree_saveload load (switch on): the pass of this load left 0 stuck trees alone, repaired 0, errors 0; now money trees 2, stuck 0, growing the next bags 2; NRaas Overwatch installed; verdict: NOBUG"
+        ]
+      },
+      "\"marked\":true": {
+        "match": [
+          "{\"marked\":true}"
+        ],
+        "noMatch": [
+          "{\"marked\":false}"
+        ]
+      },
+      "Overwatch pass: (not installed|stuck before 2, after 0)": {
+        "match": [
+          "Overwatch pass: not installed",
+          "Overwatch pass: stuck before 2, after 0, growing the next bags 2"
+        ],
+        "noMatch": [
+          "Overwatch pass: stuck before 2, after 2, growing the next bags 0",
+          "Overwatch pass: stuck before 0, after 0, growing the next bags 0"
         ]
       }
     }

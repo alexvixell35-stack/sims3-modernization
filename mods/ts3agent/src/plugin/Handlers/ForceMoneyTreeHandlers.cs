@@ -22,7 +22,8 @@ namespace Ts3Agent
     // Forced repros for docs/12200 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // The plants stand on the active household's lot; undo takes them away, and the harvester's new items, trait and skill.
-    // moneytree_saveload (ops cansave|census) counts the money trees of the world for the save and load repro.
+    // moneytree_saveload is for the save and load repro: cansave; census counts the money trees of the world; mark, before a load,
+    // keeps the counters; loadread, after it, tells what the pass of that load found; overwatch runs NRaas Overwatch's own pass.
     public static partial class Handlers
     {
         static void RegisterForceMoneyTree()
@@ -180,7 +181,39 @@ namespace Ts3Agent
                 && (AlarmHandle)typeof(HarvestPlant).GetField("mHarvestStateTimeoutAlarm", kFmtqAll).GetValue(p) == AlarmHandle.kInvalidHandle;
         }
 
-        // moneytree_saveload: census = the money trees of the world (after a load the old references are dead, so all are counted);
+        static int[] sFmtqMark;   // the three counters of moneytreestuck before a load
+
+        static int[] FmtqStuckCounters()
+        {
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 109005) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            return new int[] { c[109003], c[109004], c[109005] };
+        }
+
+        // After a load the old references are dead, so every money tree of the world is counted.
+        static void FmtqCount(out int all, out int stuck, out int young)
+        {
+            all = 0; stuck = 0; young = 0;
+            foreach (MoneyTree t in Sims3.Gameplay.Queries.GetObjects<MoneyTree>())
+            {
+                if (t == null || t.HasBeenDestroyed) continue;
+                all++;
+                if (FmtqStuck(t)) stuck++;
+                if (t.GrowthState == PlantGrowthState.Mature) young++;
+            }
+        }
+
+        // NRaas Overwatch's delayed load pass over all harvest plants; null = Overwatch is not in the game.
+        static Type FmtqOverwatch()
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("NRaas.OverwatchSpace.Loadup.CleanupHarvestPlant", false);
+                if (t != null) return t;
+            }
+            return null;
+        }
+
         // cansave = EA would write a save without asking first.
         static object FmtqSaveLoad(Args a)
         {
@@ -196,15 +229,39 @@ namespace Ts3Agent
                 r["emergency"] = why;
                 return r;
             }
-            if (op != "census") throw new McpException("moneytree_saveload: op cansave|census");
-            int all = 0, stuck = 0, young = 0;
-            foreach (MoneyTree t in Sims3.Gameplay.Queries.GetObjects<MoneyTree>())
+            if (op == "mark") { sFmtqMark = FmtqStuckCounters(); r["marked"] = true; return r; }
+            int all, stuck, young;
+            FmtqCount(out all, out stuck, out young);
+            if (op == "loadread")
             {
-                if (t == null || t.HasBeenDestroyed) continue;
-                all++;
-                if (FmtqStuck(t)) stuck++;
-                if (t.GrowthState == PlantGrowthState.Mature) young++;
+                // The pass of the load runs before Overwatch's (which is delayed), so its counters tell the state EA's load left.
+                if (sFmtqMark == null) throw new McpException("moneytree_saveload: run op mark before the load");
+                int[] c = FmtqStuckCounters();
+                int would = c[0] - sFmtqMark[0], fixd = c[1] - sFmtqMark[1], err = c[2] - sFmtqMark[2];
+                sFmtqMark = null;
+                r["line"] = "moneytree_saveload load (switch " + (ModOn("moneytreestuck") == true ? "on" : "off") + "): the pass of this load left " + would + " stuck trees alone, repaired " + fixd + ", errors " + err
+                    + "; now money trees " + all + ", stuck " + stuck + ", growing the next bags " + young + "; NRaas Overwatch " + (FmtqOverwatch() != null ? "installed" : "not installed")
+                    + "; verdict: " + (err > 0 ? "NOBUG" : would > 0 && fixd == 0 ? "BROKEN" : fixd > 0 && would == 0 && stuck == 0 ? "FIXED" : "NOBUG");
+                return r;
             }
+            if (op == "overwatch")
+            {
+                Type ow = FmtqOverwatch();
+                if (ow == null) { r["line"] = "Overwatch pass: not installed"; return r; }
+                foreach (MoneyTree t in Sims3.Gameplay.Queries.GetObjects<MoneyTree>())
+                {
+                    if (t == null || t.HasBeenDestroyed || !t.Alive) continue;
+                    t.SetGrowthState(PlantGrowthState.Harvest);
+                    FmtqEmpty(t);
+                }
+                int before, after;
+                FmtqCount(out all, out before, out young);
+                ow.GetMethod("OnDelayedWorldLoadFinished").Invoke(Activator.CreateInstance(ow), null);
+                FmtqCount(out all, out after, out young);
+                r["line"] = "Overwatch pass: stuck before " + before + ", after " + after + ", growing the next bags " + young;
+                return r;
+            }
+            if (op != "census") throw new McpException("moneytree_saveload: op cansave|census|mark|loadread|overwatch");
             r["line"] = "moneytree_saveload census (switch " + (ModOn("moneytreestuck") == true ? "on" : "off") + "): money trees " + all + ", stuck " + stuck + ", growing the next bags " + young
                 + "; verdict: " + (stuck > 0 ? "BROKEN" : young > 0 ? "FIXED" : "NOBUG");
             return r;
