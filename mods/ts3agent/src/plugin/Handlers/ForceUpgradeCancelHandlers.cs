@@ -40,6 +40,7 @@ namespace Ts3Agent
         static readonly int[] kFupcWould = { 115583, 115586, 115589 };
         const BindingFlags kFupcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFupcBase;
+        static Lot sFupcLot;
         static bool sFupcSet, sFupcBad, sFupcCancelled;
         static string sFupcLine;
         static readonly List<Sim> sFupcSims = new List<Sim>();
@@ -49,12 +50,13 @@ namespace Ts3Agent
         static float sFupcBadChance;
 
         // An idle adult NPC on a lot; his actions are cancelled. For the upgrade: nobody the shock could kill, and nobody who never fails.
-        static Sim FupcPick(bool man)
+        // athome: he is on his own home lot (EA's tuning allows an upgrade only there or where the Sim is greeted).
+        static Sim FupcPick(bool man, bool athome)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !sFupcSims.Contains(s) && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant
                     && !s.SimDescription.IsGhost && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null
-                    && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Household != null && s.Parent == null && (!man || !s.IsFemale)
+                    && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Household != null && s.Parent == null && (!man || !s.IsFemale) && (!athome || s.LotHome != null && s.LotCurrent == s.LotHome && s.LotHome.IsResidentialLot)
                     && !s.HasTrait(TraitNames.Handy) && !s.HasTrait(TraitNames.Unlucky) && !s.BuffManager.HasElement(BuffNames.SingedElectricity))
                 {
                     s.InteractionQueue.CancelAllInteractions();
@@ -62,6 +64,27 @@ namespace Ts3Agent
                     return s;
                 }
             throw new McpException("no idle adult NPC on a lot");
+        }
+
+        // Two listeners beside the speaker, greeted on his lot: EA gives nobody a reaction to something in a room he may not enter.
+        static void FupcCrowd()
+        {
+            Sim speaker = sFupcSims[0];
+            sFupcLot = speaker.LotHome;
+            for (int k = 0; k < 2; k++)
+            {
+                Sim s = FupcPick(false, false);
+                s.GreetSimOnLot(sFupcLot);
+                if (!GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(speaker.Position), false)) throw new McpException("setup: no room for a listener near the speaker");
+            }
+        }
+
+        // Which of EA's tests refuses this order.
+        static string FupcWhy(InteractionInstance i)
+        {
+            InteractionInstanceParameters ps = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            return i.InteractionDefinition.Test(ref ps, ref tip).ToString();
         }
 
         static GameObject FupcPlace(GameObject o, Sim near)
@@ -85,7 +108,7 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFupcSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FupcUndo(); sFupcSet = true; FupcPick(part == 2); if (part == 1) { FupcPick(false); FupcPick(false); } return r; }
+            if (op == "setup") { FupcUndo(); sFupcSet = true; FupcPick(part == 2, part < 2); if (part == 1) FupcCrowd(); return r; }
             if (op == "undo") { r["undone"] = sFupcSet; FupcUndo(); return r; }
             if (!sFupcSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -126,7 +149,10 @@ namespace Ts3Agent
             }
             if (o == null) throw new McpException("setup: no stereo with upgrades in the catalogue");
             FupcPlace(o, one);
-            one.SkillManager.AddElement(SkillNames.Handiness);
+            // the shipped tuning of this order asks for Handiness 3
+            Skill handy = one.SkillManager.AddElement(SkillNames.Handiness);
+            if (handy == null) throw new McpException("setup: the Sim cannot learn Handiness");
+            if (handy.SkillLevel < 3) handy.ForceSkillLevelUp(3);
             FupcTune(typeof(Handiness), "UpgradeChanceFailMin", 100f);
             FupcTune(typeof(Handiness), "UpgradeChanceFailMax", 100f);
             FupcTune(typeof(Handiness), "UpgradePercentFailTimeMin", 100f);  // due only at the end, so that the cancel is always early
@@ -136,7 +162,8 @@ namespace Ts3Agent
             sFupcTuning.BadFailureChance = 100f;
             Type up = typeof(Stereo).GetNestedType("UpgradeSoupUpSpeakers", kFupcAll);
             InteractionDefinition d = (InteractionDefinition)up.GetField("Singleton", kFupcAll).GetValue(null);
-            if (!one.InteractionQueue.Add(d.CreateInstance(o, one, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("setup: the order was not taken");
+            InteractionInstance order = d.CreateInstance(o, one, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (!one.InteractionQueue.Add(order)) throw new McpException("setup: the order was not taken: " + FupcWhy(order));
         }
 
         static string FupcCancel()
@@ -183,6 +210,8 @@ namespace Ts3Agent
             {
                 for (int k = 1; k < sFupcSims.Count; k++)
                 {
+                    string why = FupcWhy(Podium.BeRiledUp.Singleton.CreateInstance(speaker, sFupcSims[k], new InteractionPriority(InteractionPriorityLevel.High), true, true));
+                    if (why != "Pass") throw new McpException("setup: a listener may not react here: " + why);
                     p.ReactLoopingToPodiumInteractions(sFupcSims[k], null);
                     if (sFupcSims[k].InteractionQueue.HasInteractionOfType(Podium.BeRiledUp.Singleton)) n++;
                 }
@@ -231,6 +260,10 @@ namespace Ts3Agent
                 if (s.BuffManager.HasElement(BuffNames.SingedElectricity)) s.BuffManager.RemoveElement(BuffNames.SingedElectricity);
             }
             foreach (GameObject o in sFupcMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
+            if (sFupcLot != null)
+                for (int k = 1; k < sFupcSims.Count; k++)
+                    if (sFupcSims[k] != null && !sFupcSims[k].HasBeenDestroyed) sFupcSims[k].RemoveSimGreetedOnLot(sFupcLot);
+            sFupcLot = null;
             sFupcMade.Clear(); sFupcSims.Clear();
             sFupcSet = sFupcCancelled = false; sFupcBase = null; sFupcLine = null;
         }
