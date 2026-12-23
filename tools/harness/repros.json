@@ -270679,6 +270679,2046 @@
     ]
   },
   {
+    "id": "roommatetend-force",
+    "bug": "SocialCallback.OnAskRoommateToAccepted always takes the first plant of the lot, and the menu asks whether the asker could tend a plant, not the roommate (docs/8001)",
+    "fix": "ts3fixes GardenFixes.cs: roommatetend (default on, EA bug fix), docs/8001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: When the first plant needs nothing, or is dormant, the order is refused and the roommate does nothing after saying yes. A roommate without the Gardening skill fails every watering test. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68020 up). on: 'verdict: FIXED' (fixed 68021 up). errors 68022 = 0.",
+    "switches": [
+      "roommatetend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatetend": false
+        },
+        "mustMatch": "\"roommatetend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "roommatetend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: an idle NPC at home stands for the roommate; two new plants on the lot"
+      },
+      {
+        "cmd": "roommatetend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: waters all plants of the lot but one and runs EA's code for a roommate who said yes"
+      },
+      {
+        "cmd": "roommatetend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommatetendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roommatetend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatetend": true
+        },
+        "mustMatch": "\"roommatetend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "roommatetend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: an idle NPC at home stands for the roommate; two new plants on the lot"
+      },
+      {
+        "cmd": "roommatetend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: waters all plants of the lot but one and runs EA's code for a roommate who said yes"
+      },
+      {
+        "cmd": "roommatetend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommatetendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roommatetend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatetend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatetend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "roommatetend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"roommatetend force (switch off): the roommate is not sent to the dry plant True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roommatetend force (switch on): the roommate is not sent to the dry plant True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"roommatetend force (switch off): the roommate is not sent to the dry plant True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"roommatetend force (switch on): the roommate is not sent to the dry plant True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roommatetend force (switch off): the roommate is not sent to the dry plant True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"roommatetend force (switch on): the roommate is not sent to the dry plant True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"roommatetend\":false": {
+        "match": [
+          "{\"roommatetend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"roommatetend\":true}"
+        ]
+      },
+      "\"roommatetend\":true": {
+        "match": [
+          "{\"roommatetend\":true}"
+        ],
+        "noMatch": [
+          "{\"roommatetend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "roommatetend result (switch off): would 68020=1, fixed 68021=0, errors 68022=0"
+        ],
+        "noMatch": [
+          "roommatetend result (switch on): would 68020=1, fixed 68021=1, errors 68022=0",
+          "roommatetend result (switch off): would 68020=0, fixed 68021=0, errors 68022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "roommatetend result (switch on): would 68020=1, fixed 68021=1, errors 68022=0"
+        ],
+        "noMatch": [
+          "roommatetend result (switch off): would 68020=1, fixed 68021=0, errors 68022=0",
+          "roommatetend result (switch on): would 68020=1, fixed 68021=1, errors 68022=2",
+          "roommatetend result (switch on): would 68020=1, fixed 68021=0, errors 68022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dormantchain-force",
+    "bug": "WaterTest, TendTest, OptimumFertilizeTest and CanActorFertilize do not look at dormancy, the menu tests of the same orders do (docs/8001)",
+    "fix": "ts3fixes GardenFixes.cs: dormantchain (default on, EA bug fix), docs/8001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The chain takes the closest plant by the first kind of test and is then refused by the second: in a garden with some dormant plants it stops there. A servo or a gardener is sent to a plant it may not touch. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68023 up). on: 'verdict: FIXED' (fixed 68024 up). errors 68025 = 0.",
+    "switches": [
+      "dormantchain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dormantchain": false
+        },
+        "mustMatch": "\"dormantchain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dormantchain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC at home"
+      },
+      {
+        "cmd": "dormantchain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks the test of the watering chain about a dry dormant plant"
+      },
+      {
+        "cmd": "dormantchain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DormantchainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dormantchain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dormantchain": true
+        },
+        "mustMatch": "\"dormantchain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dormantchain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC at home"
+      },
+      {
+        "cmd": "dormantchain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks the test of the watering chain about a dry dormant plant"
+      },
+      {
+        "cmd": "dormantchain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DormantchainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dormantchain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dormantchain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dormantchain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dormantchain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dormantchain force (switch off): the watering chain may pick a dormant plant True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dormantchain force (switch on): the watering chain may pick a dormant plant True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dormantchain force (switch off): the watering chain may pick a dormant plant True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dormantchain force (switch on): the watering chain may pick a dormant plant True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dormantchain force (switch off): the watering chain may pick a dormant plant True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dormantchain force (switch on): the watering chain may pick a dormant plant True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dormantchain\":false": {
+        "match": [
+          "{\"dormantchain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dormantchain\":true}"
+        ]
+      },
+      "\"dormantchain\":true": {
+        "match": [
+          "{\"dormantchain\":true}"
+        ],
+        "noMatch": [
+          "{\"dormantchain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dormantchain result (switch off): would 68023=1, fixed 68024=0, errors 68025=0"
+        ],
+        "noMatch": [
+          "dormantchain result (switch on): would 68023=1, fixed 68024=1, errors 68025=0",
+          "dormantchain result (switch off): would 68023=0, fixed 68024=0, errors 68025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dormantchain result (switch on): would 68023=1, fixed 68024=1, errors 68025=0"
+        ],
+        "noMatch": [
+          "dormantchain result (switch off): would 68023=1, fixed 68024=0, errors 68025=0",
+          "dormantchain result (switch on): would 68023=1, fixed 68024=1, errors 68025=2",
+          "dormantchain result (switch on): would 68023=1, fixed 68024=0, errors 68025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "neighborwater-force",
+    "bug": "Lot.MakeSimGardenOutside asks for dry soil, but the plants of NPC lots are set to 50 each day and 50 counts as wet; it also asks for a Gardening skill that most do not have (docs/8001)",
+    "fix": "ts3fixes GardenFixes.cs: neighborwater (default on, EA intent), docs/8001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA has an own timer with an own time window for it, and a trait that is left out. It has never sent anybody. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68026 up). on: 'verdict: FIXED' (fixed 68027 up). errors 68028 = 0.",
+    "switches": [
+      "neighborwater"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "neighborwater": false
+        },
+        "mustMatch": "\"neighborwater\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "neighborwater_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: an idle NPC at home, a plant, the camera on it"
+      },
+      {
+        "cmd": "neighborwater_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's daily order for a neighbour to water the garden"
+      },
+      {
+        "cmd": "neighborwater_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeighborwaterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "neighborwater_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "neighborwater": true
+        },
+        "mustMatch": "\"neighborwater\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "neighborwater_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: an idle NPC at home, a plant, the camera on it"
+      },
+      {
+        "cmd": "neighborwater_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's daily order for a neighbour to water the garden"
+      },
+      {
+        "cmd": "neighborwater_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeighborwaterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "neighborwater_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "neighborwater": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "neighborwater": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "neighborwater_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"neighborwater force (switch off): the neighbour finds nothing to water True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"neighborwater force (switch on): the neighbour finds nothing to water True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"neighborwater force (switch off): the neighbour finds nothing to water True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"neighborwater force (switch on): the neighbour finds nothing to water True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"neighborwater force (switch off): the neighbour finds nothing to water True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"neighborwater force (switch on): the neighbour finds nothing to water True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"neighborwater\":false": {
+        "match": [
+          "{\"neighborwater\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"neighborwater\":true}"
+        ]
+      },
+      "\"neighborwater\":true": {
+        "match": [
+          "{\"neighborwater\":true}"
+        ],
+        "noMatch": [
+          "{\"neighborwater\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "neighborwater result (switch off): would 68026=1, fixed 68027=0, errors 68028=0"
+        ],
+        "noMatch": [
+          "neighborwater result (switch on): would 68026=1, fixed 68027=1, errors 68028=0",
+          "neighborwater result (switch off): would 68026=0, fixed 68027=0, errors 68028=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "neighborwater result (switch on): would 68026=1, fixed 68027=1, errors 68028=0"
+        ],
+        "noMatch": [
+          "neighborwater result (switch off): would 68026=1, fixed 68027=0, errors 68028=0",
+          "neighborwater result (switch on): would 68026=1, fixed 68027=1, errors 68028=2",
+          "neighborwater result (switch on): would 68026=1, fixed 68027=0, errors 68028=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "harvestquality-force",
+    "bug": "PostHarvestHarvestable and ManipulateHarvestable treat what was picked as a HarvestPlant, which is the plant, not the fruit (docs/8001)",
+    "fix": "ts3fixes GardenFixes.cs: harvestquality (default on, EA bug fix), docs/8001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The tuned chance (kQualityBoostRateGardening, up to 10 percent) is never used. The fallback for the chip writes a field that GetQuality does not read when there is a plant part. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68029 up). on: 'verdict: FIXED' (fixed 68030 up). errors 68031 = 0.",
+    "switches": [
+      "harvestquality"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harvestquality": false
+        },
+        "mustMatch": "\"harvestquality\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "harvestquality_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with Science 10 and a plant"
+      },
+      {
+        "cmd": "harvestquality_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: picks an apple 400 times through EA's code for the Science bonus"
+      },
+      {
+        "cmd": "harvestquality_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HarvestqualityCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "harvestquality_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harvestquality": true
+        },
+        "mustMatch": "\"harvestquality\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "harvestquality_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with Science 10 and a plant"
+      },
+      {
+        "cmd": "harvestquality_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: picks an apple 400 times through EA's code for the Science bonus"
+      },
+      {
+        "cmd": "harvestquality_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HarvestqualityCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "harvestquality_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harvestquality": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "harvestquality": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "harvestquality_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"harvestquality force (switch off): 400 harvests at Science 10 (10 percent each) never raise the quality True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"harvestquality force (switch on): 400 harvests at Science 10 (10 percent each) never raise the quality True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"harvestquality force (switch off): 400 harvests at Science 10 (10 percent each) never raise the quality True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"harvestquality force (switch on): 400 harvests at Science 10 (10 percent each) never raise the quality True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"harvestquality force (switch off): 400 harvests at Science 10 (10 percent each) never raise the quality True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"harvestquality force (switch on): 400 harvests at Science 10 (10 percent each) never raise the quality True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"harvestquality\":false": {
+        "match": [
+          "{\"harvestquality\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"harvestquality\":true}"
+        ]
+      },
+      "\"harvestquality\":true": {
+        "match": [
+          "{\"harvestquality\":true}"
+        ],
+        "noMatch": [
+          "{\"harvestquality\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "harvestquality result (switch off): would 68029=1, fixed 68030=0, errors 68031=0"
+        ],
+        "noMatch": [
+          "harvestquality result (switch on): would 68029=1, fixed 68030=1, errors 68031=0",
+          "harvestquality result (switch off): would 68029=0, fixed 68030=0, errors 68031=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "harvestquality result (switch on): would 68029=1, fixed 68030=1, errors 68031=0"
+        ],
+        "noMatch": [
+          "harvestquality result (switch off): would 68029=1, fixed 68030=0, errors 68031=0",
+          "harvestquality result (switch on): would 68029=1, fixed 68030=1, errors 68031=2",
+          "harvestquality result (switch on): would 68029=1, fixed 68030=0, errors 68031=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "waterkeepmost-force",
+    "bug": "four places set the water to 100, also when it is higher (docs/8001)",
+    "fix": "ts3fixes GardenFixes.cs: waterkeepmost (default on, EA bug fix), docs/8001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Master Farmer waters to a higher level. Soil.OnSprinkled asks for less than 100 first, as all of them should. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68032 up). on: 'verdict: FIXED' (fixed 68033 up). errors 68034 = 0.",
+    "switches": [
+      "waterkeepmost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waterkeepmost": false
+        },
+        "mustMatch": "\"waterkeepmost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "waterkeepmost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a plant on an NPC lot"
+      },
+      {
+        "cmd": "waterkeepmost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the plant the water of a Master Farmer and lets a unicorn bless it"
+      },
+      {
+        "cmd": "waterkeepmost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaterkeepmostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "waterkeepmost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waterkeepmost": true
+        },
+        "mustMatch": "\"waterkeepmost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "waterkeepmost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a plant on an NPC lot"
+      },
+      {
+        "cmd": "waterkeepmost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the plant the water of a Master Farmer and lets a unicorn bless it"
+      },
+      {
+        "cmd": "waterkeepmost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaterkeepmostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "waterkeepmost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waterkeepmost": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "waterkeepmost": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "waterkeepmost_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"waterkeepmost force (switch off): a blessed plant loses water True (100 of 150); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"waterkeepmost force (switch on): a blessed plant loses water True (100 of 150); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"waterkeepmost force (switch off): a blessed plant loses water True (100 of 150); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"waterkeepmost force (switch on): a blessed plant loses water True (100 of 150); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"waterkeepmost force (switch off): a blessed plant loses water True (100 of 150); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"waterkeepmost force (switch on): a blessed plant loses water True (100 of 150); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"waterkeepmost\":false": {
+        "match": [
+          "{\"waterkeepmost\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"waterkeepmost\":true}"
+        ]
+      },
+      "\"waterkeepmost\":true": {
+        "match": [
+          "{\"waterkeepmost\":true}"
+        ],
+        "noMatch": [
+          "{\"waterkeepmost\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "waterkeepmost result (switch off): would 68032=1, fixed 68033=0, errors 68034=0"
+        ],
+        "noMatch": [
+          "waterkeepmost result (switch on): would 68032=1, fixed 68033=1, errors 68034=0",
+          "waterkeepmost result (switch off): would 68032=0, fixed 68033=0, errors 68034=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "waterkeepmost result (switch on): would 68032=1, fixed 68033=1, errors 68034=0"
+        ],
+        "noMatch": [
+          "waterkeepmost result (switch off): would 68032=1, fixed 68033=0, errors 68034=0",
+          "waterkeepmost result (switch on): would 68032=1, fixed 68033=1, errors 68034=2",
+          "waterkeepmost result (switch on): would 68032=1, fixed 68033=0, errors 68034=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "waterfloor-force",
+    "bug": "the daily drain has no lower limit (docs/8001)",
+    "fix": "ts3fixes GardenFixes.cs: waterfloor (default on, EA bug fix), docs/8001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The time to water is (100 - level) / 200 of the tuned time, so the scale ends at -100, which is also EA's own debug minimum. A forgotten plant takes several times the tuned maximum. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68035 up). on: 'verdict: FIXED' (fixed 68036 up). errors 68037 = 0.",
+    "switches": [
+      "waterfloor"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waterfloor": false
+        },
+        "mustMatch": "\"waterfloor\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "waterfloor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a plant on the own lot"
+      },
+      {
+        "cmd": "waterfloor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sets the water far below the scale and runs the daily growth"
+      },
+      {
+        "cmd": "waterfloor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaterfloorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "waterfloor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waterfloor": true
+        },
+        "mustMatch": "\"waterfloor\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "waterfloor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a plant on the own lot"
+      },
+      {
+        "cmd": "waterfloor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sets the water far below the scale and runs the daily growth"
+      },
+      {
+        "cmd": "waterfloor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaterfloorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "waterfloor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waterfloor": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "waterfloor": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "waterfloor_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"waterfloor force (switch off): the water falls below the scale True (-250); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"waterfloor force (switch on): the water falls below the scale True (-250); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"waterfloor force (switch off): the water falls below the scale True (-250); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"waterfloor force (switch on): the water falls below the scale True (-250); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"waterfloor force (switch off): the water falls below the scale True (-250); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"waterfloor force (switch on): the water falls below the scale True (-250); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"waterfloor\":false": {
+        "match": [
+          "{\"waterfloor\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"waterfloor\":true}"
+        ]
+      },
+      "\"waterfloor\":true": {
+        "match": [
+          "{\"waterfloor\":true}"
+        ],
+        "noMatch": [
+          "{\"waterfloor\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "waterfloor result (switch off): would 68035=1, fixed 68036=0, errors 68037=0"
+        ],
+        "noMatch": [
+          "waterfloor result (switch on): would 68035=1, fixed 68036=1, errors 68037=0",
+          "waterfloor result (switch off): would 68035=0, fixed 68036=0, errors 68037=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "waterfloor result (switch on): would 68035=1, fixed 68036=1, errors 68037=0"
+        ],
+        "noMatch": [
+          "waterfloor result (switch off): would 68035=1, fixed 68036=0, errors 68037=0",
+          "waterfloor result (switch on): would 68035=1, fixed 68036=1, errors 68037=2",
+          "waterfloor result (switch on): would 68035=1, fixed 68036=0, errors 68037=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "seedpickeven-force",
+    "bug": "PlantHelper.CreateRandomPlantables walks on from an entry that does not fit, and does not check the second list at all (docs/8001)",
+    "fix": "ts3fixes GardenFixes.cs: seedpickeven (default on, EA bug fix), docs/8001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The plant after a row of mushrooms comes up more often than the others. A mushroom roll can give a ripe Death Flower or a Money Tree Seed that is not marked as a seed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68038 up). on: 'verdict: FIXED' (fixed 68039 up). errors 68040 = 0.",
+    "switches": [
+      "seedpickeven"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seedpickeven": false
+        },
+        "mustMatch": "\"seedpickeven\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "seedpickeven_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "seedpickeven_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA for 40 special mushrooms"
+      },
+      {
+        "cmd": "seedpickeven_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeedpickevenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seedpickeven_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seedpickeven": true
+        },
+        "mustMatch": "\"seedpickeven\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "seedpickeven_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "seedpickeven_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA for 40 special mushrooms"
+      },
+      {
+        "cmd": "seedpickeven_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeedpickevenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seedpickeven_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seedpickeven": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "seedpickeven": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "seedpickeven_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"seedpickeven force (switch off): a mushroom roll gives something else True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"seedpickeven force (switch on): a mushroom roll gives something else True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"seedpickeven force (switch off): a mushroom roll gives something else True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"seedpickeven force (switch on): a mushroom roll gives something else True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"seedpickeven force (switch off): a mushroom roll gives something else True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"seedpickeven force (switch on): a mushroom roll gives something else True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"seedpickeven\":false": {
+        "match": [
+          "{\"seedpickeven\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"seedpickeven\":true}"
+        ]
+      },
+      "\"seedpickeven\":true": {
+        "match": [
+          "{\"seedpickeven\":true}"
+        ],
+        "noMatch": [
+          "{\"seedpickeven\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "seedpickeven result (switch off): would 68038=1, fixed 68039=0, errors 68040=0"
+        ],
+        "noMatch": [
+          "seedpickeven result (switch on): would 68038=1, fixed 68039=1, errors 68040=0",
+          "seedpickeven result (switch off): would 68038=0, fixed 68039=0, errors 68040=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "seedpickeven result (switch on): would 68038=1, fixed 68039=1, errors 68040=0"
+        ],
+        "noMatch": [
+          "seedpickeven result (switch off): would 68038=1, fixed 68039=0, errors 68040=0",
+          "seedpickeven result (switch on): would 68038=1, fixed 68039=1, errors 68040=2",
+          "seedpickeven result (switch on): would 68038=1, fixed 68039=0, errors 68040=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "seedhelperall-force",
+    "bug": "SeedSpawnerRarity.SpawnerType counts only Ingredient (docs/8001)",
+    "fix": "ts3fixes GardenFixes.cs: seedhelperall (default on, EA bug fix), docs/8001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Those seeds are PlantableNonIngredient and come from the same spawners. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68041 up). on: 'verdict: FIXED' (fixed 68042 up). errors 68043 = 0.",
+    "switches": [
+      "seedhelperall"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seedhelperall": false
+        },
+        "mustMatch": "\"seedhelperall\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "seedhelperall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "seedhelperall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts a Money Tree seed into a spawner and asks for its kind"
+      },
+      {
+        "cmd": "seedhelperall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeedhelperallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seedhelperall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seedhelperall": true
+        },
+        "mustMatch": "\"seedhelperall\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "seedhelperall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "seedhelperall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts a Money Tree seed into a spawner and asks for its kind"
+      },
+      {
+        "cmd": "seedhelperall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeedhelperallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seedhelperall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seedhelperall": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "seedhelperall": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "seedhelperall_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"seedhelperall force (switch off): a spawner with a Money Tree seed is not shown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"seedhelperall force (switch on): a spawner with a Money Tree seed is not shown True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"seedhelperall force (switch off): a spawner with a Money Tree seed is not shown True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"seedhelperall force (switch on): a spawner with a Money Tree seed is not shown True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"seedhelperall force (switch off): a spawner with a Money Tree seed is not shown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"seedhelperall force (switch on): a spawner with a Money Tree seed is not shown True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"seedhelperall\":false": {
+        "match": [
+          "{\"seedhelperall\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"seedhelperall\":true}"
+        ]
+      },
+      "\"seedhelperall\":true": {
+        "match": [
+          "{\"seedhelperall\":true}"
+        ],
+        "noMatch": [
+          "{\"seedhelperall\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "seedhelperall result (switch off): would 68041=1, fixed 68042=0, errors 68043=0"
+        ],
+        "noMatch": [
+          "seedhelperall result (switch on): would 68041=1, fixed 68042=1, errors 68043=0",
+          "seedhelperall result (switch off): would 68041=0, fixed 68042=0, errors 68043=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "seedhelperall result (switch on): would 68041=1, fixed 68042=1, errors 68043=0"
+        ],
+        "noMatch": [
+          "seedhelperall result (switch off): would 68041=1, fixed 68042=0, errors 68043=0",
+          "seedhelperall result (switch on): would 68041=1, fixed 68042=1, errors 68043=2",
+          "seedhelperall result (switch on): would 68041=1, fixed 68042=0, errors 68043=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "plantseedkeep-force",
+    "bug": "UnreservePlantablePlantingFailed destroys a seed that the inventory search misses, and a second order on a reserved seed frees it on its way out (docs/8001)",
+    "fix": "ts3fixes GardenFixes.cs: plantseedkeep (default on, EA bug fix), docs/8001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The search misses a seed that was identified in a mixed stack. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68044 up). on: 'verdict: FIXED' (fixed 68045 up). errors 68046 = 0.",
+    "switches": [
+      "plantseedkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantseedkeep": false
+        },
+        "mustMatch": "\"plantseedkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plantseedkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim"
+      },
+      {
+        "cmd": "plantseedkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a planting order whose seed the inventory does not find"
+      },
+      {
+        "cmd": "plantseedkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantseedkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantseedkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantseedkeep": true
+        },
+        "mustMatch": "\"plantseedkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plantseedkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim"
+      },
+      {
+        "cmd": "plantseedkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a planting order whose seed the inventory does not find"
+      },
+      {
+        "cmd": "plantseedkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantseedkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantseedkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantseedkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plantseedkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plantseedkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plantseedkeep force (switch off): a failed planting order loses the seed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantseedkeep force (switch on): a failed planting order loses the seed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"plantseedkeep force (switch off): a failed planting order loses the seed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plantseedkeep force (switch on): a failed planting order loses the seed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantseedkeep force (switch off): a failed planting order loses the seed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"plantseedkeep force (switch on): a failed planting order loses the seed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"plantseedkeep\":false": {
+        "match": [
+          "{\"plantseedkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plantseedkeep\":true}"
+        ]
+      },
+      "\"plantseedkeep\":true": {
+        "match": [
+          "{\"plantseedkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"plantseedkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plantseedkeep result (switch off): would 68044=1, fixed 68045=0, errors 68046=0"
+        ],
+        "noMatch": [
+          "plantseedkeep result (switch on): would 68044=1, fixed 68045=1, errors 68046=0",
+          "plantseedkeep result (switch off): would 68044=0, fixed 68045=0, errors 68046=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plantseedkeep result (switch on): would 68044=1, fixed 68045=1, errors 68046=0"
+        ],
+        "noMatch": [
+          "plantseedkeep result (switch off): would 68044=1, fixed 68045=0, errors 68046=0",
+          "plantseedkeep result (switch on): would 68044=1, fixed 68045=1, errors 68046=2",
+          "plantseedkeep result (switch on): would 68044=1, fixed 68045=0, errors 68046=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "roommatemeal-force",
+    "bug": "the same method takes the first fridge of the lot (docs/8001)",
+    "fix": "ts3fixes GardenFixes.cs: roommatemeal (default on, better logic), docs/8001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With two fridges or a food synthesizer the first may be broken or in use. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68050 up). on: 'verdict: FIXED' (fixed 68051 up). errors 68052 = 0.",
+    "switches": [
+      "roommatemeal"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemeal": false
+        },
+        "mustMatch": "\"roommatemeal\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "roommatemeal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: an idle NPC at home, a second fridge"
+      },
+      {
+        "cmd": "roommatemeal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets another Sim use the first fridge and runs EA's code for a roommate who said yes"
+      },
+      {
+        "cmd": "roommatemeal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommatemealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roommatemeal_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemeal": true
+        },
+        "mustMatch": "\"roommatemeal\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "roommatemeal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: an idle NPC at home, a second fridge"
+      },
+      {
+        "cmd": "roommatemeal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets another Sim use the first fridge and runs EA's code for a roommate who said yes"
+      },
+      {
+        "cmd": "roommatemeal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommatemealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roommatemeal_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemeal": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemeal": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "roommatemeal_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"roommatemeal force (switch off): the roommate is sent to the fridge in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roommatemeal force (switch on): the roommate is sent to the fridge in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"roommatemeal force (switch off): the roommate is sent to the fridge in use True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"roommatemeal force (switch on): the roommate is sent to the fridge in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roommatemeal force (switch off): the roommate is sent to the fridge in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"roommatemeal force (switch on): the roommate is sent to the fridge in use True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"roommatemeal\":false": {
+        "match": [
+          "{\"roommatemeal\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"roommatemeal\":true}"
+        ]
+      },
+      "\"roommatemeal\":true": {
+        "match": [
+          "{\"roommatemeal\":true}"
+        ],
+        "noMatch": [
+          "{\"roommatemeal\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "roommatemeal result (switch off): would 68050=1, fixed 68051=0, errors 68052=0"
+        ],
+        "noMatch": [
+          "roommatemeal result (switch on): would 68050=1, fixed 68051=1, errors 68052=0",
+          "roommatemeal result (switch off): would 68050=0, fixed 68051=0, errors 68052=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "roommatemeal result (switch on): would 68050=1, fixed 68051=1, errors 68052=0"
+        ],
+        "noMatch": [
+          "roommatemeal result (switch off): would 68050=1, fixed 68051=0, errors 68052=0",
+          "roommatemeal result (switch on): would 68050=1, fixed 68051=1, errors 68052=2",
+          "roommatemeal result (switch on): would 68050=1, fixed 68051=0, errors 68052=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,2045 +275903,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "roommatetend-force",
-    "bug": "SocialCallback.OnAskRoommateToAccepted always takes the first plant of the lot, and the menu asks whether the asker could tend a plant, not the roommate (docs/8001)",
-    "fix": "ts3fixes GardenFixes.cs: roommatetend (default on, EA bug fix), docs/8001",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: When the first plant needs nothing, or is dormant, the order is refused and the roommate does nothing after saying yes. A roommate without the Gardening skill fails every watering test. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 68020 up). on: 'verdict: FIXED' (fixed 68021 up). errors 68022 = 0.",
-    "switches": [
-      "roommatetend"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "roommatetend": false
-        },
-        "mustMatch": "\"roommatetend\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "roommatetend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "off arm: an idle NPC at home stands for the roommate; two new plants on the lot"
-      },
-      {
-        "cmd": "roommatetend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: waters all plants of the lot but one and runs EA's code for a roommate who said yes"
-      },
-      {
-        "cmd": "roommatetend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RoommatetendCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "roommatetend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "roommatetend": true
-        },
-        "mustMatch": "\"roommatetend\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "roommatetend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "on arm: an idle NPC at home stands for the roommate; two new plants on the lot"
-      },
-      {
-        "cmd": "roommatetend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: waters all plants of the lot but one and runs EA's code for a roommate who said yes"
-      },
-      {
-        "cmd": "roommatetend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RoommatetendCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "roommatetend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "roommatetend": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "roommatetend": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "roommatetend_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"roommatetend force (switch off): the roommate is not sent to the dry plant True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"roommatetend force (switch on): the roommate is not sent to the dry plant True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"roommatetend force (switch off): the roommate is not sent to the dry plant True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"roommatetend force (switch on): the roommate is not sent to the dry plant True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"roommatetend force (switch off): the roommate is not sent to the dry plant True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"roommatetend force (switch on): the roommate is not sent to the dry plant True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"roommatetend\":false": {
-        "match": [
-          "{\"roommatetend\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"roommatetend\":true}"
-        ]
-      },
-      "\"roommatetend\":true": {
-        "match": [
-          "{\"roommatetend\":true}"
-        ],
-        "noMatch": [
-          "{\"roommatetend\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "roommatetend result (switch off): would 68020=1, fixed 68021=0, errors 68022=0"
-        ],
-        "noMatch": [
-          "roommatetend result (switch on): would 68020=1, fixed 68021=1, errors 68022=0",
-          "roommatetend result (switch off): would 68020=0, fixed 68021=0, errors 68022=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "roommatetend result (switch on): would 68020=1, fixed 68021=1, errors 68022=0"
-        ],
-        "noMatch": [
-          "roommatetend result (switch off): would 68020=1, fixed 68021=0, errors 68022=0",
-          "roommatetend result (switch on): would 68020=1, fixed 68021=1, errors 68022=2",
-          "roommatetend result (switch on): would 68020=1, fixed 68021=0, errors 68022=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "dormantchain-force",
-    "bug": "WaterTest, TendTest, OptimumFertilizeTest and CanActorFertilize do not look at dormancy, the menu tests of the same orders do (docs/8001)",
-    "fix": "ts3fixes GardenFixes.cs: dormantchain (default on, EA bug fix), docs/8001",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The chain takes the closest plant by the first kind of test and is then refused by the second: in a garden with some dormant plants it stops there. A servo or a gardener is sent to a plant it may not touch. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 68023 up). on: 'verdict: FIXED' (fixed 68024 up). errors 68025 = 0.",
-    "switches": [
-      "dormantchain"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dormantchain": false
-        },
-        "mustMatch": "\"dormantchain\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "dormantchain_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC at home"
-      },
-      {
-        "cmd": "dormantchain_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks the test of the watering chain about a dry dormant plant"
-      },
-      {
-        "cmd": "dormantchain_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DormantchainCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "dormantchain_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dormantchain": true
-        },
-        "mustMatch": "\"dormantchain\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "dormantchain_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC at home"
-      },
-      {
-        "cmd": "dormantchain_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks the test of the watering chain about a dry dormant plant"
-      },
-      {
-        "cmd": "dormantchain_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DormantchainCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "dormantchain_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dormantchain": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "dormantchain": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "dormantchain_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"dormantchain force (switch off): the watering chain may pick a dormant plant True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"dormantchain force (switch on): the watering chain may pick a dormant plant True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"dormantchain force (switch off): the watering chain may pick a dormant plant True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"dormantchain force (switch on): the watering chain may pick a dormant plant True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"dormantchain force (switch off): the watering chain may pick a dormant plant True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"dormantchain force (switch on): the watering chain may pick a dormant plant True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"dormantchain\":false": {
-        "match": [
-          "{\"dormantchain\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"dormantchain\":true}"
-        ]
-      },
-      "\"dormantchain\":true": {
-        "match": [
-          "{\"dormantchain\":true}"
-        ],
-        "noMatch": [
-          "{\"dormantchain\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "dormantchain result (switch off): would 68023=1, fixed 68024=0, errors 68025=0"
-        ],
-        "noMatch": [
-          "dormantchain result (switch on): would 68023=1, fixed 68024=1, errors 68025=0",
-          "dormantchain result (switch off): would 68023=0, fixed 68024=0, errors 68025=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "dormantchain result (switch on): would 68023=1, fixed 68024=1, errors 68025=0"
-        ],
-        "noMatch": [
-          "dormantchain result (switch off): would 68023=1, fixed 68024=0, errors 68025=0",
-          "dormantchain result (switch on): would 68023=1, fixed 68024=1, errors 68025=2",
-          "dormantchain result (switch on): would 68023=1, fixed 68024=0, errors 68025=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "neighborwater-force",
-    "bug": "Lot.MakeSimGardenOutside asks for dry soil, but the plants of NPC lots are set to 50 each day and 50 counts as wet; it also asks for a Gardening skill that most do not have (docs/8001)",
-    "fix": "ts3fixes GardenFixes.cs: neighborwater (default on, EA intent), docs/8001",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: EA has an own timer with an own time window for it, and a trait that is left out. It has never sent anybody. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 68026 up). on: 'verdict: FIXED' (fixed 68027 up). errors 68028 = 0.",
-    "switches": [
-      "neighborwater"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "neighborwater": false
-        },
-        "mustMatch": "\"neighborwater\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "neighborwater_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "off arm: an idle NPC at home, a plant, the camera on it"
-      },
-      {
-        "cmd": "neighborwater_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's daily order for a neighbour to water the garden"
-      },
-      {
-        "cmd": "neighborwater_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NeighborwaterCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "neighborwater_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "neighborwater": true
-        },
-        "mustMatch": "\"neighborwater\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "neighborwater_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "on arm: an idle NPC at home, a plant, the camera on it"
-      },
-      {
-        "cmd": "neighborwater_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's daily order for a neighbour to water the garden"
-      },
-      {
-        "cmd": "neighborwater_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NeighborwaterCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "neighborwater_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "neighborwater": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "neighborwater": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "neighborwater_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"neighborwater force (switch off): the neighbour finds nothing to water True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"neighborwater force (switch on): the neighbour finds nothing to water True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"neighborwater force (switch off): the neighbour finds nothing to water True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"neighborwater force (switch on): the neighbour finds nothing to water True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"neighborwater force (switch off): the neighbour finds nothing to water True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"neighborwater force (switch on): the neighbour finds nothing to water True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"neighborwater\":false": {
-        "match": [
-          "{\"neighborwater\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"neighborwater\":true}"
-        ]
-      },
-      "\"neighborwater\":true": {
-        "match": [
-          "{\"neighborwater\":true}"
-        ],
-        "noMatch": [
-          "{\"neighborwater\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "neighborwater result (switch off): would 68026=1, fixed 68027=0, errors 68028=0"
-        ],
-        "noMatch": [
-          "neighborwater result (switch on): would 68026=1, fixed 68027=1, errors 68028=0",
-          "neighborwater result (switch off): would 68026=0, fixed 68027=0, errors 68028=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "neighborwater result (switch on): would 68026=1, fixed 68027=1, errors 68028=0"
-        ],
-        "noMatch": [
-          "neighborwater result (switch off): would 68026=1, fixed 68027=0, errors 68028=0",
-          "neighborwater result (switch on): would 68026=1, fixed 68027=1, errors 68028=2",
-          "neighborwater result (switch on): would 68026=1, fixed 68027=0, errors 68028=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "harvestquality-force",
-    "bug": "PostHarvestHarvestable and ManipulateHarvestable treat what was picked as a HarvestPlant, which is the plant, not the fruit (docs/8001)",
-    "fix": "ts3fixes GardenFixes.cs: harvestquality (default on, EA bug fix), docs/8001",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The tuned chance (kQualityBoostRateGardening, up to 10 percent) is never used. The fallback for the chip writes a field that GetQuality does not read when there is a plant part. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 68029 up). on: 'verdict: FIXED' (fixed 68030 up). errors 68031 = 0.",
-    "switches": [
-      "harvestquality"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "harvestquality": false
-        },
-        "mustMatch": "\"harvestquality\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "harvestquality_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with Science 10 and a plant"
-      },
-      {
-        "cmd": "harvestquality_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: picks an apple 400 times through EA's code for the Science bonus"
-      },
-      {
-        "cmd": "harvestquality_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HarvestqualityCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "harvestquality_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "harvestquality": true
-        },
-        "mustMatch": "\"harvestquality\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "harvestquality_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with Science 10 and a plant"
-      },
-      {
-        "cmd": "harvestquality_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: picks an apple 400 times through EA's code for the Science bonus"
-      },
-      {
-        "cmd": "harvestquality_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HarvestqualityCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "harvestquality_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "harvestquality": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "harvestquality": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "harvestquality_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"harvestquality force (switch off): 400 harvests at Science 10 (10 percent each) never raise the quality True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"harvestquality force (switch on): 400 harvests at Science 10 (10 percent each) never raise the quality True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"harvestquality force (switch off): 400 harvests at Science 10 (10 percent each) never raise the quality True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"harvestquality force (switch on): 400 harvests at Science 10 (10 percent each) never raise the quality True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"harvestquality force (switch off): 400 harvests at Science 10 (10 percent each) never raise the quality True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"harvestquality force (switch on): 400 harvests at Science 10 (10 percent each) never raise the quality True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"harvestquality\":false": {
-        "match": [
-          "{\"harvestquality\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"harvestquality\":true}"
-        ]
-      },
-      "\"harvestquality\":true": {
-        "match": [
-          "{\"harvestquality\":true}"
-        ],
-        "noMatch": [
-          "{\"harvestquality\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "harvestquality result (switch off): would 68029=1, fixed 68030=0, errors 68031=0"
-        ],
-        "noMatch": [
-          "harvestquality result (switch on): would 68029=1, fixed 68030=1, errors 68031=0",
-          "harvestquality result (switch off): would 68029=0, fixed 68030=0, errors 68031=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "harvestquality result (switch on): would 68029=1, fixed 68030=1, errors 68031=0"
-        ],
-        "noMatch": [
-          "harvestquality result (switch off): would 68029=1, fixed 68030=0, errors 68031=0",
-          "harvestquality result (switch on): would 68029=1, fixed 68030=1, errors 68031=2",
-          "harvestquality result (switch on): would 68029=1, fixed 68030=0, errors 68031=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "waterkeepmost-force",
-    "bug": "four places set the water to 100, also when it is higher (docs/8001)",
-    "fix": "ts3fixes GardenFixes.cs: waterkeepmost (default on, EA bug fix), docs/8001",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Master Farmer waters to a higher level. Soil.OnSprinkled asks for less than 100 first, as all of them should. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 68032 up). on: 'verdict: FIXED' (fixed 68033 up). errors 68034 = 0.",
-    "switches": [
-      "waterkeepmost"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "waterkeepmost": false
-        },
-        "mustMatch": "\"waterkeepmost\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "waterkeepmost_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a plant on an NPC lot"
-      },
-      {
-        "cmd": "waterkeepmost_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives the plant the water of a Master Farmer and lets a unicorn bless it"
-      },
-      {
-        "cmd": "waterkeepmost_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WaterkeepmostCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "waterkeepmost_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "waterkeepmost": true
-        },
-        "mustMatch": "\"waterkeepmost\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "waterkeepmost_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a plant on an NPC lot"
-      },
-      {
-        "cmd": "waterkeepmost_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives the plant the water of a Master Farmer and lets a unicorn bless it"
-      },
-      {
-        "cmd": "waterkeepmost_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WaterkeepmostCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "waterkeepmost_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "waterkeepmost": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "waterkeepmost": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "waterkeepmost_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"waterkeepmost force (switch off): a blessed plant loses water True (100 of 150); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"waterkeepmost force (switch on): a blessed plant loses water True (100 of 150); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"waterkeepmost force (switch off): a blessed plant loses water True (100 of 150); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"waterkeepmost force (switch on): a blessed plant loses water True (100 of 150); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"waterkeepmost force (switch off): a blessed plant loses water True (100 of 150); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"waterkeepmost force (switch on): a blessed plant loses water True (100 of 150); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"waterkeepmost\":false": {
-        "match": [
-          "{\"waterkeepmost\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"waterkeepmost\":true}"
-        ]
-      },
-      "\"waterkeepmost\":true": {
-        "match": [
-          "{\"waterkeepmost\":true}"
-        ],
-        "noMatch": [
-          "{\"waterkeepmost\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "waterkeepmost result (switch off): would 68032=1, fixed 68033=0, errors 68034=0"
-        ],
-        "noMatch": [
-          "waterkeepmost result (switch on): would 68032=1, fixed 68033=1, errors 68034=0",
-          "waterkeepmost result (switch off): would 68032=0, fixed 68033=0, errors 68034=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "waterkeepmost result (switch on): would 68032=1, fixed 68033=1, errors 68034=0"
-        ],
-        "noMatch": [
-          "waterkeepmost result (switch off): would 68032=1, fixed 68033=0, errors 68034=0",
-          "waterkeepmost result (switch on): would 68032=1, fixed 68033=1, errors 68034=2",
-          "waterkeepmost result (switch on): would 68032=1, fixed 68033=0, errors 68034=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "waterfloor-force",
-    "bug": "the daily drain has no lower limit (docs/8001)",
-    "fix": "ts3fixes GardenFixes.cs: waterfloor (default on, EA bug fix), docs/8001",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The time to water is (100 - level) / 200 of the tuned time, so the scale ends at -100, which is also EA's own debug minimum. A forgotten plant takes several times the tuned maximum. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 68035 up). on: 'verdict: FIXED' (fixed 68036 up). errors 68037 = 0.",
-    "switches": [
-      "waterfloor"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "waterfloor": false
-        },
-        "mustMatch": "\"waterfloor\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "waterfloor_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a plant on the own lot"
-      },
-      {
-        "cmd": "waterfloor_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: sets the water far below the scale and runs the daily growth"
-      },
-      {
-        "cmd": "waterfloor_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WaterfloorCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "waterfloor_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "waterfloor": true
-        },
-        "mustMatch": "\"waterfloor\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "waterfloor_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a plant on the own lot"
-      },
-      {
-        "cmd": "waterfloor_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: sets the water far below the scale and runs the daily growth"
-      },
-      {
-        "cmd": "waterfloor_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WaterfloorCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "waterfloor_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "waterfloor": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "waterfloor": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "waterfloor_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"waterfloor force (switch off): the water falls below the scale True (-250); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"waterfloor force (switch on): the water falls below the scale True (-250); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"waterfloor force (switch off): the water falls below the scale True (-250); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"waterfloor force (switch on): the water falls below the scale True (-250); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"waterfloor force (switch off): the water falls below the scale True (-250); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"waterfloor force (switch on): the water falls below the scale True (-250); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"waterfloor\":false": {
-        "match": [
-          "{\"waterfloor\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"waterfloor\":true}"
-        ]
-      },
-      "\"waterfloor\":true": {
-        "match": [
-          "{\"waterfloor\":true}"
-        ],
-        "noMatch": [
-          "{\"waterfloor\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "waterfloor result (switch off): would 68035=1, fixed 68036=0, errors 68037=0"
-        ],
-        "noMatch": [
-          "waterfloor result (switch on): would 68035=1, fixed 68036=1, errors 68037=0",
-          "waterfloor result (switch off): would 68035=0, fixed 68036=0, errors 68037=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "waterfloor result (switch on): would 68035=1, fixed 68036=1, errors 68037=0"
-        ],
-        "noMatch": [
-          "waterfloor result (switch off): would 68035=1, fixed 68036=0, errors 68037=0",
-          "waterfloor result (switch on): would 68035=1, fixed 68036=1, errors 68037=2",
-          "waterfloor result (switch on): would 68035=1, fixed 68036=0, errors 68037=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "seedpickeven-force",
-    "bug": "PlantHelper.CreateRandomPlantables walks on from an entry that does not fit, and does not check the second list at all (docs/8001)",
-    "fix": "ts3fixes GardenFixes.cs: seedpickeven (default on, EA bug fix), docs/8001",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The plant after a row of mushrooms comes up more often than the others. A mushroom roll can give a ripe Death Flower or a Money Tree Seed that is not marked as a seed. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 68038 up). on: 'verdict: FIXED' (fixed 68039 up). errors 68040 = 0.",
-    "switches": [
-      "seedpickeven"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "seedpickeven": false
-        },
-        "mustMatch": "\"seedpickeven\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "seedpickeven_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: nothing"
-      },
-      {
-        "cmd": "seedpickeven_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks EA for 40 special mushrooms"
-      },
-      {
-        "cmd": "seedpickeven_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SeedpickevenCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "seedpickeven_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "seedpickeven": true
-        },
-        "mustMatch": "\"seedpickeven\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "seedpickeven_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: nothing"
-      },
-      {
-        "cmd": "seedpickeven_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks EA for 40 special mushrooms"
-      },
-      {
-        "cmd": "seedpickeven_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SeedpickevenCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "seedpickeven_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "seedpickeven": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "seedpickeven": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "seedpickeven_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"seedpickeven force (switch off): a mushroom roll gives something else True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"seedpickeven force (switch on): a mushroom roll gives something else True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"seedpickeven force (switch off): a mushroom roll gives something else True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"seedpickeven force (switch on): a mushroom roll gives something else True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"seedpickeven force (switch off): a mushroom roll gives something else True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"seedpickeven force (switch on): a mushroom roll gives something else True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"seedpickeven\":false": {
-        "match": [
-          "{\"seedpickeven\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"seedpickeven\":true}"
-        ]
-      },
-      "\"seedpickeven\":true": {
-        "match": [
-          "{\"seedpickeven\":true}"
-        ],
-        "noMatch": [
-          "{\"seedpickeven\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "seedpickeven result (switch off): would 68038=1, fixed 68039=0, errors 68040=0"
-        ],
-        "noMatch": [
-          "seedpickeven result (switch on): would 68038=1, fixed 68039=1, errors 68040=0",
-          "seedpickeven result (switch off): would 68038=0, fixed 68039=0, errors 68040=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "seedpickeven result (switch on): would 68038=1, fixed 68039=1, errors 68040=0"
-        ],
-        "noMatch": [
-          "seedpickeven result (switch off): would 68038=1, fixed 68039=0, errors 68040=0",
-          "seedpickeven result (switch on): would 68038=1, fixed 68039=1, errors 68040=2",
-          "seedpickeven result (switch on): would 68038=1, fixed 68039=0, errors 68040=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "seedhelperall-force",
-    "bug": "SeedSpawnerRarity.SpawnerType counts only Ingredient (docs/8001)",
-    "fix": "ts3fixes GardenFixes.cs: seedhelperall (default on, EA bug fix), docs/8001",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Those seeds are PlantableNonIngredient and come from the same spawners. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 68041 up). on: 'verdict: FIXED' (fixed 68042 up). errors 68043 = 0.",
-    "switches": [
-      "seedhelperall"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "seedhelperall": false
-        },
-        "mustMatch": "\"seedhelperall\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "seedhelperall_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: nothing"
-      },
-      {
-        "cmd": "seedhelperall_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: puts a Money Tree seed into a spawner and asks for its kind"
-      },
-      {
-        "cmd": "seedhelperall_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SeedhelperallCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "seedhelperall_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "seedhelperall": true
-        },
-        "mustMatch": "\"seedhelperall\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "seedhelperall_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: nothing"
-      },
-      {
-        "cmd": "seedhelperall_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: puts a Money Tree seed into a spawner and asks for its kind"
-      },
-      {
-        "cmd": "seedhelperall_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SeedhelperallCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "seedhelperall_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "seedhelperall": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "seedhelperall": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "seedhelperall_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"seedhelperall force (switch off): a spawner with a Money Tree seed is not shown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"seedhelperall force (switch on): a spawner with a Money Tree seed is not shown True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"seedhelperall force (switch off): a spawner with a Money Tree seed is not shown True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"seedhelperall force (switch on): a spawner with a Money Tree seed is not shown True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"seedhelperall force (switch off): a spawner with a Money Tree seed is not shown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"seedhelperall force (switch on): a spawner with a Money Tree seed is not shown True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"seedhelperall\":false": {
-        "match": [
-          "{\"seedhelperall\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"seedhelperall\":true}"
-        ]
-      },
-      "\"seedhelperall\":true": {
-        "match": [
-          "{\"seedhelperall\":true}"
-        ],
-        "noMatch": [
-          "{\"seedhelperall\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "seedhelperall result (switch off): would 68041=1, fixed 68042=0, errors 68043=0"
-        ],
-        "noMatch": [
-          "seedhelperall result (switch on): would 68041=1, fixed 68042=1, errors 68043=0",
-          "seedhelperall result (switch off): would 68041=0, fixed 68042=0, errors 68043=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "seedhelperall result (switch on): would 68041=1, fixed 68042=1, errors 68043=0"
-        ],
-        "noMatch": [
-          "seedhelperall result (switch off): would 68041=1, fixed 68042=0, errors 68043=0",
-          "seedhelperall result (switch on): would 68041=1, fixed 68042=1, errors 68043=2",
-          "seedhelperall result (switch on): would 68041=1, fixed 68042=0, errors 68043=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "plantseedkeep-force",
-    "bug": "UnreservePlantablePlantingFailed destroys a seed that the inventory search misses, and a second order on a reserved seed frees it on its way out (docs/8001)",
-    "fix": "ts3fixes GardenFixes.cs: plantseedkeep (default on, EA bug fix), docs/8001",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The search misses a seed that was identified in a mixed stack. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 68044 up). on: 'verdict: FIXED' (fixed 68045 up). errors 68046 = 0.",
-    "switches": [
-      "plantseedkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantseedkeep": false
-        },
-        "mustMatch": "\"plantseedkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "plantseedkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim"
-      },
-      {
-        "cmd": "plantseedkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends a planting order whose seed the inventory does not find"
-      },
-      {
-        "cmd": "plantseedkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantseedkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantseedkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantseedkeep": true
-        },
-        "mustMatch": "\"plantseedkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "plantseedkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim"
-      },
-      {
-        "cmd": "plantseedkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends a planting order whose seed the inventory does not find"
-      },
-      {
-        "cmd": "plantseedkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantseedkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantseedkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantseedkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "plantseedkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "plantseedkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"plantseedkeep force (switch off): a failed planting order loses the seed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantseedkeep force (switch on): a failed planting order loses the seed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"plantseedkeep force (switch off): a failed planting order loses the seed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"plantseedkeep force (switch on): a failed planting order loses the seed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantseedkeep force (switch off): a failed planting order loses the seed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"plantseedkeep force (switch on): a failed planting order loses the seed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"plantseedkeep\":false": {
-        "match": [
-          "{\"plantseedkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"plantseedkeep\":true}"
-        ]
-      },
-      "\"plantseedkeep\":true": {
-        "match": [
-          "{\"plantseedkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"plantseedkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "plantseedkeep result (switch off): would 68044=1, fixed 68045=0, errors 68046=0"
-        ],
-        "noMatch": [
-          "plantseedkeep result (switch on): would 68044=1, fixed 68045=1, errors 68046=0",
-          "plantseedkeep result (switch off): would 68044=0, fixed 68045=0, errors 68046=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "plantseedkeep result (switch on): would 68044=1, fixed 68045=1, errors 68046=0"
-        ],
-        "noMatch": [
-          "plantseedkeep result (switch off): would 68044=1, fixed 68045=0, errors 68046=0",
-          "plantseedkeep result (switch on): would 68044=1, fixed 68045=1, errors 68046=2",
-          "plantseedkeep result (switch on): would 68044=1, fixed 68045=0, errors 68046=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "roommatemeal-force",
-    "bug": "the same method takes the first fridge of the lot (docs/8001)",
-    "fix": "ts3fixes GardenFixes.cs: roommatemeal (default on, better logic), docs/8001",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: With two fridges or a food synthesizer the first may be broken or in use. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 68050 up). on: 'verdict: FIXED' (fixed 68051 up). errors 68052 = 0.",
-    "switches": [
-      "roommatemeal"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "roommatemeal": false
-        },
-        "mustMatch": "\"roommatemeal\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "roommatemeal_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "off arm: an idle NPC at home, a second fridge"
-      },
-      {
-        "cmd": "roommatemeal_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets another Sim use the first fridge and runs EA's code for a roommate who said yes"
-      },
-      {
-        "cmd": "roommatemeal_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RoommatemealCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "roommatemeal_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "roommatemeal": true
-        },
-        "mustMatch": "\"roommatemeal\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "roommatemeal_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "on arm: an idle NPC at home, a second fridge"
-      },
-      {
-        "cmd": "roommatemeal_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets another Sim use the first fridge and runs EA's code for a roommate who said yes"
-      },
-      {
-        "cmd": "roommatemeal_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RoommatemealCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "roommatemeal_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "roommatemeal": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "roommatemeal": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "roommatemeal_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"roommatemeal force (switch off): the roommate is sent to the fridge in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"roommatemeal force (switch on): the roommate is sent to the fridge in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"roommatemeal force (switch off): the roommate is sent to the fridge in use True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"roommatemeal force (switch on): the roommate is sent to the fridge in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"roommatemeal force (switch off): the roommate is sent to the fridge in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"roommatemeal force (switch on): the roommate is sent to the fridge in use True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"roommatemeal\":false": {
-        "match": [
-          "{\"roommatemeal\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"roommatemeal\":true}"
-        ]
-      },
-      "\"roommatemeal\":true": {
-        "match": [
-          "{\"roommatemeal\":true}"
-        ],
-        "noMatch": [
-          "{\"roommatemeal\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "roommatemeal result (switch off): would 68050=1, fixed 68051=0, errors 68052=0"
-        ],
-        "noMatch": [
-          "roommatemeal result (switch on): would 68050=1, fixed 68051=1, errors 68052=0",
-          "roommatemeal result (switch off): would 68050=0, fixed 68051=0, errors 68052=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "roommatemeal result (switch on): would 68050=1, fixed 68051=1, errors 68052=0"
-        ],
-        "noMatch": [
-          "roommatemeal result (switch off): would 68050=1, fixed 68051=0, errors 68052=0",
-          "roommatemeal result (switch on): would 68050=1, fixed 68051=1, errors 68052=2",
-          "roommatemeal result (switch on): would 68050=1, fixed 68051=0, errors 68052=0"
-        ]
-      }
-    }
   }
 ]
