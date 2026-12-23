@@ -6,7 +6,6 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
-using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Appliances;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.HobbiesSkills;
@@ -50,7 +49,8 @@ namespace Ts3Fixes
         static readonly FieldInfo sWc2MixTimes = typeof(Sim.GiveTrackMix).GetField("mLastGiveTrackMixTimes", kWcnAll);
         static readonly FieldInfo sWc2AlbumTimes = typeof(Sim.SellRemixAlbum).GetField("mLastSellRemixAlbumTimes", kWcnAll);
         static readonly FieldInfo sWc2TalkTimes = typeof(Sim.TalkAboutDJSkill).GetField("mLastTalkAboutDJSkillTimes", kWcnAll);
-        static readonly FieldInfo sWc2Upgrade = typeof(UpgradableComponent).GetField("mCurrentUpgrade", kWcnAll);
+        static readonly FieldInfo sWc2Bad = typeof(FortuneCookieMaker).GetField("kChanceToGetBadFortune", kWcnAll);
+        static readonly FieldInfo sWc2Neutral = typeof(FortuneCookieMaker).GetField("kChanceToGetNeutralFortune", kWcnAll);
 
         static void ApplyWaitCancelTwo()
         {
@@ -218,18 +218,18 @@ namespace Ts3Fixes
 
         // ---- fortuneodds ---------------------------------------------------------------------------------------------------
 
-        // The upgradable part of the machine when only bad fortunes would be left for this Sim, else null.
-        static UpgradableComponent Wc2BadOnly(object me)
+        // Would only bad fortunes be left for this Sim? Then bad and neutral get the weights they have on a machine without the upgrade.
+        static float[] Wc2Weights(object me)
         {
             try
             {
                 InteractionInstance i = (InteractionInstance)me;
                 FortuneCookieMaker t = i.Target as FortuneCookieMaker;
                 Sim a = i.InstanceActor;
-                if (sWc2Upgrade == null || t == null || t.Upgradable == null || !t.Upgradable.AlwaysGoodFortune || a == null || a.BuffManager == null) return null;
-                if (!Wc2OnlyBad(a.BuffManager.HasUnluckyBuff() || a.HasTrait(TraitNames.Loser), a.BuffManager.HasLuckyBuff(), true)) return null;
-                if (ShortcutOn("fortuneodds")) return t.Upgradable;
-                PatchCounters()[kWc2Fortuneodds]++;
+                if (sWc2Bad == null || sWc2Neutral == null || t == null || t.Upgradable == null || a == null || a.BuffManager == null) return null;
+                if (!Wc2OnlyBad(a.BuffManager.HasUnluckyBuff() || a.HasTrait(TraitNames.Loser), a.BuffManager.HasLuckyBuff(), t.Upgradable.AlwaysGoodFortune)) return null;
+                if (!ShortcutOn("fortuneodds")) { PatchCounters()[kWc2Fortuneodds]++; return null; }
+                return new float[] { 0f, (float)sWc2Bad.GetValue(null), (float)sWc2Neutral.GetValue(null) };
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kWc2Fortuneodds + 2]++; }
@@ -238,20 +238,18 @@ namespace Ts3Fixes
 
         public class Wc2CookieHook
         {
-            // EA's own draw, for this one call as on a machine without the upgrade: neutral 0.6, bad 0.1 as shipped. Nothing in it waits.
+            // EA's body for this one case, with the neutral fortune left in. The machine itself is not touched: AddElement can wait, and a save may fall into it.
             public FortuneCookieMaker.FortuneType OutcomeHook(out string fortune)
             {
-                UpgradableComponent u = Wc2BadOnly(this);
-                if (u == null) return OutcomeOrig(out fortune);
-                object was = sWc2Upgrade.GetValue(u);
-                try
-                {
-                    sWc2Upgrade.SetValue(u, Upgrade.None);
-                    FortuneCookieMaker.FortuneType r = OutcomeOrig(out fortune);
-                    PatchCounters()[kWc2Fortuneodds + 1]++;
-                    return r;
-                }
-                finally { sWc2Upgrade.SetValue(u, was); }
+                float[] w = Wc2Weights(this);
+                if (w == null) return OutcomeOrig(out fortune);
+                PatchCounters()[kWc2Fortuneodds + 1]++;
+                InteractionInstance i = (InteractionInstance)(object)this;
+                Sim a = i.InstanceActor;
+                FortuneCookieMaker.FortuneType r = (FortuneCookieMaker.FortuneType)RandomUtil.GetWeightedIndex(w);
+                if (r == FortuneCookieMaker.FortuneType.Bad) a.BuffManager.AddElement(BuffNames.ForebodingFortune, Origin.FromFortuneCookie);
+                fortune = ((FortuneCookieMaker)i.Target).GetRandomFortuneOfType(r);
+                return a.HasTrait(TraitNames.Insane) ? (FortuneCookieMaker.FortuneType)RandomUtil.GetInt(2) : r;  // the face an Insane Sim makes is EA's own draw
             }
             public FortuneCookieMaker.FortuneType OutcomeOrig(out string fortune) { fortune = null; return FortuneCookieMaker.FortuneType.Neutral; }
         }

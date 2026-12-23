@@ -26,9 +26,9 @@ In every row the kept thing belongs to an order that is still there. Its own Cle
 
 ## fortuneodds [117014-117016]
 A Sim with the Loser trait or an unlucky moodlet can't get a good fortune. The "always good fortune" upgrade also takes the neutral one away, so only the bad one is left: always, instead of 1 in 7 without the upgrade (shipped weights good 0.3, neutral 0.6, bad 0.1).
-- With the switch the draw for such a Sim is EA's own draw as on a machine without the upgrade. No new number.
-- Everybody else, and an unlucky Sim who also has a lucky moodlet: as before.
-- For the length of that one call the upgrade is set to "none" and put back in a `finally`. Nothing in the call waits.
+- With the switch such a Sim gets bad and neutral with the weights they have on a machine without the upgrade, read from the game's tuning. No new number.
+- Everybody else, and an unlucky Sim who also has a lucky moodlet: EA's own method, as before.
+- For the one case the hook does EA's steps itself (draw, moodlet, text, the face of an Insane Sim). It does not touch the upgrade: adding the moodlet can wait, and a save could fall into it.
 - EA's text for the upgrade was not read; nothing in the code says that the bad luck is meant as a joke on the Loser trait.
 
 ## Limits
