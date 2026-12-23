@@ -32,12 +32,12 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kWpColl = 64040, kWpTrip = 64043, kWpName = 64046, kWpGone = 64049, kWpStuck = 64052, kWpRaw = 64055, kWpTell = 64058, kWpAnd = 64061, kWpFast = 64064;
-        const BindingFlags kWpAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static readonly FieldInfo sWpCount = typeof(Photography).GetField("mCollectionsCompleted", kWpAll), sWpWorld = typeof(Photograph).GetField("mWorldOfOriginString", kWpAll),
-            sWpHelper = typeof(PhotographySubjects).GetField("sScoreHelper", kWpAll), sWpData = typeof(ScreenGrabHelper).GetField("sData", kWpAll);
-        static readonly FieldInfo[] sWpDone = { typeof(Photography).GetField("mOppPhotogCompleted", kWpAll), typeof(Photography).GetField("mOppArchitectureEyeCompleted", kWpAll),
-            typeof(Photography).GetField("mOppHumanFormExpertCompleted", kWpAll), typeof(Photography).GetField("mOppPaparazziCompleted", kWpAll), typeof(Photography).GetField("mOppShutternutCompleted", kWpAll) };
-        static readonly Type sWpRunner = typeof(PhotographySubjects).GetNestedType("ScoreScreenGrabHelper", kWpAll);
+        const BindingFlags kWpAll1694 = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static readonly FieldInfo sWpCount = typeof(Photography).GetField("mCollectionsCompleted", kWpAll1694), sWpWorld = typeof(Photograph).GetField("mWorldOfOriginString", kWpAll1694),
+            sWpHelper = typeof(PhotographySubjects).GetField("sScoreHelper", kWpAll1694), sWpData = typeof(ScreenGrabHelper).GetField("sData", kWpAll1694);
+        static readonly FieldInfo[] sWpDone = { typeof(Photography).GetField("mOppPhotogCompleted", kWpAll1694), typeof(Photography).GetField("mOppArchitectureEyeCompleted", kWpAll1694),
+            typeof(Photography).GetField("mOppHumanFormExpertCompleted", kWpAll1694), typeof(Photography).GetField("mOppPaparazziCompleted", kWpAll1694), typeof(Photography).GetField("mOppShutternutCompleted", kWpAll1694) };
+        static readonly Type sWpRunner = typeof(PhotographySubjects).GetNestedType("ScoreScreenGrabHelper", kWpAll1694);
 
         static bool WpAct(string sw, int would)
         {
