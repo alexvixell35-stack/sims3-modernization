@@ -270679,6 +270679,1754 @@
     ]
   },
   {
+    "id": "classtoolate-force",
+    "bug": "A Sim still on the way when his class or exam ends goes on to an empty building, and the class counts as attended (docs/8500)",
+    "fix": "ts3fixes TermFixes.cs: classtoolate (default on, EA bug fix), docs/8500",
+    "save": "menu",
+    "note": "Forced: the term is EA's own enrolment, but made in the home world; the class and the exam are EA's own orders for the rabbit hole farthest away, and the day of the exams is set for each case and put back. The end hour is called by hand while the Sim is on his way, so nobody waits hours for it; then the watcher looks for 5 sim minutes. The switch examskipped stays at its default (on) in both arms. No result if the Sim is inside before the end hour or never sets out. Needs University Life. A new Sunset Valley game, first family; a test Sim of our own joins it for the test and leaves afterwards. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116630 up). on: 'verdict: FIXED' (fixed 116631 up). errors 116632 = 0.",
+    "switches": [
+      "classtoolate"
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "classtoolate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "classtoolate_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "note": "the test Sim leaves"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"classtoolate force (switch off): class over while the Sim is on the way: still goes there True, booked as attended True, booked as missed 0; exam over while the Sim is on the way: still goes there True, booked as attended True, booked as missed 0; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"classtoolate force (switch on): class over while the Sim is on the way: still goes there False, booked as attended False, booked as missed 1; exam over while the Sim is on the way: still goes there False, booked as attended False, booked as missed 1; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"classtoolate force (switch off): class over while the Sim is on the way: still goes there True, booked as attended True, booked as missed 0; exam over while the Sim is on the way: still goes there True, booked as attended True, booked as missed 0; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"classtoolate force (switch off): not finished\", \"x\": 1}",
+          "{\"line\": \"classtoolate force (switch off): not reached: class: the Sim did not set out; so far \", \"x\": 1}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "classtoolate result (switch off): would 116630=1, fixed 116631=0, errors 116632=0"
+        ],
+        "noMatch": [
+          "classtoolate result (switch off): would 116630=0, fixed 116631=0, errors 116632=0",
+          "classtoolate result (switch on): would 116630=1, fixed 116631=1, errors 116632=0"
+        ]
+      },
+      "\"classtoolate\":false": {
+        "match": [
+          "{\"classtoolate\":false}"
+        ],
+        "noMatch": [
+          "{\"classtoolate\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"classtoolate force (switch on): class over while the Sim is on the way: still goes there False, booked as attended False, booked as missed 1; exam over while the Sim is on the way: still goes there False, booked as attended False, booked as missed 1; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"classtoolate force (switch off): class over while the Sim is on the way: still goes there True, booked as attended True, booked as missed 0; exam over while the Sim is on the way: still goes there True, booked as attended True, booked as missed 0; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"classtoolate force (switch on): class over while the Sim is on the way: still goes there False, booked as attended False, booked as missed 1; exam over while the Sim is on the way: still goes there False, booked as attended False, booked as missed 1; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"classtoolate force (switch on): not finished\", \"x\": 1}",
+          "{\"line\": \"classtoolate force (switch on): not reached: class: the Sim did not set out; so far \", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "classtoolate result (switch on): would 116630=1, fixed 116631=1, errors 116632=0"
+        ],
+        "noMatch": [
+          "classtoolate result (switch on): would 116630=1, fixed 116631=0, errors 116632=0",
+          "classtoolate result (switch on): would 116630=1, fixed 116631=1, errors 116632=1"
+        ]
+      },
+      "\"classtoolate\":true": {
+        "match": [
+          "{\"classtoolate\":true}"
+        ],
+        "noMatch": [
+          "{\"classtoolate\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "new Sunset Valley game"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "classtoolate": false
+        },
+        "mustMatch": "\"classtoolate\":false",
+        "waitS": 1,
+        "note": "arm off",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "classtoolate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the test Sim joins the household and is enrolled"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "off arm: game time runs"
+      },
+      {
+        "cmd": "classtoolate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: he sets out for a class, then for an exam; each ends while he is on the way"
+      },
+      {
+        "cmd": "classtoolate_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "classtoolate_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the two cases were not over in 900 s"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClasstoolateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "classtoolate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: his term is over, he stays for the second arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "classtoolate": true
+        },
+        "mustMatch": "\"classtoolate\":true",
+        "waitS": 1,
+        "note": "arm on",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "classtoolate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the test Sim joins the household and is enrolled"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "on arm: game time runs"
+      },
+      {
+        "cmd": "classtoolate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: he sets out for a class, then for an exam; each ends while he is on the way"
+      },
+      {
+        "cmd": "classtoolate_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "classtoolate_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the two cases were not over in 900 s"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClasstoolateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "classtoolate_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "waitS": 3,
+        "note": "on arm: the test Sim leaves"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "classtoolate": true
+        },
+        "note": "switch back to the default",
+        "timeoutS": 60
+      }
+    ]
+  },
+  {
+    "id": "gradestuck-force",
+    "bug": "CommitCreditsAndGpaEarnedForTerm asks for any credits, bonus included, and then divides by the earned ones only; 0 / 0 is not a number, and every later term keeps it (docs/8500)",
+    "fix": "ts3fixes TermFixes.cs: gradestuck (default on, EA bug fix; also repairs grades that are already stuck, only where the state is certain), docs/8500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with credit from the aptitude test, or with the 33% credit of an earlier degree, fails or drops out of the first term of a major. From then on the overall grade stays F, whatever he earns; the finished degree gives no career level, pay or performance bonus, and the diploma says F. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72000 up). on: 'verdict: FIXED' (fixed 72001 up). errors 72002 = 0.",
+    "switches": [
+      "gradestuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradestuck": false
+        },
+        "mustMatch": "\"gradestuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gradestuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "gradestuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: fails the first term of a major that has bonus credit, passes the second with an A, then loads an old save with a stuck grade"
+      },
+      {
+        "cmd": "gradestuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradestuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradestuck": true
+        },
+        "mustMatch": "\"gradestuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gradestuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "gradestuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: fails the first term of a major that has bonus credit, passes the second with an A, then loads an old save with a stuck grade"
+      },
+      {
+        "cmd": "gradestuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradestuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradestuck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gradestuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gradestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gradestuck force (switch off): grade after a failed first and an A in the second term F, stuck grade of an old save F; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradestuck force (switch on): grade after a failed first and an A in the second term F, stuck grade of an old save F; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gradestuck force (switch off): grade after a failed first and an A in the second term F, stuck grade of an old save F; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gradestuck force (switch on): grade after a failed first and an A in the second term F, stuck grade of an old save F; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradestuck force (switch off): grade after a failed first and an A in the second term F, stuck grade of an old save F; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gradestuck force (switch on): grade after a failed first and an A in the second term F, stuck grade of an old save F; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gradestuck\":false": {
+        "match": [
+          "{\"gradestuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gradestuck\":true}"
+        ]
+      },
+      "\"gradestuck\":true": {
+        "match": [
+          "{\"gradestuck\":true}"
+        ],
+        "noMatch": [
+          "{\"gradestuck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gradestuck result (switch off): would 72000=1, fixed 72001=0, errors 72002=0"
+        ],
+        "noMatch": [
+          "gradestuck result (switch on): would 72000=1, fixed 72001=1, errors 72002=0",
+          "gradestuck result (switch off): would 72000=0, fixed 72001=0, errors 72002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gradestuck result (switch on): would 72000=1, fixed 72001=1, errors 72002=0"
+        ],
+        "noMatch": [
+          "gradestuck result (switch off): would 72000=1, fixed 72001=0, errors 72002=0",
+          "gradestuck result (switch on): would 72000=1, fixed 72001=1, errors 72002=2",
+          "gradestuck result (switch on): would 72000=1, fixed 72001=0, errors 72002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "techgown-force",
+    "bug": "GetGraduationUniform has no name part for Technology, so it asks for an outfit without a major, which does not exist; the gown of Technology is in the game and nothing uses it (docs/8500)",
+    "fix": "ts3fixes TermFixes.cs: techgown (default on, EA bug fix), docs/8500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Technology student goes to the ceremony: EA asks for a missing outfit, all others get the gown of their major. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72003 up). on: 'verdict: FIXED' (fixed 72004 up). errors 72005 = 0.",
+    "switches": [
+      "techgown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "techgown": false
+        },
+        "mustMatch": "\"techgown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "techgown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC without a degree"
+      },
+      {
+        "cmd": "techgown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks twelve times for the gown of a finished Technology major"
+      },
+      {
+        "cmd": "techgown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TechgownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "techgown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "techgown": true
+        },
+        "mustMatch": "\"techgown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "techgown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC without a degree"
+      },
+      {
+        "cmd": "techgown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks twelve times for the gown of a finished Technology major"
+      },
+      {
+        "cmd": "techgown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TechgownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "techgown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "techgown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "techgown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "techgown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"techgown force (switch off): gown of Technology asked for 12 times, wrong 12; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"techgown force (switch on): gown of Technology asked for 12 times, wrong 12; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"techgown force (switch off): gown of Technology asked for 12 times, wrong 12; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"techgown force (switch on): gown of Technology asked for 12 times, wrong 12; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"techgown force (switch off): gown of Technology asked for 12 times, wrong 12; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"techgown force (switch on): gown of Technology asked for 12 times, wrong 12; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"techgown\":false": {
+        "match": [
+          "{\"techgown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"techgown\":true}"
+        ]
+      },
+      "\"techgown\":true": {
+        "match": [
+          "{\"techgown\":true}"
+        ],
+        "noMatch": [
+          "{\"techgown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "techgown result (switch off): would 72003=1, fixed 72004=0, errors 72005=0"
+        ],
+        "noMatch": [
+          "techgown result (switch on): would 72003=1, fixed 72004=1, errors 72005=0",
+          "techgown result (switch off): would 72003=0, fixed 72004=0, errors 72005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "techgown result (switch on): would 72003=1, fixed 72004=1, errors 72005=0"
+        ],
+        "noMatch": [
+          "techgown result (switch off): would 72003=1, fixed 72004=0, errors 72005=0",
+          "techgown result (switch on): would 72003=1, fixed 72004=1, errors 72005=2",
+          "techgown result (switch on): would 72003=1, fixed 72004=0, errors 72005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "latestgown-force",
+    "bug": "the academic career ends at midnight and the ceremony is at noon or later, so the major is taken at random from all finished ones, while the ceremony itself and the diploma use the last one studied (docs/8500)",
+    "fix": "ts3fixes TermFixes.cs: latestgown (default on, EA bug fix), docs/8500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with two degrees may get the diploma of the new one in the gown of the old one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72006 up). on: 'verdict: FIXED' (fixed 72007 up). errors 72008 = 0.",
+    "switches": [
+      "latestgown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "latestgown": false
+        },
+        "mustMatch": "\"latestgown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "latestgown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC without a degree"
+      },
+      {
+        "cmd": "latestgown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the NPC five finished majors and asks twelve times for the gown of the last one"
+      },
+      {
+        "cmd": "latestgown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LatestgownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "latestgown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "latestgown": true
+        },
+        "mustMatch": "\"latestgown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "latestgown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC without a degree"
+      },
+      {
+        "cmd": "latestgown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the NPC five finished majors and asks twelve times for the gown of the last one"
+      },
+      {
+        "cmd": "latestgown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LatestgownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "latestgown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "latestgown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "latestgown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "latestgown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"latestgown force (switch off): gown of PhysEd asked for 12 times, wrong 9; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"latestgown force (switch on): gown of PhysEd asked for 12 times, wrong 9; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"latestgown force (switch off): gown of PhysEd asked for 12 times, wrong 9; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"latestgown force (switch on): gown of PhysEd asked for 12 times, wrong 9; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"latestgown force (switch off): gown of PhysEd asked for 12 times, wrong 9; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"latestgown force (switch on): gown of PhysEd asked for 12 times, wrong 9; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"latestgown\":false": {
+        "match": [
+          "{\"latestgown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"latestgown\":true}"
+        ]
+      },
+      "\"latestgown\":true": {
+        "match": [
+          "{\"latestgown\":true}"
+        ],
+        "noMatch": [
+          "{\"latestgown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "latestgown result (switch off): would 72006=1, fixed 72007=0, errors 72008=0"
+        ],
+        "noMatch": [
+          "latestgown result (switch on): would 72006=1, fixed 72007=1, errors 72008=0",
+          "latestgown result (switch off): would 72006=0, fixed 72007=0, errors 72008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "latestgown result (switch on): would 72006=1, fixed 72007=1, errors 72008=0"
+        ],
+        "noMatch": [
+          "latestgown result (switch off): would 72006=1, fixed 72007=0, errors 72008=0",
+          "latestgown result (switch on): would 72006=1, fixed 72007=1, errors 72008=2",
+          "latestgown result (switch on): would 72006=1, fixed 72007=0, errors 72008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gradfinale-force",
+    "bug": "the effect name in FinishGraduationCeremony lacks its first letter; ep9StadiumFireWorksFinale_main is in the game (docs/8500)",
+    "fix": "ts3fixes TermFixes.cs: gradfinale (default on, EA bug fix), docs/8500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: At the end of each ceremony EA asks for an effect that does not exist, and nothing is seen. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72009 up). on: 'verdict: FIXED' (fixed 72010 up). errors 72011 = 0.",
+    "switches": [
+      "gradfinale"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradfinale": false
+        },
+        "mustMatch": "\"gradfinale\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gradfinale_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an Annex made for the test"
+      },
+      {
+        "cmd": "gradfinale_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a graduation ceremony"
+      },
+      {
+        "cmd": "gradfinale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradfinaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradfinale_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradfinale": true
+        },
+        "mustMatch": "\"gradfinale\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gradfinale_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an Annex made for the test"
+      },
+      {
+        "cmd": "gradfinale_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a graduation ceremony"
+      },
+      {
+        "cmd": "gradfinale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradfinaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradfinale_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradfinale": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gradfinale": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gradfinale_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gradfinale force (switch off): finale effect asked for: p9StadiumFireWorksFinale_main; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradfinale force (switch on): finale effect asked for: p9StadiumFireWorksFinale_main; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gradfinale force (switch off): finale effect asked for: p9StadiumFireWorksFinale_main; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gradfinale force (switch on): finale effect asked for: p9StadiumFireWorksFinale_main; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradfinale force (switch off): finale effect asked for: p9StadiumFireWorksFinale_main; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gradfinale force (switch on): finale effect asked for: p9StadiumFireWorksFinale_main; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gradfinale\":false": {
+        "match": [
+          "{\"gradfinale\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gradfinale\":true}"
+        ]
+      },
+      "\"gradfinale\":true": {
+        "match": [
+          "{\"gradfinale\":true}"
+        ],
+        "noMatch": [
+          "{\"gradfinale\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gradfinale result (switch off): would 72009=1, fixed 72010=0, errors 72011=0"
+        ],
+        "noMatch": [
+          "gradfinale result (switch on): would 72009=1, fixed 72010=1, errors 72011=0",
+          "gradfinale result (switch off): would 72009=0, fixed 72010=0, errors 72011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gradfinale result (switch on): would 72009=1, fixed 72010=1, errors 72011=0"
+        ],
+        "noMatch": [
+          "gradfinale result (switch off): would 72009=1, fixed 72010=0, errors 72011=0",
+          "gradfinale result (switch on): would 72009=1, fixed 72010=1, errors 72011=2",
+          "gradfinale result (switch on): would 72009=1, fixed 72010=0, errors 72011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gradcleanup-force",
+    "bug": "CleanupAmbientSoundsAndVfx stops the fireworks and only adds the default sounds once more; the ceremony sounds stay and the search lights stay on (docs/8500)",
+    "fix": "ts3fixes TermFixes.cs: gradcleanup (default on, EA bug fix), docs/8500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After the first graduation everyone who enters the Annex hears the ceremony for good, more layers with each term, and all search lights of the lot burn day and night. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72012 up). on: 'verdict: FIXED' (fixed 72013 up). errors 72014 = 0.",
+    "switches": [
+      "gradcleanup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradcleanup": false
+        },
+        "mustMatch": "\"gradcleanup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gradcleanup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an Annex made for the test"
+      },
+      {
+        "cmd": "gradcleanup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: adds a ceremony sound and runs the clean-up after the ceremony"
+      },
+      {
+        "cmd": "gradcleanup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradcleanupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradcleanup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradcleanup": true
+        },
+        "mustMatch": "\"gradcleanup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gradcleanup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an Annex made for the test"
+      },
+      {
+        "cmd": "gradcleanup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: adds a ceremony sound and runs the clean-up after the ceremony"
+      },
+      {
+        "cmd": "gradcleanup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradcleanupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradcleanup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradcleanup": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gradcleanup": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gradcleanup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gradcleanup force (switch off): sounds of the Annex before the ceremony 2, after it 5, default 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradcleanup force (switch on): sounds of the Annex before the ceremony 2, after it 5, default 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gradcleanup force (switch off): sounds of the Annex before the ceremony 2, after it 5, default 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gradcleanup force (switch on): sounds of the Annex before the ceremony 2, after it 5, default 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradcleanup force (switch off): sounds of the Annex before the ceremony 2, after it 5, default 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gradcleanup force (switch on): sounds of the Annex before the ceremony 2, after it 5, default 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gradcleanup\":false": {
+        "match": [
+          "{\"gradcleanup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gradcleanup\":true}"
+        ]
+      },
+      "\"gradcleanup\":true": {
+        "match": [
+          "{\"gradcleanup\":true}"
+        ],
+        "noMatch": [
+          "{\"gradcleanup\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gradcleanup result (switch off): would 72012=1, fixed 72013=0, errors 72014=0"
+        ],
+        "noMatch": [
+          "gradcleanup result (switch on): would 72012=1, fixed 72013=1, errors 72014=0",
+          "gradcleanup result (switch off): would 72012=0, fixed 72013=0, errors 72014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gradcleanup result (switch on): would 72012=1, fixed 72013=1, errors 72014=0"
+        ],
+        "noMatch": [
+          "gradcleanup result (switch off): would 72012=1, fixed 72013=0, errors 72014=0",
+          "gradcleanup result (switch on): would 72012=1, fixed 72013=1, errors 72014=2",
+          "gradcleanup result (switch on): would 72012=1, fixed 72013=0, errors 72014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "degreeage-force",
+    "bug": "SpecialStoryProgressionAtUniversity and AddAcademicsDegree take every human with a career manager; EnrollAcademics, the third way, asks for young adult or older (docs/8500)",
+    "fix": "ts3fixes TermFixes.cs: degreeage (default on, EA bug fix), docs/8500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Children and teens of the university town have finished degrees after some days away. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72015 up). on: 'verdict: FIXED' (fixed 72016 up). errors 72017 = 0.",
+    "switches": [
+      "degreeage"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "degreeage": false
+        },
+        "mustMatch": "\"degreeage\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "degreeage_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC below young adult"
+      },
+      {
+        "cmd": "degreeage_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets twelve terms pass for the NPC, as after a long time away from the university town"
+      },
+      {
+        "cmd": "degreeage_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeageCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "degreeage_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "degreeage": true
+        },
+        "mustMatch": "\"degreeage\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "degreeage_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC below young adult"
+      },
+      {
+        "cmd": "degreeage_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets twelve terms pass for the NPC, as after a long time away from the university town"
+      },
+      {
+        "cmd": "degreeage_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeageCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "degreeage_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "degreeage": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "degreeage": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "degreeage_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"degreeage force (switch off): degrees begun or finished by a Child 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"degreeage force (switch on): degrees begun or finished by a Child 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"degreeage force (switch off): degrees begun or finished by a Child 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"degreeage force (switch on): degrees begun or finished by a Child 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"degreeage force (switch off): degrees begun or finished by a Child 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"degreeage force (switch on): degrees begun or finished by a Child 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"degreeage\":false": {
+        "match": [
+          "{\"degreeage\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"degreeage\":true}"
+        ]
+      },
+      "\"degreeage\":true": {
+        "match": [
+          "{\"degreeage\":true}"
+        ],
+        "noMatch": [
+          "{\"degreeage\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "degreeage result (switch off): would 72015=1, fixed 72016=0, errors 72017=0"
+        ],
+        "noMatch": [
+          "degreeage result (switch on): would 72015=1, fixed 72016=1, errors 72017=0",
+          "degreeage result (switch off): would 72015=0, fixed 72016=0, errors 72017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "degreeage result (switch on): would 72015=1, fixed 72016=1, errors 72017=0"
+        ],
+        "noMatch": [
+          "degreeage result (switch off): would 72015=1, fixed 72016=0, errors 72017=0",
+          "degreeage result (switch on): would 72015=1, fixed 72016=1, errors 72017=2",
+          "degreeage result (switch on): would 72015=1, fixed 72016=0, errors 72017=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "examskipped-force",
+    "bug": "OnJobTimeout looks only for the class interaction; exams run under a definition of their own, which EA asks for next to it in MissingWork and GetHoursUntilWorkString (docs/8500)",
+    "fix": "ts3fixes TermFixes.cs: examskipped (default on, EA bug fix), docs/8500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: At the end of each exam the job is booked as missed and the class as skipped, and the \"Skip Class\" wishes count it. With the Taking The Day Off moodlet the substitute is judged on top and can fail the exam. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72018 up). on: 'verdict: FIXED' (fixed 72019 up). errors 72020 = 0.",
+    "switches": [
+      "examskipped"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "examskipped": false
+        },
+        "mustMatch": "\"examskipped\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "examskipped_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a job"
+      },
+      {
+        "cmd": "examskipped_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the end hour strike while the exam is in his queue"
+      },
+      {
+        "cmd": "examskipped_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExamskippedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "examskipped_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "examskipped": true
+        },
+        "mustMatch": "\"examskipped\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "examskipped_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a job"
+      },
+      {
+        "cmd": "examskipped_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the end hour strike while the exam is in his queue"
+      },
+      {
+        "cmd": "examskipped_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExamskippedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "examskipped_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "examskipped": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "examskipped": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "examskipped_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"examskipped force (switch off): the end hour finds the Sim at the exam, booked as attended False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"examskipped force (switch on): the end hour finds the Sim at the exam, booked as attended False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"examskipped force (switch off): the end hour finds the Sim at the exam, booked as attended False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"examskipped force (switch on): the end hour finds the Sim at the exam, booked as attended False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"examskipped force (switch off): the end hour finds the Sim at the exam, booked as attended False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"examskipped force (switch on): the end hour finds the Sim at the exam, booked as attended False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"examskipped\":false": {
+        "match": [
+          "{\"examskipped\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"examskipped\":true}"
+        ]
+      },
+      "\"examskipped\":true": {
+        "match": [
+          "{\"examskipped\":true}"
+        ],
+        "noMatch": [
+          "{\"examskipped\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "examskipped result (switch off): would 72018=1, fixed 72019=0, errors 72020=0"
+        ],
+        "noMatch": [
+          "examskipped result (switch on): would 72018=1, fixed 72019=1, errors 72020=0",
+          "examskipped result (switch off): would 72018=0, fixed 72019=0, errors 72020=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "examskipped result (switch on): would 72018=1, fixed 72019=1, errors 72020=0"
+        ],
+        "noMatch": [
+          "examskipped result (switch off): would 72018=1, fixed 72019=0, errors 72020=0",
+          "examskipped result (switch on): would 72018=1, fixed 72019=1, errors 72020=2",
+          "examskipped result (switch on): would 72018=1, fixed 72019=0, errors 72020=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1433 +275611,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "gradestuck-force",
-    "bug": "CommitCreditsAndGpaEarnedForTerm asks for any credits, bonus included, and then divides by the earned ones only; 0 / 0 is not a number, and every later term keeps it (docs/8500)",
-    "fix": "ts3fixes TermFixes.cs: gradestuck (default on, EA bug fix; also repairs grades that are already stuck, only where the state is certain), docs/8500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with credit from the aptitude test, or with the 33% credit of an earlier degree, fails or drops out of the first term of a major. From then on the overall grade stays F, whatever he earns; the finished degree gives no career level, pay or performance bonus, and the diploma says F. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72000 up). on: 'verdict: FIXED' (fixed 72001 up). errors 72002 = 0.",
-    "switches": [
-      "gradestuck"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gradestuck": false
-        },
-        "mustMatch": "\"gradestuck\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "gradestuck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC"
-      },
-      {
-        "cmd": "gradestuck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: fails the first term of a major that has bonus credit, passes the second with an A, then loads an old save with a stuck grade"
-      },
-      {
-        "cmd": "gradestuck_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GradestuckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "gradestuck_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gradestuck": true
-        },
-        "mustMatch": "\"gradestuck\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "gradestuck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC"
-      },
-      {
-        "cmd": "gradestuck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: fails the first term of a major that has bonus credit, passes the second with an A, then loads an old save with a stuck grade"
-      },
-      {
-        "cmd": "gradestuck_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GradestuckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "gradestuck_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gradestuck": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "gradestuck": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "gradestuck_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"gradestuck force (switch off): grade after a failed first and an A in the second term F, stuck grade of an old save F; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"gradestuck force (switch on): grade after a failed first and an A in the second term F, stuck grade of an old save F; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"gradestuck force (switch off): grade after a failed first and an A in the second term F, stuck grade of an old save F; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"gradestuck force (switch on): grade after a failed first and an A in the second term F, stuck grade of an old save F; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"gradestuck force (switch off): grade after a failed first and an A in the second term F, stuck grade of an old save F; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"gradestuck force (switch on): grade after a failed first and an A in the second term F, stuck grade of an old save F; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"gradestuck\":false": {
-        "match": [
-          "{\"gradestuck\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"gradestuck\":true}"
-        ]
-      },
-      "\"gradestuck\":true": {
-        "match": [
-          "{\"gradestuck\":true}"
-        ],
-        "noMatch": [
-          "{\"gradestuck\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "gradestuck result (switch off): would 72000=1, fixed 72001=0, errors 72002=0"
-        ],
-        "noMatch": [
-          "gradestuck result (switch on): would 72000=1, fixed 72001=1, errors 72002=0",
-          "gradestuck result (switch off): would 72000=0, fixed 72001=0, errors 72002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "gradestuck result (switch on): would 72000=1, fixed 72001=1, errors 72002=0"
-        ],
-        "noMatch": [
-          "gradestuck result (switch off): would 72000=1, fixed 72001=0, errors 72002=0",
-          "gradestuck result (switch on): would 72000=1, fixed 72001=1, errors 72002=2",
-          "gradestuck result (switch on): would 72000=1, fixed 72001=0, errors 72002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "techgown-force",
-    "bug": "GetGraduationUniform has no name part for Technology, so it asks for an outfit without a major, which does not exist; the gown of Technology is in the game and nothing uses it (docs/8500)",
-    "fix": "ts3fixes TermFixes.cs: techgown (default on, EA bug fix), docs/8500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Technology student goes to the ceremony: EA asks for a missing outfit, all others get the gown of their major. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72003 up). on: 'verdict: FIXED' (fixed 72004 up). errors 72005 = 0.",
-    "switches": [
-      "techgown"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "techgown": false
-        },
-        "mustMatch": "\"techgown\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "techgown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC without a degree"
-      },
-      {
-        "cmd": "techgown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks twelve times for the gown of a finished Technology major"
-      },
-      {
-        "cmd": "techgown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TechgownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "techgown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "techgown": true
-        },
-        "mustMatch": "\"techgown\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "techgown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC without a degree"
-      },
-      {
-        "cmd": "techgown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks twelve times for the gown of a finished Technology major"
-      },
-      {
-        "cmd": "techgown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TechgownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "techgown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "techgown": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "techgown": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "techgown_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"techgown force (switch off): gown of Technology asked for 12 times, wrong 12; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"techgown force (switch on): gown of Technology asked for 12 times, wrong 12; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"techgown force (switch off): gown of Technology asked for 12 times, wrong 12; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"techgown force (switch on): gown of Technology asked for 12 times, wrong 12; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"techgown force (switch off): gown of Technology asked for 12 times, wrong 12; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"techgown force (switch on): gown of Technology asked for 12 times, wrong 12; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"techgown\":false": {
-        "match": [
-          "{\"techgown\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"techgown\":true}"
-        ]
-      },
-      "\"techgown\":true": {
-        "match": [
-          "{\"techgown\":true}"
-        ],
-        "noMatch": [
-          "{\"techgown\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "techgown result (switch off): would 72003=1, fixed 72004=0, errors 72005=0"
-        ],
-        "noMatch": [
-          "techgown result (switch on): would 72003=1, fixed 72004=1, errors 72005=0",
-          "techgown result (switch off): would 72003=0, fixed 72004=0, errors 72005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "techgown result (switch on): would 72003=1, fixed 72004=1, errors 72005=0"
-        ],
-        "noMatch": [
-          "techgown result (switch off): would 72003=1, fixed 72004=0, errors 72005=0",
-          "techgown result (switch on): would 72003=1, fixed 72004=1, errors 72005=2",
-          "techgown result (switch on): would 72003=1, fixed 72004=0, errors 72005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "latestgown-force",
-    "bug": "the academic career ends at midnight and the ceremony is at noon or later, so the major is taken at random from all finished ones, while the ceremony itself and the diploma use the last one studied (docs/8500)",
-    "fix": "ts3fixes TermFixes.cs: latestgown (default on, EA bug fix), docs/8500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with two degrees may get the diploma of the new one in the gown of the old one. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72006 up). on: 'verdict: FIXED' (fixed 72007 up). errors 72008 = 0.",
-    "switches": [
-      "latestgown"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "latestgown": false
-        },
-        "mustMatch": "\"latestgown\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "latestgown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC without a degree"
-      },
-      {
-        "cmd": "latestgown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives the NPC five finished majors and asks twelve times for the gown of the last one"
-      },
-      {
-        "cmd": "latestgown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LatestgownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "latestgown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "latestgown": true
-        },
-        "mustMatch": "\"latestgown\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "latestgown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC without a degree"
-      },
-      {
-        "cmd": "latestgown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives the NPC five finished majors and asks twelve times for the gown of the last one"
-      },
-      {
-        "cmd": "latestgown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LatestgownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "latestgown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "latestgown": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "latestgown": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "latestgown_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"latestgown force (switch off): gown of PhysEd asked for 12 times, wrong 9; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"latestgown force (switch on): gown of PhysEd asked for 12 times, wrong 9; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"latestgown force (switch off): gown of PhysEd asked for 12 times, wrong 9; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"latestgown force (switch on): gown of PhysEd asked for 12 times, wrong 9; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"latestgown force (switch off): gown of PhysEd asked for 12 times, wrong 9; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"latestgown force (switch on): gown of PhysEd asked for 12 times, wrong 9; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"latestgown\":false": {
-        "match": [
-          "{\"latestgown\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"latestgown\":true}"
-        ]
-      },
-      "\"latestgown\":true": {
-        "match": [
-          "{\"latestgown\":true}"
-        ],
-        "noMatch": [
-          "{\"latestgown\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "latestgown result (switch off): would 72006=1, fixed 72007=0, errors 72008=0"
-        ],
-        "noMatch": [
-          "latestgown result (switch on): would 72006=1, fixed 72007=1, errors 72008=0",
-          "latestgown result (switch off): would 72006=0, fixed 72007=0, errors 72008=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "latestgown result (switch on): would 72006=1, fixed 72007=1, errors 72008=0"
-        ],
-        "noMatch": [
-          "latestgown result (switch off): would 72006=1, fixed 72007=0, errors 72008=0",
-          "latestgown result (switch on): would 72006=1, fixed 72007=1, errors 72008=2",
-          "latestgown result (switch on): would 72006=1, fixed 72007=0, errors 72008=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "gradfinale-force",
-    "bug": "the effect name in FinishGraduationCeremony lacks its first letter; ep9StadiumFireWorksFinale_main is in the game (docs/8500)",
-    "fix": "ts3fixes TermFixes.cs: gradfinale (default on, EA bug fix), docs/8500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: At the end of each ceremony EA asks for an effect that does not exist, and nothing is seen. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72009 up). on: 'verdict: FIXED' (fixed 72010 up). errors 72011 = 0.",
-    "switches": [
-      "gradfinale"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gradfinale": false
-        },
-        "mustMatch": "\"gradfinale\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "gradfinale_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an Annex made for the test"
-      },
-      {
-        "cmd": "gradfinale_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends a graduation ceremony"
-      },
-      {
-        "cmd": "gradfinale_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GradfinaleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "gradfinale_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gradfinale": true
-        },
-        "mustMatch": "\"gradfinale\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "gradfinale_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an Annex made for the test"
-      },
-      {
-        "cmd": "gradfinale_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends a graduation ceremony"
-      },
-      {
-        "cmd": "gradfinale_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GradfinaleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "gradfinale_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gradfinale": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "gradfinale": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "gradfinale_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"gradfinale force (switch off): finale effect asked for: p9StadiumFireWorksFinale_main; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"gradfinale force (switch on): finale effect asked for: p9StadiumFireWorksFinale_main; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"gradfinale force (switch off): finale effect asked for: p9StadiumFireWorksFinale_main; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"gradfinale force (switch on): finale effect asked for: p9StadiumFireWorksFinale_main; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"gradfinale force (switch off): finale effect asked for: p9StadiumFireWorksFinale_main; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"gradfinale force (switch on): finale effect asked for: p9StadiumFireWorksFinale_main; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"gradfinale\":false": {
-        "match": [
-          "{\"gradfinale\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"gradfinale\":true}"
-        ]
-      },
-      "\"gradfinale\":true": {
-        "match": [
-          "{\"gradfinale\":true}"
-        ],
-        "noMatch": [
-          "{\"gradfinale\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "gradfinale result (switch off): would 72009=1, fixed 72010=0, errors 72011=0"
-        ],
-        "noMatch": [
-          "gradfinale result (switch on): would 72009=1, fixed 72010=1, errors 72011=0",
-          "gradfinale result (switch off): would 72009=0, fixed 72010=0, errors 72011=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "gradfinale result (switch on): would 72009=1, fixed 72010=1, errors 72011=0"
-        ],
-        "noMatch": [
-          "gradfinale result (switch off): would 72009=1, fixed 72010=0, errors 72011=0",
-          "gradfinale result (switch on): would 72009=1, fixed 72010=1, errors 72011=2",
-          "gradfinale result (switch on): would 72009=1, fixed 72010=0, errors 72011=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "gradcleanup-force",
-    "bug": "CleanupAmbientSoundsAndVfx stops the fireworks and only adds the default sounds once more; the ceremony sounds stay and the search lights stay on (docs/8500)",
-    "fix": "ts3fixes TermFixes.cs: gradcleanup (default on, EA bug fix), docs/8500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: After the first graduation everyone who enters the Annex hears the ceremony for good, more layers with each term, and all search lights of the lot burn day and night. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72012 up). on: 'verdict: FIXED' (fixed 72013 up). errors 72014 = 0.",
-    "switches": [
-      "gradcleanup"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gradcleanup": false
-        },
-        "mustMatch": "\"gradcleanup\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "gradcleanup_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an Annex made for the test"
-      },
-      {
-        "cmd": "gradcleanup_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: adds a ceremony sound and runs the clean-up after the ceremony"
-      },
-      {
-        "cmd": "gradcleanup_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GradcleanupCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "gradcleanup_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gradcleanup": true
-        },
-        "mustMatch": "\"gradcleanup\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "gradcleanup_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an Annex made for the test"
-      },
-      {
-        "cmd": "gradcleanup_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: adds a ceremony sound and runs the clean-up after the ceremony"
-      },
-      {
-        "cmd": "gradcleanup_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GradcleanupCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "gradcleanup_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gradcleanup": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "gradcleanup": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "gradcleanup_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"gradcleanup force (switch off): sounds of the Annex before the ceremony 2, after it 5, default 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"gradcleanup force (switch on): sounds of the Annex before the ceremony 2, after it 5, default 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"gradcleanup force (switch off): sounds of the Annex before the ceremony 2, after it 5, default 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"gradcleanup force (switch on): sounds of the Annex before the ceremony 2, after it 5, default 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"gradcleanup force (switch off): sounds of the Annex before the ceremony 2, after it 5, default 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"gradcleanup force (switch on): sounds of the Annex before the ceremony 2, after it 5, default 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"gradcleanup\":false": {
-        "match": [
-          "{\"gradcleanup\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"gradcleanup\":true}"
-        ]
-      },
-      "\"gradcleanup\":true": {
-        "match": [
-          "{\"gradcleanup\":true}"
-        ],
-        "noMatch": [
-          "{\"gradcleanup\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "gradcleanup result (switch off): would 72012=1, fixed 72013=0, errors 72014=0"
-        ],
-        "noMatch": [
-          "gradcleanup result (switch on): would 72012=1, fixed 72013=1, errors 72014=0",
-          "gradcleanup result (switch off): would 72012=0, fixed 72013=0, errors 72014=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "gradcleanup result (switch on): would 72012=1, fixed 72013=1, errors 72014=0"
-        ],
-        "noMatch": [
-          "gradcleanup result (switch off): would 72012=1, fixed 72013=0, errors 72014=0",
-          "gradcleanup result (switch on): would 72012=1, fixed 72013=1, errors 72014=2",
-          "gradcleanup result (switch on): would 72012=1, fixed 72013=0, errors 72014=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "degreeage-force",
-    "bug": "SpecialStoryProgressionAtUniversity and AddAcademicsDegree take every human with a career manager; EnrollAcademics, the third way, asks for young adult or older (docs/8500)",
-    "fix": "ts3fixes TermFixes.cs: degreeage (default on, EA bug fix), docs/8500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Children and teens of the university town have finished degrees after some days away. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72015 up). on: 'verdict: FIXED' (fixed 72016 up). errors 72017 = 0.",
-    "switches": [
-      "degreeage"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "degreeage": false
-        },
-        "mustMatch": "\"degreeage\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "degreeage_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC below young adult"
-      },
-      {
-        "cmd": "degreeage_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets twelve terms pass for the NPC, as after a long time away from the university town"
-      },
-      {
-        "cmd": "degreeage_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DegreeageCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "degreeage_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "degreeage": true
-        },
-        "mustMatch": "\"degreeage\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "degreeage_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC below young adult"
-      },
-      {
-        "cmd": "degreeage_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets twelve terms pass for the NPC, as after a long time away from the university town"
-      },
-      {
-        "cmd": "degreeage_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DegreeageCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "degreeage_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "degreeage": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "degreeage": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "degreeage_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"degreeage force (switch off): degrees begun or finished by a Child 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"degreeage force (switch on): degrees begun or finished by a Child 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"degreeage force (switch off): degrees begun or finished by a Child 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"degreeage force (switch on): degrees begun or finished by a Child 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"degreeage force (switch off): degrees begun or finished by a Child 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"degreeage force (switch on): degrees begun or finished by a Child 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"degreeage\":false": {
-        "match": [
-          "{\"degreeage\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"degreeage\":true}"
-        ]
-      },
-      "\"degreeage\":true": {
-        "match": [
-          "{\"degreeage\":true}"
-        ],
-        "noMatch": [
-          "{\"degreeage\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "degreeage result (switch off): would 72015=1, fixed 72016=0, errors 72017=0"
-        ],
-        "noMatch": [
-          "degreeage result (switch on): would 72015=1, fixed 72016=1, errors 72017=0",
-          "degreeage result (switch off): would 72015=0, fixed 72016=0, errors 72017=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "degreeage result (switch on): would 72015=1, fixed 72016=1, errors 72017=0"
-        ],
-        "noMatch": [
-          "degreeage result (switch off): would 72015=1, fixed 72016=0, errors 72017=0",
-          "degreeage result (switch on): would 72015=1, fixed 72016=1, errors 72017=2",
-          "degreeage result (switch on): would 72015=1, fixed 72016=0, errors 72017=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "examskipped-force",
-    "bug": "OnJobTimeout looks only for the class interaction; exams run under a definition of their own, which EA asks for next to it in MissingWork and GetHoursUntilWorkString (docs/8500)",
-    "fix": "ts3fixes TermFixes.cs: examskipped (default on, EA bug fix), docs/8500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: At the end of each exam the job is booked as missed and the class as skipped, and the \"Skip Class\" wishes count it. With the Taking The Day Off moodlet the substitute is judged on top and can fail the exam. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72018 up). on: 'verdict: FIXED' (fixed 72019 up). errors 72020 = 0.",
-    "switches": [
-      "examskipped"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "examskipped": false
-        },
-        "mustMatch": "\"examskipped\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "examskipped_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a job"
-      },
-      {
-        "cmd": "examskipped_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the end hour strike while the exam is in his queue"
-      },
-      {
-        "cmd": "examskipped_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ExamskippedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "examskipped_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "examskipped": true
-        },
-        "mustMatch": "\"examskipped\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "examskipped_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a job"
-      },
-      {
-        "cmd": "examskipped_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the end hour strike while the exam is in his queue"
-      },
-      {
-        "cmd": "examskipped_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ExamskippedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "examskipped_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "examskipped": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "examskipped": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "examskipped_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"examskipped force (switch off): the end hour finds the Sim at the exam, booked as attended False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"examskipped force (switch on): the end hour finds the Sim at the exam, booked as attended False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"examskipped force (switch off): the end hour finds the Sim at the exam, booked as attended False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"examskipped force (switch on): the end hour finds the Sim at the exam, booked as attended False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"examskipped force (switch off): the end hour finds the Sim at the exam, booked as attended False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"examskipped force (switch on): the end hour finds the Sim at the exam, booked as attended False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"examskipped\":false": {
-        "match": [
-          "{\"examskipped\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"examskipped\":true}"
-        ]
-      },
-      "\"examskipped\":true": {
-        "match": [
-          "{\"examskipped\":true}"
-        ],
-        "noMatch": [
-          "{\"examskipped\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "examskipped result (switch off): would 72018=1, fixed 72019=0, errors 72020=0"
-        ],
-        "noMatch": [
-          "examskipped result (switch on): would 72018=1, fixed 72019=1, errors 72020=0",
-          "examskipped result (switch off): would 72018=0, fixed 72019=0, errors 72020=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "examskipped result (switch on): would 72018=1, fixed 72019=1, errors 72020=0"
-        ],
-        "noMatch": [
-          "examskipped result (switch off): would 72018=1, fixed 72019=0, errors 72020=0",
-          "examskipped result (switch on): would 72018=1, fixed 72019=1, errors 72020=2",
-          "examskipped result (switch on): would 72018=1, fixed 72019=0, errors 72020=0"
-        ]
-      }
-    }
   }
 ]

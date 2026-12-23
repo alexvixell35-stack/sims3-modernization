@@ -343,3 +343,11 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+gradestuck_force,ForceTermFixesHandlers,Live,none: EA's end of a term on a new degree of an NPC; taken off again (docs/8500 repro),stress,,handler,none
+techgown_force,ForceTermFixesHandlers,Live,none: EA's choice of the gown for an NPC with a test degree; taken off again (docs/8500 repro),stress,,handler,none
+latestgown_force,ForceTermFixesHandlers,Live,none: EA's choice of the gown for an NPC with test degrees; taken off again (docs/8500 repro),stress,,handler,none
+gradfinale_force,ForceTermFixesHandlers,Live,none: EA's end of the ceremony on an Annex made for the test (docs/8500 repro),stress,,handler,none
+gradcleanup_force,ForceTermFixesHandlers,Live,none: EA's end of the ceremony on an Annex made for the test (docs/8500 repro),stress,,handler,none
+degreeage_force,ForceTermFixesHandlers,Live,none: EA's terms away from the university town for a child of another household; degrees taken off again (docs/8500 repro),stress,,handler,none
+examskipped_force,ForceTermFixesHandlers,Live,none: EA's end of an exam that is in the queue of an NPC with a job (docs/8500 repro),stress,,handler,none
+classtoolate_force,ForceTermFixesHandlers,Live,none: EA's class and exam orders for a test Sim with EA's enrolment; the end hour is called early (docs/8500 repro),stress,,handler,live

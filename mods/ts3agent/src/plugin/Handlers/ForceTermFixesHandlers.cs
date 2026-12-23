@@ -7,6 +7,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
@@ -15,13 +16,15 @@ using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Academics;
 using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.EventSystem;
 using Sims3.Gameplay.Objects.RabbitHoles;
 
 namespace Ts3Agent
 {
     // Forced repros for docs/8500 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // Test Sims are NPCs, the Annex is made for the test. Nothing of the player's household is touched.
+    // Test Sims are NPCs, the Annex is made for the test. Nothing of the player's household is touched, except by classtoolate_force:
+    // its test Sim joins the household until undo {all: true}.
     public static partial class Handlers
     {
         static void RegisterForceTermFixes()
@@ -33,6 +36,7 @@ namespace Ts3Agent
             Dispatcher.Register("gradcleanup_force", delegate (Args a) { return FtmRun(a, 4); });
             Dispatcher.Register("degreeage_force", delegate (Args a) { return FtmRun(a, 5); });
             Dispatcher.Register("examskipped_force", delegate (Args a) { return FtmRun(a, 6); });
+            Dispatcher.Register("classtoolate_force", FtmLateRun);
         }
 
         static readonly string[] kFtmSwitch = { "gradestuck", "techgown", "latestgown", "gradfinale", "gradcleanup", "degreeage", "examskipped" };
@@ -308,5 +312,219 @@ namespace Ts3Agent
             sFtmSims[0] = null; sFtmAnnex = null; sFtmKid = null; sFtmDegree = 0; sFtmWhat = null; sFtmBug = false;
             sFtmSet = false; sFtmBase = null;
         }
+
+        // ---- classtoolate: op setup | trigger | read | undo {all?: true}. A test Sim of our own in the active household, enrolled by EA's code
+        // in the home world, walks to the farthest rabbit hole for a class and then for an exam; the end hour strikes while he is on his way.
+        // Forced: the place, the hours and the day of the exams (put back after each case). Afterwards the watcher looks for some sim minutes.
+
+        const int kFtmLateWould = 116630;
+        const float kFtmLateWay = 60f, kFtmLateLook = 5f;  // sim minutes, our own: longest wait for the start of the way, look after the end hour
+        const string kFtmLateFirst = "Student", kFtmLateLast = "Latetest";
+        static Sim sFtmLateSim;
+        static Vector3 sFtmLateSpot;
+        static AcademicCourse sFtmLateCourse;
+        static int[] sFtmLateBase;
+        static bool sFtmLateRuns, sFtmLateStop;
+        static string sFtmLateWhy, sFtmLateWhat;
+        static int sFtmLateBad, sFtmLateGood, sFtmLateMissed;
+
+        static SimDescription FtmLateFind()
+        {
+            Household h = Household.ActiveHousehold;
+            if (h != null) foreach (SimDescription d in h.AllSimDescriptions) if (d.FirstName == kFtmLateFirst && d.LastName == kFtmLateLast) return d;
+            return null;
+        }
+
+        static void FtmLateSetup()
+        {
+            if (!GameUtils.IsInstalled(ProductVersion.EP9)) throw new McpException("setup: University Life is not installed");
+            Household h = Household.ActiveHousehold;
+            if (h == null || h.LotHome == null || Sim.ActiveActor == null) throw new McpException("setup: no active household with a home");
+            SimDescription d = FtmLateFind();
+            sFtmLateSim = d != null ? d.CreatedSim : null;
+            if (sFtmLateSim == null)
+            {
+                int humans = 0;
+                foreach (SimDescription x in h.AllSimDescriptions) if (x.IsHuman) humans++;
+                if (humans > 7) throw new McpException("setup: the household has no room for a test Sim");
+                d = Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+                if (d == null) throw new McpException("setup: no test Sim");
+                d.FirstName = kFtmLateFirst;
+                d.LastName = kFtmLateLast;
+                h.Add(d);
+                sFtmLateSpot = Sim.ActiveActor.Position;
+                sFtmLateSim = d.Instantiate(sFtmLateSpot);
+                if (sFtmLateSim == null) throw new McpException("setup: the test Sim got no body");
+            }
+            FtmLateHome();
+            if (sFtmLateSim.OccupationAsAcademicCareer == null) AcademicCareer.EnrollSimInAcademicCareer(sFtmLateSim.SimDescription, AcademicDegreeNames.Business, 1u);
+            if (sFtmLateSim.OccupationAsAcademicCareer == null) throw new McpException("setup: the game did not enrol the test Sim");
+        }
+
+        // Idle and back at the start.
+        static void FtmLateHome()
+        {
+            Sim s = sFtmLateSim;
+            if (s == null || s.HasBeenDestroyed) return;
+            s.InteractionQueue.CancelAllInteractions();
+            s.SetObjectToReset();
+            Vector3 pos = sFtmLateSpot, fwd = Vector3.UnitZ;
+            if (!GlobalFunctions.FindGoodLocationNearby(s, ref pos, ref fwd)) throw new McpException("no free spot for the test Sim");
+            s.SetPosition(pos);
+            s.SetForward(fwd);
+        }
+
+        static void FtmLateUndo(bool all)
+        {
+            if (sFtmLateRuns) { sFtmLateStop = true; throw new McpException("the watcher still runs and has been told to stop: call undo again"); }
+            FtmLateHome();
+            Sim s = sFtmLateSim;
+            if (s != null && !s.HasBeenDestroyed && s.OccupationAsAcademicCareer != null) s.OccupationAsAcademicCareer.LeaveJob(false, Career.LeaveJobReason.kNone);
+            sFtmLateBase = null;
+            if (!all) return;
+            sFtmLateSim = null;
+            SimDescription d = FtmLateFind();
+            if (d == null) return;
+            d.Household.Remove(d);
+            d.Dispose();
+        }
+
+        static object FtmLateRun(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "undo") { FtmLateUndo(a.Bool("all", false)); r["undone"] = true; return r; }
+            if (op == "setup")
+            {
+                if (sFtmLateRuns) throw new McpException("classtoolate_force: a watcher still runs");
+                FtmLateSetup();
+                r["setup"] = "classtoolate";
+                return r;
+            }
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= kFtmLateWould + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger")
+            {
+                if (sFtmLateSim == null || sFtmLateSim.HasBeenDestroyed || sFtmLateRuns) throw new McpException("classtoolate_force: run op setup first");
+                sFtmLateBase = (int[])c.Clone();
+                sFtmLateWhy = null; sFtmLateWhat = ""; sFtmLateBad = 0; sFtmLateGood = 0; sFtmLateStop = false; sFtmLateRuns = true;
+                Simulator.AddObject(new OneShotFunctionTask(FtmLateWatch));
+                r["started"] = true;
+                return r;
+            }
+            if (op != "read") throw new McpException("classtoolate_force: op setup|trigger|read|undo");
+            if (sFtmLateBase == null) throw new McpException("classtoolate_force: run op trigger before read");
+            r["done"] = !sFtmLateRuns;
+            string head = "classtoolate force (switch " + (ModOn("classtoolate") == true ? "on" : "off") + "): ";
+            if (sFtmLateRuns) { r["line"] = head + "not finished"; return r; }
+            if (sFtmLateWhy != null) { r["line"] = head + "not reached: " + sFtmLateWhy + "; so far " + sFtmLateWhat; return r; }
+            int would = c[kFtmLateWould] - sFtmLateBase[kFtmLateWould], fixd = c[kFtmLateWould + 1] - sFtmLateBase[kFtmLateWould + 1], err = c[kFtmLateWould + 2] - sFtmLateBase[kFtmLateWould + 2];
+            string verdict = err > 0 ? "NOBUG" : would == 2 && fixd == 0 && sFtmLateBad == 2 ? "BROKEN" : fixd == 2 && would == 0 && sFtmLateGood == 2 ? "FIXED" : "NOBUG";
+            r["line"] = head + sFtmLateWhat + "would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FtmLateWatch()
+        {
+            try
+            {
+                FtmLateCase(false);
+                FtmLateHome();
+                Simulator.Sleep(60u);
+                FtmLateCase(true);
+            }
+            catch (ResetException) { sFtmLateWhy = "the watcher was reset"; throw; }
+            catch (Exception e) { sFtmLateWhy = e.Message; }
+            finally { sFtmLateRuns = false; }
+        }
+
+        // Watcher only: one frame. Throws when undo asked for the end.
+        static void FtmLateTick()
+        {
+            if (sFtmLateStop) throw new McpException("stopped by undo");
+            Simulator.Sleep(1u);
+        }
+
+        static ListenerAction FtmLateHeard(Event e)
+        {
+            OccupationJobEvent j = e as OccupationJobEvent;
+            if (j != null && j.Job == sFtmLateCourse) sFtmLateMissed++;
+            return ListenerAction.Keep;
+        }
+
+        static RabbitHole FtmLatePlace()
+        {
+            RabbitHole best = null;
+            float far = 0f;
+            foreach (RabbitHole h in Sims3.Gameplay.Queries.GetObjects<RabbitHole>())
+            {
+                if (h == null || h.HasBeenDestroyed || !h.InWorld || h.RabbitHoleProxy == null || h.RabbitHoleProxy.LotCurrent == null || h.RabbitHoleProxy.LotCurrent.IsWorldLot) continue;
+                float m = h.GetDistanceToObject(sFtmLateSim);
+                if (m > far) { far = m; best = h; }
+            }
+            if (best == null) throw new McpException("no rabbit hole in this world");
+            return best;
+        }
+
+        static void FtmLateCase(bool exam)
+        {
+            string name = exam ? "exam" : "class";
+            Sim s = sFtmLateSim;
+            AcademicCareer career = s.OccupationAsAcademicCareer;
+            if (career == null) throw new McpException(name + ": the test Sim is not enrolled any more");
+            RabbitHole place = FtmLatePlace();
+            JobCreationSpec spec = new JobCreationSpec(career, JobId.AcademicsGenericRabbitHoleCourse);
+            spec.mRabbitHole = place;
+            spec.mLot = place.RabbitHoleProxy.LotCurrent;
+            spec.mStartTime = SimClock.CurrentTime();
+            spec.mHoursAvailable = 3;
+            object dayWas = FtmGet(null, typeof(AcademicCourse), "kTestDay");
+            AcademicCourse c = new AcademicCourse(spec);
+            EventListener ear = null;
+            try
+            {
+                FtmSet(null, typeof(AcademicCourse), "kTestDay", exam ? SimClock.CurrentDayOfWeek : SimClock.DayBefore(SimClock.CurrentDayOfWeek));
+                InteractionDefinition def;
+                GameObject target;
+                c.GetInteractionDefinitionAndTargetToGoToWork(out def, out target);
+                InteractionInstance order = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                if (order == null || !s.InteractionQueue.Add(order)) throw new McpException(name + ": the queue refused EA's order");
+                Vector3 from = s.Position;
+                DateAndTime since = SimClock.CurrentTime();
+                while (s.InteractionQueue.GetCurrentInteraction() != order || (s.Position - from).Length() < 2f)
+                {
+                    if (!FtmLateHas(s, order)) throw new McpException(name + ": the order ended before the Sim was on his way");
+                    if (SimClock.ElapsedTime(TimeUnit.Minutes, since) > kFtmLateWay) throw new McpException(name + ": the Sim did not set out");
+                    FtmLateTick();
+                }
+                if (s.SimInRabbitHolePosture) throw new McpException(name + ": the Sim was inside already");
+                sFtmLateCourse = c;
+                sFtmLateMissed = 0;
+                ear = EventTracker.AddListener(EventTypeId.kOccupationJobMissed, FtmLateHeard);
+                c.ForceEnd();  // EA's own end of a course
+                since = SimClock.CurrentTime();
+                while (FtmLateHas(s, order) && SimClock.ElapsedTime(TimeUnit.Minutes, since) < kFtmLateLook)
+                {
+                    if (s.SimInRabbitHolePosture) throw new McpException(name + ": the Sim got there while the watcher looked");
+                    FtmLateTick();
+                }
+                bool goes = FtmLateHas(s, order), attended = c.HasTimedOut;
+                if (goes && attended && sFtmLateMissed == 0) sFtmLateBad++;
+                else if (!goes && !attended && sFtmLateMissed > 0) sFtmLateGood++;
+                sFtmLateWhat += name + " over while the Sim is on the way: still goes there " + goes + ", booked as attended " + attended + ", booked as missed " + sFtmLateMissed + "; ";
+            }
+            finally
+            {
+                FtmSet(null, typeof(AcademicCourse), "kTestDay", dayWas);
+                sFtmLateCourse = null;
+                if (ear != null) EventTracker.RemoveListener(ear);
+                if (!s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
+                c.Cleanup();
+            }
+        }
+
+        static bool FtmLateHas(Sim s, InteractionInstance i) { return !s.HasBeenDestroyed && new List<InteractionInstance>(s.InteractionQueue.InteractionList).Contains(i); }
     }
 }
