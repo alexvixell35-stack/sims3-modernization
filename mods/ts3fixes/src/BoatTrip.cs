@@ -715,6 +715,99 @@ namespace Ts3Fixes
                     return r;
                 }
             }
+
+            // BtStart as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            RoutePlanResult BtStart_v036(int kind, RoutePlanResult r, int ms, Sim sim, Vector3 goal)
+            {
+                bool planned = false;
+                try
+                {
+                    int[] c = PatchCounters();
+                    Vector3 at = sim.Position;
+                    if (kind != 0 || r.mType != RoutePlanResultType.FailedBecauseNoPathToDestination || GetOption2(Sims3.SimIFace.Route.RouteOption2.BeginAsBoat)
+                        || !BtRealLot(at) || World.GetRoomId(at) != 0 || LotManager.GetLotAtPoint(goal) == LotManager.GetLotAtPoint(at)
+                        || (goal - at).Length() < kBtMinTripM) return r;
+                    if (!BtDue(sim)) return r;
+                    string tried;
+                    Vector3 cell;
+                    float d;
+                    bool same;
+                    int why = BtCell(at, null, sBtLogged < kBtMaxLog, out cell, out d, out same);
+                    if (why != 0) tried = "no cell " + why;
+                    else
+                    {
+                        cell.y = World.GetTerrainHeight(cell.x, cell.z);  // as EA's own replan of a seated Sim (PositionOnFloor)
+                        RoutePlanResult sp;
+                        bool firstBoat = false;
+                        planned = true;
+                        SetOption2(Sims3.SimIFace.Route.RouteOption2.BeginAsBoat, true);
+                        try
+                        {
+                            KdRescope(); sp = PlanFromPointOrig(cell);
+                            firstBoat = sp.mType == RoutePlanResultType.Succeeded && GetNumPaths() > 0 && GetPathData(0).PathType == PathType.BoatPath;
+                        }
+                        finally { SetOption2(Sims3.SimIFace.Route.RouteOption2.BeginAsBoat, false); }
+                        if (firstBoat)
+                        {
+                            c[4071]++;
+                            BtDeadLot(at);  // proven only now: the walk failed while open water a few metres off works (a bare NoPath can be the goal's fault)
+                            NotePlanResult(Follower, true, this);  // the stuck watchdog counted the failed Plan before this ran
+                            BtLog("start: Sim " + BtId(sim) + " at " + V(at) + " boards at " + V(cell) + " (" + BtM(d) + " m), path " + BtM(sp.mDistanceTotal)
+                                + " m, the walking Plan " + r.mType + " " + ms + " ms, goal " + V(goal));
+                            return sp;
+                        }
+                        tried = "from " + V(cell) + " " + (sp.mType == RoutePlanResultType.Succeeded ? "first path not a boat path" : sp.mType.ToString());
+                    }
+                    // no boat start: the same Plan on foot only (no boat, no swim), so the lot's water exit is not the one exit chosen
+                    bool water = GetOption(Sims3.SimIFace.Route.RouteOption.EnableWaterPlanning);
+                    RoutePlanResult sl;
+                    planned = true;
+                    SetOption(Sims3.SimIFace.Route.RouteOption.EnableWaterPlanning, false);
+                    SetOption2(Sims3.SimIFace.Route.RouteOption2.EnablePlanningAsBoat, false);
+                    try { KdRescope(); sl = PlanOrig(); }
+                    finally
+                    {
+                        SetOption(Sims3.SimIFace.Route.RouteOption.EnableWaterPlanning, water);
+                        SetOption2(Sims3.SimIFace.Route.RouteOption2.EnablePlanningAsBoat, true);
+                    }
+                    if (sl.mType == RoutePlanResultType.Succeeded)
+                    {
+                        c[4071]++;
+                        NotePlanResult(Follower, true, this);
+                        BtLog("start: Sim " + BtId(sim) + " at " + V(at) + " walks (" + tried + "), path " + BtM(sl.mDistanceTotal) + " m, goal " + V(goal));
+                        return sl;
+                    }
+                    // an unseen Sim leaves the dead-water lot for another shore and plans from there (a seen Sim stays: no pop in view)
+                    Vector3 shore;
+                    if (UfWhy(sim) == 0 && Simulator.CurrentTask == sim.ObjectId && !(sim.RoutingComponent != null && sim.RoutingComponent.IsRouting)
+                        && BtShore(sim, at, goal, out shore))
+                    {
+                        c[4071]++;
+                        PlaceSim(sim, shore, sim.ForwardVector, "boattrip shore");
+                        if (sUrPlaced.Count >= 256) sUrPlaced.Clear();
+                        sUrPlaced[sim.ObjectId.Value] = true;  // checked when it is seen and plans again (docs/202 3.9.7)
+                        KdRescope(); RoutePlanResult ss = PlanOrig();
+                        if (ss.mType == RoutePlanResultType.Succeeded) NotePlanResult(Follower, true, this);
+                        BtLog("start: unseen Sim " + BtId(sim) + " placed from " + V(at) + " on the shore " + V(shore) + " (" + tried + ", on foot " + sl.mType + "), plan "
+                            + ss.mType + " " + BtM(ss.mDistanceTotal) + " m, goal " + V(goal));
+                        return ss;
+                    }
+                    c[4073]++;
+                    BtLog("failed: Sim " + BtId(sim) + " at " + V(at) + ", " + tried + ", on foot " + sl.mType + ", goal " + V(goal));
+                    return FailFast(r);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception __swx)
+                {
+                    VlThrew("boattrip", __swx);
+                    if (planned)
+                    {
+                        try { return FailFast(r); }
+                        catch (Exception __swy) { VlThrew("boattrip", __swy); }
+                    }
+                    return r;
+                }
+            }
         }
     }
 }
