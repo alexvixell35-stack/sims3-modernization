@@ -134,6 +134,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kMuralmaster = false;  // off by default; muralmaster (docs/12160): Master Muralist: a mural is a masterpiece more often
         [Tunable] public static bool kFreerangewait = true;  // ON by default (EA bug fix); freerangewait (docs/12160): Free Range Scientist: shorter wait before the next Correlate Scientific Data
         [Tunable] public static bool kHomingrarest = true;  // ON by default (EA bug fix); homingrarest (docs/12160): Homing Whiskers: the very rarest catches count as rare prey
+        [Tunable] public static bool kGenderprefkeep = true;  // ON by default (EA bug fix); genderprefkeep (docs/12216): a trip or a move no longer wipes whom a Sim is attracted to, nor the marks adopted, born in game and trained
+        [Tunable] public static bool kSelfregnohall = true;  // ON by default (EA bug fix); selfregnohall (docs/12216): registering as self-employed by phone, computer or newspaper works in a town without a city hall
+        [Tunable] public static bool kDischold = true;  // ON by default (EA bug fix); dischold (docs/12216): the discs in a sold or deleted disc holder go to the family inventory
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
