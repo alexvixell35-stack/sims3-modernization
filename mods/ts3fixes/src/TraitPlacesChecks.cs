@@ -13,7 +13,8 @@ namespace Ts3Fixes
             foreach (System.Type t in new System.Type[] { typeof(TplqBookHook), typeof(TplqComicHook), typeof(TplqRelicHook), typeof(TplqNectarHook), typeof(TplqBotHook),
                 typeof(TplqOvenBurnHook), typeof(TplqGrillBurnHook), typeof(TplqOvenMealHook), typeof(TplqGrillMealHook) })
                 if (EpSwapCount(t) <= 0) gone += " " + t.Name;
-            bool rules = TplqSuave(200, 1.25f) == 250 && TplqSuave(2, 1.25f) == 3 && TplqSuave(0, 1.25f) == 1;
+            bool rules = TplqSuave(200, 1.25f) == 250 && TplqSuave(2, 1.25f) == 3 && TplqSuave(0, 1.25f) == 1
+                && TplqSuave(200, 1.25f, 0) == 250 && TplqSuave(200, 1.25f, 230) == 230 && TplqSuave(200, 1.25f, 300) == 250 && TplqSuave(200, 1.25f, 150) == 200;
             return "traitplaces check: hooks missing:" + (gone.Length == 0 ? " none" : gone) + "; rules " + (rules ? "right" : "wrong") + "; verdict: " + (gone.Length == 0 && rules ? "OK" : "UNEXPECTED");
         }
 

@@ -8,6 +8,7 @@ using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.Miscellaneous.Shopping;
 using Sims3.Gameplay.Objects.RabbitHoles;
 using Sims3.Gameplay.Objects.Register;
+using Sims3.Gameplay.Objects.Spawners;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.TuningValues;
 using Sims3.Gameplay.Core;
@@ -32,6 +33,7 @@ namespace Ts3Fixes
         const BindingFlags kTplqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
         static readonly FieldInfo sTplqPrice = typeof(SellableUIItem).GetField("mActualPrice", kTplqAll);
+        static readonly FieldInfo sTplqRelicData = typeof(RelicStoreRegister).GetField("sRelicRegisterData", kTplqAll);
         static readonly FieldInfo sTplqOvenBurn = typeof(WoodFireOven).GetField("mFoodWillBurn", kTplqAll);
         static readonly FieldInfo sTplqGrillBurn = typeof(TeppanyakiGrill).GetField("mFoodWillBurn", kTplqAll);
         static readonly FieldInfo sTplqOvenFood = typeof(WoodFireOven).GetField("mFoodContainer", kTplqAll);
@@ -53,7 +55,7 @@ namespace Ts3Fixes
         static void ApplyTraitPlaces()
         {
             Type[] sim = { typeof(Sim) }, smc = { typeof(StateMachineClient) };
-            if (sTplqPrice == null) AppliedLog().Add("suavesellershops: SellableUIItem.mActualPrice not found, not patched");
+            if (sTplqPrice == null || sTplqRelicData == null) AppliedLog().Add("suavesellershops: SellableUIItem.mActualPrice or RelicStoreRegister.sRelicRegisterData not found, not patched");
             else
             {
                 Patch(typeof(Bookstore), "CreateSellableUIItemList", sim, typeof(TplqBookHook), "Hook", "Orig");  // the book register asks it too
@@ -81,14 +83,59 @@ namespace Ts3Fixes
         // Pure: EA's rounding (Grocery.ProcessObjects), at least one Simoleon more.
         internal static int TplqSuave(int price, float factor) { return price + Math.Max(1, (int)((float)price * (factor - 1f))); }
 
-        static List<ISellableUIItem> TplqRaise(Sim seller, List<ISellableUIItem> list)
+        // Pure: `paid` is what EA pays, `most` what the same merchant asks for the thing (0: he does not sell it). Never below EA's price.
+        internal static int TplqSuave(int paid, float factor, int most)
+        {
+            int more = TplqSuave(paid, factor);
+            return most > 0 ? Math.Min(more, Math.Max(paid, most)) : more;
+        }
+
+        // Our limit (docs/12351): the bonus must not make buying and selling back at the same merchant pay where it did not before.
+        // A bought book, comic or bottle carries the price paid (InitialStoreDepreciation) and EA pays less for it: no more than that price.
+        // Relics, gems and metals carry no such price: the merchant's own ask for that kind.
+        static int TplqMost(Sim seller, GameObject thing, int paid, RelicStoreRegister at)
+        {
+            if (at == null) return paid < thing.PurchasedPrice ? thing.PurchasedPrice : 0;
+            int list = TplqRelicList(thing);
+            if (list <= 0) return 0;
+            float f = 1f;  // ShoppingRegister.GetSalePercentage and ShowShoppingDialog
+            if (seller.TraitManager.HasElement(TraitNames.Haggler)) f *= 1f - TraitTuning.HagglerSalePercentAdd / 100f;
+            return new StoreItem(null, list, null, default(ThumbnailKey), null, null, null, null).GetPrice(at.PercentModifier, (int)((1f - f) * 100f), 0, 0);
+        }
+
+        // The merchant's list value (before his 15 percent) for this kind of thing; 0: he sells no such thing (cut gems, bars, analysed relics).
+        static int TplqRelicList(GameObject thing)
+        {
+            Relic relic = thing as Relic;
+            CollectableRelic kind = thing as CollectableRelic;
+            if (relic != null && relic.HasBeenAnalyzed) return 0;
+            if (relic != null && kind == null) return relic.Cost;  // a plain relic is made with the value it is sold at
+            RockGemMetalBase rock = thing as RockGemMetalBase;
+            Gem gem = thing as Gem;
+            Metal metal = thing as Metal;
+            if (relic == null && (rock == null || (gem != null && gem.IsCut()) || (metal != null && metal.HasBeenSmelt))) return 0;
+            List<RelicRegisterData> all = sTplqRelicData.GetValue(null) as List<RelicRegisterData>;
+            int least = 0;
+            if (all != null)
+                foreach (RelicRegisterData d in all)
+                    if (d != null && d.Value > 0 && (kind != null ? d.RelicType == RelicRegisterDataTypes.CollectibleRelic && d.CollectableRelicType == kind.CollectionType
+                            : d.RelicType == RelicRegisterDataTypes.GemMetal && d.GemMetalType == rock.Guid) && (least == 0 || d.Value < least)) least = d.Value;
+            return least;
+        }
+
+        static List<ISellableUIItem> TplqRaise(Sim seller, List<ISellableUIItem> list) { return TplqRaise(seller, list, null); }
+
+        static List<ISellableUIItem> TplqRaise(Sim seller, List<ISellableUIItem> list, RelicStoreRegister at)
         {
             try
             {
                 if (list == null || list.Count == 0 || seller == null || seller.TraitManager == null || !seller.TraitManager.HasElement(TraitNames.SuaveSeller)
                     || !TplqCase("suavesellershops", kTplqSuave)) return list;
                 foreach (ISellableUIItem i in list)
-                    if (i is SellableUIItem) sTplqPrice.SetValue(i, TplqSuave(i.ActualPrice, TraitTuning.SuaveSellerSellMultiplierStore));
+                {
+                    GameObject thing = i is SellableUIItem ? GameObject.GetObject<GameObject>(i.ItemRef) : null;
+                    if (thing != null) sTplqPrice.SetValue(i, TplqSuave(i.ActualPrice, TraitTuning.SuaveSellerSellMultiplierStore, TplqMost(seller, thing, i.ActualPrice, at)));
+                }
             }
             catch (ResetException) { throw; }
             catch (Exception e) { TplqError("suavesellershops", kTplqSuave, e); }
@@ -105,9 +152,9 @@ namespace Ts3Fixes
             public List<ISellableUIItem> Hook(Sim customer) { return TplqRaise(customer, Orig(customer)); }
             public List<ISellableUIItem> Orig(Sim customer) { return null; }
         }
-        public class TplqRelicHook
+        public class TplqRelicHook  // `this` is the register
         {
-            public List<ISellableUIItem> Hook(Sim customer) { return TplqRaise(customer, Orig(customer)); }
+            public List<ISellableUIItem> Hook(Sim customer) { return TplqRaise(customer, Orig(customer), (RelicStoreRegister)(object)this); }
             public List<ISellableUIItem> Orig(Sim customer) { return null; }
         }
         public class TplqNectarHook
@@ -193,14 +240,14 @@ namespace Ts3Fixes
         }
 
         // The Store's own table gives a dish the lowest points of its quality step in EA's food table, so EA's UpdateQuality leads back to the same
-        // quality without a bonus. It does not for food below Neutral (all 0 points): such a dish is left as it is.
+        // quality without a bonus. Food below Neutral has 0 points there whatever its quality: such a dish is left as it is.
         static void TplqBetter(Sim cook, object place, FieldInfo food)
         {
             try
             {
                 ServingContainer dish = food.GetValue(place) as ServingContainer;
                 CookingProcess cp = dish == null ? null : dish.CookingProcess;
-                if (cp == null || cp.Recipe == null || cp.FoodState == FoodCookState.Burnt || cook == null || cook.TraitManager == null
+                if (cp == null || cp.Recipe == null || cp.FoodPoints <= 0 || cp.FoodState == FoodCookState.Burnt || cook == null || cook.TraitManager == null
                     || Cooking.GetQualityFromFoodPoints(cp.Recipe, cp.FoodPoints) != cp.Quality) return;
                 TraitManager t = cook.TraitManager;
                 bool natural = !cp.NaturalCookEnhanced && t.HasElement(TraitNames.NaturalCook) && cook.SkillManager.GetSkillLevel(SkillNames.Cooking) >= TraitTuning.NaturalCookTraitLevelToEnhanceFood
