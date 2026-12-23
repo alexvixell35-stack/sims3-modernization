@@ -271104,7 +271104,8 @@
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "daytime, Sims instantiated",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -271113,7 +271114,8 @@
         },
         "mustMatch": "\"felinefisher\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "felinefisher_force",
@@ -271129,7 +271131,8 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: EA's GetCaughtFishType is asked 4000 times without and 4000 times with the challenge complete"
+        "note": "off arm: EA's GetCaughtFishType is asked 4000 times without and 4000 times with the challenge complete",
+        "timeoutS": 60
       },
       {
         "cmd": "felinefisher_force",
@@ -271165,7 +271168,8 @@
         },
         "mustMatch": "\"felinefisher\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "felinefisher_force",
@@ -271181,7 +271185,8 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: EA's GetCaughtFishType is asked 4000 times without and 4000 times with the challenge complete"
+        "note": "on arm: EA's GetCaughtFishType is asked 4000 times without and 4000 times with the challenge complete",
+        "timeoutS": 60
       },
       {
         "cmd": "felinefisher_force",
@@ -271215,7 +271220,8 @@
         "args": {
           "felinefisher": false
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default",
+        "timeoutS": 60
       }
     ],
     "cleanup": [
@@ -271512,7 +271518,8 @@
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "daytime, Sims instantiated",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -271521,7 +271528,8 @@
         },
         "mustMatch": "\"neverrefuse\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "neverrefuse_force",
@@ -271573,7 +271581,8 @@
         },
         "mustMatch": "\"neverrefuse\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "neverrefuse_force",
@@ -271623,7 +271632,8 @@
         "args": {
           "neverrefuse": false
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default",
+        "timeoutS": 60
       }
     ],
     "cleanup": [

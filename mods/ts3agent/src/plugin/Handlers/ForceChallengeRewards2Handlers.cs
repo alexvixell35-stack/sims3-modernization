@@ -143,6 +143,7 @@ namespace Ts3Agent
             FctqSet(sFctqCat, typeof(CatHuntingSkill), "mPreyCaughtTypeStats", d);
             if (sFctqCat.OppFelineFisherCompleted != (fish > 0)) throw new McpException("the setup of the challenge did not take");
             Terrain.CatFishHere i = new Terrain.CatFishHere();
+            i.Actor = sFctqSim;  // EA sets both, and its body reads this one
             i.InstanceActor = sFctqSim;
             FctqFish ask = (FctqFish)FctqFn(typeof(FctqFish), i, typeof(Terrain.CatFishHere), "GetCaughtFishType");
             int n = 0;
