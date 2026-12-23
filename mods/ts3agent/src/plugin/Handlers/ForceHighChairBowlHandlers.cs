@@ -34,7 +34,7 @@ namespace Ts3Agent
         static string sHcfNull = "", sHcfFirst = "";
         const int kHcfNull = 38230, kHcfOrphan = 38231, kHcfFirst = 38232, kHcfWould = 38233, kHcfWouldFirst = 38234, kHcfErr = 38235;
 
-        static int[] HcfCounters()
+        static int[] HcfCounters1525()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= kHcfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -69,7 +69,7 @@ namespace Ts3Agent
                 }
                 sHcfChair = chair; sHcfSim = sim ?? spare;
                 if (sHcfSim == null) throw new McpException("highchairbowl_force: no human Sim in the world");
-                sHcfBase = (int[])HcfCounters().Clone(); sHcfAfter = null;
+                sHcfBase = (int[])HcfCounters1525().Clone(); sHcfAfter = null;
                 Dictionary<string, object> r = Util.Obj();
                 r["chair"] = chair.ObjectId.Value; r["sim"] = sHcfSim.FullName; r["sim_toddler"] = sHcfSim.SimDescription.Toddler;
                 return r;
@@ -77,7 +77,7 @@ namespace Ts3Agent
             if (sHcfChair == null || sHcfBase == null) throw new McpException("highchairbowl_force: run op setup first");
             if (op == "trigger")
             {
-                sHcfBase = (int[])HcfCounters().Clone();
+                sHcfBase = (int[])HcfCounters1525().Clone();
                 Bowl bowl = null;
                 try
                 {
@@ -101,7 +101,7 @@ namespace Ts3Agent
                 }
                 finally
                 {
-                    sHcfAfter = (int[])HcfCounters().Clone();
+                    sHcfAfter = (int[])HcfCounters1525().Clone();
                     sHcfChair.FoodBowl = null;
                     if (bowl != null && !bowl.HasBeenDestroyed) bowl.Destroy();
                 }
