@@ -28,7 +28,7 @@
 - `GetRecipeFood`: +15 points per trait (EA's tuning). Natural Cook only from Cooking 4 and in 20 % of the meals, EA's rule. Then EA's `CookingProcess.UpdateQuality`, the way of "Kick Up a Notch".
 - Openly: a group meal in the kitchen is multiplied by 0.75, so a trait is worth 11 points there and 15 here. One trait is one step; from Outstanding (75 points) to Perfect (100) it takes two.
 - Food below Neutral or burnt gets nothing; Neutral does.
-- `fix/storewishes1223` (#2035) hooks `WoodFireOven.GetRecipeFood` too. The hooks stack; not tested in one build.
+- `fix/storewishes1223` (#2035) hooks `WoodFireOven.GetRecipeFood` too. Both merged locally (2026-12-23): text conflicts only, it builds. By code the hooks stack (`Patch` gives the later hook the earlier one's body): this one goes in first, so the cooked-meal event comes after the better quality. Not yet run together in the game: run `storeovenquality-force` and `storecookwish-force` on a build with both.
 - Left out: the Perfectionist's happy reaction, the deep fryer.
 
 ## Repros (`<switch>-force`, off then on in one session)
