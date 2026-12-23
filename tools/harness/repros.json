@@ -270916,7 +270916,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 8,
+        "waitS": 3,
         "note": "off arm: the selected Sim and an idle NPC set out for a date on another lot"
       },
       {
@@ -270976,7 +270976,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 8,
+        "waitS": 3,
         "note": "on arm: the selected Sim and an idle NPC set out for a date on another lot"
       },
       {

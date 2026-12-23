@@ -65,18 +65,43 @@ namespace Ts3Agent
             return new McpException("setup: the " + what + " is not running yet (the selected Sim does " + now + ")");
         }
 
+        static Sim sFdtbAsked;  // a guest whose family was asked in before the test; the undo gives that back
+
+        // A guest: EA keeps for the whole family that one of them was asked in once, and a Sim of such a family is let in without a word.
+        // If all in town were, one of them is a stranger here until the undo.
+        static Sim FdtbGuest(Sim me)
+        {
+            if (sFdtbAsked != null && !sFdtbAsked.HasBeenDestroyed) sFdtbAsked.GreetSimOnLot(me.LotHome);
+            sFdtbAsked = null;
+            Sim s = FdtbPick(me, me.LotHome);
+            if (s == null)
+            {
+                s = FdtbPick(me);
+                s.RemoveSimGreetedOnLot(me.LotHome);
+                sFdtbAsked = s;
+            }
+            return s;
+        }
+
         static Sim FdtbPick(Sim me)
+        {
+            Sim s = FdtbPick(me, null);
+            if (s == null) throw new McpException("setup: no idle adult NPC on a lot");
+            return s;
+        }
+
+        static Sim FdtbPick(Sim me, Lot strangeTo)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && s != me && !sFdtbNot.Contains(s) && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.Household != null && s.Household != me.Household && s.SimDescription.YoungAdultOrAbove
                     && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Parent == null
                     && (s.Occupation == null || s.Occupation.HoursUntilWork > 6f) && !s.Motives.InMotiveDistress && s.GetSituationOfType<GroupingSituation>() == null
-                    && VisitSituation.FindVisitSituationInvolvingGuest(s) == null && !GroupingSituation.ShouldHardReject(me, s))
+                    && VisitSituation.FindVisitSituationInvolvingGuest(s) == null && !GroupingSituation.ShouldHardReject(me, s) && (strangeTo == null || !s.IsGreetedOnLot(strangeTo)))
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
                 }
-            throw new McpException("setup: no idle adult NPC on a lot");
+            return null;
         }
 
         // How many notices with this text are in the game's list?
@@ -96,12 +121,19 @@ namespace Ts3Agent
             return n;
         }
 
-        // Another community lot, not the one the two are on.
+        // Another community lot, not the one the two are on: the farthest one, so that the selected Sim is still on his way when the test acts.
         static Lot FdtbLot()
         {
+            Lot far = null;
+            float most = -1f;
             foreach (Lot l in LotManager.AllLots)
-                if (!l.IsWorldLot && l.LotType == LotType.Commercial && l.IsCommunityLot && l != sFdtbMe.LotCurrent && l != sFdtbNpc.LotCurrent) return l;
-            throw new McpException("setup: no other community lot");
+            {
+                if (l.IsWorldLot || l.LotType != LotType.Commercial || !l.IsCommunityLot || l == sFdtbMe.LotCurrent || l == sFdtbNpc.LotCurrent) continue;
+                float d = (l.Position - sFdtbMe.Position).Length();
+                if (d > most) { most = d; far = l; }
+            }
+            if (far == null) throw new McpException("setup: no other community lot");
+            return far;
         }
 
         static InteractionInstance FdtbOrder(Lot lot)
@@ -143,7 +175,7 @@ namespace Ts3Agent
             FdtbAlone(me);
             if (me.LotCurrent != me.LotHome) FrspStand(me, me.LotHome.EntryPoint());  // an earlier test may have sent him off
             if (me.Motives.InMotiveDistress) throw new McpException("setup: the selected Sim is in distress");
-            sFdtbNpc = FdtbPick(me);
+            sFdtbNpc = part == 3 ? FdtbGuest(me) : FdtbPick(me);
             me.InteractionQueue.CancelAllInteractions();
             sFdtbEaOrder = 0;
             if (part == 1) sFdtbTrip = new InviteToLotSituation(me, sFdtbNpc, FdtbLot(), true);  // as the phone call does; both set out
@@ -204,6 +236,8 @@ namespace Ts3Agent
         {
             InteractionInstance i = FdtbOrder(sFdtbTrip.Lot);
             if (i == null || sFdtbMe.InteractionQueue.GetCurrentInteraction() != i) throw FdtbWait(1, "trip");
+            // On the lot already, his order still running: EA takes a cancel there for an arrival and starts nothing again.
+            if (sFdtbMe.LotCurrent == sFdtbTrip.Lot) throw new McpException("setup: the selected Sim has arrived on the lot already, too late to cancel the trip");
             sFdtbEaOrder = i.Id;
             InviteToLotSituation trip = sFdtbTrip;
             sFdtbMe.InteractionQueue.CancelAllInteractions();
@@ -255,7 +289,7 @@ namespace Ts3Agent
                         if (sFdtbVisit != null) { sFdtbVisit.Exit(); sFdtbVisit = null; }
                         if (k == 4) throw new McpException("setup: no visit with a chat outside (" + why + ")");
                         sFdtbNot.Add(npc);
-                        npc = sFdtbNpc = FdtbPick(me);
+                        npc = sFdtbNpc = FdtbGuest(me);
                     }
                     ulong chat = 0;
                     foreach (InteractionInstance i in sFdtbVisit.Child.Interactions) if (i.InstanceActor == npc) chat = i.Id;
@@ -343,6 +377,8 @@ namespace Ts3Agent
                 if (any) sFdtbNpc.InteractionQueue.CancelAllInteractions();
             }
             FrspBack();
+            if (sFdtbAsked != null && !sFdtbAsked.HasBeenDestroyed && sFdtbMe != null) sFdtbAsked.GreetSimOnLot(sFdtbMe.LotHome);
+            sFdtbAsked = null;
             sFdtbNot.Clear(); sFdtbWaits = 0;
             sFdtbLog = ""; sFdtbAgain = sFdtbClicked = false;
             sFdtbEnergy = null; sFdtbMe = sFdtbNpc = null;
