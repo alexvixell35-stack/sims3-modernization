@@ -270679,6 +270679,378 @@
     ]
   },
   {
+    "id": "singagrampick-force",
+    "bug": "Phone > Services > Sing-a-gram lists every instantiated related Sim; SingAGram.Definition.Test's target rules (toddler or younger, child for Romantic, ShowSocialsOnSim off) never run because the NPC singer skips that Test, and Sims in a rabbit hole are listed too (docs/3607)",
+    "fix": "ts3fixes SingAGramPhone.cs: singagrampick (default on, EA bug fix), docs/3607",
+    "save": "Baseline-BP-Spring (any world whose active Sim has a phone)",
+    "note": "Case trace: CallForSingAGram.Definition.PopulatePieMenuPicker -> every Relationship's other Sim (pets out, TeenOrAbove for Romantic) -> OnCallConnected charges and sends the singer; SingAGram.Definition.Test returns true for an NPC singer before its target rules. The force step turns ShowSocialsOnSim off on a related instantiated Sim (restored after the picker call) and calls EA's picker for the Celebration gram. Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (listed). on: 'verdict: FIXED' (left out). errors 0. Counters: off would 35270 up; on fixed 35271 up; errors 35272 = 0.",
+    "switches": [
+      "singagrampick"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagrampick": false
+        },
+        "mustMatch": "\"singagrampick\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "singagrampick_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 1,
+        "note": "off arm: a related Sim with ShowSocialsOnSim off"
+      },
+      {
+        "cmd": "singagrampick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's CallForSingAGram picker (Celebration)"
+      },
+      {
+        "cmd": "singagrampick_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingAGramPickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagrampick": true
+        },
+        "mustMatch": "\"singagrampick\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "singagrampick_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 1,
+        "note": "on arm: a related Sim with ShowSocialsOnSim off"
+      },
+      {
+        "cmd": "singagrampick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's CallForSingAGram picker (Celebration)"
+      },
+      {
+        "cmd": "singagrampick_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingAGramPickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagrampick": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "singagrampick": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"singagrampick force (switch off): Ann Lee with ShowSocialsOnSim off; rows listed 1; would 1, left out 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"singagrampick force (switch on): Ann Lee with ShowSocialsOnSim off; rows listed 1; would 1, left out 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"singagrampick force (switch off): Ann Lee with ShowSocialsOnSim off; rows listed 1; would 1, left out 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"singagrampick force (switch on): Ann Lee with ShowSocialsOnSim off; rows listed 1; would 1, left out 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"singagrampick force (switch off): Ann Lee with ShowSocialsOnSim off; rows listed 1; would 1, left out 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"singagrampick force (switch on): Ann Lee with ShowSocialsOnSim off; rows listed 1; would 1, left out 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"singagrampick\":false": {
+        "match": [
+          "{\"singagrampick\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"singagrampick\":true}"
+        ]
+      },
+      "\"singagrampick\":true": {
+        "match": [
+          "{\"singagrampick\":true}"
+        ],
+        "noMatch": [
+          "{\"singagrampick\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "singagrampick result (switch off): would 35270=1, fixed 35271=0, errors 35272=0"
+        ],
+        "noMatch": [
+          "singagrampick result (switch on): would 35270=1, fixed 35271=1, errors 35272=0",
+          "singagrampick result (switch off): would 35270=0, fixed 35271=0, errors 35272=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "singagrampick result (switch on): would 35270=1, fixed 35271=1, errors 35272=0"
+        ],
+        "noMatch": [
+          "singagrampick result (switch off): would 35270=1, fixed 35271=0, errors 35272=0",
+          "singagrampick result (switch on): would 35270=1, fixed 35271=1, errors 35272=2",
+          "singagrampick result (switch on): would 35270=1, fixed 35271=0, errors 35272=0"
+        ]
+      },
+      "\"case\":true": {
+        "match": [
+          "{\"case\":true,\"target\":\"Ann Lee\"}"
+        ],
+        "noMatch": [
+          "{\"case\":false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "singagramrefund-force",
+    "bug": "A phone sing-a-gram is charged in CallForSingAGram.OnCallConnected; SingAGram.Run returns false with no refund when the jig finds no spot or the route fails, and a cancelled or reset gram never runs, so the household pays for nothing (docs/3607)",
+    "fix": "ts3fixes SingAGramPhone.cs: singagramrefund (default on, EA bug fix), docs/3607",
+    "save": "Baseline-BP-Spring (any world whose active Sim has a phone)",
+    "note": "Case trace: CallForSingAGram.OnCallConnected -> ModifyFunds(-price) + SingAGram (OrderingSim set) queued on the NPC singer -> Run returns false before StandardEntry (FindGoodLocationNearby / DoRoute fail, exit reason) or the gram is removed unrun -> InteractionQueue.CleanupInteraction -> SingAGram.Cleanup, no refund anywhere. The force step builds EA's SingAGram as the phone does (OrderingSim = active Sim, nothing charged), queues it and removes it before it starts. Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (no refund). on: 'verdict: FIXED' (EA's price refunded once). errors 0. Counters: off would 35273 up; on fixed 35274 up; errors 35276 = 0.",
+    "switches": [
+      "singagramrefund"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramrefund": false
+        },
+        "mustMatch": "\"singagramrefund\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "singagramrefund_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Celebration price"
+      },
+      {
+        "cmd": "singagramrefund_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: phone-ordered SingAGram queued and removed before it runs"
+      },
+      {
+        "cmd": "singagramrefund_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingAGramRefundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramrefund": true
+        },
+        "mustMatch": "\"singagramrefund\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "singagramrefund_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Celebration price"
+      },
+      {
+        "cmd": "singagramrefund_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: phone-ordered SingAGram queued and removed before it runs"
+      },
+      {
+        "cmd": "singagramrefund_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingAGramRefundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramrefund": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramrefund": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"singagramrefund force (switch off): phone-ordered Celebration gram ended before it ran; funds change 0 of price 100; would 1, refunded 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"singagramrefund force (switch on): phone-ordered Celebration gram ended before it ran; funds change 0 of price 100; would 1, refunded 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"singagramrefund force (switch off): phone-ordered Celebration gram ended before it ran; funds change 0 of price 100; would 1, refunded 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"singagramrefund force (switch on): phone-ordered Celebration gram ended before it ran; funds change 0 of price 100; would 1, refunded 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"singagramrefund force (switch off): phone-ordered Celebration gram ended before it ran; funds change 0 of price 100; would 1, refunded 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"singagramrefund force (switch on): phone-ordered Celebration gram ended before it ran; funds change 0 of price 100; would 1, refunded 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"singagramrefund\":false": {
+        "match": [
+          "{\"singagramrefund\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"singagramrefund\":true}"
+        ]
+      },
+      "\"singagramrefund\":true": {
+        "match": [
+          "{\"singagramrefund\":true}"
+        ],
+        "noMatch": [
+          "{\"singagramrefund\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "singagramrefund result (switch off): would 35273=1, fixed 35274=0, simoleons 35275=0, errors 35276=0"
+        ],
+        "noMatch": [
+          "singagramrefund result (switch on): would 35273=1, fixed 35274=1, simoleons 35275=0, errors 35276=0",
+          "singagramrefund result (switch off): would 35273=0, fixed 35274=0, simoleons 35275=0, errors 35276=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "singagramrefund result (switch on): would 35273=1, fixed 35274=1, simoleons 35275=0, errors 35276=0"
+        ],
+        "noMatch": [
+          "singagramrefund result (switch off): would 35273=1, fixed 35274=0, simoleons 35275=0, errors 35276=0",
+          "singagramrefund result (switch on): would 35273=1, fixed 35274=1, simoleons 35275=0, errors 35276=2",
+          "singagramrefund result (switch on): would 35273=1, fixed 35274=0, simoleons 35275=0, errors 35276=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,377 +274235,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "singagrampick-force",
-    "bug": "Phone > Services > Sing-a-gram lists every instantiated related Sim; SingAGram.Definition.Test's target rules (toddler or younger, child for Romantic, ShowSocialsOnSim off) never run because the NPC singer skips that Test, and Sims in a rabbit hole are listed too (docs/3607)",
-    "fix": "ts3fixes SingAGramPhone.cs: singagrampick (default on, EA bug fix), docs/3607",
-    "save": "Baseline-BP-Spring (any world whose active Sim has a phone)",
-    "note": "Case trace: CallForSingAGram.Definition.PopulatePieMenuPicker -> every Relationship's other Sim (pets out, TeenOrAbove for Romantic) -> OnCallConnected charges and sends the singer; SingAGram.Definition.Test returns true for an NPC singer before its target rules. The force step turns ShowSocialsOnSim off on a related instantiated Sim (restored after the picker call) and calls EA's picker for the Celebration gram. Built 2026-12-22 from code, not yet run in game",
-    "expect": "off: 'verdict: BROKEN' (listed). on: 'verdict: FIXED' (left out). errors 0. Counters: off would 35270 up; on fixed 35271 up; errors 35272 = 0.",
-    "switches": [
-      "singagrampick"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "set the hour for the case"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singagrampick": false
-        },
-        "mustMatch": "\"singagrampick\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "singagrampick_force",
-        "args": {
-          "op": "setup"
-        },
-        "mustMatch": "\"case\":true",
-        "waitS": 1,
-        "note": "off arm: a related Sim with ShowSocialsOnSim off"
-      },
-      {
-        "cmd": "singagrampick_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's CallForSingAGram picker (Celebration)"
-      },
-      {
-        "cmd": "singagrampick_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SingAGramPickCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singagrampick": true
-        },
-        "mustMatch": "\"singagrampick\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "singagrampick_force",
-        "args": {
-          "op": "setup"
-        },
-        "mustMatch": "\"case\":true",
-        "waitS": 1,
-        "note": "on arm: a related Sim with ShowSocialsOnSim off"
-      },
-      {
-        "cmd": "singagrampick_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's CallForSingAGram picker (Celebration)"
-      },
-      {
-        "cmd": "singagrampick_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SingAGramPickCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singagrampick": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "singagrampick": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"singagrampick force (switch off): Ann Lee with ShowSocialsOnSim off; rows listed 1; would 1, left out 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"singagrampick force (switch on): Ann Lee with ShowSocialsOnSim off; rows listed 1; would 1, left out 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"singagrampick force (switch off): Ann Lee with ShowSocialsOnSim off; rows listed 1; would 1, left out 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"singagrampick force (switch on): Ann Lee with ShowSocialsOnSim off; rows listed 1; would 1, left out 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"singagrampick force (switch off): Ann Lee with ShowSocialsOnSim off; rows listed 1; would 1, left out 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"singagrampick force (switch on): Ann Lee with ShowSocialsOnSim off; rows listed 1; would 1, left out 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"singagrampick\":false": {
-        "match": [
-          "{\"singagrampick\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"singagrampick\":true}"
-        ]
-      },
-      "\"singagrampick\":true": {
-        "match": [
-          "{\"singagrampick\":true}"
-        ],
-        "noMatch": [
-          "{\"singagrampick\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "singagrampick result (switch off): would 35270=1, fixed 35271=0, errors 35272=0"
-        ],
-        "noMatch": [
-          "singagrampick result (switch on): would 35270=1, fixed 35271=1, errors 35272=0",
-          "singagrampick result (switch off): would 35270=0, fixed 35271=0, errors 35272=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "singagrampick result (switch on): would 35270=1, fixed 35271=1, errors 35272=0"
-        ],
-        "noMatch": [
-          "singagrampick result (switch off): would 35270=1, fixed 35271=0, errors 35272=0",
-          "singagrampick result (switch on): would 35270=1, fixed 35271=1, errors 35272=2",
-          "singagrampick result (switch on): would 35270=1, fixed 35271=0, errors 35272=0"
-        ]
-      },
-      "\"case\":true": {
-        "match": [
-          "{\"case\":true,\"target\":\"Ann Lee\"}"
-        ],
-        "noMatch": [
-          "{\"case\":false}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "singagramrefund-force",
-    "bug": "A phone sing-a-gram is charged in CallForSingAGram.OnCallConnected; SingAGram.Run returns false with no refund when the jig finds no spot or the route fails, and a cancelled or reset gram never runs, so the household pays for nothing (docs/3607)",
-    "fix": "ts3fixes SingAGramPhone.cs: singagramrefund (default on, EA bug fix), docs/3607",
-    "save": "Baseline-BP-Spring (any world whose active Sim has a phone)",
-    "note": "Case trace: CallForSingAGram.OnCallConnected -> ModifyFunds(-price) + SingAGram (OrderingSim set) queued on the NPC singer -> Run returns false before StandardEntry (FindGoodLocationNearby / DoRoute fail, exit reason) or the gram is removed unrun -> InteractionQueue.CleanupInteraction -> SingAGram.Cleanup, no refund anywhere. The force step builds EA's SingAGram as the phone does (OrderingSim = active Sim, nothing charged), queues it and removes it before it starts. Built 2026-12-22 from code, not yet run in game",
-    "expect": "off: 'verdict: BROKEN' (no refund). on: 'verdict: FIXED' (EA's price refunded once). errors 0. Counters: off would 35273 up; on fixed 35274 up; errors 35276 = 0.",
-    "switches": [
-      "singagramrefund"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "set the hour for the case"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singagramrefund": false
-        },
-        "mustMatch": "\"singagramrefund\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "singagramrefund_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's Celebration price"
-      },
-      {
-        "cmd": "singagramrefund_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: phone-ordered SingAGram queued and removed before it runs"
-      },
-      {
-        "cmd": "singagramrefund_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SingAGramRefundCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singagramrefund": true
-        },
-        "mustMatch": "\"singagramrefund\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "singagramrefund_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's Celebration price"
-      },
-      {
-        "cmd": "singagramrefund_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: phone-ordered SingAGram queued and removed before it runs"
-      },
-      {
-        "cmd": "singagramrefund_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SingAGramRefundCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singagramrefund": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "singagramrefund": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"singagramrefund force (switch off): phone-ordered Celebration gram ended before it ran; funds change 0 of price 100; would 1, refunded 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"singagramrefund force (switch on): phone-ordered Celebration gram ended before it ran; funds change 0 of price 100; would 1, refunded 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"singagramrefund force (switch off): phone-ordered Celebration gram ended before it ran; funds change 0 of price 100; would 1, refunded 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"singagramrefund force (switch on): phone-ordered Celebration gram ended before it ran; funds change 0 of price 100; would 1, refunded 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"singagramrefund force (switch off): phone-ordered Celebration gram ended before it ran; funds change 0 of price 100; would 1, refunded 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"singagramrefund force (switch on): phone-ordered Celebration gram ended before it ran; funds change 0 of price 100; would 1, refunded 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"singagramrefund\":false": {
-        "match": [
-          "{\"singagramrefund\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"singagramrefund\":true}"
-        ]
-      },
-      "\"singagramrefund\":true": {
-        "match": [
-          "{\"singagramrefund\":true}"
-        ],
-        "noMatch": [
-          "{\"singagramrefund\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "singagramrefund result (switch off): would 35273=1, fixed 35274=0, simoleons 35275=0, errors 35276=0"
-        ],
-        "noMatch": [
-          "singagramrefund result (switch on): would 35273=1, fixed 35274=1, simoleons 35275=0, errors 35276=0",
-          "singagramrefund result (switch off): would 35273=0, fixed 35274=0, simoleons 35275=0, errors 35276=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "singagramrefund result (switch on): would 35273=1, fixed 35274=1, simoleons 35275=0, errors 35276=0"
-        ],
-        "noMatch": [
-          "singagramrefund result (switch off): would 35273=1, fixed 35274=0, simoleons 35275=0, errors 35276=0",
-          "singagramrefund result (switch on): would 35273=1, fixed 35274=1, simoleons 35275=0, errors 35276=2",
-          "singagramrefund result (switch on): would 35273=1, fixed 35274=0, simoleons 35275=0, errors 35276=0"
-        ]
-      }
-    }
   }
 ]
