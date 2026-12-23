@@ -26,7 +26,7 @@ namespace Ts3Fixes
     //   cprqueued          [70090-70092] a lifeguard whose waiting CPR order is cancelled does not change clothes or stop her way out of the pool
     //   competitionqueued  [70093-70095] a waiting competition entry that is cancelled does not end the panel and the state of the Sim who competes
     //   hottubqueued       [70096-70098] a second repair order does not open a hot tub that is being repaired
-    //   turnqueued         [70099-70101] the same for the dance sphere, violin, massage table, chocolate fountain, anatomy skeleton and birthday cake
+    //   turnqueued         [70099-70101] the same for the dance sphere, violin, massage table, chocolate fountain, anatomy skeleton, sleep pod and birthday cake
     //
     // EA runs Cleanup for every action that leaves the queue, also for one that never ran. These classes reset the shared state of
     // their object there without asking whether they had set it. When the action never got to work and another one of the same kind
@@ -63,6 +63,7 @@ namespace Ts3Fixes
         static readonly Type[] sQclMassage = { typeof(MassageTable).GetNestedType("GiveMassage", kQclAll) };
         static readonly Type[] sQclFountain = { typeof(ChocolateFountain).GetNestedType("ChangeChocolate", kQclAll) };
         static readonly Type[] sQclBones = { typeof(AnatomySkeleton).GetNestedType("BoneUp", kQclAll), typeof(AnatomySkeleton).GetNestedType("TestSkeletal", kQclAll) };
+        static readonly Type[] sQclPod = { typeof(SleepPodFuture).GetNestedType("SuperSleepTM", kQclAll), typeof(SleepPodFuture).GetNestedType("SuperNapTM", kQclAll) };
         static readonly Type sQclCakeFor = typeof(Cake.PickBabyOrToddlerForBirthday), sQclCakeOwn = typeof(Cake).GetNestedType("CelebrateBirthday", kQclAll);
         static readonly FieldInfo sQclCakeOf = sQclCakeFor != null ? sQclCakeFor.GetField("TargetCake", kQclAll) : null, sQclCakeBusy = typeof(Cake).GetField("mbSimCurrentlyAgingUp", kQclAll);
 
@@ -90,6 +91,8 @@ namespace Ts3Fixes
                 if (QclHave("turnqueued", sQclFountain[0], "ChocolateFountain+ChangeChocolate")) Patch(sQclFountain[0], "Cleanup", Type.EmptyTypes, typeof(QclFountainHook), "CleanupHook", "CleanupOrig");
                 if (QclHave("turnqueued", sQclBones[0], "AnatomySkeleton+BoneUp")) Patch(sQclBones[0], "Cleanup", Type.EmptyTypes, typeof(QclBoneHook), "CleanupHook", "CleanupOrig");
                 if (QclHave("turnqueued", sQclBones[1], "AnatomySkeleton+TestSkeletal")) Patch(sQclBones[1], "Cleanup", Type.EmptyTypes, typeof(QclTestHook), "CleanupHook", "CleanupOrig");
+                if (QclHave("turnqueued", sQclPod[0], "SleepPodFuture+SuperSleepTM")) Patch(sQclPod[0], "Cleanup", Type.EmptyTypes, typeof(QclPodSleepHook), "CleanupHook", "CleanupOrig");
+                if (QclHave("turnqueued", sQclPod[1], "SleepPodFuture+SuperNapTM")) Patch(sQclPod[1], "Cleanup", Type.EmptyTypes, typeof(QclPodNapHook), "CleanupHook", "CleanupOrig");
                 if (QclHave("turnqueued", sQclCakeOf, "Cake+PickBabyOrToddlerForBirthday.TargetCake") && QclHave("turnqueued", sQclCakeBusy, "Cake.mbSimCurrentlyAgingUp"))
                 {
                     if (QclHave("turnqueued", sQclCakeFor, "Cake+PickBabyOrToddlerForBirthday")) Patch(sQclCakeFor, "Cleanup", Type.EmptyTypes, typeof(QclCakeForHook), "CleanupHook", "CleanupOrig");
@@ -271,6 +274,23 @@ namespace Ts3Fixes
             public void CleanupHook()
             {
                 if (!QclSkip(this, "turnqueued", kQclTurn, sQclBones)) CleanupOrig();
+            }
+            public void CleanupOrig() { }
+        }
+
+        public class QclPodSleepHook
+        {
+            public void CleanupHook()
+            {
+                if (!QclSkip(this, "turnqueued", kQclTurn, sQclPod)) CleanupOrig();
+            }
+            public void CleanupOrig() { }
+        }
+        public class QclPodNapHook
+        {
+            public void CleanupHook()
+            {
+                if (!QclSkip(this, "turnqueued", kQclTurn, sQclPod)) CleanupOrig();
             }
             public void CleanupOrig() { }
         }

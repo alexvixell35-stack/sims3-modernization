@@ -9,7 +9,7 @@ otherwise.
 | `cprqueued` | on | 70090 / 70091 / 70092 | a lifeguard whose waiting CPR order is cancelled does not change clothes or stop on the way out of the pool |
 | `competitionqueued` | on | 70093 / 70094 / 70095 | a waiting competition entry that is cancelled does not end the panel and the state of the Sim who competes |
 | `hottubqueued` | on | 70096 / 70097 / 70098 | a second repair order does not open a hot tub that is being repaired |
-| `turnqueued` | on | 70099 / 70100 / 70101 | the same for the dance sphere, violin, massage table, chocolate fountain, anatomy skeleton and birthday cake |
+| `turnqueued` | on | 70099 / 70100 / 70101 | the same for the dance sphere, violin, massage table, chocolate fountain, anatomy skeleton, sleep pod and birthday cake |
 
 70102-70119 are spare.
 
@@ -34,8 +34,8 @@ otherwise.
 ## turnqueued
 
 - Cause: EA runs Cleanup for every action that leaves the queue, also for one that never ran, and these classes clear who is on the object there.
-- When: The watchers of a dance sphere lose their rider and a second Sim is offered the ride; tips for a violin player go nowhere; the candles of a running massage go out; a skeleton used from the inventory is left on the lot; a second Sim can start to age up at a cake in use.
-- Fix: the same rule for the dance sphere, violin, massage table, chocolate fountain and anatomy skeleton. At the birthday cake EA's Cleanup also frees things of its own, so it runs and only the shared mark is put back.
+- When: The watchers of a dance sphere lose their rider and a second Sim is offered the ride; tips for a violin player go nowhere; the candles of a running massage go out; a skeleton used from the inventory is left on the lot; a second Sim can start to age up at a cake in use; the sleep waves and the "Zzz" of a Sim in the sleep pod (Store) stop when another order to sleep or nap there is cancelled.
+- Fix: the same rule for the dance sphere, violin, massage table, chocolate fountain, anatomy skeleton and sleep pod (Super Sleep and Super Nap count as one kind). At the birthday cake EA's Cleanup also frees things of its own, so it runs and only the shared mark is put back.
 
 ## Overlap
 
@@ -48,6 +48,11 @@ otherwise.
 - The mechanical bull: `bullridercleanup` has the same fix. The waterski order: `waterskiqueued` (docs/8300).
 - About 60 `Cleanup` bodies that only call `EnableLookAts()`: a plain on/off value, harmless.
 - `FootMassageChair` (one seat), `FishBowlBase`, `ArcheryRange`, `ServoBotPedestal`, `ChemistryLab`: a look or an autonomy hint that the next step sets again.
+
+- Karaoke: `karaokeother` (docs/8602, open) has this rule for both ways to sing. The computer asks for its use count itself. The alchemy station: `alchcandlekeep` (open).
+- The dream pod (Into the Future): its `Cleanup` bodies stop the effects of the order itself and act on its own Sim. `FinishDreaming`, which one of them calls, was not read.
+- An order that ran and is put in the queue again: EA runs its `Cleanup` before it goes back, so it holds nothing while it waits.
+- Known gap, massage table: from the start of the walk-up until both are in place the order has set "in use" but does not count as at work yet; another order cancelled in that time still clears the mark.
 
 ## Repros
 

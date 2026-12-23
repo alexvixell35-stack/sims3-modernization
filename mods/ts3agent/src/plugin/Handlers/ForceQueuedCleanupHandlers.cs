@@ -96,7 +96,9 @@ namespace Ts3Agent
             active.SetValue(sFqcSims[1].InteractionQueue, true);
             try
             {
-                f.SetValue(o, f.FieldType == typeof(bool) ? (object)true : sFqcSims[1]);
+                ObjectSound sound = f.FieldType == typeof(ObjectSound) ? new ObjectSound(o.ObjectId, "spod_track_crickets_lp") : null;  // as the sleep pod starts it
+                if (sound != null) sound.StartLoop();
+                f.SetValue(o, f.FieldType == typeof(bool) ? (object)true : sound != null ? (object)sound : sFqcSims[1]);
                 waits.Cleanup();
                 object now = f.GetValue(o);
                 if (now == null || now is bool && !(bool)now) sFqcLeft.Add(kind);
@@ -104,6 +106,8 @@ namespace Ts3Agent
             finally
             {
                 line.Remove(busy);
+                ObjectSound left = f.GetValue(o) as ObjectSound;
+                if (left != null) { left.Stop(); left.Dispose(); }
                 active.SetValue(sFqcSims[1].InteractionQueue, was);
                 f.SetValue(o, f.FieldType == typeof(bool) ? (object)false : null);
             }
@@ -206,6 +210,10 @@ namespace Ts3Agent
                     foreach (string kind in new string[] { "BoneUp", "TestSkeletal" })
                     {
                         FqcCase("Sims3.Gameplay.Objects.HobbiesSkills.Science.AnatomySkeleton", kind, "mRunFromInventory");
+                    }
+                    foreach (string kind in new string[] { "SuperSleepTM", "SuperNapTM" })
+                    {
+                        FqcCase("Sims3.Store.Objects.SleepPodFuture,Sims3StoreObjects", kind, "mSleepwaveSoundHandle");
                     }
                     sFqcWhat = sFqcLeft.Count == 0 ? "the Sim at work keeps the object" : "taken from the Sim at work by a cancelled order: " + string.Join(", ", sFqcLeft.ToArray());
                     sFqcBug = sFqcLeft.Count > 0;

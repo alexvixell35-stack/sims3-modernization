@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro turnqueued-force (2026-12-22): turnqueued off then on (runtime switch, default on): cancels a waiting ride on the dance sphere and waiting orders at the anatomy skeleton while another Sim is at it; off = BROKEN (would 70099), on = FIXED (fixed 70100). Built from code, not yet run in game.",
+  "note": "Forced repro turnqueued-force (2026-12-22): turnqueued off then on (runtime switch, default on): cancels a waiting ride on the dance sphere and waiting orders at the anatomy skeleton and the sleep pod while another Sim is at it; off = BROKEN (would 70099), on = FIXED (fixed 70100). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-turnqueued",
-      "note": "[est 8 min] turnqueued off then on (runtime switch, default on): cancels a waiting ride on the dance sphere and waiting orders at the anatomy skeleton while another Sim is at it; off = BROKEN (would 70099), on = FIXED (fixed 70100).",
+      "note": "[est 8 min] turnqueued off then on (runtime switch, default on): cancels a waiting ride on the dance sphere and waiting orders at the anatomy skeleton and the sleep pod while another Sim is at it; off = BROKEN (would 70099), on = FIXED (fixed 70100).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+cprqueued_force,ForceQueuedCleanupHandlers,Live,none: a CPR order that never began is cleaned up (docs/8303 repro),stress,,handler,none
+competitionqueued_force,ForceQueuedCleanupHandlers,Live,none: a waiting competition entry is cleaned up while another Sim competes (docs/8303 repro),stress,,handler,none
+hottubqueued_force,ForceQueuedCleanupHandlers,Live,none: a waiting hot tub order is cleaned up while another Sim works there (docs/8303 repro),stress,,handler,none
+turnqueued_force,ForceQueuedCleanupHandlers,Live,none: waiting orders are cleaned up while another Sim is at the object (docs/8303 repro),stress,,handler,none

@@ -270679,6 +270679,822 @@
     ]
   },
   {
+    "id": "cprqueued-force",
+    "bug": "EA runs Cleanup for every action that leaves the queue, also for one that never ran, and GiveCPR.Cleanup always changes into work clothes, or cancels the way out of the pool (docs/8303)",
+    "fix": "ts3fixes QueuedCleanup.cs: cprqueued (default on, EA bug fix), docs/8303",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Cancel \"Give CPR\" while the lifeguard does something else: she spins into her work clothes at once, or stays in the water because her \"Get Out\" is cancelled too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70090 up). on: 'verdict: FIXED' (fixed 70091 up). errors 70092 = 0.",
+    "switches": [
+      "cprqueued"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cprqueued": false
+        },
+        "mustMatch": "\"cprqueued\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cprqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "cprqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "off arm: cancels a CPR order that never began"
+      },
+      {
+        "cmd": "cprqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CprqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cprqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cprqueued": true
+        },
+        "mustMatch": "\"cprqueued\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cprqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "cprqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "on arm: cancels a CPR order that never began"
+      },
+      {
+        "cmd": "cprqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CprqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cprqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cprqueued": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cprqueued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cprqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cprqueued force (switch off): after the cancel the Sim wears Career; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cprqueued force (switch on): after the cancel the Sim wears Career; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cprqueued force (switch off): after the cancel the Sim wears Career; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cprqueued force (switch on): after the cancel the Sim wears Career; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cprqueued force (switch off): after the cancel the Sim wears Career; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cprqueued force (switch on): after the cancel the Sim wears Career; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cprqueued\":false": {
+        "match": [
+          "{\"cprqueued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cprqueued\":true}"
+        ]
+      },
+      "\"cprqueued\":true": {
+        "match": [
+          "{\"cprqueued\":true}"
+        ],
+        "noMatch": [
+          "{\"cprqueued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cprqueued result (switch off): would 70090=1, fixed 70091=0, errors 70092=0"
+        ],
+        "noMatch": [
+          "cprqueued result (switch on): would 70090=1, fixed 70091=1, errors 70092=0",
+          "cprqueued result (switch off): would 70090=0, fixed 70091=0, errors 70092=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cprqueued result (switch on): would 70090=1, fixed 70091=1, errors 70092=0"
+        ],
+        "noMatch": [
+          "cprqueued result (switch off): would 70090=1, fixed 70091=0, errors 70092=0",
+          "cprqueued result (switch on): would 70090=1, fixed 70091=1, errors 70092=2",
+          "cprqueued result (switch on): would 70090=1, fixed 70091=0, errors 70092=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "competitionqueued-force",
+    "bug": "EA runs Cleanup for every action that leaves the queue, also for one that never ran, and the Cleanup of the two competitions (Equestrian Center, Bot Arena) hides the panel and clears the mark that somebody competes (docs/8303)",
+    "fix": "ts3fixes QueuedCleanup.cs: competitionqueued (default on, EA bug fix), docs/8303",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: One Sim competes, a second one is on her way or has it in the queue and cancels: the panel of the running competition goes away, the arena falls silent, and the building may close. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70093 up). on: 'verdict: FIXED' (fixed 70094 up). errors 70095 = 0.",
+    "switches": [
+      "competitionqueued"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "competitionqueued": false
+        },
+        "mustMatch": "\"competitionqueued\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "competitionqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "competitionqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cancels a waiting entry at the Equestrian Center while another Sim competes"
+      },
+      {
+        "cmd": "competitionqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CompetitionqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "competitionqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "competitionqueued": true
+        },
+        "mustMatch": "\"competitionqueued\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "competitionqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "competitionqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cancels a waiting entry at the Equestrian Center while another Sim competes"
+      },
+      {
+        "cmd": "competitionqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CompetitionqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "competitionqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "competitionqueued": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "competitionqueued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "competitionqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"competitionqueued force (switch off): taken from the Sim at work by a cancelled order: EnterEquestrianCompetition; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"competitionqueued force (switch on): taken from the Sim at work by a cancelled order: EnterEquestrianCompetition; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"competitionqueued force (switch off): taken from the Sim at work by a cancelled order: EnterEquestrianCompetition; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"competitionqueued force (switch on): taken from the Sim at work by a cancelled order: EnterEquestrianCompetition; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"competitionqueued force (switch off): taken from the Sim at work by a cancelled order: EnterEquestrianCompetition; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"competitionqueued force (switch on): taken from the Sim at work by a cancelled order: EnterEquestrianCompetition; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"competitionqueued\":false": {
+        "match": [
+          "{\"competitionqueued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"competitionqueued\":true}"
+        ]
+      },
+      "\"competitionqueued\":true": {
+        "match": [
+          "{\"competitionqueued\":true}"
+        ],
+        "noMatch": [
+          "{\"competitionqueued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "competitionqueued result (switch off): would 70093=1, fixed 70094=0, errors 70095=0"
+        ],
+        "noMatch": [
+          "competitionqueued result (switch on): would 70093=1, fixed 70094=1, errors 70095=0",
+          "competitionqueued result (switch off): would 70093=0, fixed 70094=0, errors 70095=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "competitionqueued result (switch on): would 70093=1, fixed 70094=1, errors 70095=0"
+        ],
+        "noMatch": [
+          "competitionqueued result (switch off): would 70093=1, fixed 70094=0, errors 70095=0",
+          "competitionqueued result (switch on): would 70093=1, fixed 70094=1, errors 70095=2",
+          "competitionqueued result (switch on): would 70093=1, fixed 70094=0, errors 70095=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hottubqueued-force",
+    "bug": "EA runs Cleanup for every action that leaves the queue, also for one that never ran, and four hot tub actions clear \"being worked on\" there (docs/8303)",
+    "fix": "ts3fixes QueuedCleanup.cs: hottubqueued (default on, EA bug fix), docs/8303",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Two Sims are sent to a broken tub. The second finds it in use and gives up; from then on others get in while the first still works on it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70096 up). on: 'verdict: FIXED' (fixed 70097 up). errors 70098 = 0.",
+    "switches": [
+      "hottubqueued"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hottubqueued": false
+        },
+        "mustMatch": "\"hottubqueued\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hottubqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs and a hot tub"
+      },
+      {
+        "cmd": "hottubqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cancels a waiting order to repair, upgrade or tinker while another Sim does the same work"
+      },
+      {
+        "cmd": "hottubqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HottubqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hottubqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hottubqueued": true
+        },
+        "mustMatch": "\"hottubqueued\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hottubqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs and a hot tub"
+      },
+      {
+        "cmd": "hottubqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cancels a waiting order to repair, upgrade or tinker while another Sim does the same work"
+      },
+      {
+        "cmd": "hottubqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HottubqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hottubqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hottubqueued": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hottubqueued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hottubqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hottubqueued force (switch off): taken from the Sim at work by a cancelled order: RepairHotTub, UpgradePreventBreakage, UpgradeImproveJets, Tinker; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hottubqueued force (switch on): taken from the Sim at work by a cancelled order: RepairHotTub, UpgradePreventBreakage, UpgradeImproveJets, Tinker; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hottubqueued force (switch off): taken from the Sim at work by a cancelled order: RepairHotTub, UpgradePreventBreakage, UpgradeImproveJets, Tinker; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hottubqueued force (switch on): taken from the Sim at work by a cancelled order: RepairHotTub, UpgradePreventBreakage, UpgradeImproveJets, Tinker; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hottubqueued force (switch off): taken from the Sim at work by a cancelled order: RepairHotTub, UpgradePreventBreakage, UpgradeImproveJets, Tinker; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hottubqueued force (switch on): taken from the Sim at work by a cancelled order: RepairHotTub, UpgradePreventBreakage, UpgradeImproveJets, Tinker; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hottubqueued\":false": {
+        "match": [
+          "{\"hottubqueued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hottubqueued\":true}"
+        ]
+      },
+      "\"hottubqueued\":true": {
+        "match": [
+          "{\"hottubqueued\":true}"
+        ],
+        "noMatch": [
+          "{\"hottubqueued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hottubqueued result (switch off): would 70096=1, fixed 70097=0, errors 70098=0"
+        ],
+        "noMatch": [
+          "hottubqueued result (switch on): would 70096=1, fixed 70097=1, errors 70098=0",
+          "hottubqueued result (switch off): would 70096=0, fixed 70097=0, errors 70098=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hottubqueued result (switch on): would 70096=1, fixed 70097=1, errors 70098=0"
+        ],
+        "noMatch": [
+          "hottubqueued result (switch off): would 70096=1, fixed 70097=0, errors 70098=0",
+          "hottubqueued result (switch on): would 70096=1, fixed 70097=1, errors 70098=2",
+          "hottubqueued result (switch on): would 70096=1, fixed 70097=0, errors 70098=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "turnqueued-force",
+    "bug": "EA runs Cleanup for every action that leaves the queue, also for one that never ran, and these classes clear who is on the object there (docs/8303)",
+    "fix": "ts3fixes QueuedCleanup.cs: turnqueued (default on, EA bug fix), docs/8303",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The watchers of a dance sphere lose their rider and a second Sim is offered the ride; tips for a violin player go nowhere; the candles of a running massage go out; a skeleton used from the inventory is left on the lot; a second Sim can start to age up at a cake in use; the sound of a sleep pod in use stops. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70099 up). on: 'verdict: FIXED' (fixed 70100 up). errors 70101 = 0.",
+    "switches": [
+      "turnqueued"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "turnqueued": false
+        },
+        "mustMatch": "\"turnqueued\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "turnqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "turnqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cancels a waiting ride on the dance sphere and waiting orders at the anatomy skeleton and the sleep pod while another Sim is at it"
+      },
+      {
+        "cmd": "turnqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*SuperSleepTM, SuperNapTM;.*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TurnqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "turnqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "turnqueued": true
+        },
+        "mustMatch": "\"turnqueued\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "turnqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "turnqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cancels a waiting ride on the dance sphere and waiting orders at the anatomy skeleton and the sleep pod while another Sim is at it"
+      },
+      {
+        "cmd": "turnqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TurnqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "turnqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "turnqueued": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "turnqueued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "turnqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*SuperSleepTM, SuperNapTM;.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"turnqueued\":false": {
+        "match": [
+          "{\"turnqueued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"turnqueued\":true}"
+        ]
+      },
+      "\"turnqueued\":true": {
+        "match": [
+          "{\"turnqueued\":true}"
+        ],
+        "noMatch": [
+          "{\"turnqueued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "turnqueued result (switch off): would 70099=1, fixed 70100=0, errors 70101=0"
+        ],
+        "noMatch": [
+          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=0",
+          "turnqueued result (switch off): would 70099=0, fixed 70100=0, errors 70101=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=0"
+        ],
+        "noMatch": [
+          "turnqueued result (switch off): would 70099=1, fixed 70100=0, errors 70101=0",
+          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=2",
+          "turnqueued result (switch on): would 70099=1, fixed 70100=0, errors 70101=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,821 +274679,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "cprqueued-force",
-    "bug": "EA runs Cleanup for every action that leaves the queue, also for one that never ran, and GiveCPR.Cleanup always changes into work clothes, or cancels the way out of the pool (docs/8303)",
-    "fix": "ts3fixes QueuedCleanup.cs: cprqueued (default on, EA bug fix), docs/8303",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: Cancel \"Give CPR\" while the lifeguard does something else: she spins into her work clothes at once, or stays in the water because her \"Get Out\" is cancelled too. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 70090 up). on: 'verdict: FIXED' (fixed 70091 up). errors 70092 = 0.",
-    "switches": [
-      "cprqueued"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cprqueued": false
-        },
-        "mustMatch": "\"cprqueued\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "cprqueued_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs"
-      },
-      {
-        "cmd": "cprqueued_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 12,
-        "note": "off arm: cancels a CPR order that never began"
-      },
-      {
-        "cmd": "cprqueued_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CprqueuedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cprqueued_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cprqueued": true
-        },
-        "mustMatch": "\"cprqueued\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "cprqueued_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs"
-      },
-      {
-        "cmd": "cprqueued_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 12,
-        "note": "on arm: cancels a CPR order that never began"
-      },
-      {
-        "cmd": "cprqueued_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CprqueuedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cprqueued_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cprqueued": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cprqueued": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "cprqueued_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"cprqueued force (switch off): after the cancel the Sim wears Career; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cprqueued force (switch on): after the cancel the Sim wears Career; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"cprqueued force (switch off): after the cancel the Sim wears Career; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"cprqueued force (switch on): after the cancel the Sim wears Career; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cprqueued force (switch off): after the cancel the Sim wears Career; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"cprqueued force (switch on): after the cancel the Sim wears Career; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"cprqueued\":false": {
-        "match": [
-          "{\"cprqueued\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"cprqueued\":true}"
-        ]
-      },
-      "\"cprqueued\":true": {
-        "match": [
-          "{\"cprqueued\":true}"
-        ],
-        "noMatch": [
-          "{\"cprqueued\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "cprqueued result (switch off): would 70090=1, fixed 70091=0, errors 70092=0"
-        ],
-        "noMatch": [
-          "cprqueued result (switch on): would 70090=1, fixed 70091=1, errors 70092=0",
-          "cprqueued result (switch off): would 70090=0, fixed 70091=0, errors 70092=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "cprqueued result (switch on): would 70090=1, fixed 70091=1, errors 70092=0"
-        ],
-        "noMatch": [
-          "cprqueued result (switch off): would 70090=1, fixed 70091=0, errors 70092=0",
-          "cprqueued result (switch on): would 70090=1, fixed 70091=1, errors 70092=2",
-          "cprqueued result (switch on): would 70090=1, fixed 70091=0, errors 70092=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "competitionqueued-force",
-    "bug": "EA runs Cleanup for every action that leaves the queue, also for one that never ran, and the Cleanup of the two competitions (Equestrian Center, Bot Arena) hides the panel and clears the mark that somebody competes (docs/8303)",
-    "fix": "ts3fixes QueuedCleanup.cs: competitionqueued (default on, EA bug fix), docs/8303",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: One Sim competes, a second one is on her way or has it in the queue and cancels: the panel of the running competition goes away, the arena falls silent, and the building may close. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 70093 up). on: 'verdict: FIXED' (fixed 70094 up). errors 70095 = 0.",
-    "switches": [
-      "competitionqueued"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "competitionqueued": false
-        },
-        "mustMatch": "\"competitionqueued\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "competitionqueued_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs"
-      },
-      {
-        "cmd": "competitionqueued_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: cancels a waiting entry at the Equestrian Center while another Sim competes"
-      },
-      {
-        "cmd": "competitionqueued_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CompetitionqueuedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "competitionqueued_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "competitionqueued": true
-        },
-        "mustMatch": "\"competitionqueued\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "competitionqueued_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs"
-      },
-      {
-        "cmd": "competitionqueued_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: cancels a waiting entry at the Equestrian Center while another Sim competes"
-      },
-      {
-        "cmd": "competitionqueued_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CompetitionqueuedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "competitionqueued_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "competitionqueued": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "competitionqueued": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "competitionqueued_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"competitionqueued force (switch off): taken from the Sim at work by a cancelled order: EnterEquestrianCompetition; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"competitionqueued force (switch on): taken from the Sim at work by a cancelled order: EnterEquestrianCompetition; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"competitionqueued force (switch off): taken from the Sim at work by a cancelled order: EnterEquestrianCompetition; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"competitionqueued force (switch on): taken from the Sim at work by a cancelled order: EnterEquestrianCompetition; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"competitionqueued force (switch off): taken from the Sim at work by a cancelled order: EnterEquestrianCompetition; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"competitionqueued force (switch on): taken from the Sim at work by a cancelled order: EnterEquestrianCompetition; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"competitionqueued\":false": {
-        "match": [
-          "{\"competitionqueued\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"competitionqueued\":true}"
-        ]
-      },
-      "\"competitionqueued\":true": {
-        "match": [
-          "{\"competitionqueued\":true}"
-        ],
-        "noMatch": [
-          "{\"competitionqueued\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "competitionqueued result (switch off): would 70093=1, fixed 70094=0, errors 70095=0"
-        ],
-        "noMatch": [
-          "competitionqueued result (switch on): would 70093=1, fixed 70094=1, errors 70095=0",
-          "competitionqueued result (switch off): would 70093=0, fixed 70094=0, errors 70095=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "competitionqueued result (switch on): would 70093=1, fixed 70094=1, errors 70095=0"
-        ],
-        "noMatch": [
-          "competitionqueued result (switch off): would 70093=1, fixed 70094=0, errors 70095=0",
-          "competitionqueued result (switch on): would 70093=1, fixed 70094=1, errors 70095=2",
-          "competitionqueued result (switch on): would 70093=1, fixed 70094=0, errors 70095=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "hottubqueued-force",
-    "bug": "EA runs Cleanup for every action that leaves the queue, also for one that never ran, and four hot tub actions clear \"being worked on\" there (docs/8303)",
-    "fix": "ts3fixes QueuedCleanup.cs: hottubqueued (default on, EA bug fix), docs/8303",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: Two Sims are sent to a broken tub. The second finds it in use and gives up; from then on others get in while the first still works on it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 70096 up). on: 'verdict: FIXED' (fixed 70097 up). errors 70098 = 0.",
-    "switches": [
-      "hottubqueued"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hottubqueued": false
-        },
-        "mustMatch": "\"hottubqueued\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "hottubqueued_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs and a hot tub"
-      },
-      {
-        "cmd": "hottubqueued_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: cancels a waiting order to repair, upgrade or tinker while another Sim does the same work"
-      },
-      {
-        "cmd": "hottubqueued_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HottubqueuedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hottubqueued_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hottubqueued": true
-        },
-        "mustMatch": "\"hottubqueued\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "hottubqueued_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs and a hot tub"
-      },
-      {
-        "cmd": "hottubqueued_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: cancels a waiting order to repair, upgrade or tinker while another Sim does the same work"
-      },
-      {
-        "cmd": "hottubqueued_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HottubqueuedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hottubqueued_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hottubqueued": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "hottubqueued": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "hottubqueued_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"hottubqueued force (switch off): taken from the Sim at work by a cancelled order: RepairHotTub, UpgradePreventBreakage, UpgradeImproveJets, Tinker; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"hottubqueued force (switch on): taken from the Sim at work by a cancelled order: RepairHotTub, UpgradePreventBreakage, UpgradeImproveJets, Tinker; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"hottubqueued force (switch off): taken from the Sim at work by a cancelled order: RepairHotTub, UpgradePreventBreakage, UpgradeImproveJets, Tinker; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"hottubqueued force (switch on): taken from the Sim at work by a cancelled order: RepairHotTub, UpgradePreventBreakage, UpgradeImproveJets, Tinker; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"hottubqueued force (switch off): taken from the Sim at work by a cancelled order: RepairHotTub, UpgradePreventBreakage, UpgradeImproveJets, Tinker; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"hottubqueued force (switch on): taken from the Sim at work by a cancelled order: RepairHotTub, UpgradePreventBreakage, UpgradeImproveJets, Tinker; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"hottubqueued\":false": {
-        "match": [
-          "{\"hottubqueued\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"hottubqueued\":true}"
-        ]
-      },
-      "\"hottubqueued\":true": {
-        "match": [
-          "{\"hottubqueued\":true}"
-        ],
-        "noMatch": [
-          "{\"hottubqueued\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "hottubqueued result (switch off): would 70096=1, fixed 70097=0, errors 70098=0"
-        ],
-        "noMatch": [
-          "hottubqueued result (switch on): would 70096=1, fixed 70097=1, errors 70098=0",
-          "hottubqueued result (switch off): would 70096=0, fixed 70097=0, errors 70098=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "hottubqueued result (switch on): would 70096=1, fixed 70097=1, errors 70098=0"
-        ],
-        "noMatch": [
-          "hottubqueued result (switch off): would 70096=1, fixed 70097=0, errors 70098=0",
-          "hottubqueued result (switch on): would 70096=1, fixed 70097=1, errors 70098=2",
-          "hottubqueued result (switch on): would 70096=1, fixed 70097=0, errors 70098=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "turnqueued-force",
-    "bug": "EA runs Cleanup for every action that leaves the queue, also for one that never ran, and these classes clear who is on the object there (docs/8303)",
-    "fix": "ts3fixes QueuedCleanup.cs: turnqueued (default on, EA bug fix), docs/8303",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: The watchers of a dance sphere lose their rider and a second Sim is offered the ride; tips for a violin player go nowhere; the candles of a running massage go out; a skeleton used from the inventory is left on the lot; a second Sim can start to age up at a cake in use. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 70099 up). on: 'verdict: FIXED' (fixed 70100 up). errors 70101 = 0.",
-    "switches": [
-      "turnqueued"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "turnqueued": false
-        },
-        "mustMatch": "\"turnqueued\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "turnqueued_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs"
-      },
-      {
-        "cmd": "turnqueued_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: cancels a waiting ride on the dance sphere and waiting orders at the anatomy skeleton while another Sim is at it"
-      },
-      {
-        "cmd": "turnqueued_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TurnqueuedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "turnqueued_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "turnqueued": true
-        },
-        "mustMatch": "\"turnqueued\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "turnqueued_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs"
-      },
-      {
-        "cmd": "turnqueued_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: cancels a waiting ride on the dance sphere and waiting orders at the anatomy skeleton while another Sim is at it"
-      },
-      {
-        "cmd": "turnqueued_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TurnqueuedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "turnqueued_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "turnqueued": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "turnqueued": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "turnqueued_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"turnqueued\":false": {
-        "match": [
-          "{\"turnqueued\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"turnqueued\":true}"
-        ]
-      },
-      "\"turnqueued\":true": {
-        "match": [
-          "{\"turnqueued\":true}"
-        ],
-        "noMatch": [
-          "{\"turnqueued\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "turnqueued result (switch off): would 70099=1, fixed 70100=0, errors 70101=0"
-        ],
-        "noMatch": [
-          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=0",
-          "turnqueued result (switch off): would 70099=0, fixed 70100=0, errors 70101=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=0"
-        ],
-        "noMatch": [
-          "turnqueued result (switch off): would 70099=1, fixed 70100=0, errors 70101=0",
-          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=2",
-          "turnqueued result (switch on): would 70099=1, fixed 70100=0, errors 70101=0"
-        ]
-      }
-    }
   }
 ]

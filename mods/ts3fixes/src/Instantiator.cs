@@ -13,7 +13,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kCprqueued = true;  // ON by default (EA bug fix); cprqueued (docs/8303): a lifeguard whose waiting CPR order is cancelled does not change clothes or stop on the way out of the pool
         [Tunable] public static bool kCompetitionqueued = true;  // ON by default (EA bug fix); competitionqueued (docs/8303): a waiting competition entry that is cancelled does not end the panel and the state of the Sim who competes
         [Tunable] public static bool kHottubqueued = true;  // ON by default (EA bug fix); hottubqueued (docs/8303): a second repair order does not open a hot tub that is being repaired
-        [Tunable] public static bool kTurnqueued = true;  // ON by default (EA bug fix); turnqueued (docs/8303): the same for the dance sphere, violin, massage table, chocolate fountain, anatomy skeleton and birthday cake
+        [Tunable] public static bool kTurnqueued = true;  // ON by default (EA bug fix); turnqueued (docs/8303): the same for the dance sphere, violin, massage table, chocolate fountain, anatomy skeleton, sleep pod and birthday cake
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
