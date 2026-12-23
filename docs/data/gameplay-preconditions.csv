@@ -343,3 +343,10 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+stageabort_force,ForceStageStateHandlers,Live,"none (forced repro, test set-up): a stage and the stage kit of a singer; cuts off a show on this stage as EA's reset of a stage does (docs/8604)",stress,,handler,none
+djshowmusic_force,ForceStageStateHandlers,Live,"none (forced repro, test set-up): a stage, a DJ booth, a jukebox and an adult NPC; ends a DJ's mini show for which a playing jukebox had been switched off (docs/8604)",stress,,handler,none
+stagelightrandom_force,ForceStageStateHandlers,Live,"none (forced repro, test set-up): a light tower; starts and ends a show for a light that is set to Random (docs/8604)",stress,,handler,none
+stagelayoutedit_force,ForceStageStateHandlers,Live,"none (forced repro, test set-up): a stage; sells a prop that the first show had taken into its picture of the stage, and leaves Build/Buy (docs/8604)",stress,,handler,none
+stageindoorroute_force,ForceStageStateHandlers,Live,"none (no forced repro, the step only stops with the reason; docs/8604)",stress,,handler,none
+stagepropsback_force,ForceStageStateHandlers,Live,"none (forced repro, test set-up): a stage; puts a prop of the stage away as a show does and lets the hour after the show pass (docs/8604)",stress,,handler,none
+houselights_force,ForceStageStateHandlers,Live,"none (forced repro, test set-up): a stage and a lamp on the home lot; runs the start and the end of a show around a lamp that was switched off by hand (docs/8604)",stress,,handler,none

@@ -149,10 +149,10 @@ namespace Ts3Agent
         static bool sFstBug, sFstHeld, sFstLampOn, sFstLampOwn;
         static string sFstWhat;
 
-        static void FstStage()
+        static void FstStage(Dictionary<string, object> r)
         {
             foreach (ShowStage t in Sims3.Gameplay.Queries.GetObjects<ShowStage>()) if (t.InWorld && !t.InUse && !t.ShowInProgress && !t.InSimFest && t.LotCurrent == Household.ActiveHousehold.LotHome) { sFstStage = t; return; }
-            throw new McpException("no free show stage on the home lot (the repro's buy_object step buys one)");
+            sFstStage = ForceShowStageMake(sFstMade, true, r);
         }
 
         static object FstRun(Args a, int part)
@@ -186,7 +186,7 @@ namespace Ts3Agent
             {
                 case "stageabort":
                 {
-                    FstStage();
+                    FstStage(r);
                     Sim s = FstPerf(OccupationNames.SingerCareer, 1);
                     sFstKit = FstProp<Sims3.Gameplay.Objects.Misc.FrontStageKit>(s.Occupation);
                     sFstStage.RegisterShowSlave(sFstKit);
@@ -196,7 +196,7 @@ namespace Ts3Agent
                 }
                 case "djshowmusic":
                 {
-                    FstStage();
+                    FstStage(r);
                     foreach (Jukebox j in sFstStage.LotCurrent.GetObjects<Jukebox>()) { sFstBox = j; break; }
                     foreach (DJTurntable d in sFstStage.LotCurrent.GetObjects<DJTurntable>()) { sFstDj = d; break; }
                     if (sFstBox == null || sFstDj == null) throw new McpException("djshowmusic_force: no jukebox or DJ booth on the lot of the stage (the repro buys them)");
@@ -211,17 +211,17 @@ namespace Ts3Agent
                 }
                 case "stagelayoutedit":
                 {
-                    FstStage();
+                    FstStage(r);
                     break;
                 }
                 case "stagepropsback":
                 {
-                    FstStage();
+                    FstStage(r);
                     break;
                 }
                 case "houselights":
                 {
-                    FstStage();
+                    FstStage(r);
                     foreach (LightGameObject l in sFstStage.LotCurrent.GetObjects<LightGameObject>()) if (!(l is LightInvisible)) { sFstLamp = l; break; }
                     if (sFstLamp == null) throw new McpException("houselights_force: no lamp on the lot of the stage");
                     sFstLampOn = sFstLamp.IsLightOn(); sFstLampOwn = sFstLamp.CurrentlyBeingControlled();

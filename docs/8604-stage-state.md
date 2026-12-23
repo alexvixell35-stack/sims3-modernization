@@ -73,4 +73,7 @@ otherwise.
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
+A repro that needs a show stage and finds none gets it from its agent step: made by its key
+(the buy catalogue does not list it), on the home lot; undo removes it.
+
 `stageindoorroute` has none (exempt in fix-repro-check): it needs an indoor stage whose show floors the first route does not reach; the would and fixed counters show in normal play each time an indoor stage meets this case.
