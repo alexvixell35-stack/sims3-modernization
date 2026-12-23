@@ -41,12 +41,14 @@ namespace Ts3Fixes
         sealed class HguVisit
         {
             public float Change;
-            public readonly Dictionary<ulong, ShortTermContextTypes> Last = new Dictionary<ulong, ShortTermContextTypes>();
+            public InteractionInstance Home;  // our order home while it waits or runs
         }
         // Main thread only (events, alarms, the meta-autonomy gate). Not saved: after a load a visit counts from its own start without
         // the talks before the save. Cleared at every world load.
         static readonly Dictionary<VisitSituation, HguVisit> sHguVisits = new Dictionary<VisitSituation, HguVisit>();
-        static void HguWorldLoaded(object sender, EventArgs e) { sHguVisits.Clear(); }
+        static bool sHguWatching;
+        const float kHguWatchMinutes = 1f;  // ours: how often a waiting order home is looked at
+        static void HguWorldLoaded(object sender, EventArgs e) { sHguVisits.Clear(); sHguWatching = false; }
 
         static void ApplyHomeGuests()
         {
@@ -121,21 +123,30 @@ namespace Ts3Fixes
         }
 
         // ---- visitlength ----
-        // A talk counts when its mood (EA's short-term context) between guest and host becomes another one: ours, EA states no unit.
+        // A talk counts when the mood it leaves between guest and host (EA's short-term context) is another one: ours, EA states no unit.
+        // EA sends this event only then, and its listener hears it once a change (the guest is the actor).
         static void HguCount(VisitSituation v, Event e)
         {
-            Sim g = v.Guest, a = e.Actor as Sim, b = e.TargetObject as Sim, host = a == g ? b : a;
-            if (e.Id != EventTypeId.kRelationshipChanged || g == null || host == null || host == g) return;
+            Sim g = v.Guest, host = e.TargetObject as Sim;
+            if (e.Id != EventTypeId.kRelationshipChanged || g == null || e.Actor != g || host == null || host == g) return;
             Relationship r = Relationship.Get(g, host, false);
-            if (r == null) return;
-            ShortTermContextTypes now = r.CurrentSTC, was;
+            STCData d = r == null ? null : STCData.Get(r.CurrentSTC);
+            if (d == null || d.VisitLengthChange == 0f) return;
             HguVisit x;
-            if (!sHguVisits.TryGetValue(v, out x)) sHguVisits[v] = x = new HguVisit();
-            ulong id = host.SimDescription.SimDescriptionId;
-            if (x.Last.TryGetValue(id, out was) && was == now) return;
-            x.Last[id] = now;
-            STCData d = STCData.Get(now);
-            if (d != null) x.Change += d.VisitLengthChange;
+            if (!sHguVisits.TryGetValue(v, out x))
+            {
+                HguDropEnded();
+                sHguVisits[v] = x = new HguVisit();
+            }
+            x.Change += d.VisitLengthChange;
+        }
+
+        static void HguDropEnded()
+        {
+            List<VisitSituation> gone = new List<VisitSituation>();
+            foreach (VisitSituation v in sHguVisits.Keys)
+                if (v.Guest == null || v.Guest.HasBeenDestroyed || VisitSituation.FindVisitSituationInvolvingGuest(v.Guest) != v) gone.Add(v);
+            foreach (VisitSituation v in gone) sHguVisits.Remove(v);
         }
 
         public static float HguChange(VisitSituation v)
@@ -155,36 +166,98 @@ namespace Ts3Fixes
         // Pure: bad talks used up the visit. A visit without a balance below zero ends as before.
         internal static bool HguUsedUp(float hours, float length, float change) { return change < 0f && hours >= length + change; }
 
+        static bool HguIsHome(InteractionInstance i) { return i is GoHome || i is Sim.GoToVirtualHome; }
+
         // Null when the guest may leave by himself now, else why not.
         public static string HguHeld(VisitSituation v)
         {
             Sim g = v.Guest;
             if (g == null || g.HasBeenDestroyed || g.SimDescription == null || g.LotCurrent != v.Lot || !g.IsGreetedOnLot(v.Lot)) return "not in";
-            if (!g.IsHuman || g.IsSelectable || g.Service != null || g.SimDescription.HasActiveRole) return "no ordinary guest";
+            if (!g.IsHuman || g.IsSelectable || g.SimDescription.ToddlerOrBelow || g.Service != null || g.SimDescription.HasActiveRole) return "no ordinary guest";
             if (v.Reason != VisitSituation.GuestLeaveReason.None) return "already leaving";
-            if (v.AllowedToStayOver || g.SocialComponent.IsInvitedOver(v.Lot)) return "asked to stay";
+            foreach (InteractionInstance i in g.InteractionQueue.InteractionList) if (HguIsHome(i)) return "already leaving";
             if (((HguBoolFn)Bind(typeof(HguBoolFn), v, sHguAlone))()) return "work, daycare";
             if (Household.RoommateManager != null && Household.RoommateManager.IsNPCRoommate(g.SimDescription)) return "roommate";
+            if (g.Household != null) foreach (Sim s in g.Household.Sims) if (s != g && s.LotCurrent == v.Lot && s.SimDescription.ToddlerOrBelow) return "has a small child with him";
+            return HguStays(v);
+        }
+
+        // What keeps a guest here, also when our order home already waits: he was asked to stay, somebody has to do with him, he sleeps.
+        static string HguStays(VisitSituation v)
+        {
+            Sim g = v.Guest;
+            if (v.AllowedToStayOver || g.SocialComponent.IsInvitedOver(v.Lot)) return "asked to stay";
             foreach (Situation s in g.Autonomy.SituationComponent.Situations) if (s is HostedSituation) return "party";
             if (g.IsInGroupingSituation()) return "group or date";
             if (g.IsSleeping || g.BuffManager.HasElement(BuffNames.BabyIsComing)) return "asleep or birth";
             if (g.Conversation != null) return "talking";
-            foreach (InteractionInstance i in g.InteractionQueue.InteractionList) if (i.GetPriority().Level > InteractionPriorityLevel.Autonomous) return "busy";
+            if (g.Posture is IRelaxingPosture) return "lying down";  // WooHoo and cuddles in a bed go order by order
+            foreach (InteractionInstance i in g.InteractionQueue.InteractionList)
+            {
+                if (HguIsHome(i)) continue;
+                if (i.GetPriority().Level > InteractionPriorityLevel.Autonomous) return "busy";
+                if (i.Target is Sim && i.Target != g || i.LinkedInteractionInstance != null) return "with somebody";
+            }
+            // the player's Sim is on his way to him
+            if (Household.ActiveHousehold != null)
+                foreach (Sim s in Household.ActiveHousehold.Sims)
+                    if (s != g && s.LotCurrent == v.Lot && s.InteractionQueue != null)
+                        foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.Target == g) return "somebody comes to him";
             return null;
         }
 
-        // EA's own way home for a guest who has nothing left to do (Autonomy sends him with the same call), after his current action.
-        // EA asks every half hour from its 3 h minimum on, so a held guest is asked again; at 3:00 EA's own step ends the visit.
+        // EA's own way home for a guest who has nothing left to do (Autonomy sends him with the same call; GoHome shows EA's farewell when
+        // it starts, at any priority), after his current action. EA asks every half hour from its 3 h minimum on, so a held guest is asked
+        // again; at 3:00 EA's own step ends the visit.
         static void HguLeave(VisitSituation v)
         {
-            float change = HguChange(v);
-            if (change >= 0f || v.Guest == null) return;
+            HguVisit x;
+            if (v.Guest == null || !sHguVisits.TryGetValue(v, out x) || x.Change >= 0f) return;
             Sim host = sHguBest.GetValue(v) as Sim;
             LTRData d = LTRData.Get(host == null ? Sims3.UI.Controller.LongTermRelationshipTypes.Stranger : Relationship.GetLongTermRelationship(host, v.Guest));
-            if (d == null || !HguUsedUp(HguHours(v), d.VisitLength, change) || HguHeld(v) != null) return;
+            if (d == null || !HguUsedUp(HguHours(v), d.VisitLength, x.Change) || HguHeld(v) != null) return;
             if (!ShortcutOn("visitlength")) { PatchCounters()[kHguLength]++; return; }
-            if (Sim.MakeSimGoHome(v.Guest, false, new InteractionPriority(InteractionPriorityLevel.Autonomous))) PatchCounters()[kHguLength + 1]++;
-            else PatchCounters()[kHguLength + 2]++;
+            Sim.MakeSimGoHome(v.Guest, false, new InteractionPriority(InteractionPriorityLevel.Autonomous));
+            x.Home = null;
+            foreach (InteractionInstance i in v.Guest.InteractionQueue.InteractionList) if (HguIsHome(i)) x.Home = i;
+            if (x.Home == null) return;  // EA's own test refused the order: asked again in half an hour
+            PatchCounters()[kHguLength + 1]++;
+            HguWatchLater();
+        }
+
+        static void HguWatchLater()
+        {
+            if (sHguWatching || AlarmManager.Global == null) return;
+            sHguWatching = true;
+            AlarmManager.Global.AddAlarm(kHguWatchMinutes, TimeUnit.Minutes, HguWatchAlarm, "Ts3Fixes.HomeGuests", AlarmType.NeverPersisted, null);
+        }
+
+        static void HguWatchAlarm()
+        {
+            sHguWatching = false;
+            try { if (HguWatch()) HguWatchLater(); }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kHguLength + 2]++; }
+        }
+
+        // Takes our order home back when the guest was asked to stay, somebody talks to him or the balance is no longer below zero.
+        // True while an order is still to be looked at (it ends when he is off the lot or the order is gone).
+        public static bool HguWatch()
+        {
+            bool more = false;
+            foreach (KeyValuePair<VisitSituation, HguVisit> p in sHguVisits)
+            {
+                InteractionInstance o = p.Value.Home;
+                if (o == null) continue;
+                VisitSituation v = p.Key;
+                Sim g = v.Guest;
+                if (g == null || g.HasBeenDestroyed || g.InteractionQueue == null || g.LotCurrent != v.Lot || !g.InteractionQueue.HasInteraction(o)) { p.Value.Home = null; continue; }
+                if (v.Reason != VisitSituation.GuestLeaveReason.None || p.Value.Change < 0f && HguStays(v) == null) { more = true; continue; }
+                p.Value.Home = null;
+                g.InteractionQueue.RemoveInteractionByRef(o);
+                v.mbSimAnnouncedLeaving = false;  // so that EA's farewell comes when he really goes
+            }
+            return more;
         }
 
         public class HguScoreHook
