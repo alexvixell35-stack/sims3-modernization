@@ -270679,6 +270679,190 @@
     ]
   },
   {
+    "id": "ghosthunterscan-force",
+    "bug": "GhostHunterJob.SetupTasks of a GhostlyPresence job raises ScanForGhosts.NumberOfInstances and adds Scan for Ghosts to the terrain, then returns base.SetupTasks(); when that makes no task the caller's Cleanup -> ShutDown lowers the count only if HasBeenSetup, which is false: the count stays raised and the interaction stays (docs/2069)",
+    "fix": "ts3fixes GhostHunterFix1215.cs: ghosthunterscan + ghosthunterscanhh (default on, EA bug), docs/2069",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: GhostHunterJob.SetupTasks makes fog emitters, lights, the BeAGhostHunter motive and a VerifyConsistency alarm, raises NumberOfInstances and adds the terrain interaction, then Job.SetupTasks reads StaticTasks from the career's OccupationStaticData; a career with no GhostlyPresence task data (any non Ghost Hunter career) gives null, so no task is made, mTasks stays null and false is returned; ShutDown's only lowering needs HasBeenSetup (mTasks.Count > 0), so nothing else lowers the count. The force step builds the job without its constructor (Specification = an NPC's career, GhostlyPresence, an empty residential lot), calls EA's SetupTasks once per arm, and afterwards removes the job's alarms, created objects and motive and puts the count and the terrain entry back. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 24520 up; on fixed 24521 (NPC career) up; errors 24523 = 0.",
+    "switches": [
+      "ghosthunterscan",
+      "ghosthunterscanhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthunterscan": false
+        },
+        "mustMatch": "\"ghosthunterscan\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghosthunterscan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: build the case (an NPC with a career and a residential lot with no household)"
+      },
+      {
+        "cmd": "ghosthunterscan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GhostHunterJob.SetupTasks on a GhostlyPresence job that makes no task; job traces undone after"
+      },
+      {
+        "cmd": "ghosthunterscan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostHunterFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthunterscan": true,
+          "ghosthunterscanhh": true
+        },
+        "mustMatch": "\"ghosthunterscan\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "ghosthunterscan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: build the case (an NPC with a career and a residential lot with no household)"
+      },
+      {
+        "cmd": "ghosthunterscan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GhostHunterJob.SetupTasks on a GhostlyPresence job that makes no task; job traces undone after"
+      },
+      {
+        "cmd": "ghosthunterscan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostHunterFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthunterscan": true,
+          "ghosthunterscanhh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthunterscan": true,
+          "ghosthunterscanhh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"ghosthunterscan force (switch off): Ann Lee career job GhostlyPresence on Oak Lot, SetupTasks returned False, NumberOfInstances 0 -> 1; would 1, undone 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ghosthunterscan force (switch on): Ann Lee career job GhostlyPresence on Oak Lot, SetupTasks returned False, NumberOfInstances 0 -> 0; would 0, undone 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"ghosthunterscan force (switch off): Ann Lee career job GhostlyPresence on Oak Lot, SetupTasks returned False, NumberOfInstances 0 -> 1; would 1, undone 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"ghosthunterscan force (switch on): Ann Lee career job GhostlyPresence on Oak Lot, SetupTasks returned False, NumberOfInstances 0 -> 0; would 0, undone 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ghosthunterscan force (switch off): Ann Lee career job GhostlyPresence on Oak Lot, SetupTasks returned False, NumberOfInstances 0 -> 1; would 1, undone 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"ghosthunterscan force (switch on): Ann Lee career job GhostlyPresence on Oak Lot, SetupTasks returned False, NumberOfInstances 0 -> 0; would 0, undone 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"ghosthunterscan\":false": {
+        "match": [
+          "{\"ghosthunterscan\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghosthunterscan\":true}"
+        ]
+      },
+      "\"ghosthunterscan\":true": {
+        "match": [
+          "{\"ghosthunterscan\":true}"
+        ],
+        "noMatch": [
+          "{\"ghosthunterscan\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghosthunterscan result (switch off): would 24520=1, fixed 24521=0, fixed hh 24522=0, errors 24523=0, removed 24524=0"
+        ],
+        "noMatch": [
+          "ghosthunterscan result (switch on): would 24520=1, fixed 24521=1, fixed hh 24522=0, errors 24523=0, removed 24524=1",
+          "ghosthunterscan result (switch off): would 24520=0, fixed 24521=0, fixed hh 24522=0, errors 24523=0, removed 24524=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghosthunterscan result (switch on): would 24520=1, fixed 24521=1, fixed hh 24522=0, errors 24523=0, removed 24524=1"
+        ],
+        "noMatch": [
+          "ghosthunterscan result (switch off): would 24520=1, fixed 24521=0, fixed hh 24522=0, errors 24523=0, removed 24524=0",
+          "ghosthunterscan result (switch on): would 24520=1, fixed 24521=1, fixed hh 24522=0, errors 24523=2, removed 24524=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,189 +274047,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "ghosthunterscan-force",
-    "bug": "GhostHunterJob.SetupTasks of a GhostlyPresence job raises ScanForGhosts.NumberOfInstances and adds Scan for Ghosts to the terrain, then returns base.SetupTasks(); when that makes no task the caller's Cleanup -> ShutDown lowers the count only if HasBeenSetup, which is false: the count stays raised and the interaction stays (docs/2069)",
-    "fix": "ts3fixes GhostHunterFix1215.cs: ghosthunterscan + ghosthunterscanhh (default on, EA bug), docs/2069",
-    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: GhostHunterJob.SetupTasks makes fog emitters, lights, the BeAGhostHunter motive and a VerifyConsistency alarm, raises NumberOfInstances and adds the terrain interaction, then Job.SetupTasks reads StaticTasks from the career's OccupationStaticData; a career with no GhostlyPresence task data (any non Ghost Hunter career) gives null, so no task is made, mTasks stays null and false is returned; ShutDown's only lowering needs HasBeenSetup (mTasks.Count > 0), so nothing else lowers the count. The force step builds the job without its constructor (Specification = an NPC's career, GhostlyPresence, an empty residential lot), calls EA's SetupTasks once per arm, and afterwards removes the job's alarms, created objects and motive and puts the count and the terrain entry back. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 24520 up; on fixed 24521 (NPC career) up; errors 24523 = 0.",
-    "switches": [
-      "ghosthunterscan",
-      "ghosthunterscanhh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghosthunterscan": false
-        },
-        "mustMatch": "\"ghosthunterscan\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ghosthunterscan_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: build the case (an NPC with a career and a residential lot with no household)"
-      },
-      {
-        "cmd": "ghosthunterscan_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's GhostHunterJob.SetupTasks on a GhostlyPresence job that makes no task; job traces undone after"
-      },
-      {
-        "cmd": "ghosthunterscan_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhostHunterFix1215Check",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghosthunterscan": true,
-          "ghosthunterscanhh": true
-        },
-        "mustMatch": "\"ghosthunterscan\":true",
-        "waitS": 1,
-        "note": "arm on (hh twin on too)"
-      },
-      {
-        "cmd": "ghosthunterscan_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: build the case (an NPC with a career and a residential lot with no household)"
-      },
-      {
-        "cmd": "ghosthunterscan_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's GhostHunterJob.SetupTasks on a GhostlyPresence job that makes no task; job traces undone after"
-      },
-      {
-        "cmd": "ghosthunterscan_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GhostHunterFix1215Check",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ghosthunterscan": true,
-          "ghosthunterscanhh": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ghosthunterscan": true,
-          "ghosthunterscanhh": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"ghosthunterscan force (switch off): Ann Lee career job GhostlyPresence on Oak Lot, SetupTasks returned False, NumberOfInstances 0 -> 1; would 1, undone 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ghosthunterscan force (switch on): Ann Lee career job GhostlyPresence on Oak Lot, SetupTasks returned False, NumberOfInstances 0 -> 0; would 0, undone 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"ghosthunterscan force (switch off): Ann Lee career job GhostlyPresence on Oak Lot, SetupTasks returned False, NumberOfInstances 0 -> 1; would 1, undone 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"ghosthunterscan force (switch on): Ann Lee career job GhostlyPresence on Oak Lot, SetupTasks returned False, NumberOfInstances 0 -> 0; would 0, undone 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ghosthunterscan force (switch off): Ann Lee career job GhostlyPresence on Oak Lot, SetupTasks returned False, NumberOfInstances 0 -> 1; would 1, undone 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"ghosthunterscan force (switch on): Ann Lee career job GhostlyPresence on Oak Lot, SetupTasks returned False, NumberOfInstances 0 -> 0; would 0, undone 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"ghosthunterscan\":false": {
-        "match": [
-          "{\"ghosthunterscan\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ghosthunterscan\":true}"
-        ]
-      },
-      "\"ghosthunterscan\":true": {
-        "match": [
-          "{\"ghosthunterscan\":true}"
-        ],
-        "noMatch": [
-          "{\"ghosthunterscan\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ghosthunterscan result (switch off): would 24520=1, fixed 24521=0, fixed hh 24522=0, errors 24523=0, removed 24524=0"
-        ],
-        "noMatch": [
-          "ghosthunterscan result (switch on): would 24520=1, fixed 24521=1, fixed hh 24522=0, errors 24523=0, removed 24524=1",
-          "ghosthunterscan result (switch off): would 24520=0, fixed 24521=0, fixed hh 24522=0, errors 24523=0, removed 24524=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ghosthunterscan result (switch on): would 24520=1, fixed 24521=1, fixed hh 24522=0, errors 24523=0, removed 24524=1"
-        ],
-        "noMatch": [
-          "ghosthunterscan result (switch off): would 24520=1, fixed 24521=0, fixed hh 24522=0, errors 24523=0, removed 24524=0",
-          "ghosthunterscan result (switch on): would 24520=1, fixed 24521=1, fixed hh 24522=0, errors 24523=2, removed 24524=1"
-        ]
-      }
-    }
   }
 ]
