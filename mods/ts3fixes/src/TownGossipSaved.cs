@@ -11,9 +11,10 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // docs/12381. gossipsaved [118965-118967 would / fixed / errors, 118968 strangers taken off], ON. Gossip.sRecentGossip is a plain static: not in the
-    // save, and nothing calls its ClearStatics. After the first load of a session it is empty; after a second it still holds the Sims of the save
-    // before. [verified, decompiled] The newspaper is saved (News.sNews, today's reports and the last edition) and is fed by the same reports.
-    // At load the list is filled from it: weddings, births, deaths, promotions to the top. Nothing is written into the save.
+    // save, and EA's PreWorldInitializers clear it when a world is left, so it is empty after every load. [verified, decompiled] The newspaper is saved (News.sNews, today's reports and the last edition) and is fed by the same reports.
+    // After a load the list is filled from it: weddings, births, deaths, promotions to the top. Nothing is written into the save.
+    // Not in the world-load event itself: SimDescription.mIsValidDescription is not saved and EA sets it later (Fixup, a PostWorldInitializer). Until
+    // then no Sim is valid, Relationship.Get answers null and nobody is married, so every report was refused. An alarm runs in the first Sim minute.
     public static partial class Fixes
     {
         const int kTgs = 118965;
@@ -74,7 +75,7 @@ namespace Ts3Fixes
         static void TgsFill()
         {
             object news = sTgsNews.GetValue(null), tuning = sTgsTuning.GetValue(null);
-            if (news == null || tuning == null) return;
+            if (news == null || tuning == null) { DiagLine("gossipsaved: load: no newspaper (paper " + (news != null) + ", its tuning " + (tuning != null) + ")"); return; }
             Dictionary<string, GossipType> kinds = new Dictionary<string, GossipType>();
             foreach (KeyValuePair<string, List<News.NewsTuning.ArticleTuning>> p in (Dictionary<string, List<News.NewsTuning.ArticleTuning>>)sTgsNamed.GetValue(tuning))
             {
@@ -87,6 +88,7 @@ namespace Ts3Fixes
             if (old != null) all.AddRange(old);
             if (today != null) all.AddRange(today);
             bool on = ShortcutOn("gossipsaved");
+            int known = 0, weddings = 0, nobody = 0, partner = 0, untrue = 0, taken = 0;
             foreach (News.Article a in all)
             {
                 GossipType k;
@@ -94,16 +96,28 @@ namespace Ts3Fixes
                 // a wedding names two Sims in fields of their own, every other report one
                 SimDescription.NameProxy n = TgsName(a, "mSimDescription") ?? TgsName(a, "mSimDescriptionA"), n2 = TgsName(a, "mSimDescriptionB");
                 SimDescription who = n == null ? null : TgsWho(n, k), other = who != null && k == GossipType.Marriage ? who.Partner : null;
-                if (who == null || (other != null && n2 != null && (other.FirstName != n2.FirstName || other.IsFemale != n2.IsFemale)) || !TgoTrue(new GossipElement(k, who, other))) continue;
+                known++; if (k == GossipType.Marriage) weddings++;
+                if (who == null) { nobody++; continue; }
+                if (other != null && n2 != null && (other.FirstName != n2.FirstName || other.IsFemale != n2.IsFemale)) { partner++; continue; }
+                if (!TgoTrue(new GossipElement(k, who, other))) { untrue++; continue; }
+                taken++;
                 PatchCounters()[on ? kTgs + 1 : kTgs]++;
                 if (!on) continue;
                 if (other != null) Gossip.AddGossip(k, who, other); else Gossip.AddGossip(k, who);
             }
+            DiagLine("gossipsaved: load: last paper " + (old == null ? "none" : old.Count.ToString()) + ", today's reports " + (today == null ? "none" : today.Count.ToString()) + ", of a kind we tell " + known + " (weddings " + weddings
+                + "), accepted " + taken + (on ? "" : " (switch off, not added)") + ", refused: no single Sim of that name " + nobody + ", another partner " + partner + ", no longer true " + untrue + "; list now " + Gossip.CurrentGossip().Count);
         }
 
         static void TgoWorldLoaded(object sender, EventArgs x)
         {
             sTgoHouse = 0; sTgoNews = null;
+            try { AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, TgsAfterLoad, "Ts3Fixes.GossipSaved", AlarmType.NeverPersisted, null); }
+            catch (Exception e) { TgoError("gossipsaved", kTgs + 2, e); }
+        }
+
+        static void TgsAfterLoad()
+        {
             try
             {
                 if (!TgsReady()) { DiagLine("gossipsaved: not found: a member of News"); return; }

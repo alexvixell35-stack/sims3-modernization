@@ -8,7 +8,7 @@ EA keeps the last 30 things that happened in town (`Gossip.sRecentGossip`): birt
 | `gossipwedding` | `Notifications.OnMarriage` never calls `AddGossip`; texts and data for `Marriage` are shipped and unused | weddings go into the list. EA's own test keeps news from the households it is about |
 | `gossipface` | the text of one Sim is shown with the portrait of the other | the teller's portrait. Only when the IL of the installed method is EA's; simler90's core has it right |
 | `chatcallnews` | a random chat call is one generic question | when the call is taken, the friend also tells one piece of true news, if there is any |
-| `gossipsaved` | the list is a plain static: not in the save, and nothing calls its `ClearStatics`. Empty after the first load, after a second one it still holds Sims of the save before | those are taken off; weddings, births, deaths and promotions to the top are read back from the newspaper, which EA saves. Nothing is written into the save |
+| `gossipsaved` | the list is a plain static: not in the save, and EA clears it when a world is left (`PreWorldInitializers`). Empty after every load | weddings, births, deaths and promotions to the top are read back from the newspaper, which EA saves, in the first Sim minute after the load (in the load event itself EA has not marked any Sim as valid yet: `SimDescription.Fixup` comes later, and every report was refused). One log line per load counts the reports and the refusals. News about Sims who are not in this town is taken off. Nothing is written into the save |
 
 **Our own numbers:** 240 Sim minutes between two messages of `npcgossip` for the household. A call is not held back by the pause but starts it.
 
