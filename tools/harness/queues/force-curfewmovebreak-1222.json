@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro curfewmovebreak-force (2026-12-22): curfewmovebreak off then on (runtime switch, default on): EA's curfew pass is run while the first of them counts as moving; off = BROKEN (would 112056), on = FIXED (fixed 112057). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-curfewmovebreak",
+      "note": "[est 8 min] curfewmovebreak off then on (runtime switch, default on): EA's curfew pass is run while the first of them counts as moving; off = BROKEN (would 112056), on = FIXED (fixed 112057).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "curfewmovebreak-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCurfewmovebreak(, |$)": 1,
+        "^ts3fixes: curfewmovebreak result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: curfewmovebreak result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: curfewmovebreak result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCurfewmovebreak(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCurfewmovebreak, kZzz",
+            "ts3fixes: settings on: kCurfewmovebreak"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCurfewmovebreakX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: curfewmovebreak result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: curfewmovebreak result (switch off): would 112056=1, fixed 112057=0, errors 112058=0"
+          ],
+          "noMatch": [
+            "ts3fixes: curfewmovebreak result (switch off): would 112056=0, fixed 112057=0, errors 112058=0",
+            "ts3fixes: curfewmovebreak result (switch on): would 112056=1, fixed 112057=1, errors 112058=0",
+            "curfewmovebreak result (switch off): would 112056=1, fixed 112057=0, errors 112058=0"
+          ]
+        },
+        "^ts3fixes: curfewmovebreak result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: curfewmovebreak result (switch on): would 112056=1, fixed 112057=1, errors 112058=0"
+          ],
+          "noMatch": [
+            "ts3fixes: curfewmovebreak result (switch on): would 112056=1, fixed 112057=0, errors 112058=0",
+            "ts3fixes: curfewmovebreak result (switch off): would 112056=1, fixed 112057=0, errors 112058=0",
+            "curfewmovebreak result (switch on): would 112056=1, fixed 112057=1, errors 112058=0"
+          ]
+        },
+        "^ts3fixes: curfewmovebreak result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: curfewmovebreak result (switch on): would 112056=1, fixed 112057=1, errors 112058=2"
+          ],
+          "noMatch": [
+            "ts3fixes: curfewmovebreak result (switch on): would 112056=1, fixed 112057=1, errors 112058=0",
+            "ts3fixes: curfewmovebreak result (switch off): would 112056=1, fixed 112057=0, errors 112058=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

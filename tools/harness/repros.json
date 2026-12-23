@@ -273863,5 +273863,1255 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "curfewwarnall-force",
+    "bug": "the warning looks for the first child or teen of the household who is out without an adult, shows the notice for that one and stops (docs/12171)",
+    "fix": "ts3fixes FullHouse.cs: curfewwarnall (default on, EA bug fix), docs/12171",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two or more children (or teens) of the household are out at the warning hour. The player hears of one; the police bring the others home. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112050 up). on: 'verdict: FIXED' (fixed 112051 up). errors 112052 = 0.",
+    "switches": [
+      "curfewwarnall"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "curfewwarnall": false
+        },
+        "mustMatch": "\"curfewwarnall\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "curfewwarnall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two test children of the household on an empty community lot"
+      },
+      {
+        "cmd": "curfewwarnall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's curfew warning for children is run"
+      },
+      {
+        "cmd": "curfewwarnall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CurfewwarnallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "curfewwarnall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "curfewwarnall": true
+        },
+        "mustMatch": "\"curfewwarnall\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "curfewwarnall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two test children of the household on an empty community lot"
+      },
+      {
+        "cmd": "curfewwarnall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's curfew warning for children is run"
+      },
+      {
+        "cmd": "curfewwarnall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CurfewwarnallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "curfewwarnall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "curfewwarnall": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "curfewwarnall": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "curfewwarnall_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"curfewwarnall force (switch off): two children are out at the curfew warning: named 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"curfewwarnall force (switch on): two children are out at the curfew warning: named 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"curfewwarnall force (switch off): two children are out at the curfew warning: named 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"curfewwarnall force (switch on): two children are out at the curfew warning: named 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"curfewwarnall force (switch off): two children are out at the curfew warning: named 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"curfewwarnall force (switch on): two children are out at the curfew warning: named 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"curfewwarnall\":false": {
+        "match": [
+          "{\"curfewwarnall\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"curfewwarnall\":true}"
+        ]
+      },
+      "\"curfewwarnall\":true": {
+        "match": [
+          "{\"curfewwarnall\":true}"
+        ],
+        "noMatch": [
+          "{\"curfewwarnall\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "curfewwarnall result (switch off): would 112050=1, fixed 112051=0, errors 112052=0"
+        ],
+        "noMatch": [
+          "curfewwarnall result (switch on): would 112050=1, fixed 112051=1, errors 112052=0",
+          "curfewwarnall result (switch off): would 112050=0, fixed 112051=0, errors 112052=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "curfewwarnall result (switch on): would 112050=1, fixed 112051=1, errors 112052=0"
+        ],
+        "noMatch": [
+          "curfewwarnall result (switch off): would 112050=1, fixed 112051=0, errors 112052=0",
+          "curfewwarnall result (switch on): would 112050=1, fixed 112051=1, errors 112052=2",
+          "curfewwarnall result (switch on): would 112050=1, fixed 112051=0, errors 112052=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dogpaperreader-force",
+    "bug": "the dog chooses the human at home whom it likes best and looks at nothing else, so it also picks one who is asleep, a baby or a toddler. The order to pick the paper up then waits until that Sim wakes up, or is dropped, and the paper stays on the floor beside the bed (docs/12171)",
+    "fix": "ts3fixes FullHouse.cs: dogpaperreader (default on, EA bug fix), docs/12171",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A dog that brings in the paper early in the morning, or whose favourite is a toddler. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112053 up). on: 'verdict: FIXED' (fixed 112054 up). errors 112055 = 0.",
+    "switches": [
+      "dogpaperreader"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogpaperreader": false
+        },
+        "mustMatch": "\"dogpaperreader\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dogpaperreader_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a test dog, a newspaper at home, and two test adults; the dog likes one more, and he counts as asleep"
+      },
+      {
+        "cmd": "dogpaperreader_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the dog gets the order to bring in the paper"
+      },
+      {
+        "cmd": "dogpaperreader_force",
+        "args": {
+          "op": "end"
+        },
+        "mustMatch": "\"ready\":\\s*true",
+        "waitS": 60,
+        "note": "off arm: wait until the paper has a taker or the errand is over"
+      },
+      {
+        "cmd": "dogpaperreader_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogpaperreaderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dogpaperreader_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogpaperreader": true
+        },
+        "mustMatch": "\"dogpaperreader\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dogpaperreader_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a test dog, a newspaper at home, and two test adults; the dog likes one more, and he counts as asleep"
+      },
+      {
+        "cmd": "dogpaperreader_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the dog gets the order to bring in the paper"
+      },
+      {
+        "cmd": "dogpaperreader_force",
+        "args": {
+          "op": "end"
+        },
+        "mustMatch": "\"ready\":\\s*true",
+        "waitS": 60,
+        "note": "on arm: wait until the paper has a taker or the errand is over"
+      },
+      {
+        "cmd": "dogpaperreader_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogpaperreaderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dogpaperreader_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogpaperreader": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dogpaperreader": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dogpaperreader_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dogpaperreader force (switch off): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dogpaperreader force (switch on): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dogpaperreader force (switch off): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dogpaperreader force (switch on): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dogpaperreader force (switch off): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dogpaperreader force (switch on): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dogpaperreader\":false": {
+        "match": [
+          "{\"dogpaperreader\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dogpaperreader\":true}"
+        ]
+      },
+      "\"dogpaperreader\":true": {
+        "match": [
+          "{\"dogpaperreader\":true}"
+        ],
+        "noMatch": [
+          "{\"dogpaperreader\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dogpaperreader result (switch off): would 112053=1, fixed 112054=0, errors 112055=0"
+        ],
+        "noMatch": [
+          "dogpaperreader result (switch on): would 112053=1, fixed 112054=1, errors 112055=0",
+          "dogpaperreader result (switch off): would 112053=0, fixed 112054=0, errors 112055=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dogpaperreader result (switch on): would 112053=1, fixed 112054=1, errors 112055=0"
+        ],
+        "noMatch": [
+          "dogpaperreader result (switch off): would 112053=1, fixed 112054=0, errors 112055=0",
+          "dogpaperreader result (switch on): would 112053=1, fixed 112054=1, errors 112055=2",
+          "dogpaperreader result (switch on): would 112053=1, fixed 112054=0, errors 112055=0"
+        ]
+      },
+      "\"ready\":\\s*true": {
+        "match": [
+          "{\"ready\": true}"
+        ],
+        "noMatch": [
+          "{\"ready\": false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "curfewmovebreak-force",
+    "bug": "the pass that sends teens home at the curfew leaves the loop at a teen who is moving house, where it should only skip him (docs/12171)",
+    "fix": "ts3fixes FullHouse.cs: curfewmovebreak (default on, EA bug fix), docs/12171",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A family with a teen is moving during the curfew: all teens after him in the list of Sims in town stay out until the next pass. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112056 up). on: 'verdict: FIXED' (fixed 112057 up). errors 112058 = 0.",
+    "switches": [
+      "curfewmovebreak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "curfewmovebreak": false
+        },
+        "mustMatch": "\"curfewmovebreak\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "curfewmovebreak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two test teens of the household on an empty community lot"
+      },
+      {
+        "cmd": "curfewmovebreak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's curfew pass is run while the first of them counts as moving"
+      },
+      {
+        "cmd": "curfewmovebreak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CurfewmovebreakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "curfewmovebreak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "curfewmovebreak": true
+        },
+        "mustMatch": "\"curfewmovebreak\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "curfewmovebreak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two test teens of the household on an empty community lot"
+      },
+      {
+        "cmd": "curfewmovebreak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's curfew pass is run while the first of them counts as moving"
+      },
+      {
+        "cmd": "curfewmovebreak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CurfewmovebreakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "curfewmovebreak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "curfewmovebreak": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "curfewmovebreak": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "curfewmovebreak_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"curfewmovebreak force (switch off): curfew, a teen who is moving comes first: the teen after him is sent home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"curfewmovebreak force (switch on): curfew, a teen who is moving comes first: the teen after him is sent home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"curfewmovebreak force (switch off): curfew, a teen who is moving comes first: the teen after him is sent home False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"curfewmovebreak force (switch on): curfew, a teen who is moving comes first: the teen after him is sent home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"curfewmovebreak force (switch off): curfew, a teen who is moving comes first: the teen after him is sent home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"curfewmovebreak force (switch on): curfew, a teen who is moving comes first: the teen after him is sent home False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"curfewmovebreak\":false": {
+        "match": [
+          "{\"curfewmovebreak\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"curfewmovebreak\":true}"
+        ]
+      },
+      "\"curfewmovebreak\":true": {
+        "match": [
+          "{\"curfewmovebreak\":true}"
+        ],
+        "noMatch": [
+          "{\"curfewmovebreak\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "curfewmovebreak result (switch off): would 112056=1, fixed 112057=0, errors 112058=0"
+        ],
+        "noMatch": [
+          "curfewmovebreak result (switch on): would 112056=1, fixed 112057=1, errors 112058=0",
+          "curfewmovebreak result (switch off): would 112056=0, fixed 112057=0, errors 112058=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "curfewmovebreak result (switch on): would 112056=1, fixed 112057=1, errors 112058=0"
+        ],
+        "noMatch": [
+          "curfewmovebreak result (switch off): would 112056=1, fixed 112057=0, errors 112058=0",
+          "curfewmovebreak result (switch on): would 112056=1, fixed 112057=1, errors 112058=2",
+          "curfewmovebreak result (switch on): would 112056=1, fixed 112057=0, errors 112058=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petpotionowner-force",
+    "bug": "a pet's potion should go to the human it likes best. The search starts with the first member of the household and moves on only when both he and the next one have a relationship with the pet, so a first member who does not know the pet is never replaced (docs/12171)",
+    "fix": "ts3fixes FullHouse.cs: petpotionowner (default on, EA bug fix), docs/12171",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A household in which the first member has never met the pet, for example one who moved in later or a newborn who became the first in the list. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112059 up). on: 'verdict: FIXED' (fixed 112060 up). errors 112061 = 0.",
+    "switches": [
+      "petpotionowner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpotionowner": false
+        },
+        "mustMatch": "\"petpotionowner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petpotionowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a test dog that does not know the first Sim of the household and likes a test adult (80)"
+      },
+      {
+        "cmd": "petpotionowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the potion is handed out with EA's own method"
+      },
+      {
+        "cmd": "petpotionowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetpotionownerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petpotionowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpotionowner": true
+        },
+        "mustMatch": "\"petpotionowner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petpotionowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a test dog that does not know the first Sim of the household and likes a test adult (80)"
+      },
+      {
+        "cmd": "petpotionowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the potion is handed out with EA's own method"
+      },
+      {
+        "cmd": "petpotionowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetpotionownerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petpotionowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpotionowner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petpotionowner": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petpotionowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petpotionowner force (switch off): the dog's potion goes to the Sim it likes (80) False, to the first of the household, whom it does not know True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petpotionowner force (switch on): the dog's potion goes to the Sim it likes (80) False, to the first of the household, whom it does not know True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petpotionowner force (switch off): the dog's potion goes to the Sim it likes (80) False, to the first of the household, whom it does not know True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petpotionowner force (switch on): the dog's potion goes to the Sim it likes (80) False, to the first of the household, whom it does not know True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petpotionowner force (switch off): the dog's potion goes to the Sim it likes (80) False, to the first of the household, whom it does not know True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petpotionowner force (switch on): the dog's potion goes to the Sim it likes (80) False, to the first of the household, whom it does not know True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petpotionowner\":false": {
+        "match": [
+          "{\"petpotionowner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petpotionowner\":true}"
+        ]
+      },
+      "\"petpotionowner\":true": {
+        "match": [
+          "{\"petpotionowner\":true}"
+        ],
+        "noMatch": [
+          "{\"petpotionowner\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petpotionowner result (switch off): would 112059=1, fixed 112060=0, errors 112061=0"
+        ],
+        "noMatch": [
+          "petpotionowner result (switch on): would 112059=1, fixed 112060=1, errors 112061=0",
+          "petpotionowner result (switch off): would 112059=0, fixed 112060=0, errors 112061=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petpotionowner result (switch on): would 112059=1, fixed 112060=1, errors 112061=0"
+        ],
+        "noMatch": [
+          "petpotionowner result (switch off): would 112059=1, fixed 112060=0, errors 112061=0",
+          "petpotionowner result (switch on): would 112059=1, fixed 112060=1, errors 112061=2",
+          "petpotionowner result (switch on): would 112059=1, fixed 112060=0, errors 112061=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gardencredit-force",
+    "bug": "when a harvest is sold, EA books the sale in the gardening journal of the seller, but then credits the full amount to the career of every member of the household who has the self-employed Gardener career: money earned and career experience (docs/12171)",
+    "fix": "ts3fixes FullHouse.cs: gardencredit (default on, EA bug fix), docs/12171",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two or more members of the household have the self-employed Gardener career (Ambitions). The Gardening skill alone gets nothing from a sale. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112062 up). on: 'verdict: FIXED' (fixed 112063 up). errors 112064 = 0.",
+    "switches": [
+      "gardencredit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gardencredit": false
+        },
+        "mustMatch": "\"gardencredit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gardencredit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two test adults with the self-employed Gardener career"
+      },
+      {
+        "cmd": "gardencredit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one of them sells a harvested apple for 100"
+      },
+      {
+        "cmd": "gardencredit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardencreditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gardencredit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gardencredit": true
+        },
+        "mustMatch": "\"gardencredit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gardencredit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two test adults with the self-employed Gardener career"
+      },
+      {
+        "cmd": "gardencredit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one of them sells a harvested apple for 100"
+      },
+      {
+        "cmd": "gardencredit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardencreditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gardencredit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gardencredit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gardencredit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gardencredit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gardencredit force (switch off): one of two self-employed gardeners sells a harvest for 100: his career gets 100, the other one's 100; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gardencredit force (switch on): one of two self-employed gardeners sells a harvest for 100: his career gets 100, the other one's 100; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gardencredit force (switch off): one of two self-employed gardeners sells a harvest for 100: his career gets 100, the other one's 100; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gardencredit force (switch on): one of two self-employed gardeners sells a harvest for 100: his career gets 100, the other one's 100; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gardencredit force (switch off): one of two self-employed gardeners sells a harvest for 100: his career gets 100, the other one's 100; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gardencredit force (switch on): one of two self-employed gardeners sells a harvest for 100: his career gets 100, the other one's 100; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gardencredit\":false": {
+        "match": [
+          "{\"gardencredit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gardencredit\":true}"
+        ]
+      },
+      "\"gardencredit\":true": {
+        "match": [
+          "{\"gardencredit\":true}"
+        ],
+        "noMatch": [
+          "{\"gardencredit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gardencredit result (switch off): would 112062=1, fixed 112063=0, errors 112064=0"
+        ],
+        "noMatch": [
+          "gardencredit result (switch on): would 112062=1, fixed 112063=1, errors 112064=0",
+          "gardencredit result (switch off): would 112062=0, fixed 112063=0, errors 112064=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gardencredit result (switch on): would 112062=1, fixed 112063=1, errors 112064=0"
+        ],
+        "noMatch": [
+          "gardencredit result (switch off): would 112062=1, fixed 112063=0, errors 112064=0",
+          "gardencredit result (switch on): would 112062=1, fixed 112063=1, errors 112064=2",
+          "gardencredit result (switch on): would 112062=1, fixed 112063=0, errors 112064=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "callpetshome-force",
+    "bug": "the call goes through the human members of the household only (docs/12171)",
+    "fix": "ts3fixes FullHouse.cs: callpetshome (default on, EA bug fix), docs/12171",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A dog, cat or horse that is out with the family, or was left there, stays there after the call. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112065 up). on: 'verdict: FIXED' (fixed 112066 up). errors 112067 = 0.",
+    "switches": [
+      "callpetshome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "callpetshome": false
+        },
+        "mustMatch": "\"callpetshome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "callpetshome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a test dog of the household on an empty community lot"
+      },
+      {
+        "cmd": "callpetshome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the phone call is finished with EA's own method"
+      },
+      {
+        "cmd": "callpetshome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CallpetshomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "callpetshome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "callpetshome": true
+        },
+        "mustMatch": "\"callpetshome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "callpetshome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a test dog of the household on an empty community lot"
+      },
+      {
+        "cmd": "callpetshome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the phone call is finished with EA's own method"
+      },
+      {
+        "cmd": "callpetshome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CallpetshomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "callpetshome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "callpetshome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "callpetshome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "callpetshome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"callpetshome force (switch off): everybody is called home, the dog is on another lot: it is sent home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"callpetshome force (switch on): everybody is called home, the dog is on another lot: it is sent home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"callpetshome force (switch off): everybody is called home, the dog is on another lot: it is sent home False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"callpetshome force (switch on): everybody is called home, the dog is on another lot: it is sent home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"callpetshome force (switch off): everybody is called home, the dog is on another lot: it is sent home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"callpetshome force (switch on): everybody is called home, the dog is on another lot: it is sent home False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"callpetshome\":false": {
+        "match": [
+          "{\"callpetshome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"callpetshome\":true}"
+        ]
+      },
+      "\"callpetshome\":true": {
+        "match": [
+          "{\"callpetshome\":true}"
+        ],
+        "noMatch": [
+          "{\"callpetshome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "callpetshome result (switch off): would 112065=1, fixed 112066=0, errors 112067=0"
+        ],
+        "noMatch": [
+          "callpetshome result (switch on): would 112065=1, fixed 112066=1, errors 112067=0",
+          "callpetshome result (switch off): would 112065=0, fixed 112066=0, errors 112067=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "callpetshome result (switch on): would 112065=1, fixed 112066=1, errors 112067=0"
+        ],
+        "noMatch": [
+          "callpetshome result (switch off): would 112065=1, fixed 112066=0, errors 112067=0",
+          "callpetshome result (switch on): would 112065=1, fixed 112066=1, errors 112067=2",
+          "callpetshome result (switch on): would 112065=1, fixed 112066=0, errors 112067=0"
+        ]
+      }
+    }
   }
 ]

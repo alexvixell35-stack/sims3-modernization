@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro curfewwarnall-force (2026-12-22): curfewwarnall off then on (runtime switch, default on): EA's curfew warning for children is run; off = BROKEN (would 112050), on = FIXED (fixed 112051). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-curfewwarnall",
+      "note": "[est 8 min] curfewwarnall off then on (runtime switch, default on): EA's curfew warning for children is run; off = BROKEN (would 112050), on = FIXED (fixed 112051).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "curfewwarnall-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCurfewwarnall(, |$)": 1,
+        "^ts3fixes: curfewwarnall result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: curfewwarnall result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: curfewwarnall result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCurfewwarnall(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCurfewwarnall, kZzz",
+            "ts3fixes: settings on: kCurfewwarnall"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCurfewwarnallX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: curfewwarnall result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: curfewwarnall result (switch off): would 112050=1, fixed 112051=0, errors 112052=0"
+          ],
+          "noMatch": [
+            "ts3fixes: curfewwarnall result (switch off): would 112050=0, fixed 112051=0, errors 112052=0",
+            "ts3fixes: curfewwarnall result (switch on): would 112050=1, fixed 112051=1, errors 112052=0",
+            "curfewwarnall result (switch off): would 112050=1, fixed 112051=0, errors 112052=0"
+          ]
+        },
+        "^ts3fixes: curfewwarnall result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: curfewwarnall result (switch on): would 112050=1, fixed 112051=1, errors 112052=0"
+          ],
+          "noMatch": [
+            "ts3fixes: curfewwarnall result (switch on): would 112050=1, fixed 112051=0, errors 112052=0",
+            "ts3fixes: curfewwarnall result (switch off): would 112050=1, fixed 112051=0, errors 112052=0",
+            "curfewwarnall result (switch on): would 112050=1, fixed 112051=1, errors 112052=0"
+          ]
+        },
+        "^ts3fixes: curfewwarnall result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: curfewwarnall result (switch on): would 112050=1, fixed 112051=1, errors 112052=2"
+          ],
+          "noMatch": [
+            "ts3fixes: curfewwarnall result (switch on): would 112050=1, fixed 112051=1, errors 112052=0",
+            "ts3fixes: curfewwarnall result (switch off): would 112050=1, fixed 112051=0, errors 112052=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
