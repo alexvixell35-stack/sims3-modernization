@@ -13,7 +13,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             bool on = ShortcutOn("hydrophobicroll");
-            string counters = "would 30651=" + c[kHrWould] + ", fixed 30650=" + c[kHrFixed] + ", errors 30652=" + c[kHrErrors];
+            string counters = "would 30651=" + c[kHrqWould] + ", fixed 30650=" + c[kHrqFixed] + ", errors 30652=" + c[kHrqErrors];
             if (what == "result")
             {
                 string line = "hydrophobicroll result (switch " + (on ? "on" : "off") + "): " + counters;
@@ -22,8 +22,8 @@ namespace Ts3Fixes
             }
             if (what != "run") return "hydrophobicroll <run|result>";
             const uint two = 8u | 0x40u, one = 8u;
-            bool rows = HrAccept(false, two, 0) && !HrAccept(true, two, 0) && !HrAccept(false, one, 0) && !HrAccept(false, uint.MaxValue, 0)
-                && !HrAccept(false, two, 8u) && !HrAccept(false, 0u, 0);
+            bool rows = HrqAccept(false, two, 0) && !HrqAccept(true, two, 0) && !HrqAccept(false, one, 0) && !HrqAccept(false, uint.MaxValue, 0)
+                && !HrqAccept(false, two, 8u) && !HrqAccept(false, 0u, 0);
             string multi = "";
             foreach (Trait t in TraitManager.GetDictionaryTraits)
             {

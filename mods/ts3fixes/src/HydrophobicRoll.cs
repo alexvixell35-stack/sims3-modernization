@@ -24,16 +24,16 @@ namespace Ts3Fixes
     // false kept), [30652] errors. Check: HydrophobicRollChecks.cs.
     public static partial class Fixes
     {
-        const int kHrFixed = 30650, kHrWould = 30651, kHrErrors = 30652;
+        const int kHrqFixed = 30650, kHrqWould = 30651, kHrqErrors = 30652;
 
         static void ApplyHydrophobicRoll()
         {
             if (!ShortcutOn("hydrophobicroll")) return;
-            Patch(typeof(Trait), "TraitValidForSimOccultType", new Type[] { typeof(SimDescription) }, typeof(HrValidHook), "ValidHook", "ValidOrig");
+            Patch(typeof(Trait), "TraitValidForSimOccultType", new Type[] { typeof(SimDescription) }, typeof(HrqValidHook), "ValidHook", "ValidOrig");
         }
 
         // Pure (also used by the check): true when EA's false answer is the multi-occult bug for a Sim with no occult.
-        internal static bool HrAccept(bool eaResult, uint flag, uint simOccults)
+        internal static bool HrqAccept(bool eaResult, uint flag, uint simOccults)
         {
             if (eaResult || flag == uint.MaxValue || simOccults != 0) return false;
             int bits = 0;
@@ -41,7 +41,7 @@ namespace Ts3Fixes
             return bits >= 2;
         }
 
-        public class HrValidHook
+        public class HrqValidHook
         {
             public bool ValidHook(SimDescription simDes)
             {
@@ -51,13 +51,13 @@ namespace Ts3Fixes
                 try
                 {
                     Trait t = (Trait)(object)this;
-                    if (!HrAccept(false, (uint)t.OccultAvailabiltiyFlag, (uint)simDes.OccultManager.CurrentOccultTypes)) return false;
-                    if (!ShortcutOn("hydrophobicroll")) { c[kHrWould]++; return false; } // runtime switch off: EA's answer kept
-                    c[kHrFixed]++;
+                    if (!HrqAccept(false, (uint)t.OccultAvailabiltiyFlag, (uint)simDes.OccultManager.CurrentOccultTypes)) return false;
+                    if (!ShortcutOn("hydrophobicroll")) { c[kHrqWould]++; return false; } // runtime switch off: EA's answer kept
+                    c[kHrqFixed]++;
                     return true;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { c[kHrErrors]++; return ea; }
+                catch (Exception) { c[kHrqErrors]++; return ea; }
             }
             public bool ValidOrig(SimDescription simDes) { return false; } // receives Trait.TraitValidForSimOccultType's original body
         }
