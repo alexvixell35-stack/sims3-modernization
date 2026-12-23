@@ -270679,6 +270679,1026 @@
     ]
   },
   {
+    "id": "consoletogether-force",
+    "bug": "PlayVideoGameSystemOnTV.SwitchToVideoGameChannel empties the TV's list of players and adds only the Sim who pressed the remote (docs/12276)",
+    "fix": "ts3fixes HomeGames.cs: consoletogether (default on, EA bug fix), docs/12276",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: two Sims on the sofa are ordered to play on the console together, the TV is off, both press the remote. The first one drops off the list; when the second one stops, the TV goes off and ends the first one's game. The first Sim really plays at a TV placed near him, the second press is EA's own step. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115913 up). on: 'verdict: FIXED' (fixed 115914 up). errors 115915 = 0.",
+    "switches": [
+      "consoletogether"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consoletogether": false
+        },
+        "mustMatch": "\"consoletogether\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "consoletogether_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "consoletogether_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 75,
+        "note": "off arm: an NPC plays on a console placed near him; then a second one presses the remote (in the read step)"
+      },
+      {
+        "cmd": "consoletogether_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "consoletogether_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consoletogether": true
+        },
+        "mustMatch": "\"consoletogether\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "consoletogether_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "consoletogether_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 75,
+        "note": "on arm: an NPC plays on a console placed near him; then a second one presses the remote (in the read step)"
+      },
+      {
+        "cmd": "consoletogether_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "consoletogether_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consoletogether": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consoletogether": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "consoletogether_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"consoletogether force (switch off): a second Sim presses the remote for the console: the first one is still on the list of players False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"consoletogether force (switch on): a second Sim presses the remote for the console: the first one is still on the list of players True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"consoletogether force (switch off): a second Sim presses the remote for the console: the first one is still on the list of players False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"consoletogether force (switch on): a second Sim presses the remote for the console: the first one is still on the list of players True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"consoletogether force (switch off): a second Sim presses the remote for the console: the first one is still on the list of players False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"consoletogether force (switch on): a second Sim presses the remote for the console: the first one is still on the list of players True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"consoletogether\":false": {
+        "match": [
+          "{\"consoletogether\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"consoletogether\":true}"
+        ]
+      },
+      "\"consoletogether\":true": {
+        "match": [
+          "{\"consoletogether\":true}"
+        ],
+        "noMatch": [
+          "{\"consoletogether\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "consoletogether result (switch off): would 115913=1, fixed 115914=0, errors 115915=0"
+        ],
+        "noMatch": [
+          "consoletogether result (switch on): would 115913=1, fixed 115914=1, errors 115915=0",
+          "consoletogether result (switch off): would 115913=0, fixed 115914=0, errors 115915=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "consoletogether result (switch on): would 115913=1, fixed 115914=1, errors 115915=0"
+        ],
+        "noMatch": [
+          "consoletogether result (switch off): would 115913=1, fixed 115914=0, errors 115915=0",
+          "consoletogether result (switch on): would 115913=1, fixed 115914=1, errors 115915=2",
+          "consoletogether result (switch on): would 115913=1, fixed 115914=0, errors 115915=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dartsaccuse-force",
+    "bug": "Dartboard.DoFinishGame asks only whether the board was ever rigged, not whether the rigger played (docs/12276)",
+    "fix": "ts3fixes HomeGames.cs: dartsaccuse (default on, EA bug fix), docs/12276",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim rigs the board, later two guests play a fair game: they feel cheated and may walk off to accuse a Sim who is not there. Two NPCs finish a game at a board nobody sees, the chance to feel cheated is 100 and the chance to go and accuse is 0 for the test. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115916 up). on: 'verdict: FIXED' (fixed 115917 up). errors 115918 = 0.",
+    "switches": [
+      "dartsaccuse"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dartsaccuse": false
+        },
+        "mustMatch": "\"dartsaccuse\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dartsaccuse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three idle NPCs"
+      },
+      {
+        "cmd": "dartsaccuse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: two teams end a game with equal points at a board rigged by a third Sim, then once more with him in the game"
+      },
+      {
+        "cmd": "dartsaccuse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dartsaccuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dartsaccuse": true
+        },
+        "mustMatch": "\"dartsaccuse\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dartsaccuse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three idle NPCs"
+      },
+      {
+        "cmd": "dartsaccuse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: two teams end a game with equal points at a board rigged by a third Sim, then once more with him in the game"
+      },
+      {
+        "cmd": "dartsaccuse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dartsaccuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dartsaccuse": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dartsaccuse": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dartsaccuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dartsaccuse force (switch off): rigged dartboard, the rigger does not play: the players feel cheated True (control, he plays: True); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dartsaccuse force (switch on): rigged dartboard, the rigger does not play: the players feel cheated False (control, he plays: True); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dartsaccuse force (switch off): rigged dartboard, the rigger does not play: the players feel cheated True (control, he plays: True); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dartsaccuse force (switch on): rigged dartboard, the rigger does not play: the players feel cheated False (control, he plays: True); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dartsaccuse force (switch off): rigged dartboard, the rigger does not play: the players feel cheated True (control, he plays: True); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dartsaccuse force (switch on): rigged dartboard, the rigger does not play: the players feel cheated False (control, he plays: True); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dartsaccuse\":false": {
+        "match": [
+          "{\"dartsaccuse\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dartsaccuse\":true}"
+        ]
+      },
+      "\"dartsaccuse\":true": {
+        "match": [
+          "{\"dartsaccuse\":true}"
+        ],
+        "noMatch": [
+          "{\"dartsaccuse\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dartsaccuse result (switch off): would 115916=1, fixed 115917=0, errors 115918=0"
+        ],
+        "noMatch": [
+          "dartsaccuse result (switch on): would 115916=1, fixed 115917=1, errors 115918=0",
+          "dartsaccuse result (switch off): would 115916=0, fixed 115917=0, errors 115918=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dartsaccuse result (switch on): would 115916=1, fixed 115917=1, errors 115918=0"
+        ],
+        "noMatch": [
+          "dartsaccuse result (switch off): would 115916=1, fixed 115917=0, errors 115918=0",
+          "dartsaccuse result (switch on): would 115916=1, fixed 115917=1, errors 115918=2",
+          "dartsaccuse result (switch on): would 115916=1, fixed 115917=0, errors 115918=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dartswalk-force",
+    "bug": "RouteAndCleanBoard and RouteToThrow wait three times three minutes also for a cancelled Sim, and after that the game ends for everybody (docs/12276)",
+    "fix": "ts3fixes HomeGames.cs: dartswalk (default on, EA bug fix), docs/12276",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a player is called away on his walk to the dartboard: he stands there for nine Sim minutes, then the game of all four is over. An NPC walks to a board placed some steps before him and is cancelled on the way. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115919 up). on: 'verdict: FIXED' (fixed 115920 up). errors 115921 = 0.",
+    "switches": [
+      "dartswalk"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dartswalk": false
+        },
+        "mustMatch": "\"dartswalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dartswalk_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "dartswalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: one of two players is cancelled on his walk to the board"
+      },
+      {
+        "cmd": "dartswalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dartswalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dartswalk": true
+        },
+        "mustMatch": "\"dartswalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dartswalk_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "dartswalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: one of two players is cancelled on his walk to the board"
+      },
+      {
+        "cmd": "dartswalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dartswalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dartswalk": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dartswalk": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dartswalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dartswalk force (switch off): cancelled on the walk: gone after more than six minutes True (9.2), the other one's game goes on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dartswalk force (switch on): cancelled on the walk: gone after more than six minutes False (0.3), the other one's game goes on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dartswalk force (switch off): cancelled on the walk: gone after more than six minutes True (9.2), the other one's game goes on False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dartswalk force (switch on): cancelled on the walk: gone after more than six minutes False (0.3), the other one's game goes on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dartswalk force (switch off): cancelled on the walk: gone after more than six minutes True (9.2), the other one's game goes on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dartswalk force (switch on): cancelled on the walk: gone after more than six minutes False (0.3), the other one's game goes on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dartswalk\":false": {
+        "match": [
+          "{\"dartswalk\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dartswalk\":true}"
+        ]
+      },
+      "\"dartswalk\":true": {
+        "match": [
+          "{\"dartswalk\":true}"
+        ],
+        "noMatch": [
+          "{\"dartswalk\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dartswalk result (switch off): would 115919=1, fixed 115920=0, errors 115921=0"
+        ],
+        "noMatch": [
+          "dartswalk result (switch on): would 115919=1, fixed 115920=1, errors 115921=0",
+          "dartswalk result (switch off): would 115919=0, fixed 115920=0, errors 115921=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dartswalk result (switch on): would 115919=1, fixed 115920=1, errors 115921=0"
+        ],
+        "noMatch": [
+          "dartswalk result (switch off): would 115919=1, fixed 115920=0, errors 115921=0",
+          "dartswalk result (switch on): would 115919=1, fixed 115920=1, errors 115921=2",
+          "dartswalk result (switch on): would 115919=1, fixed 115920=0, errors 115921=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dartstie-force",
+    "bug": "Dartboard.DisplayScore sends the event for a tie inside the loop that ends with the first message (docs/12276)",
+    "fix": "ts3fixes HomeGames.cs: dartstie (default on, EA bug fix), docs/12276",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: two Sims of the family play a tie: only the first one gets the credit for the game. A Sim of the household and an NPC end a game with equal points at a board nobody sees. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115922 up). on: 'verdict: FIXED' (fixed 115923 up). errors 115924 = 0.",
+    "switches": [
+      "dartstie"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dartstie": false
+        },
+        "mustMatch": "\"dartstie\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dartstie_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "dartstie_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim of the household and the NPC end a game with equal points"
+      },
+      {
+        "cmd": "dartstie_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dartstie_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dartstie": true
+        },
+        "mustMatch": "\"dartstie\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dartstie_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "dartstie_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim of the household and the NPC end a game with equal points"
+      },
+      {
+        "cmd": "dartstie_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dartstie_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dartstie": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dartstie": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dartstie_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dartstie force (switch off): a tie at darts, credited games: first player 1, second player 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dartstie force (switch on): a tie at darts, credited games: first player 1, second player 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dartstie force (switch off): a tie at darts, credited games: first player 1, second player 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dartstie force (switch on): a tie at darts, credited games: first player 1, second player 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dartstie force (switch off): a tie at darts, credited games: first player 1, second player 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dartstie force (switch on): a tie at darts, credited games: first player 1, second player 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dartstie\":false": {
+        "match": [
+          "{\"dartstie\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dartstie\":true}"
+        ]
+      },
+      "\"dartstie\":true": {
+        "match": [
+          "{\"dartstie\":true}"
+        ],
+        "noMatch": [
+          "{\"dartstie\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dartstie result (switch off): would 115922=1, fixed 115923=0, errors 115924=0"
+        ],
+        "noMatch": [
+          "dartstie result (switch on): would 115922=1, fixed 115923=1, errors 115924=0",
+          "dartstie result (switch off): would 115922=0, fixed 115923=0, errors 115924=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dartstie result (switch on): would 115922=1, fixed 115923=1, errors 115924=0"
+        ],
+        "noMatch": [
+          "dartstie result (switch off): would 115922=1, fixed 115923=0, errors 115924=0",
+          "dartstie result (switch on): would 115922=1, fixed 115923=1, errors 115924=2",
+          "dartstie result (switch on): would 115922=1, fixed 115923=0, errors 115924=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "horseshoewalk-force",
+    "bug": "HorseshoeCourt.TakeTurn.RouteToStart waits three times three minutes also for a cancelled Sim (docs/12276)",
+    "fix": "ts3fixes HomeGames.cs: horseshoewalk (default on, EA bug fix), docs/12276",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a player is called away on his walk to the horseshoe court: he stands there for nine Sim minutes and the others wait. An NPC gets the order at a court placed near him and is cancelled on the way. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115925 up). on: 'verdict: FIXED' (fixed 115926 up). errors 115927 = 0.",
+    "switches": [
+      "horseshoewalk"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horseshoewalk": false
+        },
+        "mustMatch": "\"horseshoewalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "horseshoewalk_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "horseshoewalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: a player is cancelled on his walk to the throwing place"
+      },
+      {
+        "cmd": "horseshoewalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "horseshoewalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horseshoewalk": true
+        },
+        "mustMatch": "\"horseshoewalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "horseshoewalk_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "horseshoewalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: a player is cancelled on his walk to the throwing place"
+      },
+      {
+        "cmd": "horseshoewalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "horseshoewalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horseshoewalk": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horseshoewalk": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "horseshoewalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"horseshoewalk force (switch off): cancelled on the walk: gone after more than six minutes True (9.2); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"horseshoewalk force (switch on): cancelled on the walk: gone after more than six minutes False (0.3); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"horseshoewalk force (switch off): cancelled on the walk: gone after more than six minutes True (9.2); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"horseshoewalk force (switch on): cancelled on the walk: gone after more than six minutes False (0.3); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"horseshoewalk force (switch off): cancelled on the walk: gone after more than six minutes True (9.2); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"horseshoewalk force (switch on): cancelled on the walk: gone after more than six minutes False (0.3); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"horseshoewalk\":false": {
+        "match": [
+          "{\"horseshoewalk\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"horseshoewalk\":true}"
+        ]
+      },
+      "\"horseshoewalk\":true": {
+        "match": [
+          "{\"horseshoewalk\":true}"
+        ],
+        "noMatch": [
+          "{\"horseshoewalk\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "horseshoewalk result (switch off): would 115925=1, fixed 115926=0, errors 115927=0"
+        ],
+        "noMatch": [
+          "horseshoewalk result (switch on): would 115925=1, fixed 115926=1, errors 115927=0",
+          "horseshoewalk result (switch off): would 115925=0, fixed 115926=0, errors 115927=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "horseshoewalk result (switch on): would 115925=1, fixed 115926=1, errors 115927=0"
+        ],
+        "noMatch": [
+          "horseshoewalk result (switch off): would 115925=1, fixed 115926=0, errors 115927=0",
+          "horseshoewalk result (switch on): would 115925=1, fixed 115926=1, errors 115927=2",
+          "horseshoewalk result (switch on): would 115925=1, fixed 115926=0, errors 115927=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

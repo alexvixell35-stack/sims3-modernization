@@ -9,6 +9,11 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kConsoletogether = true;  // ON by default (EA bug fix); consoletogether (docs/12276): two Sims who start the console almost together both stay on the list of players
+        [Tunable] public static bool kDartsaccuse = true;  // ON by default (EA bug fix); dartsaccuse (docs/12276): only a Sim who plays is accused over a rigged dartboard
+        [Tunable] public static bool kDartswalk = true;  // ON by default (EA bug fix); dartswalk (docs/12276): a thrower who is cancelled or blocked on his walk leaves alone, and at once when cancelled
+        [Tunable] public static bool kDartstie = true;  // ON by default (EA bug fix); dartstie (docs/12276): a tie at darts counts as a game for every player
+        [Tunable] public static bool kHorseshoewalk = true;  // ON by default (EA bug fix); horseshoewalk (docs/12276): a player who is cancelled on his walk to the horseshoe court leaves at once
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
