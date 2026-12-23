@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+werewolfhours_force,ForceBarHoursHandlers,Live,none (test setup: sets the alarms of the werewolf bar's closing helper again; undo does it once more),harness,,handler,none
+bribekickedout_force,ForceBarHoursHandlers,Live,none (test setup: gives a Sim the moodlet Kicked Out and pays a bribe at new velvet ropes; undo gives the money back),harness,,handler,none
+jamstereohours_force,ForceBarHoursHandlers,Live,none (test setup: moves the hours of a lot's community speakers and pauses and releases them; undo puts them back),harness,,handler,none
