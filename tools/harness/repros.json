@@ -270679,6 +270679,187 @@
     ]
   },
   {
+    "id": "pregreveal-force",
+    "bug": "Pregnancy.HourlyCallback pushes ShowPregnancy only at hour 24 and ignores the result; a reveal removed before it ran leaves the mom unrevealed (no bump, Pregnant buff, announcement, maternity leave) to the birth (docs/5003)",
+    "fix": "ts3fixes PregReveal.cs: pregreveal (default on), docs/5003",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: HourlyCallback pushes ShowPregnancy only at mHourOfPregnancy == 24; a reveal removed from the queue in that hour is never pushed again. The force step builds that state (hour 30, mHasShownPregnancy false, no Pregnant buff, no ShowPregnancy queued) on a pregnancy started by EA's Pregnancy.Start, then runs EA's HourlyCallback once.",
+    "expect": "off: 'verdict: BROKEN' (no reveal queued or shown, would 43631 +1). on: 'verdict: FIXED' (ShowPregnancy queued or already run, fixed 43630 +1). errors 43632 = 0.",
+    "switches": [
+      "pregreveal"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregreveal": false
+        },
+        "mustMatch": "\"pregreveal\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pregreveal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC pregnancy at hour 30 with the reveal lost"
+      },
+      {
+        "cmd": "pregreveal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's HourlyCallback once"
+      },
+      {
+        "cmd": "pregreveal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregRevealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregreveal": true
+        },
+        "mustMatch": "\"pregreveal\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pregreveal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC pregnancy at hour 30 with the reveal lost"
+      },
+      {
+        "cmd": "pregreveal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's HourlyCallback once"
+      },
+      {
+        "cmd": "pregreveal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregRevealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pregreveal": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pregreveal_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "cancel the reveal, clear the pregnancy"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "pregreveal force (switch off): x; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "pregreveal force (switch on): x; verdict: BROKEN",
+          "pregreveal force (switch off): x; verdict: NOCASE"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "pregreveal force (switch on): x; verdict: FIXED"
+        ],
+        "noMatch": [
+          "pregreveal force (switch off): x; verdict: FIXED",
+          "pregreveal force (switch on): x; verdict: NOCASE"
+        ]
+      },
+      "\"pregreveal\":false": {
+        "match": [
+          "{\"pregreveal\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pregreveal\":true}"
+        ]
+      },
+      "\"pregreveal\":true": {
+        "match": [
+          "{\"pregreveal\":true}"
+        ],
+        "noMatch": [
+          "{\"pregreveal\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pregreveal result (switch off): would 43631=2, fixed 43630=0, errors 43632=0, guard 43633=0"
+        ],
+        "noMatch": [
+          "pregreveal result (switch on): would 43631=2, fixed 43630=1, errors 43632=0, guard 43633=0",
+          "pregreveal result (switch off): would 43631=0, fixed 43630=0, errors 43632=0, guard 43633=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pregreveal result (switch on): would 43631=0, fixed 43630=3, errors 43632=0, guard 43633=0"
+        ],
+        "noMatch": [
+          "pregreveal result (switch off): would 43631=2, fixed 43630=0, errors 43632=0, guard 43633=0",
+          "pregreveal result (switch on): would 43631=0, fixed 43630=3, errors 43632=2, guard 43633=0",
+          "pregreveal result (switch on): would 43631=0, fixed 43630=0, errors 43632=0, guard 43633=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,186 +274044,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "pregreveal-force",
-    "bug": "Pregnancy.HourlyCallback pushes ShowPregnancy only at hour 24 and ignores the result; a reveal removed before it ran leaves the mom unrevealed (no bump, Pregnant buff, announcement, maternity leave) to the birth (docs/5003)",
-    "fix": "ts3fixes PregReveal.cs: pregreveal (default on), docs/5003",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: HourlyCallback pushes ShowPregnancy only at mHourOfPregnancy == 24; a reveal removed from the queue in that hour is never pushed again. The force step builds that state (hour 30, mHasShownPregnancy false, no Pregnant buff, no ShowPregnancy queued) on a pregnancy started by EA's Pregnancy.Start, then runs EA's HourlyCallback once.",
-    "expect": "off: 'verdict: BROKEN' (no reveal queued or shown, would 43631 +1). on: 'verdict: FIXED' (ShowPregnancy queued or already run, fixed 43630 +1). errors 43632 = 0.",
-    "switches": [
-      "pregreveal"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pregreveal": false
-        },
-        "mustMatch": "\"pregreveal\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "pregreveal_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC pregnancy at hour 30 with the reveal lost"
-      },
-      {
-        "cmd": "pregreveal_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's HourlyCallback once"
-      },
-      {
-        "cmd": "pregreveal_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PregRevealCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pregreveal": true
-        },
-        "mustMatch": "\"pregreveal\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "pregreveal_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC pregnancy at hour 30 with the reveal lost"
-      },
-      {
-        "cmd": "pregreveal_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's HourlyCallback once"
-      },
-      {
-        "cmd": "pregreveal_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PregRevealCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "pregreveal": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "pregreveal_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "cancel the reveal, clear the pregnancy"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "pregreveal force (switch off): x; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "pregreveal force (switch on): x; verdict: BROKEN",
-          "pregreveal force (switch off): x; verdict: NOCASE"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "pregreveal force (switch on): x; verdict: FIXED"
-        ],
-        "noMatch": [
-          "pregreveal force (switch off): x; verdict: FIXED",
-          "pregreveal force (switch on): x; verdict: NOCASE"
-        ]
-      },
-      "\"pregreveal\":false": {
-        "match": [
-          "{\"pregreveal\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"pregreveal\":true}"
-        ]
-      },
-      "\"pregreveal\":true": {
-        "match": [
-          "{\"pregreveal\":true}"
-        ],
-        "noMatch": [
-          "{\"pregreveal\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "pregreveal result (switch off): would 43631=2, fixed 43630=0, errors 43632=0, guard 43633=0"
-        ],
-        "noMatch": [
-          "pregreveal result (switch on): would 43631=2, fixed 43630=1, errors 43632=0, guard 43633=0",
-          "pregreveal result (switch off): would 43631=0, fixed 43630=0, errors 43632=0, guard 43633=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "pregreveal result (switch on): would 43631=0, fixed 43630=3, errors 43632=0, guard 43633=0"
-        ],
-        "noMatch": [
-          "pregreveal result (switch off): would 43631=2, fixed 43630=0, errors 43632=0, guard 43633=0",
-          "pregreveal result (switch on): would 43631=0, fixed 43630=3, errors 43632=2, guard 43633=0",
-          "pregreveal result (switch on): would 43631=0, fixed 43630=0, errors 43632=0, guard 43633=0"
-        ]
-      }
-    }
   }
 ]
