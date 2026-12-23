@@ -26,18 +26,18 @@ namespace Ts3Agent
     {
         static void RegisterForceBoardingReturn()
         {
-            Dispatcher.Register("boardinggifts_force", delegate (Args a) { return BsfRun(a, 0); });
-            Dispatcher.Register("inventoryrefused_force", delegate (Args a) { return BsfRun(a, 1); });
-            Dispatcher.Register("scavengeragain_force", delegate (Args a) { return BsfRun(a, 2); });
+            Dispatcher.Register("boardinggifts_force", delegate (Args a) { return BsfqRun(a, 0); });
+            Dispatcher.Register("inventoryrefused_force", delegate (Args a) { return BsfqRun(a, 1); });
+            Dispatcher.Register("scavengeragain_force", delegate (Args a) { return BsfqRun(a, 2); });
         }
 
-        static readonly string[] kBsfSwitch = { "boardinggifts", "inventoryrefused", "scavengeragain" };
-        static readonly int[] kBsfWould = { 74060, 74063, 74069 };
-        const BindingFlags kBsfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sBsfBase;
-        static bool sBsfSet;
+        static readonly string[] kBsfqSwitch = { "boardinggifts", "inventoryrefused", "scavengeragain" };
+        static readonly int[] kBsfqWould = { 74060, 74063, 74069 };
+        const BindingFlags kBsfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sBsfqBase;
+        static bool sBsfqSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim BsfPick(params Sim[] not)
+        static Sim BsfqPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -51,13 +51,13 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T BsfObj<T>(params string[] names) where T : GameObject
+        static T BsfqObj<T>(params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
                 T t = g as T;
-                if (t != null) { sBsfMade.Add(t); return t; }
+                if (t != null) { sBsfqMade.Add(t); return t; }
                 if (g != null) g.Destroy();
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
@@ -65,48 +65,48 @@ namespace Ts3Agent
         }
 
         // An object with the class T on a model of the base game (EA's own overload; the test needs the class, not the looks).
-        static T BsfNew<T>(string model) where T : GameObject
+        static T BsfqNew<T>(string model) where T : GameObject
         {
             T t = GlobalFunctions.CreateObjectOutOfWorld(model, typeof(T)) as T;
             if (t == null) throw new McpException("could not make a " + typeof(T).Name);
-            sBsfMade.Add(t);
+            sBsfqMade.Add(t);
             return t;
         }
 
-        static readonly List<GameObject> sBsfMade = new List<GameObject>();
-        delegate void BsfVoidFn();
-        static object BsfGet(object o, Type t, string f) { return t.GetField(f, kBsfAll).GetValue(o); }
-        static void BsfSet(object o, Type t, string f, object v) { t.GetField(f, kBsfAll).SetValue(o, v); }
-        static Delegate BsfFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kBsfAll)); }  // bind-ok: EA's concrete methods
-        static InteractionInstance BsfMake(Type t, IGameObject target, Sim actor)
+        static readonly List<GameObject> sBsfqMade = new List<GameObject>();
+        delegate void BsfqVoidFn();
+        static object BsfqGet(object o, Type t, string f) { return t.GetField(f, kBsfqAll).GetValue(o); }
+        static void BsfqSet(object o, Type t, string f, object v) { t.GetField(f, kBsfqAll).SetValue(o, v); }
+        static Delegate BsfqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kBsfqAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance BsfqMake(Type t, IGameObject target, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kBsfAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kBsfqAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
-        static readonly Sim[] sBsfSims = new Sim[1];
-        static BoardingSchool.BoardingSchoolInfo sBsfStore;
-        static IGameObject sBsfThing;
-        static bool sBsfBug;
-        static string sBsfWhat;
-        delegate ScavengerManager BsfFindFn(Sim s);
+        static readonly Sim[] sBsfqSims = new Sim[1];
+        static BoardingSchool.BoardingSchoolInfo sBsfqStore;
+        static IGameObject sBsfqThing;
+        static bool sBsfqBug;
+        static string sBsfqWhat;
+        delegate ScavengerManager BsfqFindFn(Sim s);
 
-        static object BsfRun(Args a, int part)
+        static object BsfqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kBsfSwitch[part], op = a.Str("op", "read");
+            string sw = kBsfqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { BsfUndo(); sBsfSet = true; BsfSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sBsfSet; BsfUndo(); return r; }
-            if (!sBsfSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { BsfqUndo(); sBsfqSet = true; BsfqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sBsfqSet; BsfqUndo(); return r; }
+            if (!sBsfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 74071) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sBsfBase = (int[])c.Clone(); BsfTrigger(part, r); return r; }
+            if (op == "trigger") { sBsfqBase = (int[])c.Clone(); BsfqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sBsfBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kBsfWould[part];
-            int would = c[ws] - sBsfBase[ws], fixd = c[ws + 1] - sBsfBase[ws + 1], err = c[ws + 2] - sBsfBase[ws + 2];
+            if (sBsfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kBsfqWould[part];
+            int would = c[ws] - sBsfqBase[ws], fixd = c[ws + 1] - sBsfqBase[ws + 1], err = c[ws + 2] - sBsfqBase[ws + 2];
             bool bug;
-            string detail = BsfRead(part, out bug);
+            string detail = BsfqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -114,76 +114,76 @@ namespace Ts3Agent
             return r;
         }
 
-        static void BsfSetup(int part, Dictionary<string, object> r)
+        static void BsfqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kBsfSwitch[part];
+            string sw = kBsfqSwitch[part];
             switch (sw)
             {
                 case "boardinggifts":
                 {
-                    sBsfSims[0] = BsfPick();
-                    Sim s = sBsfSims[0];
+                    sBsfqSims[0] = BsfqPick();
+                    Sim s = sBsfqSims[0];
                     if (s.Inventory.IsEmpty)
                     {
                         IGameObject phone = GlobalFunctions.CreateObjectOutOfWorld("PhoneCell");
                         s.Inventory.TryToAdd(phone);
                     }
-                    sBsfStore = new BoardingSchool.BoardingSchoolInfo(s.SimDescription, (BoardingSchool.BoardingSchoolData)null);
-                    BsfSet(sBsfStore, typeof(BoardingSchool.BoardingSchoolInfo), "mSkillsGained", new List<SkillNames>(new SkillNames[] { SkillNames.Guitar }));
-                    sBsfStore.RemoveInventoryItems();  // what EA does when the student leaves
+                    sBsfqStore = new BoardingSchool.BoardingSchoolInfo(s.SimDescription, (BoardingSchool.BoardingSchoolData)null);
+                    BsfqSet(sBsfqStore, typeof(BoardingSchool.BoardingSchoolInfo), "mSkillsGained", new List<SkillNames>(new SkillNames[] { SkillNames.Guitar }));
+                    sBsfqStore.RemoveInventoryItems();  // what EA does when the student leaves
                     break;
                 }
                 case "inventoryrefused":
                 {
-                    sBsfSims[0] = BsfPick();
-                    sBsfThing = GlobalFunctions.CreateObjectOutOfWorld("BicycleChildStreet");
-                    if (sBsfThing == null || sBsfSims[0].Inventory.CanAdd(sBsfThing)) throw new McpException("inventoryrefused_force: the bicycle is not refused");
+                    sBsfqSims[0] = BsfqPick();
+                    sBsfqThing = GlobalFunctions.CreateObjectOutOfWorld("BicycleChildStreet");
+                    if (sBsfqThing == null || sBsfqSims[0].Inventory.CanAdd(sBsfqThing)) throw new McpException("inventoryrefused_force: the bicycle is not refused");
                     break;
                 }
                 case "scavengeragain":
                 {
-                    sBsfSims[0] = PlumbBob.SelectedActor;
-                    if (sBsfSims[0] == null) throw new McpException("scavengeragain_force: no selected Sim");
+                    sBsfqSims[0] = PlumbBob.SelectedActor;
+                    if (sBsfqSims[0] == null) throw new McpException("scavengeragain_force: no selected Sim");
                     break;
                 }
             }
         }
 
-        static void BsfTrigger(int part, Dictionary<string, object> r)
+        static void BsfqTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kBsfSwitch[part];
+            string sw = kBsfqSwitch[part];
             switch (sw)
             {
                 case "boardinggifts":
                 {
-                    Sim s = sBsfSims[0];
-                    List<IGameObject> gifts = sBsfStore.GetGraduationObjects();  // the lines of BoardingSchool.RemoveCommon
-                    foreach (IGameObject g in gifts) { s.Inventory.TryToAdd(g); sBsfThing = g; }
-                    sBsfStore.OnRemovedFromSchool();
+                    Sim s = sBsfqSims[0];
+                    List<IGameObject> gifts = sBsfqStore.GetGraduationObjects();  // the lines of BoardingSchool.RemoveCommon
+                    foreach (IGameObject g in gifts) { s.Inventory.TryToAdd(g); sBsfqThing = g; }
+                    sBsfqStore.OnRemovedFromSchool();
                     break;
                 }
                 case "inventoryrefused":
                 {
                     List<InventoryItem> l = new List<InventoryItem>();
-                    l.Add(new InventoryItem(sBsfThing, 0u));
-                    sBsfSims[0].Inventory.RestoreInventoryFromList(l);
+                    l.Add(new InventoryItem(sBsfqThing, 0u));
+                    sBsfqSims[0].Inventory.RestoreInventoryFromList(l);
                     break;
                 }
                 case "scavengeragain":
                 {
-                    Sim s = sBsfSims[0];
-                    FieldInfo age = typeof(SimDescription).GetField("mSimFlags", kBsfAll) ?? typeof(SimDescription).BaseType.GetField("mSimFlags", kBsfAll);
+                    Sim s = sBsfqSims[0];
+                    FieldInfo age = typeof(SimDescription).GetField("mSimFlags", kBsfqAll) ?? typeof(SimDescription).BaseType.GetField("mSimFlags", kBsfqAll);
                     object was = age.GetValue(s.SimDescription);
                     Type t = typeof(ScavengerManager);
                     try
                     {
                         age.SetValue(s.SimDescription, (CASAgeGenderFlags)was | CASAgeGenderFlags.Child);  // a child for these few lines; nothing waits here
                         ScavengerManager.AddSimToManager(s);
-                        ScavengerManager m = ((BsfFindFn)BsfFn(typeof(BsfFindFn), null, t, "GetScavengerManagerForSim"))(s);
-                        s.RemoveAlarm((AlarmHandle)BsfGet(m, t, "mScavengerHuntAlarm"));  // the old Sim object is gone, and his alarm with it
+                        ScavengerManager m = ((BsfqFindFn)BsfqFn(typeof(BsfqFindFn), null, t, "GetScavengerManagerForSim"))(s);
+                        s.RemoveAlarm((AlarmHandle)BsfqGet(m, t, "mScavengerHuntAlarm"));  // the old Sim object is gone, and his alarm with it
                         ScavengerManager.AddSimToManager(s);  // he is back
-                        sBsfBug = AlarmManager.Global.GetTimeLeft((AlarmHandle)BsfGet(m, t, "mScavengerHuntAlarm"), TimeUnit.Hours) <= 0f;
-                        sBsfWhat = "a child who came back gets a next scavenger hunt " + !sBsfBug;
+                        sBsfqBug = AlarmManager.Global.GetTimeLeft((AlarmHandle)BsfqGet(m, t, "mScavengerHuntAlarm"), TimeUnit.Hours) <= 0f;
+                        sBsfqWhat = "a child who came back gets a next scavenger hunt " + !sBsfqBug;
                         ScavengerManager.RemoveSimFromManager(s);
                     }
                     finally { age.SetValue(s.SimDescription, was); }
@@ -192,29 +192,29 @@ namespace Ts3Agent
             }
         }
 
-        static string BsfRead(int part, out bool bug)
+        static string BsfqRead(int part, out bool bug)
         {
-            string sw = kBsfSwitch[part];
+            string sw = kBsfqSwitch[part];
             if (sw != "scavengeragain")
             {
-                bool there = sBsfThing != null && !sBsfThing.HasBeenDestroyed && (sBsfSims[0].Inventory.Contains(sBsfThing) || sBsfSims[0].Household.SharedFamilyInventory.Inventory.Contains(sBsfThing));
-                sBsfBug = !there;
-                sBsfWhat = (sw == "boardinggifts" ? "the guitar he earned is still his " : "the bicycle he has outgrown is still there ") + there;
+                bool there = sBsfqThing != null && !sBsfqThing.HasBeenDestroyed && (sBsfqSims[0].Inventory.Contains(sBsfqThing) || sBsfqSims[0].Household.SharedFamilyInventory.Inventory.Contains(sBsfqThing));
+                sBsfqBug = !there;
+                sBsfqWhat = (sw == "boardinggifts" ? "the guitar he earned is still his " : "the bicycle he has outgrown is still there ") + there;
             }
-            bug = sBsfBug;
-            return sBsfWhat;
+            bug = sBsfqBug;
+            return sBsfqWhat;
         }
 
-        static void BsfUndo()
+        static void BsfqUndo()
         {
-            if (sBsfThing != null && !sBsfThing.HasBeenDestroyed)
+            if (sBsfqThing != null && !sBsfqThing.HasBeenDestroyed)
             {
-                if (sBsfSims[0].Inventory.Contains(sBsfThing)) sBsfSims[0].Inventory.RemoveByForce(sBsfThing);
-                else if (sBsfSims[0].Household.SharedFamilyInventory.Inventory.Contains(sBsfThing)) sBsfSims[0].Household.SharedFamilyInventory.Inventory.RemoveByForce(sBsfThing);
-                sBsfThing.Destroy();
+                if (sBsfqSims[0].Inventory.Contains(sBsfqThing)) sBsfqSims[0].Inventory.RemoveByForce(sBsfqThing);
+                else if (sBsfqSims[0].Household.SharedFamilyInventory.Inventory.Contains(sBsfqThing)) sBsfqSims[0].Household.SharedFamilyInventory.Inventory.RemoveByForce(sBsfqThing);
+                sBsfqThing.Destroy();
             }
-            sBsfThing = null; sBsfStore = null; sBsfSims[0] = null; sBsfWhat = null; sBsfBug = false;
-            sBsfSet = false; sBsfBase = null;
+            sBsfqThing = null; sBsfqStore = null; sBsfqSims[0] = null; sBsfqWhat = null; sBsfqBug = false;
+            sBsfqSet = false; sBsfqBase = null;
         }
     }
 }
