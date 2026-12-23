@@ -43,6 +43,8 @@ namespace Ts3Agent
             RegisterForceSkillCounters(); // ForceSkillCountersHandlers.cs, repros skelkeycount-force, gigvenues-force, masterplanternotice-force, horsefriendcount-force (docs/12161)
             RegisterForceReported(); // ForceReportedHandlers.cs, repros huntedsource-force, gemcutempty-force, consoleonline-force (docs/12210)
             RegisterForceFamilyFire(); // ForceFamilyFireHandlers.cs, repros fireinsurecar-force, fireownedlot-force, firebravepanic-force, firesafe-force, orphanroommate-force (docs/12150)
+            RegisterForceMournGhost(); // ForceMournGhostHandlers.cs, repros mournghosthome-force, ghosthomeback-force (docs/12220)
+            RegisterForcePetSaveOrphan(); // ForcePetSaveOrphanHandlers.cs, repros petsaveorphan-force (docs/12220)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
