@@ -270679,6 +270679,204 @@
     ]
   },
   {
+    "id": "renoopdialog-force",
+    "bug": "InteriorDesigner.ShowOpportunityDialog.Run reads the renovation from Singleton.Renovation (a field on the shared static Definition) and Renovation.PushPerformJob queues with a type-only duplicate check, so a queued Perform Job dialog shows the renovation that wrote last and a second renovation's push is dropped (docs/4802)",
+    "fix": "ts3fixes RenoOpDialog.cs (switch renoopdialog, tuning kRenoOpDialog, default on): PushPerformJob stores the renovation in the dialog instance and dedupes per renovation; Run uses the instance's renovation and clears the static; counters 42420 would, 42421 fixed, 42422 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: PushPerformJob = CreateInstance, Singleton.Renovation = this, InteractionQueue.AddAfterCheckingForDuplicates (DoesQueueContainDuplicateInteraction compares actor, target and the Definition type only); Run's first line is renovation = Singleton.Renovation. The step renoopdialog_force has an NPC adult with no job join EA's Architect career, makes two renovations with EA's CreateRandomJobForCustomer, calls EA's protected PushPerformJob for A then B, and in the same call (before the Sim runs anything, so no dialog opens) counts the queued dialogs and the renovation each would show, then clears the queue and the NPC quits. The Run hook itself is not exercised (it would open modal UI); RenoOpDialogCheck run covers its rule. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm renoopdialog_would (42420) +1; on arm renoopdialog_fixed (42421) +1.",
+    "switches": [
+      "renoopdialog"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renoopdialog": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hooks stay installed)",
+        "mustMatch": "\"renoopdialog\":false"
+      },
+      {
+        "cmd": "renoopdialog_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC Architect with two renovations"
+      },
+      {
+        "cmd": "renoopdialog_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: Perform Job for A then B, queue read, then cleared and the NPC quits"
+      },
+      {
+        "cmd": "renoopdialog_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA behaviour seen",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenoOpDialogCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renoopdialog": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"renoopdialog\":true"
+      },
+      {
+        "cmd": "renoopdialog_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC Architect with two renovations"
+      },
+      {
+        "cmd": "renoopdialog_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: Perform Job for A then B, queue read, then cleared and the NPC quits"
+      },
+      {
+        "cmd": "renoopdialog_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: fixed",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenoOpDialogCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renoopdialog": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "renoopdialog": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"renoopdialog\":false": {
+        "match": [
+          "{\"renoopdialog\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"renoopdialog\":true,\"x\":false}"
+        ]
+      },
+      "\"renoopdialog\":true": {
+        "match": [
+          "{\"renoopdialog\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"renoopdialog\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"renoopdialog force (switch off): two Perform Job pushes queued 1 dialogs, A's shows A False, B shown True, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"renoopdialog force (switch on): two Perform Job pushes queued 1 dialogs, A's shows A False, B shown True, would +1, fixed +0, errors +0; verdict: FIXED\"}",
+          "{\"line\":\"renoopdialog force (switch off): two Perform Job pushes queued 1 dialogs, A's shows A False, B shown True, would +1, fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"renoopdialog force (switch on): two Perform Job pushes queued 1 dialogs, A's shows A False, B shown True, would +1, fixed +0, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"renoopdialog force (switch off): two Perform Job pushes queued 1 dialogs, A's shows A False, B shown True, would +1, fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"renoopdialog force (switch on): two Perform Job pushes queued 1 dialogs, A's shows A False, B shown True, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "renoopdialog result (switch off): would 42420=1, fixed 42421=0, errors 42422=0",
+          "\"renoopdialog result (switch off): would 42420=1, fixed 42421=0, errors 42422=0\""
+        ],
+        "noMatch": [
+          "renoopdialog result (switch off): would 42420=0, fixed 42421=0, errors 42422=0",
+          "renoopdialog result (switch on): would 42420=1, fixed 42421=2, errors 42422=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "renoopdialog result (switch on): would 42420=1, fixed 42421=2, errors 42422=0",
+          "\"renoopdialog result (switch on): would 42420=1, fixed 42421=2, errors 42422=0\""
+        ],
+        "noMatch": [
+          "renoopdialog result (switch on): would 42420=1, fixed 42421=0, errors 42422=0",
+          "renoopdialog result (switch on): would 42420=1, fixed 42421=2, errors 42422=1",
+          "renoopdialog result (switch off): would 42420=1, fixed 42421=0, errors 42422=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,203 +274061,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "renoopdialog-force",
-    "bug": "InteriorDesigner.ShowOpportunityDialog.Run reads the renovation from Singleton.Renovation (a field on the shared static Definition) and Renovation.PushPerformJob queues with a type-only duplicate check, so a queued Perform Job dialog shows the renovation that wrote last and a second renovation's push is dropped (docs/4802)",
-    "fix": "ts3fixes RenoOpDialog.cs (switch renoopdialog, tuning kRenoOpDialog, default on): PushPerformJob stores the renovation in the dialog instance and dedupes per renovation; Run uses the instance's renovation and clears the static; counters 42420 would, 42421 fixed, 42422 errors",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: PushPerformJob = CreateInstance, Singleton.Renovation = this, InteractionQueue.AddAfterCheckingForDuplicates (DoesQueueContainDuplicateInteraction compares actor, target and the Definition type only); Run's first line is renovation = Singleton.Renovation. The step renoopdialog_force has an NPC adult with no job join EA's Architect career, makes two renovations with EA's CreateRandomJobForCustomer, calls EA's protected PushPerformJob for A then B, and in the same call (before the Sim runs anything, so no dialog opens) counts the queued dialogs and the renovation each would show, then clears the queue and the NPC quits. The Run hook itself is not exercised (it would open modal UI); RenoOpDialogCheck run covers its rule. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm renoopdialog_would (42420) +1; on arm renoopdialog_fixed (42421) +1.",
-    "switches": [
-      "renoopdialog"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "setup": true,
-        "args": {
-          "enabled": false,
-          "sim": "household"
-        },
-        "waitS": 5,
-        "note": "household still, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renoopdialog": false
-        },
-        "waitS": 1,
-        "note": "off arm: runtime switch off (the hooks stay installed)",
-        "mustMatch": "\"renoopdialog\":false"
-      },
-      {
-        "cmd": "renoopdialog_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC Architect with two renovations"
-      },
-      {
-        "cmd": "renoopdialog_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: Perform Job for A then B, queue read, then cleared and the NPC quits"
-      },
-      {
-        "cmd": "renoopdialog_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "off arm: EA behaviour seen",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenoOpDialogCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: would counter rose",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renoopdialog": true
-        },
-        "waitS": 1,
-        "note": "on arm",
-        "mustMatch": "\"renoopdialog\":true"
-      },
-      {
-        "cmd": "renoopdialog_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC Architect with two renovations"
-      },
-      {
-        "cmd": "renoopdialog_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: Perform Job for A then B, queue read, then cleared and the NPC quits"
-      },
-      {
-        "cmd": "renoopdialog_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "on arm: fixed",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenoOpDialogCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: fixed counter rose, no errors",
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renoopdialog": true
-        },
-        "waitS": 1,
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "renoopdialog": true
-        },
-        "waitS": 1,
-        "note": "default"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        },
-        "waitS": 1,
-        "note": "autonomy back on"
-      }
-    ],
-    "regexCases": {
-      "\"renoopdialog\":false": {
-        "match": [
-          "{\"renoopdialog\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"renoopdialog\":true,\"x\":false}"
-        ]
-      },
-      "\"renoopdialog\":true": {
-        "match": [
-          "{\"renoopdialog\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"renoopdialog\":false,\"x\":true}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"renoopdialog force (switch off): two Perform Job pushes queued 1 dialogs, A's shows A False, B shown True, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"renoopdialog force (switch on): two Perform Job pushes queued 1 dialogs, A's shows A False, B shown True, would +1, fixed +0, errors +0; verdict: FIXED\"}",
-          "{\"line\":\"renoopdialog force (switch off): two Perform Job pushes queued 1 dialogs, A's shows A False, B shown True, would +1, fixed +0, errors +0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"renoopdialog force (switch on): two Perform Job pushes queued 1 dialogs, A's shows A False, B shown True, would +1, fixed +0, errors +0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"renoopdialog force (switch off): two Perform Job pushes queued 1 dialogs, A's shows A False, B shown True, would +1, fixed +0, errors +0; verdict: BROKEN\"}",
-          "{\"line\":\"renoopdialog force (switch on): two Perform Job pushes queued 1 dialogs, A's shows A False, B shown True, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "renoopdialog result (switch off): would 42420=1, fixed 42421=0, errors 42422=0",
-          "\"renoopdialog result (switch off): would 42420=1, fixed 42421=0, errors 42422=0\""
-        ],
-        "noMatch": [
-          "renoopdialog result (switch off): would 42420=0, fixed 42421=0, errors 42422=0",
-          "renoopdialog result (switch on): would 42420=1, fixed 42421=2, errors 42422=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "renoopdialog result (switch on): would 42420=1, fixed 42421=2, errors 42422=0",
-          "\"renoopdialog result (switch on): would 42420=1, fixed 42421=2, errors 42422=0\""
-        ],
-        "noMatch": [
-          "renoopdialog result (switch on): would 42420=1, fixed 42421=0, errors 42422=0",
-          "renoopdialog result (switch on): would 42420=1, fixed 42421=2, errors 42422=1",
-          "renoopdialog result (switch off): would 42420=1, fixed 42421=0, errors 42422=0"
-        ]
-      }
-    }
   }
 ]
