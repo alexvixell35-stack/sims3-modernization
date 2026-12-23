@@ -238,6 +238,22 @@ namespace Ts3Fixes
                 }
                 finally { sAlRooms.Remove(id); }
             }
+
+            // AlRoomHook.RoomHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void RoomHook_v034(int roomId, int previousRoomId, Lot previousLot)
+            {
+                Sim sim = (Sim)(object)this;
+                ulong id = sim.ObjectId.Value;
+                sAlRooms[id] = new AlRoomCtx { From = previousRoomId, To = roomId };
+                try
+                {
+                    RoomOrig(roomId, previousRoomId, previousLot);
+                    if (sAlPending.Count > 0 && sim.SimDescription != null) { try { AlPendingRoom(sim, previousLot); } catch (Exception) { PatchCounters()[2394]++; } }
+                    if (sAlTrack != null) AlTrackRoom(sim, previousRoomId, roomId, previousLot);
+                }
+                finally { sAlRooms.Remove(id); }
+            }
             public void RoomOrig(int roomId, int previousRoomId, Lot previousLot) { } // receives Sim.RoomChanged's original header
         }
 

@@ -33,6 +33,7 @@ namespace Ts3Agent
             Dispatcher.Register("route_points", RoutePoints);
             Dispatcher.Register("box_in", BoxIn);
             Dispatcher.Register("slot_close", SlotClose);
+            Dispatcher.Register("social_jig", SocialJigAt);
         }
 
         // The place `forward` metres along the target's facing (negative = behind) and `right` metres to its right.
@@ -93,22 +94,51 @@ namespace Ts3Agent
         }
 
         // add_puddle {near: target, forward?: metres along the target's facing (negative = behind), right?: metres,
-        //   no_add?: true, order?: "mop"}: the game's own PuddleManager.AddPuddle at that place; order "mop" then orders the selected Sim
-        //   to mop it through the pie menu at that point.
+        //   no_add?: true, order?: menu label part or "def:<class>" (Mop: "def:moppuddle")}: the game's own PuddleManager.AddPuddle
+        //   at that place; order then orders the selected Sim through the pie menu at the puddle. EA's AddPuddle returns
+        //   default(LotLocation), not Invalid, when it adds nothing, and moves the puddle to a neighbour tile when the tile is
+        //   taken or not valid (IsValidPuddleLocation), so the answer reads the lot's puddles back (World.GetPuddles, the list
+        //   MopPuddle.GetValidTiles mops) and the order goes to the centre of the nearest one: Mop is offered only on a LotFloor
+        //   tile with a puddle (MopPuddle.TestMoppingTile), and a point on a tile line can read the neighbour (s2838).
         static object AddPuddleNear(Args a)
         {
             RequireLive();
             Vector3 p = PlaceNear(a);
             Dictionary<string, object> r = Util.Obj();
             r["pos"] = Pos(p);
-            if (!a.Bool("no_add", false))
-            {
-                LotLocation loc = PuddleManager.AddPuddle(p);
-                r["added"] = loc != LotLocation.Invalid;
-            }
+            if (!a.Bool("no_add", false)) PuddleManager.AddPuddle(p);
+            Vector3 at;
+            r["added"] = NearestPuddle(p, r, out at);
             string order = a.Str("order", null);
-            if (order != null) OrderAtPoint(Util.ActiveSim(), p, order, r);
+            if (order == null) return r;
+            if (at == Vector3.Invalid) throw new McpException("no puddle on the lot's level at " + Pos(p) + " to order '" + order + "' on");
+            OrderAtPoint(Util.ActiveSim(), at, order, r);
             return r;
+        }
+
+        // The lot's puddles on p's level, the nearest one's tile centre (Vector3.Invalid when none); true when p's own tile has one.
+        static bool NearestPuddle(Vector3 p, Dictionary<string, object> r, out Vector3 at)
+        {
+            at = Vector3.Invalid;
+            LotLocation loc = LotLocation.Invalid;
+            ulong lotId = World.GetLotLocation(p, ref loc);
+            if (lotId == 0UL || lotId == ulong.MaxValue) throw new McpException("no lot at " + Pos(p));
+            LotLocation[] all = World.GetPuddles(lotId, loc) ?? new LotLocation[0];
+            float best = float.MaxValue;
+            foreach (LotLocation l in all)
+            {
+                Vector3 w = Vector3.Invalid;
+                World.GetWorldPosition(lotId, l, ref w);
+                float d = (w - p).LengthSqr();
+                if (d < best) { best = d; at = w; }
+            }
+            r["puddles"] = all.Length;
+            if (at != Vector3.Invalid)
+            {
+                r["puddle"] = Pos(at);
+                r["puddle_floor"] = World.GetTerrainType(at) == TerrainType.LotFloor;
+            }
+            return World.HasPuddle(lotId, loc);
         }
 
         // sim: a name or id, "pet" = the active household's first pet in the world (an adopted pet's name is the pool's), default the selected Sim
@@ -191,7 +221,7 @@ namespace Ts3Agent
         //   A finished group meal on the floor at that place, made as the game makes one (Recipe.CreateFinishedFood, Group):
         //   the cooking is skipped, Grab a Serving is the player's order. servings: the platter's count is set to N (the
         //   last-serving case). census: every platter of the selected Sim's lot with its servings left and users, and the
-        //   single plates of the lot.
+        //   single plates of the lot (home: true reads the active household's home lot).
         static object AddPlatter(Args a)
         {
             RequireLive();
@@ -230,7 +260,10 @@ namespace Ts3Agent
                 r["servings"] = g.NumServingsLeft;
                 return r;
             }
-            Lot lot = Util.ActiveSim().LotCurrent;
+            // home: true reads the active household's home lot, not where the active Sim stands (a Sim away from home read as no meal)
+            Household home = Household.ActiveHousehold;
+            Lot lot = a.Bool("home", false) && home != null && home.LotHome != null ? home.LotHome : Util.ActiveSim().LotCurrent;
+            r["on_home_lot"] = lot != null && home != null && lot == home.LotHome;
             List<object> rows = new List<object>(), plates = new List<object>();
             if (lot != null)
             {
@@ -381,12 +414,71 @@ namespace Ts3Agent
             return r;
         }
 
+        // social_jig {x, z, on: the Sim whose lot and level the place is on, facing?: degrees (0 = +z), a, b: the jig's two
+        //   Sims (names), name?: "TeachToWalkJig", clear?: true}
+        //   (socialjigclip-force, docs/761): a social jig put in the world as EA's socials put theirs (CreateObjectOutOfWorld,
+        //   RegisterParticipants, SetPosition / SetForward, model hidden, AddToWorld), so its footprint blocks every other
+        //   Sim's plan. clear: the objects (not Sims) within 0.5 m of the place are destroyed first (one tile of a box_in
+        //   ring opened). social_jig {remove: true}: the last jig destroyed.
+        static ulong sSocialJigId;
+
+        static object SocialJigAt(Args a)
+        {
+            RequireLive();
+            Dictionary<string, object> r = Util.Obj();
+            if (sSocialJigId != 0)
+            {
+                GameObject old = GameObject.GetObject(new ObjectGuid(sSocialJigId));
+                if (old != null && !old.HasBeenDestroyed) old.Destroy();
+                r["removed"] = sSocialJigId.ToString("X");
+                sSocialJigId = 0;
+            }
+            if (a.Bool("remove", false)) return r;
+            Sim sa = Util.FindSim(a, "a"), sb = Util.FindSim(a, "b"), on = Util.FindSim(a, "on");  // s2632: the jig's Sims may stand elsewhere
+            Vector3 p = new Vector3((float)a.Double("x"), on.Position.y, (float)a.Double("z"));
+            List<object> cleared = new List<object>();
+            if (a.Bool("clear", false) && on.LotCurrent != null)
+                foreach (GameObject o in on.LotCurrent.GetObjects<GameObject>())
+                {
+                    if (o == null || o is Sim || o.HasBeenDestroyed || !o.InWorld) continue;
+                    float dx = o.Position.x - p.x, dz = o.Position.z - p.z;
+                    if (dx * dx + dz * dz > 0.25f || Math.Abs(o.Position.y - p.y) > 0.5f) continue;
+                    if (o.GetType().Name.IndexOf("Fridge") < 0 && o.GetType().Name.IndexOf("Counter") < 0) continue;
+                    cleared.Add(o.GetType().Name);
+                    o.Destroy();
+                }
+            SocialJigTwoPerson jig = GlobalFunctions.CreateObjectOutOfWorld(a.Str("name", "TeachToWalkJig")) as SocialJigTwoPerson;
+            if (jig == null) throw new McpException("social_jig: no SocialJigTwoPerson named " + a.Str("name", "TeachToWalkJig"));
+            jig.RegisterParticipants(sa, sb);
+            jig.SetPosition(p);
+            jig.SetForward(FacingVector(a.Double("facing", 0)));
+            jig.SetHiddenFlags(HiddenFlags.Model);
+            jig.AddToWorld();
+            sSocialJigId = jig.ObjectId.Value;
+            r["jig"] = jig.ObjectId.Value.ToString("X");
+            r["type"] = jig.GetType().Name;
+            r["position"] = Pos(jig.Position);
+            r["inWorld"] = jig.InWorld;
+            r["cleared"] = cleared;
+            // the set-up gate: `on`'s plan to a place 6-8 m away, and whether the planner names this jig as its blocker
+            Route probe = on.CreateRoute();
+            probe.DoRouteFail = false;
+            probe.PlanToPointRadialRange(on.Position, 6f, 8f, RouteDistancePreference.PreferNearestToRouteOrigin, RouteOrientationPreference.NoPreference, 0UL, null);
+            r["plan_out"] = probe.PlanResult.mType.ToString();
+            r["blocker"] = probe.PlanResult.mBlockerObjectId.ToString("X");
+            r["blocker_is_jig"] = !probe.PlanResult.Succeeded() && probe.PlanResult.mBlockerObjectId == jig.ObjectId.Value;
+            return r;
+        }
+
         // put_in_front {target: the object to move, of: the object it goes in front of, forward?: metres (default 1),
         //   outside?: false, face?: false, back?: false, from_wall?: false, readd?: false}
         //   from_wall: forward from of's wall line (PlaceNear), back: the moved object's back to `of`, readd: out of the world
         //   and back so the planner sees its footprint. Answers of_m (metres from the reference) and on_floor.
         //   Sets the place directly (as the moveobjects cheat lets a player): the Buy tool refuses a fridge on the tile in
         //   front of a toilet (run bu-r9, 2026-11-22: "the tool placed nothing"), which is the case blockeduse is for.
+        //   outside: the side of `of` that is outdoors (room 0), whichever way its facing points (a door of a built layout:
+        //   the Buy tool finds no floor tile to pick on bare ground, s2803); error when neither side is. face: the moved
+        //   object then faces `of`.
         static object PutInFront(Args a)
         {
             RequireLive();
@@ -457,7 +549,8 @@ namespace Ts3Agent
         }
 
         // bed_setup {target?: "@type:Bed", unmake?: all | closed | none (default none), close?: catalogue name part}
-        //   Reports each part: area, made, in use, whether the selected Sim's plan to its routing slots succeeds, the slots.
+        //   Reports each part: area, made, in use, whether the selected Sim's plan to its routing slots succeeds, the slots
+        //   (on the part's RouteTarget; via: its class when that is not the bed, as for the upper bunk).
         //   close: when every part can be reached, objects of that product are put on the first part's routing slots
         //   (a bed side closed by furniture). unmake: sets the parts' made flags only (the look is the model's pose).
         static object BedSetup(Args a)
@@ -486,7 +579,7 @@ namespace Ts3Agent
                 {
                     GameObject g = GlobalFunctions.CreateObjectOutOfWorld(prod.ProductResourceKey) as GameObject;
                     if (g == null) continue;
-                    g.SetPosition(bed.GetPositionOfSlot(s));
+                    g.SetPosition(BedWalkObject(bed, parts[0]).GetPositionOfSlot(s));
                     g.SetForward(bed.ForwardVector);
                     g.AddToWorld();
                     CreatedObjects().Add(g.ObjectId.Value);
@@ -506,8 +599,10 @@ namespace Ts3Agent
                 o["made"] = p.BedMade;
                 o["in_use"] = p.InUse;
                 o["plan"] = plan;
+                GameObject via = BedWalkObject(bed, p);
+                if (via != bed) o["via"] = via.GetType().Name;  // the part walks to another object's slots (upper bunk: its container)
                 List<object> slots = new List<object>();
-                if (p.RoutingSlot != null) foreach (Slot s in p.RoutingSlot) slots.Add(Pos(bed.GetPositionOfSlot(s)));
+                if (p.RoutingSlot != null) foreach (Slot s in p.RoutingSlot) slots.Add(Pos(via.GetPositionOfSlot(s)));
                 o["slots"] = slots;
                 rows.Add(o);
             }
@@ -519,7 +614,10 @@ namespace Ts3Agent
         {
             if (part.RoutingSlot == null || part.RoutingSlot.Length == 0) return false;
             Route route = sim.CreateRoute();
-            return route != null && route.PlanToSlot(bed, part.RoutingSlot).Succeeded();
+            return route != null && route.PlanToSlot(BedWalkObject(bed, part), part.RoutingSlot).Succeeded();
         }
+
+        // the object whose routing slots the part is walked to (EA's RouteTarget: the upper bunk's is its BunkBedContainer)
+        static GameObject BedWalkObject(Bed bed, BedData part) { return part.RouteTarget ?? bed; }
     }
 }

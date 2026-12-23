@@ -74,6 +74,8 @@ time,ControlHandlers,Any,none (read),harness,,handler,none
 set_speed,ControlHandlers,Live,speed buttons (pause / 1 / 2 / 3); skip only while the whole household sleeps or works,natural,speed skip: the game offers it only when every active Sim sleeps or is away,handler + R-MODE-4,none
 clock_state,ControlHandlers,Any,none (read),harness,,handler,none
 list_lots,ControlHandlers,Any,none (read),harness,,handler,none
+pick_lot,ControlHandlers,Any,none (read),harness,,handler,none
+hold_stair_wait,StairHoldHandlers,Live,none (test only: holds an artificial stair wait),harness,,handler,live
 list_objects,ControlHandlers,Any,none (read),harness,,handler,none
 object_details,ControlHandlers,Any,none (read),harness,,handler,none
 list_interactions,ControlHandlers,Live,opening a pie menu,natural,,handler,none
@@ -146,6 +148,7 @@ sim_where,ReproHandlers,Any,none (read; fails when the Sim left the sim_strand s
 strand_many,HitchReproHandlers,Live,none,stress,,handler,live
 sim_visit_lot,ReproHandlers,Live,Go Here / Visit Lot on a lot,natural,active household Sim; townies go by autonomy or invitation,handler + R-HH-4,live
 sim_route_to,ReproHandlers,Live,Go Here,natural,active household Sim,handler,live
+window_reach,WindowReachHandlers,Live,none (forced extinguish plans without a fire),stress,WindowReachMemoCheck pick first,handler,live
 route_replan,ReproHandlers,Live,none (forced replan),stress,,handler,live
 sim_portal_trip,ReproHandlers,Live,taking a portal / sewer hole (Supernatural / ITF),natural,a portal on the lot,handler,live
 thumbnails,ReproHandlers,Any,none (thumbnail cache churn),stress,,handler,none
@@ -252,6 +255,7 @@ pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in 
 dance_together_floor,DanceFloorHandlers,Live,"none: NPC pairs of a pool of up to 6 put on a club dance floor by setup_sims, then Dance Together pushed on them (one pair or every pair at once) (an NPC chooses it by autonomy in play); short-term context set Friendly when EA would refuse",cheat,"a lot with a dance floor and a dance object (Waylon's Haunt, BP); NPCs only: never the active household, a selectable Sim or a Sim with no household",handler,live
 career_ladder,CareerLadderHandlers,Live,none for townies (promote / demote cheat; joins a job first when the townie has none),cheat,townies only: active household skipped (issue #40 leak stress),handler,live
 hold_sims,HoldSimsHandlers,Live,none: a test lazy mod (a static list that keeps every Sim it is shown),stress,no Sim is changed: the list only references them; test only (issue #40 deadsimhollow A/B),handler,live
+bgt_forced,BuffGridForcedHandlers,Live,"none: toggles Inspired on the selected Sim and one household Sim (a buff change a player gets from any moodlet), then runs the queued panel rebuild at once; test saves only",stress,"a selected Sim and a second household Sim; ts3fixes with buffgridtick loaded",handler,live
 bad_tattoo,OutfitStressHandlers,Live,MagicMirror bad tattoo (one Sim at a time),stress,townies only: active household skipped; outfit churn at a rate no player produces (issue #40 leak stress),handler,live
 bad_makeover,OutfitStressHandlers,Live,MagicMirror bad makeover (one Sim at a time),stress,townies only: active household skipped; outfit churn at a rate no player produces (issue #40 leak stress),handler,live
 pet_adopt,PetHandlers,Live,none for townies (EA adoption path forced on a townie household),cheat,townies only: active household skipped (issue #40 leak stress; not run in game yet); active: true adopts one pet into the active household for repros (petrelax-force; a player adopts by phone or computer),handler,live
@@ -262,6 +266,8 @@ social_round,SocialRoundHandlers,Live,none: a round of EA socials between townie
 make_celebrity,StoryHandlers,Live,none for townies (EA force-set-level cheat path; level 0 removes the status),cheat,townies only: active household skipped (issue #40 leak stress),handler,live
 throw_party,StoryHandlers,Live,none: a townie throws a house party with townie guests,cheat,townies only: active household skipped (issue #40 leak stress),handler,live
 move_household,StoryHandlers,Live,Edit Town move of a townie household to a free furnished house,cheat,townies only: active household skipped (issue #40 leak stress),handler,live
+move_active_household,MoveHouseholdHandlers,Live,"Move Household dialog (phone / city hall): the whole active household to another lot, as the dialog's model calls do (docs/2022)",natural,"active household with a home lot; target lot free or an apartment; no move already queued",handler,live
+move_active_household_status,MoveHouseholdHandlers,Any,none (read: the last move_active_household and the household's lots and moving flags),harness,move_active_household first,handler,none
 story_days,StoryHandlers,Live,none: EA story progression days on demand (mode and actions per day set),cheat,refused while the active household accepts roommates (issue #40 leak stress),handler,live
 story_burst,StoryHandlers,Live,none: EA story action step repeated without the daily cap and category cooldowns,stress,townies only: active household skipped (issue #40 leak stress),handler,live
 story_burst_state,StoryHandlers,Any,none (read),harness,,handler,none
@@ -325,4 +331,15 @@ slot_close,ForcedReproHandlers,Live,"none: puts one object on an object's routin
 trigger_battery,TriggerBatteryHandlers,Live,"none: cheap live triggers for ts3fixes fixes that never fired in a test run, each setting up the bug's precondition with EA's API (docs/653)",stress,"NPC couples / Sims of non-active households; the active Sim for the speed triggers",handler,live
 hang_spin,HangStackHandlers,Live,none (TEST-ONLY: a script task freezes the sim thread for sec; docs/885),stress,forced freeze for the [HangStack] capture test only,handler,none
 hang_native,HangStackHandlers,Live,none (TEST-ONLY: a script task loops GC.Collect for sec; docs/885),stress,forced freeze for the [HangStack] capture test only,handler,none
-start_room_fire,StoryHandlers,Live,"none: fires come from cooking at low skill / fireplaces / candles / lightning; here a fire set in one room (fireclip, docs/629)",cheat,home lot,handler,live
+garden_plant,GardenHandlers,Live,"none: a garden plant (seed, growth level) put on the selected Sim's lot for the tendskip repro; a player plants seeds from inventory",cheat,selected Sim on a lot,handler,none
+plant_alarm,PlantAlarmHandlers,Live,"none: the growth alarm of a planted plant taken away by force (repro plant-alarm-repair); mark and read only count",stress,garden_plant in the same session,handler,live
+opp_accept,LotsSpecialHandlers,Live,accepting an adventure / opportunity offered on a vacation (job board or phone),natural,EP World Adventures; the Sim is in the active household; the opportunity is available for that Sim (docs/370 §59.6),handler,live
+opp_state,LotsSpecialHandlers,Any,none (read: the last opp_accept phase and id),harness,,handler,none
+scuba_dive,LotsSpecialHandlers,Live,Go Here to a dive lot then Scuba Dive Here on the buoy,natural,EP Island Paradise; active household Sim; a dive lot with a scuba buoy (docs/370 §59.6),handler + R-HH-4,live
+scuba_state,LotsSpecialHandlers,Any,none (read: Sim on a dive lot; scuba interaction seen),harness,,handler,none
+start_room_fire,StoryHandlers,Live,"none: fires come from cooking at low skill / fireplaces / candles / lightning (a whole room at once is a test setup; docs/629)",cheat,home lot,handler,live
+ungreeted_go_in,UngreetedReproHandlers,Live,"none: picks an adult NPC not greeted on the active home, stands it outdoors on that lot, sets locked home doors to Anybody (restore puts the locks back) and orders it into a household Sim's room (test set-up, docs/185 §5.2)",cheat,"an active household with a home lot; instantiates an adult of another household when none is instantiated (new game)",handler,live
+social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the way EA socials do (CreateObjectOutOfWorld, RegisterParticipants, AddToWorld); clear destroys objects near the place (test set-up, docs/761 §4; moveobjects cheat)",cheat,,handler,live
+school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
+save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
+presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none

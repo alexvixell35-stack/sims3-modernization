@@ -64,3 +64,9 @@ namespace Ts3Fixes
         }
     }
 }
+// mutant: ["caller floor list overridden","if (callerFloors || !insideValid || lowest >= 0) return kEa;","if (!insideValid || lowest >= 0) return kEa;"]
+// mutant: ["outdoor pick gets a basement","if (callerFloors || !insideValid || lowest >= 0) return kEa;","if (callerFloors || lowest >= 0) return kEa;"]
+// mutant: ["greet switch ignored","if (inWater || !IsBasementLevel(level, lowest)) return kEa;\n            return on ? kRun : kWould;","if (inWater || !IsBasementLevel(level, lowest)) return kEa;\n            return kRun;"]
+// mutant: ["swimmer greeted","if (inWater || !IsBasementLevel(level, lowest)) return kEa;","if (!IsBasementLevel(level, lowest)) return kEa;"]
+// mutant: ["underground tile kept","return level >= 0 || roomId > 0;","return true;"]
+// mutant: ["snow on an outdoor sprinkler","if (!seasons || !snow || !ready || !sheltered) return kEa;","if (!seasons || !snow || !ready) return kEa;"]

@@ -1,6 +1,6 @@
 # 642. reachprop: the doorway fix propagated (`reachdoor`, `reachdoorhh`, `reachprop`, `reachprophh`, fireclip via ReachAssist)
 
-Status: built, default off. Fire part run in game (§5); the rest built from code, not yet run in game. Stacked on
+Status: built; v0.3.5 RC defaults: `reachprop` ON (proven s2443), `reachdoor` OFF (the fire doorway path is unproven; fireclip goes through ReachAssist either way), `reachprophh` / `reachdoorhh` OFF. Fire part run in game (§5); the rest built from code, not yet run in game. Stacked on
 post/reachmore-1206 (docs/624, PR #997) and post/fireclip-1206 (docs/629, PR #992). Counters 8040-8059.
 
 Tags: **[verified]** = read in the decompiled code, a log or a game run; **[inferred]** = reasoning, not yet confirmed.
@@ -95,17 +95,11 @@ stays outside git (it quotes EA names).
 
 - Offline: `node tools/selftest/reachassist/run.ts` (102 checks, 16 new: Sight rule, fire doorway places, a locked
   burning room, come-and-see policy, Sim and crib targets kept); `node tools/selftest/fireclip/run.ts` (30).
-- In game: repro `reachprop-fire` (repros.json): the smallest bedroom fully on fire (doorway tiles and the tile beyond the
+- In game (repro removed at the v0.3.5 release merge with the fire hunks, see docs/629 §5): repro `reachprop-fire` (repros.json): the smallest bedroom fully on fire (doorway tiles and the tile beyond the
   door too), fire department called, arms off, on, on, off. Case check (in the repro note): every EA fallback (two
   extinguish plans, RemoveFire's tile loop, ReactToFire's two plans, RouteCloseToFire) stays in the tile's room; s2702
   showed fireclip giving up there ("no place in reach", 2 of 3 cases). Run s2420: see the PR for the verdict.
 - reachdoor (reachuse / viewlenient / socialreach) and reachprop (come and see): built from code, not yet run in game.
-- Fire doorway path (`from a doorway`): s2424/s2426 (2x2 room): fireclip through ReachAssist 1, its near walk found a
-  normal place in the room (from a doorway 0). s2502 (post/reachplay-1206, repro `reachplay-siblings`: the fire in a
-  one-tile closet, its only free places outside the door, the tile beyond the door burning): off arm no case (4 fires put
-  out by Sims normally: once the tile beyond the door is out, EA's second plan with the tile ignored reaches the closet);
-  the on arms stopped at a dialog that locked the speed. Not proven. Lead: a blocker that stays (furniture on the tile
-  beyond the door instead of fire), so EA's second plan keeps failing.
 - `ReachPropCheck run|result` (agent reflect_call): the rules with controls, the counters.
 
 Counters [8040-8059]: doors counted as openings / would / exempt / near plans to doorway or ring places / of them doorway /

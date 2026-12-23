@@ -145,6 +145,7 @@ export function analyze(r: Run, minMs = 300) {
   const over100 = detail.filter(d => d.f.gapMs >= 100);
   return {
     tag: r.tag, t0, mins, minMs, excl, frameExcl, invalid: ctx.invalid, foreground: ctx.foreground, freezes: per10(gaps, mins, FREEZE_MS), hasPub, pubs, iters,
+    rowWhy, real: fz, // kept rows and real gaps, for jitter-sim.ts
     gap: { p99: hasPub ? tailPct(gaps, pubs, 0.99) : NaN, p999: hasPub ? tailPct(gaps, pubs, 0.999) : NaN, max: gaps.length ? maxOf(gaps) : 0 },
     frames: { n: frames.length, fps: fms.length ? fms.length / (fms.reduce((a, b) => a + b, 0) / 1000) : 0, p99: nearest(fms, 0.99), p999: nearest(fms, 0.999), max: fms.length ? maxOf(fms) : NaN,
       over: per10(fms, mins, FRAME_MS, true), focused: frames.length ? frames.filter(f => f.fg).length / frames.length : 0 }, stages, services,
