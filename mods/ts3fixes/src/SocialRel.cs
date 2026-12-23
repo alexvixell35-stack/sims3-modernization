@@ -201,11 +201,31 @@ namespace Ts3Fixes
                 if (!keep) return;
                 try { SreKissAfter(actor, target, before); } catch (Exception) { sSreErrors++; }
             }
+            // MakeupHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (docs/1021-old-hook-bodies.md). Frozen.
+            public static void MakeupHook_v036(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i)
+            {
+                float before = 0f;
+                bool keep = false;
+                try { keep = SreKissBefore(actor, target, out before); } catch (Exception) { sSreErrors++; keep = false; }
+                MakeupOrig(actor, target, interaction, topic, i);
+                if (!keep) return;
+                try { SreKissAfter(actor, target, before); } catch (Exception) { sSreErrors++; }
+            }
             public static void MakeupOrig(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i) { } // receives SocialCallback.OnKissMakeup's original header
 
             public static void ReboundHook(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i)
             {
                 if (SreKissKeeps(sSreReboundBody, actor, target)) { SocialCallback.OnKiss(actor, target, interaction, topic, i); return; }  // EA's callback without the forced state
+                float before = 0f;
+                bool keep = false;
+                try { keep = SreKissBefore(actor, target, out before); } catch (Exception) { sSreErrors++; keep = false; }
+                ReboundOrig(actor, target, interaction, topic, i);
+                if (!keep) return;
+                try { SreKissAfter(actor, target, before); } catch (Exception) { sSreErrors++; }
+            }
+            // ReboundHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (docs/1021-old-hook-bodies.md). Frozen.
+            public static void ReboundHook_v036(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i)
+            {
                 float before = 0f;
                 bool keep = false;
                 try { keep = SreKissBefore(actor, target, out before); } catch (Exception) { sSreErrors++; keep = false; }

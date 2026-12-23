@@ -173,6 +173,75 @@ namespace Ts3Fixes
                 }
             }
 
+            // PropagateHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (docs/1021-old-hook-bodies.md). Frozen.
+            public void PropagateHook_v036(bool bSimSave)
+            {
+                bool fix = ShortcutOn("caspropagateoutfits"), extra = ShortcutOn("caspropagateextra");
+                if (!fix && !extra) { PropagateOrig(bSimSave); return; }
+                int[] c = PatchCounters();
+                bool runs = false, makeupPending = mbMakeUpNeedsPropagation, hairPending = mbHairNeedsPropagation;
+                ResourceKey hairBefore = mSelectedHairPart.Key;
+                SimOutfit current = null;
+                OutfitCategories curCat = mCurrentOutfitCategory;
+                int curIdx = mCurrentOutfitIndex, careerDropsBelow = 0;
+                try
+                {
+                    runs = mBuilder != null && mCurrentSimData != null && CasPropagateCore.Runs(Species(), (uint)curCat,
+                        (uint)OutfitUtils.GetHumanPrimaryOutfitCategories(), (uint)OutfitCategories.PrimaryHorseCategories);
+                    if (runs && fix)
+                    {
+                        current = mCurrentSimData.GetOutfit(curCat, curIdx);
+                        if (Species() == CasPropagateCore.kHuman)
+                            foreach (OutfitCategories cat in kCppHuman)
+                            {
+                                if (cat == OutfitCategories.Outerwear && !GameUtils.IsInstalled(ProductVersion.EP8)) continue;
+                                bool[] d = CppDrops(cat);
+                                for (int i = 0; i < d.Length; i++)
+                                    if (d[i]) { c[4200]++; CasPropLog("EA drops " + cat + "[" + i + "] (age / gender differ from the builder " + mBuilder.Age + " " + mBuilder.Gender + ")"); }
+                                if (cat == OutfitCategories.Career) careerDropsBelow = CasPropagateCore.DropsBelow(d, mCurrentSimData.CareerOutfitIndex);
+                            }
+                    }
+                }
+                catch (Exception ex) { c[4203]++; runs = false; CasPropLog("error before EA's pass: " + ex.GetType().Name); }
+                PropagateOrig(bSimSave);
+                if (!runs) return;
+                bool reload = false;
+                if (fix)
+                {
+                    try
+                    {
+                        if (current != null && mCurrentOutfitCategory == curCat && mCurrentOutfitIndex == curIdx)
+                        {
+                            ArrayList l = mCurrentSimData.GetOutfits(curCat);
+                            int ni = CasPropagateCore.Realign(l.IndexOf(current), curIdx, 0, l.Count);
+                            if (ni != curIdx)
+                            {
+                                c[4201]++; reload = true;
+                                CasPropLog("current " + curCat + " index " + curIdx + " -> " + ni + " (EA dropped outfits below it)");
+                                mCurrentOutfitIndex = ni;
+                            }
+                        }
+                        if (careerDropsBelow > 0)
+                        {
+                            int old = mCurrentSimData.CareerOutfitIndex;
+                            int ni = CasPropagateCore.Realign(-1, old, careerDropsBelow, mCurrentSimData.GetOutfitCount(OutfitCategories.Career));
+                            if (ni != old) { c[4202]++; mCurrentSimData.CareerOutfitIndex = ni; CasPropLog("CareerOutfitIndex " + old + " -> " + ni); }
+                        }
+                    }
+                    catch (Exception ex) { c[4203]++; CasPropLog("error after EA's pass: " + ex.GetType().Name); }
+                }
+                if (extra && Species() == CasPropagateCore.kHuman)
+                {
+                    try { if (CppExtra(bSimSave, makeupPending, hairPending || mSelectedHairPart.Key != hairBefore, c)) reload = true; }
+                    catch (Exception ex) { c[4206]++; reload = true; CasPropLog("error in the extra pass: " + ex.GetType().Name); }
+                }
+                if (reload)
+                {
+                    try { CppReloadCurrent(); }
+                    catch (Exception ex) { c[4203]++; CasPropLog("error reloading the current outfit: " + ex.GetType().Name); }
+                }
+            }
+
             // EA's tail: the builder back to the current outfit's parts
             void CppReloadCurrent()
             {
