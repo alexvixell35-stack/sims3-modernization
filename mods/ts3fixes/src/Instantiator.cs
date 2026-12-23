@@ -57,6 +57,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kGigvenues = true;  // ON by default (EA's text); gigvenues (docs/12161): a band gig played counts as a venue for the instrument each member played
         [Tunable] public static bool kMasterplanternotice = true;  // ON by default (EA bug fix); masterplanternotice (docs/12161): Master Planter is announced when the last kind is planted
         [Tunable] public static bool kHorsefriendcount = true;  // ON by default (EA's text); horsefriendcount (docs/12161): Horse Friend counts best friends made before the Riding skill, too
+        [Tunable] public static bool kHuntedsource = true;  // ON by default (EA bug fix); huntedsource (docs/12210): the "Hunted" moodlet goes when the last vampire is gone, also in saves that have it for good
+        [Tunable] public static bool kGemcutempty = true;  // ON by default (EA bug fix); gemcutempty (docs/12210): an uncut gem stays uncut after a trip or from the library
+        [Tunable] public static bool kConsoleonline = true;  // ON by default (EA bug fix); consoleonline (docs/12210): "Play online" on the console plays online
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

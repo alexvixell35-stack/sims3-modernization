@@ -41,6 +41,7 @@ namespace Ts3Agent
             RegisterForceGradStuck(); // ForceGradStuckHandlers.cs, repros gradstuckbatch-force (docs/12301)
             RegisterForceEmptyRows(); // ForceEmptyRowsHandlers.cs, repros futuretub-force, holoforum-force, teddyauto-force (docs/12180)
             RegisterForceSkillCounters(); // ForceSkillCountersHandlers.cs, repros skelkeycount-force, gigvenues-force, masterplanternotice-force, horsefriendcount-force (docs/12161)
+            RegisterForceReported(); // ForceReportedHandlers.cs, repros huntedsource-force, gemcutempty-force, consoleonline-force (docs/12210)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

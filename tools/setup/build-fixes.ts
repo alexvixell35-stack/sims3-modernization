@@ -74,6 +74,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kGigvenues value="True" />
     <kMasterplanternotice value="True" />
     <kHorsefriendcount value="True" />
+    <kHuntedsource value="True" />
+    <kGemcutempty value="True" />
+    <kConsoleonline value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
