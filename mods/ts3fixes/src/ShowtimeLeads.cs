@@ -46,6 +46,7 @@ namespace Ts3Fixes
 
         static void ApplyShowtimeLeads()
         {
+            Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sStlOwners.Clear(); };  // a light sequence cut off by the quit never counts down
             if (Instantiator.kStageLightStuck && sStlTrans != null && sStlSeq != null)
                 Patch(typeof(StageLightObject), "StartSequence", new Type[] { typeof(bool) }, typeof(StlLightHook), "SeqHook", "SeqOrig");
             if (Instantiator.kMagicVolunteerWait && sStlVolunteer != null)

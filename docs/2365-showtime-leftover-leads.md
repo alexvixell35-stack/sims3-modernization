@@ -53,3 +53,7 @@ show is in progress and the stage is not in a SimFest, EA's own `SetPathingFootp
 | `SocialInteraction.SetupTwoPersonSocial` tests `RouteIsOkToIdleFlags` with `==` | Not a bug. The native `IC_RouteManager_IsOkToIdleAtCurrentLocation` (0x7556B0, Ghidra decompile) returns one bit per early return (2, 0x80, 4, 0x40, 0x20, 0x10, 8, else 0), never a combination. |
 
 **Default ON (2026-12-21).** `stagelightstuck`, `magicvolunteerwait` now default to ON (`kStageLightStuck`, `kMagicVolunteerWait` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.
+
+## Another save in the same session
+
+The count of running light sequences is emptied when the world is left. A sequence cut off by the quit may never count down; the same light would then look busy after the next load and its stuck flag would not be repaired. Read in the code, not tried in the game.
