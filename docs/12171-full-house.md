@@ -27,7 +27,7 @@ otherwise.
 
 - Cause: the dog chooses the human at home whom it likes best and looks at nothing else, so it also picks one who is asleep, a baby or a toddler. The order to pick the paper up then waits until that Sim wakes up, or is dropped, and the paper stays on the floor beside the bed.
 - When: A dog that brings in the paper early in the morning, or whose favourite is a toddler.
-- Fix: when EA's pick is asleep, or too young by the age the game's tuning gives for reading the paper, the dog takes the best-liked one of the others at home who can. When there is nobody, it lays the paper down inside the front door, as EA does when nobody is at home. A Sim who asked for the paper still gets it. In all other cases EA's method runs.
+- Fix: when EA's pick is asleep, or too young by the age the game's tuning gives for reading the paper, the dog takes the best-liked one of the others at home who can. When there is nobody, it lays the paper down inside the front door, as EA does when nobody is at home. A Sim who asked for the paper still gets it. In all other cases EA's method runs. When there is no way to the chosen Sim, or he already has two orders of at least that rank, the paper stays where the dog laid it, as with EA; `fixed` is counted only when a Sim who is awake has the paper in his inventory.
 
 ## curfewmovebreak
 

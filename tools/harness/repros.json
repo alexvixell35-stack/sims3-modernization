@@ -270888,7 +270888,7 @@
     "fix": "ts3fixes FullHouse.cs: dogpaperreader (default on, EA bug fix), docs/12171",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: A dog that brings in the paper early in the morning, or whose favourite is a toddler. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112053 up). on: 'verdict: FIXED' (fixed 112054 up). errors 112055 = 0.",
+    "expect": "off: 'verdict: BROKEN' (would 112053 up). on: 'verdict: FIXED' (fixed 112054 up only when the awake Sim has the paper). Nobody has it = NOBUG, no verdict: the line says how far the dog came. errors 112055 = 0.",
     "switches": [
       "dogpaperreader"
     ],
@@ -271077,20 +271077,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"dogpaperreader force (switch off): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"dogpaperreader force (switch off): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False (in the pocket True; errand over: dog to the sleeper 4 m, to the awake one 1 m, exit reason None, orders of the awake one 1, paper in use False, held False); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"dogpaperreader force (switch on): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"dogpaperreader force (switch off): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"dogpaperreader force (switch on): the dog likes a sleeping Sim best and brings the paper: to him False, to the Sim who is awake True (in the pocket True; errand over: dog to the sleeper 4 m, to the awake one 1 m, exit reason None, orders of the awake one 1, paper in use False, held False); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dogpaperreader force (switch off): the dog likes a sleeping Sim best and brings the paper: to him False, to the Sim who is awake False (in the pocket False; errand over: dog to the sleeper 4 m, to the awake one 1 m, exit reason None, orders of the awake one 1, paper in use False, held False); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"dogpaperreader force (switch on): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"dogpaperreader force (switch on): the dog likes a sleeping Sim best and brings the paper: to him False, to the Sim who is awake True (in the pocket True; errand over: dog to the sleeper 4 m, to the awake one 1 m, exit reason None, orders of the awake one 1, paper in use False, held False); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"dogpaperreader force (switch off): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"dogpaperreader force (switch on): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"dogpaperreader force (switch off): the dog likes a sleeping Sim best and brings the paper: to him True, to the Sim who is awake False (in the pocket True; errand over: dog to the sleeper 4 m, to the awake one 1 m, exit reason None, orders of the awake one 1, paper in use False, held False); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dogpaperreader force (switch on): the dog likes a sleeping Sim best and brings the paper: to him False, to the Sim who is awake False (in the pocket False; errand over: dog to the sleeper 4 m, to the awake one 1 m, exit reason None, orders of the awake one 1, paper in use False, held False); would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"dogpaperreader\":false": {

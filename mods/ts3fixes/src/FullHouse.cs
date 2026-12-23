@@ -67,8 +67,14 @@ namespace Ts3Fixes
             if (ShortcutOn("dogpaperreader"))
             {
                 sFhsBring = typeof(Newspaper).Assembly.GetType("Sims3.Gameplay.Objects.Miscellaneous.BringInNewspaper");
-                if (FhsHave("dogpaperreader", sFhsBring, "BringInNewspaper"))
+                Type take = typeof(Newspaper).Assembly.GetType("Sims3.Gameplay.Objects.Miscellaneous.PickUpAndPutInInventory");
+                if (FhsHave("dogpaperreader", sFhsBring, "BringInNewspaper") && FhsHave("dogpaperreader", take, "PickUpAndPutInInventory"))
+                {
                     Patch(sFhsBring, "Run", Type.EmptyTypes, typeof(FhsPaperHook), "RunHook", "RunOrig");
+                    Patch(take, "Run", Type.EmptyTypes, typeof(FhsTakeHook), "TakeHook", "TakeOrig");
+                    World.OnWorldLoadStartedEventHandler += FhsForgetPaper;
+                    World.OnWorldQuitEventHandler += FhsForgetPaper;
+                }
             }
             if (ShortcutOn("curfewmovebreak"))
                 Patch(typeof(Sim), "EnforceTeenCurfew", Type.EmptyTypes, typeof(FhsMoveHook), "CurfewHook", "CurfewOrig");
@@ -144,6 +150,9 @@ namespace Ts3Fixes
         // ---- dogpaperreader ----------------------------------------------------------------------------------------------
 
         static Type sFhsBring;  // BringInNewspaper (internal)
+        static ObjectGuid sFhsGiven = ObjectGuid.InvalidObjectGuid;  // the paper our choice brought to a Sim, until he has it
+
+        static void FhsForgetPaper(object sender, EventArgs e) { sFhsGiven = ObjectGuid.InvalidObjectGuid; }
 
         // Awake, and of an age for which the game's own tuning offers reading the paper.
         static bool FhsReads(Sim s, InteractionTuning read)
@@ -175,7 +184,8 @@ namespace Ts3Fixes
         }
 
         // The dog's errand with the other choice. Everything else as EA does it: carried to him, laid down, and he is asked to pick
-        // it up behind what he has to do; with nobody to take it, laid down inside the front door.
+        // it up behind what he has to do; with nobody to take it, laid down inside the front door. Without a way to him, or when he
+        // has too much to do, it stays where the dog laid it, as with EA. "fixed" is counted only when he has it (FhsTakeHook).
         static bool FhsFetch(InteractionInstance i, Sim dog, Newspaper paper)
         {
             SacsEventHandler up = (SacsEventHandler)Bind(typeof(SacsEventHandler), i, sFhsBring.GetMethod("OnNewspaperPickup", kFhsAll));
@@ -194,14 +204,41 @@ namespace Ts3Fixes
                 there = dog.LotHome.RouteToFrontDoor(dog, 1f, 3f, ref door, false, ref route, true);
             }
             PetCarrySystem.PutDownOnSpot(dog, Vector3.Invalid, Vector3.Invalid, reach, down, 100u, true, true);
+            bool asked = false;
             if (there && to != null)
             {
                 InteractionDefinition take = (InteractionDefinition)typeof(Newspaper).Assembly.GetType("Sims3.Gameplay.Objects.Miscellaneous.PickUpAndPutInInventory", true).GetField("FromBringInNewspaperSingleton", kFhsAll).GetValue(null);
-                to.InteractionQueue.AddNextIfPossible(take.CreateInstance(paper, to, new InteractionPriority(InteractionPriorityLevel.NonCriticalNPCBehavior), true, true));
+                sFhsGiven = paper.ObjectId;
+                asked = to.InteractionQueue.AddNextIfPossible(take.CreateInstance(paper, to, new InteractionPriority(InteractionPriorityLevel.NonCriticalNPCBehavior), true, true));
             }
             i.EndCommodityUpdates(there);
-            FhsDone(true, kFhsPaper);
+            if (!asked) sFhsGiven = ObjectGuid.InvalidObjectGuid;
+            ShortcutLog("dogpaperreader: " + (to == null ? "nobody can take the paper, way to the front door " : "brought to a Sim who is awake, way to him ") + there + ", he takes the order " + asked);
             return true;
+        }
+
+        // The Sim picks the paper up. Only looks whether he has it afterwards.
+        public class FhsTakeHook
+        {
+            public bool TakeHook()
+            {
+                bool done = TakeOrig();
+                if (sFhsGiven == ObjectGuid.InvalidObjectGuid) return done;
+                try
+                {
+                    InteractionInstance i = (InteractionInstance)(object)this;
+                    Sim s = i.InstanceActor;
+                    if (i.Target != null && i.Target.ObjectId == sFhsGiven)
+                    {
+                        sFhsGiven = ObjectGuid.InvalidObjectGuid;
+                        if (done && !s.IsSleeping && s.Inventory.Contains(i.Target)) FhsDone(true, kFhsPaper);
+                    }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kFhsPaper + 2]++; }
+                return done;
+            }
+            public bool TakeOrig() { return false; }
         }
 
         public class FhsPaperHook

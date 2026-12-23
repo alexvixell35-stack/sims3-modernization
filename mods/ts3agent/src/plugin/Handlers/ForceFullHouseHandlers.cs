@@ -56,6 +56,7 @@ namespace Ts3Agent
         static Newspaper sFfhPaper;
         static InteractionInstance sFfhErrand;
         static bool sFfhBug;
+        static int sFfhOver;  // tick count when the errand was over, 0 = not yet
         static string sFfhWhat;
 
         static Delegate FfhFn(Type d, object o, Type t, string m)
@@ -140,18 +141,31 @@ namespace Ts3Agent
         }
 
         // op end: is the errand over?
+        static string sFfhWay;
+        static int FfhFar(Sim s) { return (int)(sFfhDog.Position - s.Position).Length(); }
+
         static object FfhEnd(Dictionary<string, object> r)
         {
             bool going = false;
             if (sFfhErrand == null) throw new McpException("no errand");
             foreach (InteractionInstance i in sFfhDog.InteractionQueue.InteractionList) if (i == sFfhErrand) going = true;
             Sim to = FfhPaperTo();
-            if (to != null || !going)
+            Sim sleeper = sFfhKids[1], reader = sFfhKids[2];
+            bool has = to != null && to.Inventory.Contains(sFfhPaper);
+            if (!going && sFfhOver == 0)
+            {
+                sFfhOver = Environment.TickCount | 1;
+                sFfhWay = "errand over: dog to the sleeper " + FfhFar(sleeper) + " m, to the awake one " + FfhFar(reader) + " m, exit reason " + sFfhDog.ExitReason
+                    + ", orders of the awake one " + reader.InteractionQueue.Count + ", paper in use " + sFfhPaper.InUse + ", held " + (sFfhPaper.Parent != null);
+            }
+            // 30 s for the pick-up: our guess. The order of the one who counts as asleep is enough.
+            if (!going && (has || to == sleeper || Environment.TickCount - sFfhOver > 30000))
             {
                 if (sFfhWhat == null)
                 {
-                    sFfhBug = to != sFfhKids[2];
-                    sFfhWhat = "the dog likes a sleeping Sim best and brings the paper: to him " + (to == sFfhKids[1]) + ", to the Sim who is awake " + (to == sFfhKids[2]);
+                    // Nobody has it: no verdict in either arm.
+                    sFfhBug = ModOn("dogpaperreader") == true ? !(has && to == reader) : to == sleeper;
+                    sFfhWhat = "the dog likes a sleeping Sim best and brings the paper: to him " + (to == sleeper) + ", to the Sim who is awake " + (to == reader) + " (in the pocket " + has + "; " + sFfhWay + ")";
                 }
                 r["ready"] = true;
             }
@@ -364,7 +378,7 @@ namespace Ts3Agent
                 d.Dispose();
             }
             sFfhKids.Clear();
-            sFfhLot = null; sFfhDog = null; sFfhPaper = null; sFfhErrand = null; sFfhWhat = null; sFfhBug = false;
+            sFfhLot = null; sFfhDog = null; sFfhPaper = null; sFfhErrand = null; sFfhWhat = null; sFfhBug = false; sFfhOver = 0; sFfhWay = null;
             sFfhSet = false; sFfhBase = null;
         }
     }
