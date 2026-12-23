@@ -270732,9 +270732,32 @@
         "args": {
           "op": "run"
         },
+        "timeoutS": 60,
+        "waitS": 1,
+        "until": {
+          "cmd": "questsimsafe_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "off arm: started, then polled until its own task is done; a stop is a FAIL with the step"
+      },
+      {
+        "cmd": "questsimsafe_force",
+        "args": {
+          "op": "read"
+        },
         "mustMatch": "questsimsafe force \\(switch off\\): .*verdict: BROKEN",
-        "note": "off arm verdict",
-        "timeoutS": 120
+        "note": "off arm verdict"
       },
       {
         "cmd": "reflect_call",
@@ -270771,9 +270794,32 @@
         "args": {
           "op": "run"
         },
+        "timeoutS": 60,
+        "waitS": 1,
+        "until": {
+          "cmd": "questsimsafe_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 45
+        },
+        "note": "on arm: started, then polled until its own task is done; a stop is a FAIL with the step"
+      },
+      {
+        "cmd": "questsimsafe_force",
+        "args": {
+          "op": "read"
+        },
         "mustMatch": "questsimsafe force \\(switch on\\): .*verdict: FIXED",
-        "note": "on arm verdict",
-        "timeoutS": 120
+        "note": "on arm verdict"
       },
       {
         "cmd": "reflect_call",
