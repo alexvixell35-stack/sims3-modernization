@@ -1,7 +1,7 @@
 {
   "note": "simbroadcastold-save (2026-12-22): A save with one leftover and one Sim who really throws up, loaded with the switch off and on. Built 2026-12-22 from code, not yet run in game.",
   "stopQueueOnFail": false,
-  "rewind": false,
+  "rewind": "off",
   "jobs": [
     {
       "id": "simbroadcastold-save",
