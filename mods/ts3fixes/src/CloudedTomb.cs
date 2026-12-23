@@ -70,6 +70,13 @@ namespace Ts3Fixes
             sCbTombDeferred = 0;
         }
 
+        // A private TombRoomManager step. Not MethodInfo.Invoke: on a hooked method it throws TargetException (docs/312), and
+        // all three are hooked (CbTombMgrHook below, tombfogcache).
+        static void CbTombCall(TombRoomManager mgr, string step)
+        {
+            ((Sims3.Gameplay.Function)Bind(typeof(Sims3.Gameplay.Function), mgr, typeof(TombRoomManager).GetMethod(step, kCbAny)))();
+        }
+
         // inside the §27 world-builder window (row flag 8): TombRoomManager.LoadWorldBuilderData for this lot
         static void CbTombWb(Lot lot)
         {
@@ -80,7 +87,7 @@ namespace Ts3Fixes
             try
             {
                 if (TombRoomManager.CreateOrRemoveTombRoomManagerFromLotAsNecessary(lot))
-                    typeof(TombRoomManager).GetMethod("RetrieveTombRoomInfoFromTombRoomMarkers", kCbAny).Invoke(lot.TombRoomManager, null);
+                    CbTombCall(lot.TombRoomManager, "RetrieveTombRoomInfoFromTombRoomMarkers");
             }
             finally { sCbTombReplay = false; }
         }
@@ -94,8 +101,8 @@ namespace Ts3Fixes
                 sCbTombReplay = true;
                 try
                 {
-                    typeof(TombRoomManager).GetMethod("DeleteExtraneousDesiredOpacityEntries", kCbAny).Invoke(mgr, null);
-                    typeof(TombRoomManager).GetMethod("FogAppropriateRooms", kCbAny).Invoke(mgr, null);
+                    CbTombCall(mgr, "DeleteExtraneousDesiredOpacityEntries");
+                    CbTombCall(mgr, "FogAppropriateRooms");
                 }
                 finally { sCbTombReplay = false; }
             }

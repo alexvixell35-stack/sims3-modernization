@@ -164,11 +164,12 @@ namespace Ts3Fixes
         }
         static void SpOnTravelComplete() { sSpTravelDone = true; }
         // EA's private instance method by name (no arguments); false = not found (logged once) or it threw
+        // Through Bind, not MethodInfo.Invoke: SetupEventListening is hooked (tspawninvdup), Invoke would throw TargetException (docs/12296)
         static bool SpCall(object o, Type t, string name)
         {
             MethodInfo m = t.GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
             if (m == null) { CbDiag("cloudedborn: tomb treasure replay missing " + t.Name + "." + name); return false; }
-            try { m.Invoke(o, null); return true; } catch (Exception e) { CbDiag("cloudedborn: tomb treasure replay threw " + t.Name + "." + name + ": " + e.GetType().Name); return false; }
+            try { ((Function)Bind(typeof(Function), o, m))(); return true; } catch (Exception e) { CbDiag("cloudedborn: tomb treasure replay threw " + t.Name + "." + name + ": " + e.GetType().Name); return false; }
         }
         static void CbTreasureReplay(Lot lot)
         {
