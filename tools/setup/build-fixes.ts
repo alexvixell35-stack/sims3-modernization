@@ -409,6 +409,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kViolinsoundstop value="True" />
     <kReadsleepgain value="True" />
     <kSheetrelearn value="True" />
+    <kDancegainstop value="True" />
+    <kDrillgnome value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

@@ -830,6 +830,7 @@ namespace Ts3Fixes
             ApplyCalledOff();    // CalledOff.cs (docs/12285): babymachineleft, mealguestleft; hooks only when on at load
             ApplyRummageAgain();       // RummageAgain.cs (docs/12286): recyclerummagereset, futurerummagecancel, homeworkhelp, playlistkeep, nanitejarleak; hooks only when on at load
             ApplyHobbyMusic();         // HobbyMusic.cs (docs/8204): lasttip, harpcolorkeep, jamstereofree, violinsoundstop, readsleepgain, sheetrelearn; hooks only when on at load
+            ApplyHobbyRest();          // HobbyRest.cs (docs/8206): dancegainstop, drillgnome; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2223,6 +2224,7 @@ namespace Ts3Fixes
         // [116193-116207] recyclerummagereset / futurerummagecancel / homeworkhelp (second part) / playlistkeep / nanitejarleak (RummageAgain.cs, docs/12286; block 116193-116222): would / fixed / errors each, in that order.
         // [28860-28863] buffpauseleak (BuffPauseLeak.cs, docs/2135): would (switch off) / unpaused in Cleanup / unpaused at world load / errors.
         // [69100-69117] lasttip / harpcolorkeep / jamstereofree / violinsoundstop / readsleepgain / sheetrelearn (HobbyMusic.cs, docs/8204; block 69100-69129): would / fixed / errors each, in that order.
+        // [69160-69165] dancegainstop / drillgnome (HobbyRest.cs, docs/8206; block 69160-69179): would / fixed / errors each, in that order.
         const int kCounterSlots = 116223;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3333,6 +3335,8 @@ namespace Ts3Fixes
                 case "violinsoundstop": return Instantiator.kViolinsoundstop;  // HobbyMusic.cs (docs/8204): the Store violin falls silent when its player is cut off, ON (EA bug fix)
                 case "readsleepgain": return Instantiator.kReadsleepgain;  // HobbyMusic.cs (docs/8204): a child stops learning when the reading at the bed is cut off, ON (EA bug fix)
                 case "sheetrelearn": return Instantiator.kSheetrelearn;  // HobbyMusic.cs (docs/8204): a song whose lesson was cut off at the very end can be learned from its sheet, ON (EA bug fix)
+                case "dancegainstop": return Instantiator.kDancegainstop;  // HobbyRest.cs (docs/8206): a dance partner stops learning when the dance is cut off, ON (EA bug fix)
+                case "drillgnome": return Instantiator.kDrillgnome;  // HobbyRest.cs (docs/8206): a drill hole can really give the Egyptian magic gnome, ON (EA typing error in an object name, no value changes)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

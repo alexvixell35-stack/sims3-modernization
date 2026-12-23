@@ -16527,6 +16527,26 @@
       "what": "lasttip 69100-69102, harpcolorkeep 69103-69105, jamstereofree 69106-69108, violinsoundstop 69109-69111, readsleepgain 69112-69114, sheetrelearn 69115-69117, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-8206",
+      "kind": "doc",
+      "from": 8206,
+      "to": 8206,
+      "by": "hobbies-build-1222",
+      "what": "dancegainstop, drillgnome",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-69160",
+      "kind": "fixes",
+      "from": 69160,
+      "to": 69179,
+      "by": "hobbies-build-1222",
+      "what": "dancegainstop 69160-69162, drillgnome 69163-69165, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

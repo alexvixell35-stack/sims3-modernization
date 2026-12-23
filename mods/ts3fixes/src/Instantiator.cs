@@ -388,6 +388,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kViolinsoundstop = true;  // ON by default (EA bug fix); violinsoundstop (docs/8204): the Store violin falls silent when its player is cut off
         [Tunable] public static bool kReadsleepgain = true;  // ON by default (EA bug fix); readsleepgain (docs/8204): a child stops learning when the reading at the bed is cut off
         [Tunable] public static bool kSheetrelearn = true;  // ON by default (EA bug fix); sheetrelearn (docs/8204): a song whose lesson was cut off at the very end can be learned from its sheet
+        [Tunable] public static bool kDancegainstop = true;  // ON by default (EA bug fix); dancegainstop (docs/8206): a dance partner stops learning when the dance is cut off
+        [Tunable] public static bool kDrillgnome = true;  // ON by default (EA typing error in an object name, no value changes); drillgnome (docs/8206): a drill hole can really give the Egyptian magic gnome
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
