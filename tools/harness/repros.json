@@ -271413,7 +271413,7 @@
     "bug": "A family in the library must keep job and school over a restart, and a hire date in the future is repaired after a load (docs/12364)",
     "fix": "ts3fixes MoveJob.cs: movepension, movehiredate, moveschool (default on, EA bug fix), docs/12364",
     "save": "Baseline-BP-Spring",
-    "note": "Writes a save of its own (MoveJobSave) and one household file in the library. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Writes a save of its own (Repro-mvj1223) and one household file in the library. Built 2026-12-23 from code, not yet run in game.",
     "expect": "'verdict: OK' before the save and after the load.",
     "switches": [
       "movepension",
@@ -271444,28 +271444,71 @@
       {
         "cmd": "save_game",
         "args": {
-          "name": "MoveJobSave"
+          "name": "Repro-mvj1223"
         },
-        "waitS": 60
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mvj1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "MoveJobSave.sims3",
+          "file": "Repro-mvj1223.sims3",
           "reload": true
         },
-        "waitS": 20,
+        "waitS": 10,
         "until": {
           "cmd": "game_state",
           "all": [
             {
               "path": "in_world",
               "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mvj1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
             }
           ],
-          "everyS": 10,
+          "everyS": 5,
           "maxS": 300
-        }
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "the clock runs a little after the load"
       },
       {
         "cmd": "movejob_save",
@@ -271484,6 +271527,15 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-mvj1223"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
       }
     ],
     "regexCases": {

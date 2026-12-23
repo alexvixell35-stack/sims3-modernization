@@ -56,6 +56,7 @@ namespace Ts3Agent
             f.SetValue(null, ticks);
         }
 
+        static string sMvjfFile;
         static Dictionary<string, object> MvjfUndo()
         {
             Dictionary<string, object> r = Util.Obj();
@@ -316,8 +317,15 @@ namespace Ts3Agent
         {
             RequireLive();
             string op = a.Str("op", "check"), text;
-            if (op == "undo") return MvjfUndo();
             Household home = Household.ActiveHousehold;
+            if (op == "undo")
+            {
+                // the library file is only for this test: gone with the undo, also after a failed run
+                string[] q = (home == null ? "" : home.BioText ?? "").Split('|'); Dictionary<string, object> u = MvjfUndo();
+                string gone = sMvjfFile ?? (q.Length == 2 && q[0] == "MoveJob" ? q[1] : null); sMvjfFile = null;
+                u["library_file_deleted"] = gone != null && ExportBin.DeleteExportBinPackage(gone);
+                return u;
+            }
             if (home == null) throw new McpException("setup: no family is played");
             MvjfUndo();
             Household h = MvjfFamily(SimClock.CurrentTicks);
@@ -328,6 +336,7 @@ namespace Ts3Agent
                 MvjfAhead(0L);
                 string file = DownloadContent.ExportLotContentsToExportBin(MvjfStore(h));
                 if (string.IsNullOrEmpty(file)) throw new McpException("setup: the library wrote no file");
+                sMvjfFile = file;
                 Occupation victim = null;
                 foreach (Household x in Household.sHouseholdList)
                 {
