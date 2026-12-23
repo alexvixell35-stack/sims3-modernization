@@ -11,6 +11,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Miscellaneous;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
 namespace Ts3Agent
@@ -126,6 +127,13 @@ namespace Ts3Agent
             if (sFbpqBox == null) throw new McpException("setup: no mailbox at home");
             sFbpqFunds = h.FamilyFunds;
             sFbpqSim.InteractionQueue.CancelAllInteractions();
+            if (part == 0 || part == 3)
+            {
+                // he has to walk: a place at home well away from the mailbox
+                for (int i = 0; i < 20 && sFbpqSim.GetDistanceToObject(sFbpqBox) < 12f; i++)
+                    GlobalFunctions.PlaceAtGoodLocation(sFbpqSim, new World.FindGoodLocationParams(h.LotHome.GetRandomPosition(true, true)), false);
+                if (sFbpqSim.LotCurrent != h.LotHome) throw new McpException("setup: the Sim does not stand at home");
+            }
             if (part == 0)
             {
                 sFbpqOne = FbpqBill(100); sFbpqTwo = FbpqBill(200);
@@ -162,19 +170,61 @@ namespace Ts3Agent
         {
             InteractionPriority pr = new InteractionPriority(InteractionPriorityLevel.UserDirected);
             if (part == 0) sFbpqOrder = FbpqDef(typeof(Bill), "PayAllBills").CreateInstanceWithCallbacks(sFbpqOne, sFbpqSim, pr, false, true, null, FbpqDone, FbpqFail);
-            else if (part == 3) sFbpqOrder = FbpqDef(typeof(Sims3.Gameplay.Core.Mailbox), "GetMail").CreateInstanceWithCallbacks(sFbpqBox, sFbpqSim, pr, false, true, null, FbpqDone, FbpqFail);
+            else if (part == 3) sFbpqOrder = FbpqRow(pr).CreateInstanceWithCallbacks(sFbpqBox, sFbpqSim, pr, false, true, null, FbpqDone, FbpqFail);
             else sFbpqOrder = FbpqTry.Singleton.CreateInstance(sFbpqSim, sFbpqSim, pr, false, true);
-            if (!sFbpqSim.InteractionQueue.AddNext(sFbpqOrder)) throw new McpException("setup: the Sim does not take the order");
+            if (!sFbpqSim.InteractionQueue.AddNext(sFbpqOrder)) throw new McpException("setup: the Sim does not take the order (flag up " + sFbpqBox.FlagUp + ", his mailbox " + (sFbpqBox.LotCurrent == sFbpqSim.LotHome) + ")");
+            if (part != 0 && part != 3) return;
+            // the bill goes as soon as he is on his way: a look every tick, for at most three sim-hours
+            InteractionInstance mine = sFbpqOrder;
+            Simulator.AddObject(new OneShotFunctionTask(delegate
+            {
+                DateAndTime from = SimClock.CurrentTime();
+                while (sFbpqOrder == mine && sFbpqEnd == null && !sFbpqTook && SimClock.ElapsedTime(TimeUnit.Hours, from) < 3f)
+                {
+                    if (FbpqWalks(part)) FbpqAway(part);
+                    else Simulator.Sleep(0u);
+                }
+            }));
+        }
+
+        // The row of the pie menu, made by EA's own list: an apartment house has one for each flat.
+        static InteractionDefinition FbpqRow(InteractionPriority pr)
+        {
+            InteractionDefinition any = FbpqDef(typeof(Sims3.Gameplay.Core.Mailbox), "GetMail");
+            List<InteractionObjectPair> rows = new List<InteractionObjectPair>();
+            any.AddInteractions(new InteractionObjectPair(any, sFbpqBox), sFbpqSim, rows);
+            string said = "";
+            foreach (InteractionObjectPair row in rows)
+            {
+                InteractionInstanceParameters q = new InteractionInstanceParameters(row, sFbpqSim, pr, false, true);
+                GreyedOutTooltipCallback why = null;
+                InteractionTestResult t = row.InteractionDefinition.Test(ref q, ref why);
+                if (IUtil.IsPass(t)) return row.InteractionDefinition;
+                said += " " + t;
+            }
+            throw new McpException("setup: EA refuses Get Mail: " + rows.Count + " rows," + said + ", flag up " + sFbpqBox.FlagUp);
+        }
+
+        static bool FbpqWalks(int part)
+        {
+            return object.ReferenceEquals(sFbpqSim.InteractionQueue.RunningInteraction, sFbpqOrder) && !sFbpqBox.IsActorUsingMe(sFbpqSim)
+                && (part != 0 || object.ReferenceEquals(sFbpqSim.GetObjectInRightHand(), sFbpqOne));
         }
 
         static void FbpqTake(int part)
         {
+            if (sFbpqTook) return;
             if (sFbpqEnd != null) throw new McpException("setup: the order has ended before the bill was taken (" + sFbpqEnd + "): he stood too near the mailbox, or has no way there");
             if (!object.ReferenceEquals(sFbpqSim.InteractionQueue.GetCurrentInteraction(), sFbpqOrder)) throw new McpException("setup: the order is not running yet");
             if (sFbpqBox.IsActorUsingMe(sFbpqSim)) throw new McpException("setup: he is at the mailbox already");
+            if (part == 0 && !object.ReferenceEquals(sFbpqSim.GetObjectInRightHand(), sFbpqOne)) throw new McpException("setup: he does not carry the first bill yet");
+            FbpqAway(part);
+        }
+
+        static void FbpqAway(int part)
+        {
             if (part == 0)
             {
-                if (!object.ReferenceEquals(sFbpqSim.GetObjectInRightHand(), sFbpqOne)) throw new McpException("setup: he does not carry the first bill yet");
                 List<Bill> all = new List<Bill>();
                 Bill.GetTotalAmountForAllBillsInHousehold(sFbpqSim, all, null);
                 sFbpqDue = 100;
