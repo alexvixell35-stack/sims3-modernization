@@ -249,7 +249,7 @@ namespace Ts3Fixes
                 finally
                 {
                     // two of the callers forget the place when the walk to it fails; the others destroy it in their Cleanup
-                    if (!ok && jig != null && !jig.HasBeenDestroyed && ScrTry("tipsjig", kScrJig)) { jig.Destroy(); ScrDone(jig.HasBeenDestroyed, kScrJig); jig = null; }
+                    if (!ok && jig != null && !jig.HasBeenDestroyed && ScrTry("tipsjig", kScrJig)) { jig.Destroy(); ScrDone(true, kScrJig); jig = null; }  // the engine marks it as gone only later, so HasBeenDestroyed still says no here
                 }
                 return ok;
             }
