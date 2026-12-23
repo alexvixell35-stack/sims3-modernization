@@ -653,3 +653,4 @@ speakernostereo_force,ForceSpeakerHandlers,Live,none (test setup: destroys the s
 werewolfhours_force,ForceBarHoursHandlers,Live,none (test setup: sets the alarms of the werewolf bar's closing helper again; undo does it once more),harness,,handler,none
 bribekickedout_force,ForceBarHoursHandlers,Live,none (test setup: gives a Sim the moodlet Kicked Out; he pays a bribe and asks to get in at new velvet ropes; undo gives the money back),harness,,handler,none
 jamstereohours_force,ForceBarHoursHandlers,Live,none (test setup: moves the hours of a lot's community speakers and pauses and releases them; undo puts them back),harness,,handler,none
+teennight_save,ForceTeenNightHandlers,Live,"none: two teens, an adult and a child join the household for the save test, counted before a save and after its load (docs/12270 repro)",stress,,handler,live

@@ -27,6 +27,8 @@ namespace Ts3Agent
     // sneakwalkstuck: EA's PunishmentPreRun starts the sneaking, then the two calls EA makes at a household switch; then two orders inside one another.
     // curfewparentwork: an adult's shift in a building stands in for a real job; EA's EnforceChildCurfew is called for a child who is out.
     // policeparentwait: EA's BringTeensHome starts, then the visit goes to Leave as in EA's branch without a place for the teen.
+    // teennight_save (ops setup|start|run|count|end|meet|caught|undo): the save and load repro. One teen gave up at home, one sneaks out with EA's
+    // own order, a child is on the way home at curfew. After a load the old references are dead, so the Sims are found by name.
     public static partial class Handlers
     {
         static void RegisterForceTeenNight()
@@ -35,6 +37,7 @@ namespace Ts3Agent
             Dispatcher.Register("sneakwalkstuck_force", delegate (Args a) { return FtntRun(a, 1); });
             Dispatcher.Register("curfewparentwork_force", delegate (Args a) { return FtntRun(a, 2); });
             Dispatcher.Register("policeparentwait_force", delegate (Args a) { return FtntRun(a, 3); });
+            Dispatcher.Register("teennight_save", FtntSave);
         }
 
         // A way to another lot that fails at once.
@@ -165,11 +168,7 @@ namespace Ts3Agent
             if (home == null) throw new McpException("setup: the player's household has no home");
             if (part < 2)
             {
-                Sim teen = FtntMember(CASAgeGenderFlags.Teen, "Sneaker", home.EntryPoint());
-                if (!teen.CanBePunished) throw new McpException("setup: the teen cannot be grounded (Generations missing?)");
-                if (teen.LotCurrent != home) throw new McpException("setup: the teen does not stand on the home lot");
-                teen.BuffManager.AddElement(BuffNames.Grounded, Origin.FromBeingGrounded);
-                if (!teen.BuffManager.HasElement(BuffNames.Grounded)) throw new McpException("setup: the teen did not get the Grounded moodlet");
+                FtntGrounded("Sneaker", home);
                 // the adult waits on another lot until op meet
                 if (part == 0) FtntMember(CASAgeGenderFlags.Adult, "Parent", FtntEmptyLot().EntryPoint());
                 return;
@@ -196,6 +195,16 @@ namespace Ts3Agent
                 if (to > 30f && to < home.GetDistanceToObject(child) && child.LotCurrent != home) return;
             }
             throw new McpException("setup: no place for the child 30 m or more from the building and nearer to it than to home");
+        }
+
+        static Sim FtntGrounded(string name, Lot home)
+        {
+            Sim teen = FtntMember(CASAgeGenderFlags.Teen, name, home.EntryPoint());
+            if (!teen.CanBePunished) throw new McpException("setup: the teen cannot be grounded (Generations missing?)");
+            if (teen.LotCurrent != home) throw new McpException("setup: the teen does not stand on the home lot");
+            teen.BuffManager.AddElement(BuffNames.Grounded, Origin.FromBeingGrounded);
+            if (!teen.BuffManager.HasElement(BuffNames.Grounded)) throw new McpException("setup: the teen did not get the Grounded moodlet");
+            return teen;
         }
 
         // ---- sneakcaughtlate -----------------------------------------------------------------------------------------------------
@@ -301,6 +310,129 @@ namespace Ts3Agent
             bool waits = s != null && s.InteractionQueue.HasInteraction(sFtntOrder);
             sFtntBug = waits;
             sFtntWhat = "the police visit ended without the car; the parent still waits " + waits;
+        }
+
+        // ---- save and load ---------------------------------------------------------------------------------------------------------
+
+        static object FtntSave(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "count");
+            Dictionary<string, object> r = Util.Obj();
+            Household h = Household.ActiveHousehold;
+            if (h == null || h.LotHome == null) throw new McpException("setup: the player's household has no home");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= kFtntLast) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "undo") { FtntUndo(); return r; }
+            if (op == "setup")
+            {
+                FtntUndo();
+                sFtntSet = true;
+                foreach (string n in new string[] { "Nightshift", "Curfew", "Sneaker", "Runaway" }) if (FtntNamed(n) != null) throw new McpException("setup: the household has a " + n + " already");
+                FtntSetup(2);  // Nightshift at work in a building, Curfew out there
+                FtntGrounded("Sneaker", h.LotHome);
+                FtntAway(FtntGrounded("Runaway", h.LotHome), h.LotHome);
+                r["sims"] = sFtntSims.Count; r["household"] = h.Sims.Count;
+                return r;
+            }
+            if (op == "start")
+            {
+                if (sFtntSims.Count != 4) throw new McpException("teennight_save: run op setup first");
+                sFtntBase = (int[])c.Clone();
+                FtntCurfew();
+                if (sFtntBug) throw new McpException("control: the child is sent to the building: " + sFtntWhat);
+                sFtntSims[0].InteractionQueue.CancelAllInteractions();  // the test's shift must not get into the save
+                FtntGive(FtntWayOut.Singleton, FtntEmptyLot(), sFtntSims[2], InteractionPriorityLevel.UserDirected);
+                r["line"] = sFtntWhat;
+                return r;
+            }
+            if (op == "run") { r["to"] = FtntLeave(sFtntSims.Count == 4 ? sFtntSims[3] : null); return r; }
+            Sim gaveUp = FtntNamed("Sneaker"), out1 = FtntNamed("Runaway"), child = FtntNamed("Curfew"), adult = FtntNamed("Nightshift");
+            if (gaveUp == null || out1 == null || child == null || adult == null) throw new McpException("control: a test Sim is missing in the household");
+            if (op == "meet")
+            {
+                sFtntSims.Clear(); sFtntSims.Add(gaveUp); sFtntSims.Add(adult);
+                sFtntSet = true;
+                FtntMeet();
+                return r;
+            }
+            if (op == "caught")
+            {
+                FtntCaught();
+                r["line"] = "teennight save: " + sFtntWhat + "; verdict: " + (sFtntBug ? "WRONG" : "RIGHT");
+                return r;
+            }
+            bool watched = FtntField(gaveUp, "mSneakOutBroadcaster") != null, still = FtntAsks(gaveUp) || (bool)FtntField(gaveUp, "mIsSneaking");
+            bool watched1 = FtntField(out1, "mSneakOutBroadcaster") != null, sneaks = (bool)FtntField(out1, "mIsSneaking"), asks = FtntAsks(out1), order = false, goesHome = false;
+            foreach (InteractionInstance i in out1.InteractionQueue.InteractionList) if (i is VisitCommunityLot && !i.Cancelled) order = true;
+            foreach (InteractionInstance i in child.InteractionQueue.InteractionList) if (i is GoHome && !i.Cancelled) goesHome = true;
+            bool left = out1.LotCurrent != h.LotHome, arrived = child.LotCurrent == h.LotHome;
+            string gave = "gave up: watched " + watched + ", sneaks " + still;
+            if (op == "count")
+            {
+                int own = 0, ended = sFtntBase == null ? 0 : c[kFtntFirst + 1] - sFtntBase[kFtntFirst + 1];
+                foreach (Sim s in h.Sims) foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.GetType().Namespace == "Ts3Agent") own++;
+                string why = null;
+                Sims3.UI.IOptionsModel om = Sims3.Gameplay.UI.Responder.Instance.OptionsModel;
+                bool save = !Sims3.Gameplay.UI.Responder.Instance.HudModel.CheckForEmergency(ref why) && om.CanSaveGame() && !om.SaveGameInProgress && Sims3.UI.UIManager.GetModalWindow() == null;
+                r["line"] = "teennight save: Sims 4; " + gave + "; on the way out: watched " + watched1 + ", sneaks " + sneaks + ", walk asked for " + asks + ", order " + order + ", left home " + left
+                    + "; child: goes home " + goesHome + ", at home " + arrived;
+                r["ready"] = save && own == 0 && ended > 0 && !watched && !still && sneaks && asks && order && !left && goesHome && !arrived;
+                r["cansave"] = save; r["emergency"] = why; r["test_orders"] = own; r["watches_ended"] = ended;
+                return r;
+            }
+            if (op != "end") throw new McpException("teennight_save: op setup|start|run|count|end|meet|caught|undo");
+            int err = 0;
+            if (sFtntBase != null) for (int i = kFtntFirst + 2; i <= kFtntLast; i += 3) err += c[i] - sFtntBase[i];
+            bool wrong = watched || still || (left && (sneaks || asks)) || (!sneaks && asks) || err > 0;
+            r["line"] = "teennight save, end: " + gave + "; on the way out: left home " + left + ", sneaks " + sneaks + ", walk asked for " + asks + ", order " + order
+                + "; child: at home " + arrived + ", goes home " + goesHome + "; errors " + err + "; verdict: " + (wrong ? "WRONG" : left && arrived ? "RIGHT" : "NOT THROUGH");
+            r["done"] = left && arrived;
+            return r;
+        }
+
+        static bool FtntAsks(Sim s) { return s.SimRoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.Sneak); }
+
+        static Sim FtntNamed(string name)
+        {
+            foreach (Sim s in Household.ActiveHousehold.Sims) if (s != null && !s.HasBeenDestroyed && s.SimDescription.FirstName == name) return s;
+            return null;
+        }
+
+        // A spot on the home lot from which the way out takes a few seconds and where no adult of the household catches the teen at once.
+        static void FtntAway(Sim teen, Lot home)
+        {
+            Vector3 mid = Vector3.Zero, best = Vector3.Zero;
+            for (int i = 0; i < 4; i++) mid += home.Corners[(Corner)i] * 0.25f;
+            float far = 0f;
+            for (int i = 0; i < 5; i++)
+            {
+                Vector3 at = i == 4 ? mid : mid + (home.Corners[(Corner)i] - mid) * 0.6f;
+                at.y = World.GetTerrainHeight(at.x, at.z);
+                float d = (at - home.EntryPoint()).Length();
+                foreach (Sim s in home.GetSims()) if (s != teen && Punishment.IsSimValidPunisher(s)) d = Math.Min(d, (s.Position - at).Length());
+                if (d > far) { far = d; best = at; }
+            }
+            if (far < 10f) throw new McpException("setup: no spot at home 10 m away from the adults and the entry");
+            FtntTo(teen, best);
+            if (teen.LotCurrent != home) throw new McpException("setup: the teen does not stand on the home lot");
+        }
+
+        // EA's own order to the nearest community lot she may visit now.
+        static string FtntLeave(Sim teen)
+        {
+            if (teen == null) throw new McpException("teennight_save: run op setup first");
+            InteractionInstance go = null;
+            float near = float.MaxValue;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l == null || l.IsWorldLot || !l.IsCommunityLot || l.IsDivingLot || l.GetDistanceToObject(teen) >= near) continue;
+                InteractionInstance i = VisitCommunityLot.Singleton.CreateInstance(l, teen, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                if (i == null || !i.Test()) continue;
+                go = i; near = l.GetDistanceToObject(teen);
+            }
+            if (go == null || !teen.InteractionQueue.Add(go)) throw new McpException("setup: the teen gets no order to another lot");
+            return ((Lot)go.Target).Name;
         }
 
         static void FtntUndo()
