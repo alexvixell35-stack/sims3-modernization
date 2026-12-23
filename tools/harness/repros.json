@@ -270679,6 +270679,1026 @@
     ]
   },
   {
+    "id": "partybreak-force",
+    "bug": "the value 40 is described as \"% chance that each object may break while party is on\", but EA multiplies the usual chance by it, on top of the wild party's factor of 3. A usual chance of 1 percent becomes 120 (docs/12190)",
+    "fix": "ts3fixes HomeEmergency.cs: partybreak (default on, EA bug fix), docs/12190",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Any use of a breakable object past its unbreakable hours, on the lot of a juice kegger: it always breaks. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112200 up). on: 'verdict: FIXED' (fixed 112201 up). errors 112202 = 0.",
+    "switches": [
+      "partybreak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partybreak": false
+        },
+        "mustMatch": "\"partybreak\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "partybreak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a breakable object at home"
+      },
+      {
+        "cmd": "partybreak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the object is used twice at each of 30 test keggers"
+      },
+      {
+        "cmd": "partybreak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartybreakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partybreak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partybreak": true
+        },
+        "mustMatch": "\"partybreak\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "partybreak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a breakable object at home"
+      },
+      {
+        "cmd": "partybreak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the object is used twice at each of 30 test keggers"
+      },
+      {
+        "cmd": "partybreak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartybreakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partybreak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partybreak": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partybreak": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "partybreak_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"partybreak force (switch off): one object at 30 keggers: broke at the first use 30 of 30, at the second use 30 of 30; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partybreak force (switch on): one object at 30 keggers: broke at the first use 30 of 30, at the second use 30 of 30; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"partybreak force (switch off): one object at 30 keggers: broke at the first use 30 of 30, at the second use 30 of 30; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"partybreak force (switch on): one object at 30 keggers: broke at the first use 30 of 30, at the second use 30 of 30; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partybreak force (switch off): one object at 30 keggers: broke at the first use 30 of 30, at the second use 30 of 30; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"partybreak force (switch on): one object at 30 keggers: broke at the first use 30 of 30, at the second use 30 of 30; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"partybreak\":false": {
+        "match": [
+          "{\"partybreak\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"partybreak\":true}"
+        ]
+      },
+      "\"partybreak\":true": {
+        "match": [
+          "{\"partybreak\":true}"
+        ],
+        "noMatch": [
+          "{\"partybreak\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "partybreak result (switch off): would 112200=1, fixed 112201=0, errors 112202=0"
+        ],
+        "noMatch": [
+          "partybreak result (switch on): would 112200=1, fixed 112201=1, errors 112202=0",
+          "partybreak result (switch off): would 112200=0, fixed 112201=0, errors 112202=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partybreak result (switch on): would 112200=1, fixed 112201=1, errors 112202=0"
+        ],
+        "noMatch": [
+          "partybreak result (switch off): would 112200=1, fixed 112201=0, errors 112202=0",
+          "partybreak result (switch on): would 112200=1, fixed 112201=1, errors 112202=2",
+          "partybreak result (switch on): would 112200=1, fixed 112201=0, errors 112202=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "malepregsafe-force",
+    "bug": "EA spares pregnant Sims, but looks only for the pregnancy record. A man after an abduction has only the moodlet. EA's cold and heat test, a few lines below the hunger test, does look for the moodlet (docs/12190)",
+    "fix": "ts3fixes HomeEmergency.cs: malepregsafe (default on, EA bug fix), docs/12190",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A man carries an alien baby and starves, dies of thirst, drowns or is electrocuted. The baby is lost with him. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112203 up). on: 'verdict: FIXED' (fixed 112204 up). errors 112205 = 0.",
+    "switches": [
+      "malepregsafe"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "malepregsafe": false
+        },
+        "mustMatch": "\"malepregsafe\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "malepregsafe_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: an adult man who can be killed"
+      },
+      {
+        "cmd": "malepregsafe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: he gets the pregnancy moodlet and EA's own test before every death is asked"
+      },
+      {
+        "cmd": "malepregsafe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MalepregsafeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "malepregsafe_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "malepregsafe": true
+        },
+        "mustMatch": "\"malepregsafe\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "malepregsafe_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: an adult man who can be killed"
+      },
+      {
+        "cmd": "malepregsafe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: he gets the pregnancy moodlet and EA's own test before every death is asked"
+      },
+      {
+        "cmd": "malepregsafe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MalepregsafeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "malepregsafe_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "malepregsafe": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "malepregsafe": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "malepregsafe_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"malepregsafe force (switch off): a man who carries a baby: can be killed True, hunger at the end not asked; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"malepregsafe force (switch on): a man who carries a baby: can be killed True, hunger at the end not asked; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"malepregsafe force (switch off): a man who carries a baby: can be killed True, hunger at the end not asked; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"malepregsafe force (switch on): a man who carries a baby: can be killed True, hunger at the end not asked; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"malepregsafe force (switch off): a man who carries a baby: can be killed True, hunger at the end not asked; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"malepregsafe force (switch on): a man who carries a baby: can be killed True, hunger at the end not asked; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"malepregsafe\":false": {
+        "match": [
+          "{\"malepregsafe\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"malepregsafe\":true}"
+        ]
+      },
+      "\"malepregsafe\":true": {
+        "match": [
+          "{\"malepregsafe\":true}"
+        ],
+        "noMatch": [
+          "{\"malepregsafe\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "malepregsafe result (switch off): would 112203=1, fixed 112204=0, errors 112205=0"
+        ],
+        "noMatch": [
+          "malepregsafe result (switch on): would 112203=1, fixed 112204=1, errors 112205=0",
+          "malepregsafe result (switch off): would 112203=0, fixed 112204=0, errors 112205=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "malepregsafe result (switch on): would 112203=1, fixed 112204=1, errors 112205=0"
+        ],
+        "noMatch": [
+          "malepregsafe result (switch off): would 112203=1, fixed 112204=0, errors 112205=0",
+          "malepregsafe result (switch on): would 112203=1, fixed 112204=1, errors 112205=2",
+          "malepregsafe result (switch on): would 112203=1, fixed 112204=0, errors 112205=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stuffback-force",
+    "bug": "the burglar gives the moodlet to the whole household for each item. When he is caught, the goods go to the family inventory and nobody takes the moodlet off. EA's two other ways to give back stolen things do (docs/12190)",
+    "fix": "ts3fixes HomeEmergency.cs: stuffback (default on, EA bug fix), docs/12190",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The burglar is caught by the police, by a pet or by a Sim, and the goods are returned. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112206 up). on: 'verdict: FIXED' (fixed 112207 up). errors 112208 = 0.",
+    "switches": [
+      "stuffback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stuffback": false
+        },
+        "mustMatch": "\"stuffback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stuffback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim, without the moodlet"
+      },
+      {
+        "cmd": "stuffback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the goods of a test burglar are returned three times: all of them, after another thief, and with one missing"
+      },
+      {
+        "cmd": "stuffback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StuffbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stuffback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stuffback": true
+        },
+        "mustMatch": "\"stuffback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stuffback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim, without the moodlet"
+      },
+      {
+        "cmd": "stuffback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the goods of a test burglar are returned three times: all of them, after another thief, and with one missing"
+      },
+      {
+        "cmd": "stuffback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StuffbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stuffback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stuffback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stuffback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stuffback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stuffback force (switch off): everything the burglar took is back: moodlet still there True; another thief: stays True; one thing is missing: stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stuffback force (switch on): everything the burglar took is back: moodlet still there True; another thief: stays True; one thing is missing: stays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stuffback force (switch off): everything the burglar took is back: moodlet still there True; another thief: stays True; one thing is missing: stays True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stuffback force (switch on): everything the burglar took is back: moodlet still there True; another thief: stays True; one thing is missing: stays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stuffback force (switch off): everything the burglar took is back: moodlet still there True; another thief: stays True; one thing is missing: stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stuffback force (switch on): everything the burglar took is back: moodlet still there True; another thief: stays True; one thing is missing: stays True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stuffback\":false": {
+        "match": [
+          "{\"stuffback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stuffback\":true}"
+        ]
+      },
+      "\"stuffback\":true": {
+        "match": [
+          "{\"stuffback\":true}"
+        ],
+        "noMatch": [
+          "{\"stuffback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stuffback result (switch off): would 112206=1, fixed 112207=0, errors 112208=0"
+        ],
+        "noMatch": [
+          "stuffback result (switch on): would 112206=1, fixed 112207=1, errors 112208=0",
+          "stuffback result (switch off): would 112206=0, fixed 112207=0, errors 112208=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stuffback result (switch on): would 112206=1, fixed 112207=1, errors 112208=0"
+        ],
+        "noMatch": [
+          "stuffback result (switch off): would 112206=1, fixed 112207=0, errors 112208=0",
+          "stuffback result (switch on): would 112206=1, fixed 112207=1, errors 112208=2",
+          "stuffback result (switch on): would 112206=1, fixed 112207=0, errors 112208=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stolenputback-force",
+    "bug": "the goods only go to the family inventory, up to ten pieces, and the player has to put each one back by hand (docs/12190)",
+    "fix": "ts3fixes HomeEmergency.cs: stolenputback (default off), docs/12190",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The burglar is caught after he took something. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112209 up). on: 'verdict: FIXED' (fixed 112210 up). errors 112211 = 0.",
+    "switches": [
+      "stolenputback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stolenputback": false
+        },
+        "mustMatch": "\"stolenputback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stolenputback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a guitar on the floor and a laptop on a table or counter at home"
+      },
+      {
+        "cmd": "stolenputback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: both are taken the way the burglar does it and returned; then once more with the place on the table taken"
+      },
+      {
+        "cmd": "stolenputback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StolenputbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stolenputback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stolenputback": true
+        },
+        "mustMatch": "\"stolenputback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stolenputback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a guitar on the floor and a laptop on a table or counter at home"
+      },
+      {
+        "cmd": "stolenputback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: both are taken the way the burglar does it and returned; then once more with the place on the table taken"
+      },
+      {
+        "cmd": "stolenputback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StolenputbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stolenputback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stolenputback": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stolenputback": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stolenputback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stolenputback force (switch off): goods are returned: on the floor again False, on the table again False, in the family inventory True; place taken meanwhile: not tried; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stolenputback force (switch on): goods are returned: on the floor again False, on the table again False, in the family inventory True; place taken meanwhile: not tried; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stolenputback force (switch off): goods are returned: on the floor again False, on the table again False, in the family inventory True; place taken meanwhile: not tried; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stolenputback force (switch on): goods are returned: on the floor again False, on the table again False, in the family inventory True; place taken meanwhile: not tried; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stolenputback force (switch off): goods are returned: on the floor again False, on the table again False, in the family inventory True; place taken meanwhile: not tried; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stolenputback force (switch on): goods are returned: on the floor again False, on the table again False, in the family inventory True; place taken meanwhile: not tried; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stolenputback\":false": {
+        "match": [
+          "{\"stolenputback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stolenputback\":true}"
+        ]
+      },
+      "\"stolenputback\":true": {
+        "match": [
+          "{\"stolenputback\":true}"
+        ],
+        "noMatch": [
+          "{\"stolenputback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stolenputback result (switch off): would 112209=1, fixed 112210=0, errors 112211=0"
+        ],
+        "noMatch": [
+          "stolenputback result (switch on): would 112209=1, fixed 112210=1, errors 112211=0",
+          "stolenputback result (switch off): would 112209=0, fixed 112210=0, errors 112211=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stolenputback result (switch on): would 112209=1, fixed 112210=1, errors 112211=0"
+        ],
+        "noMatch": [
+          "stolenputback result (switch off): would 112209=1, fixed 112210=0, errors 112211=0",
+          "stolenputback result (switch on): would 112209=1, fixed 112210=1, errors 112211=2",
+          "stolenputback result (switch on): would 112209=1, fixed 112210=0, errors 112211=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "puddlestep-force",
+    "bug": "when the tile cannot hold water, EA steps to a tile beside it, and when that one is no use it tries the next direction from there and not from the first tile. The case of a full tile, just above, steps back (docs/12190)",
+    "fix": "ts3fixes HomeEmergency.cs: puddlestep (default on, EA bug fix), docs/12190",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A leak under or behind furniture, when the first tile tried is wet or blocked: the water lands off to one side or no puddle comes. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112212 up). on: 'verdict: FIXED' (fixed 112213 up). errors 112214 = 0.",
+    "switches": [
+      "puddlestep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "puddlestep": false
+        },
+        "mustMatch": "\"puddlestep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "puddlestep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: blocked indoor tiles at home with two or more free tiles beside them"
+      },
+      {
+        "cmd": "puddlestep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: 40 leaks on such tiles, with one tile beside it wet"
+      },
+      {
+        "cmd": "puddlestep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PuddlestepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "puddlestep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "puddlestep": true
+        },
+        "mustMatch": "\"puddlestep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "puddlestep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: blocked indoor tiles at home with two or more free tiles beside them"
+      },
+      {
+        "cmd": "puddlestep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: 40 leaks on such tiles, with one tile beside it wet"
+      },
+      {
+        "cmd": "puddlestep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PuddlestepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "puddlestep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "puddlestep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "puddlestep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "puddlestep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"puddlestep force (switch off): 40 leaks on a blocked tile, one tile beside it wet, another free: no puddle 9, puddle in a wrong place 11; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"puddlestep force (switch on): 40 leaks on a blocked tile, one tile beside it wet, another free: no puddle 9, puddle in a wrong place 11; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"puddlestep force (switch off): 40 leaks on a blocked tile, one tile beside it wet, another free: no puddle 9, puddle in a wrong place 11; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"puddlestep force (switch on): 40 leaks on a blocked tile, one tile beside it wet, another free: no puddle 9, puddle in a wrong place 11; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"puddlestep force (switch off): 40 leaks on a blocked tile, one tile beside it wet, another free: no puddle 9, puddle in a wrong place 11; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"puddlestep force (switch on): 40 leaks on a blocked tile, one tile beside it wet, another free: no puddle 9, puddle in a wrong place 11; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"puddlestep\":false": {
+        "match": [
+          "{\"puddlestep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"puddlestep\":true}"
+        ]
+      },
+      "\"puddlestep\":true": {
+        "match": [
+          "{\"puddlestep\":true}"
+        ],
+        "noMatch": [
+          "{\"puddlestep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "puddlestep result (switch off): would 112212=1, fixed 112213=0, errors 112214=0"
+        ],
+        "noMatch": [
+          "puddlestep result (switch on): would 112212=1, fixed 112213=1, errors 112214=0",
+          "puddlestep result (switch off): would 112212=0, fixed 112213=0, errors 112214=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "puddlestep result (switch on): would 112212=1, fixed 112213=1, errors 112214=0"
+        ],
+        "noMatch": [
+          "puddlestep result (switch off): would 112212=1, fixed 112213=0, errors 112214=0",
+          "puddlestep result (switch on): would 112212=1, fixed 112213=1, errors 112214=2",
+          "puddlestep result (switch on): would 112212=1, fixed 112213=0, errors 112214=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1025 +274883,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "partybreak-force",
-    "bug": "the value 40 is described as \"% chance that each object may break while party is on\", but EA multiplies the usual chance by it, on top of the wild party's factor of 3. A usual chance of 1 percent becomes 120 (docs/12190)",
-    "fix": "ts3fixes HomeEmergency.cs: partybreak (default on, EA bug fix), docs/12190",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Any use of a breakable object past its unbreakable hours, on the lot of a juice kegger: it always breaks. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112200 up). on: 'verdict: FIXED' (fixed 112201 up). errors 112202 = 0.",
-    "switches": [
-      "partybreak"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "partybreak": false
-        },
-        "mustMatch": "\"partybreak\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "partybreak_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a breakable object at home"
-      },
-      {
-        "cmd": "partybreak_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the object is used twice at each of 30 test keggers"
-      },
-      {
-        "cmd": "partybreak_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PartybreakCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "partybreak_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "partybreak": true
-        },
-        "mustMatch": "\"partybreak\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "partybreak_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a breakable object at home"
-      },
-      {
-        "cmd": "partybreak_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the object is used twice at each of 30 test keggers"
-      },
-      {
-        "cmd": "partybreak_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PartybreakCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "partybreak_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "partybreak": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "partybreak": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "partybreak_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"partybreak force (switch off): one object at 30 keggers: broke at the first use 30 of 30, at the second use 30 of 30; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"partybreak force (switch on): one object at 30 keggers: broke at the first use 30 of 30, at the second use 30 of 30; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"partybreak force (switch off): one object at 30 keggers: broke at the first use 30 of 30, at the second use 30 of 30; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"partybreak force (switch on): one object at 30 keggers: broke at the first use 30 of 30, at the second use 30 of 30; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"partybreak force (switch off): one object at 30 keggers: broke at the first use 30 of 30, at the second use 30 of 30; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"partybreak force (switch on): one object at 30 keggers: broke at the first use 30 of 30, at the second use 30 of 30; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"partybreak\":false": {
-        "match": [
-          "{\"partybreak\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"partybreak\":true}"
-        ]
-      },
-      "\"partybreak\":true": {
-        "match": [
-          "{\"partybreak\":true}"
-        ],
-        "noMatch": [
-          "{\"partybreak\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "partybreak result (switch off): would 112200=1, fixed 112201=0, errors 112202=0"
-        ],
-        "noMatch": [
-          "partybreak result (switch on): would 112200=1, fixed 112201=1, errors 112202=0",
-          "partybreak result (switch off): would 112200=0, fixed 112201=0, errors 112202=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "partybreak result (switch on): would 112200=1, fixed 112201=1, errors 112202=0"
-        ],
-        "noMatch": [
-          "partybreak result (switch off): would 112200=1, fixed 112201=0, errors 112202=0",
-          "partybreak result (switch on): would 112200=1, fixed 112201=1, errors 112202=2",
-          "partybreak result (switch on): would 112200=1, fixed 112201=0, errors 112202=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "malepregsafe-force",
-    "bug": "EA spares pregnant Sims, but looks only for the pregnancy record. A man after an abduction has only the moodlet. EA's cold and heat test, a few lines below the hunger test, does look for the moodlet (docs/12190)",
-    "fix": "ts3fixes HomeEmergency.cs: malepregsafe (default on, EA bug fix), docs/12190",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A man carries an alien baby and starves, dies of thirst, drowns or is electrocuted. The baby is lost with him. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112203 up). on: 'verdict: FIXED' (fixed 112204 up). errors 112205 = 0.",
-    "switches": [
-      "malepregsafe"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "malepregsafe": false
-        },
-        "mustMatch": "\"malepregsafe\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "malepregsafe_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "off arm: an adult man who can be killed"
-      },
-      {
-        "cmd": "malepregsafe_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: he gets the pregnancy moodlet and EA's own test before every death is asked"
-      },
-      {
-        "cmd": "malepregsafe_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MalepregsafeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "malepregsafe_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "malepregsafe": true
-        },
-        "mustMatch": "\"malepregsafe\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "malepregsafe_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "on arm: an adult man who can be killed"
-      },
-      {
-        "cmd": "malepregsafe_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: he gets the pregnancy moodlet and EA's own test before every death is asked"
-      },
-      {
-        "cmd": "malepregsafe_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MalepregsafeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "malepregsafe_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "malepregsafe": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "malepregsafe": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "malepregsafe_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"malepregsafe force (switch off): a man who carries a baby: can be killed True, hunger at the end not asked; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"malepregsafe force (switch on): a man who carries a baby: can be killed True, hunger at the end not asked; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"malepregsafe force (switch off): a man who carries a baby: can be killed True, hunger at the end not asked; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"malepregsafe force (switch on): a man who carries a baby: can be killed True, hunger at the end not asked; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"malepregsafe force (switch off): a man who carries a baby: can be killed True, hunger at the end not asked; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"malepregsafe force (switch on): a man who carries a baby: can be killed True, hunger at the end not asked; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"malepregsafe\":false": {
-        "match": [
-          "{\"malepregsafe\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"malepregsafe\":true}"
-        ]
-      },
-      "\"malepregsafe\":true": {
-        "match": [
-          "{\"malepregsafe\":true}"
-        ],
-        "noMatch": [
-          "{\"malepregsafe\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "malepregsafe result (switch off): would 112203=1, fixed 112204=0, errors 112205=0"
-        ],
-        "noMatch": [
-          "malepregsafe result (switch on): would 112203=1, fixed 112204=1, errors 112205=0",
-          "malepregsafe result (switch off): would 112203=0, fixed 112204=0, errors 112205=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "malepregsafe result (switch on): would 112203=1, fixed 112204=1, errors 112205=0"
-        ],
-        "noMatch": [
-          "malepregsafe result (switch off): would 112203=1, fixed 112204=0, errors 112205=0",
-          "malepregsafe result (switch on): would 112203=1, fixed 112204=1, errors 112205=2",
-          "malepregsafe result (switch on): would 112203=1, fixed 112204=0, errors 112205=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "stuffback-force",
-    "bug": "the burglar gives the moodlet to the whole household for each item. When he is caught, the goods go to the family inventory and nobody takes the moodlet off. EA's two other ways to give back stolen things do (docs/12190)",
-    "fix": "ts3fixes HomeEmergency.cs: stuffback (default on, EA bug fix), docs/12190",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The burglar is caught by the police, by a pet or by a Sim, and the goods are returned. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112206 up). on: 'verdict: FIXED' (fixed 112207 up). errors 112208 = 0.",
-    "switches": [
-      "stuffback"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stuffback": false
-        },
-        "mustMatch": "\"stuffback\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "stuffback_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim, without the moodlet"
-      },
-      {
-        "cmd": "stuffback_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the goods of a test burglar are returned three times: all of them, after another thief, and with one missing"
-      },
-      {
-        "cmd": "stuffback_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StuffbackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stuffback_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stuffback": true
-        },
-        "mustMatch": "\"stuffback\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "stuffback_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim, without the moodlet"
-      },
-      {
-        "cmd": "stuffback_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the goods of a test burglar are returned three times: all of them, after another thief, and with one missing"
-      },
-      {
-        "cmd": "stuffback_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StuffbackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stuffback_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stuffback": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "stuffback": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "stuffback_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"stuffback force (switch off): everything the burglar took is back: moodlet still there True; another thief: stays True; one thing is missing: stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stuffback force (switch on): everything the burglar took is back: moodlet still there True; another thief: stays True; one thing is missing: stays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"stuffback force (switch off): everything the burglar took is back: moodlet still there True; another thief: stays True; one thing is missing: stays True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"stuffback force (switch on): everything the burglar took is back: moodlet still there True; another thief: stays True; one thing is missing: stays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stuffback force (switch off): everything the burglar took is back: moodlet still there True; another thief: stays True; one thing is missing: stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"stuffback force (switch on): everything the burglar took is back: moodlet still there True; another thief: stays True; one thing is missing: stays True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"stuffback\":false": {
-        "match": [
-          "{\"stuffback\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"stuffback\":true}"
-        ]
-      },
-      "\"stuffback\":true": {
-        "match": [
-          "{\"stuffback\":true}"
-        ],
-        "noMatch": [
-          "{\"stuffback\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "stuffback result (switch off): would 112206=1, fixed 112207=0, errors 112208=0"
-        ],
-        "noMatch": [
-          "stuffback result (switch on): would 112206=1, fixed 112207=1, errors 112208=0",
-          "stuffback result (switch off): would 112206=0, fixed 112207=0, errors 112208=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "stuffback result (switch on): would 112206=1, fixed 112207=1, errors 112208=0"
-        ],
-        "noMatch": [
-          "stuffback result (switch off): would 112206=1, fixed 112207=0, errors 112208=0",
-          "stuffback result (switch on): would 112206=1, fixed 112207=1, errors 112208=2",
-          "stuffback result (switch on): would 112206=1, fixed 112207=0, errors 112208=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "stolenputback-force",
-    "bug": "the goods only go to the family inventory, up to ten pieces, and the player has to put each one back by hand (docs/12190)",
-    "fix": "ts3fixes HomeEmergency.cs: stolenputback (default off), docs/12190",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The burglar is caught after he took something. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112209 up). on: 'verdict: FIXED' (fixed 112210 up). errors 112211 = 0.",
-    "switches": [
-      "stolenputback"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stolenputback": false
-        },
-        "mustMatch": "\"stolenputback\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "stolenputback_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a guitar on the floor and a laptop on a table or counter at home"
-      },
-      {
-        "cmd": "stolenputback_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: both are taken the way the burglar does it and returned; then once more with the place on the table taken"
-      },
-      {
-        "cmd": "stolenputback_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StolenputbackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stolenputback_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stolenputback": true
-        },
-        "mustMatch": "\"stolenputback\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "stolenputback_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a guitar on the floor and a laptop on a table or counter at home"
-      },
-      {
-        "cmd": "stolenputback_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: both are taken the way the burglar does it and returned; then once more with the place on the table taken"
-      },
-      {
-        "cmd": "stolenputback_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StolenputbackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stolenputback_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stolenputback": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "stolenputback": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "stolenputback_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"stolenputback force (switch off): goods are returned: on the floor again False, on the table again False, in the family inventory True; place taken meanwhile: not tried; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stolenputback force (switch on): goods are returned: on the floor again False, on the table again False, in the family inventory True; place taken meanwhile: not tried; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"stolenputback force (switch off): goods are returned: on the floor again False, on the table again False, in the family inventory True; place taken meanwhile: not tried; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"stolenputback force (switch on): goods are returned: on the floor again False, on the table again False, in the family inventory True; place taken meanwhile: not tried; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stolenputback force (switch off): goods are returned: on the floor again False, on the table again False, in the family inventory True; place taken meanwhile: not tried; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"stolenputback force (switch on): goods are returned: on the floor again False, on the table again False, in the family inventory True; place taken meanwhile: not tried; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"stolenputback\":false": {
-        "match": [
-          "{\"stolenputback\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"stolenputback\":true}"
-        ]
-      },
-      "\"stolenputback\":true": {
-        "match": [
-          "{\"stolenputback\":true}"
-        ],
-        "noMatch": [
-          "{\"stolenputback\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "stolenputback result (switch off): would 112209=1, fixed 112210=0, errors 112211=0"
-        ],
-        "noMatch": [
-          "stolenputback result (switch on): would 112209=1, fixed 112210=1, errors 112211=0",
-          "stolenputback result (switch off): would 112209=0, fixed 112210=0, errors 112211=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "stolenputback result (switch on): would 112209=1, fixed 112210=1, errors 112211=0"
-        ],
-        "noMatch": [
-          "stolenputback result (switch off): would 112209=1, fixed 112210=0, errors 112211=0",
-          "stolenputback result (switch on): would 112209=1, fixed 112210=1, errors 112211=2",
-          "stolenputback result (switch on): would 112209=1, fixed 112210=0, errors 112211=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "puddlestep-force",
-    "bug": "when the tile cannot hold water, EA steps to a tile beside it, and when that one is no use it tries the next direction from there and not from the first tile. The case of a full tile, just above, steps back (docs/12190)",
-    "fix": "ts3fixes HomeEmergency.cs: puddlestep (default on, EA bug fix), docs/12190",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A leak under or behind furniture, when the first tile tried is wet or blocked: the water lands off to one side or no puddle comes. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112212 up). on: 'verdict: FIXED' (fixed 112213 up). errors 112214 = 0.",
-    "switches": [
-      "puddlestep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "puddlestep": false
-        },
-        "mustMatch": "\"puddlestep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "puddlestep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: blocked indoor tiles at home with two or more free tiles beside them"
-      },
-      {
-        "cmd": "puddlestep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: 40 leaks on such tiles, with one tile beside it wet"
-      },
-      {
-        "cmd": "puddlestep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PuddlestepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "puddlestep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "puddlestep": true
-        },
-        "mustMatch": "\"puddlestep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "puddlestep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: blocked indoor tiles at home with two or more free tiles beside them"
-      },
-      {
-        "cmd": "puddlestep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: 40 leaks on such tiles, with one tile beside it wet"
-      },
-      {
-        "cmd": "puddlestep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PuddlestepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "puddlestep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "puddlestep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "puddlestep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "puddlestep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"puddlestep force (switch off): 40 leaks on a blocked tile, one tile beside it wet, another free: no puddle 9, puddle in a wrong place 11; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"puddlestep force (switch on): 40 leaks on a blocked tile, one tile beside it wet, another free: no puddle 9, puddle in a wrong place 11; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"puddlestep force (switch off): 40 leaks on a blocked tile, one tile beside it wet, another free: no puddle 9, puddle in a wrong place 11; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"puddlestep force (switch on): 40 leaks on a blocked tile, one tile beside it wet, another free: no puddle 9, puddle in a wrong place 11; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"puddlestep force (switch off): 40 leaks on a blocked tile, one tile beside it wet, another free: no puddle 9, puddle in a wrong place 11; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"puddlestep force (switch on): 40 leaks on a blocked tile, one tile beside it wet, another free: no puddle 9, puddle in a wrong place 11; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"puddlestep\":false": {
-        "match": [
-          "{\"puddlestep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"puddlestep\":true}"
-        ]
-      },
-      "\"puddlestep\":true": {
-        "match": [
-          "{\"puddlestep\":true}"
-        ],
-        "noMatch": [
-          "{\"puddlestep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "puddlestep result (switch off): would 112212=1, fixed 112213=0, errors 112214=0"
-        ],
-        "noMatch": [
-          "puddlestep result (switch on): would 112212=1, fixed 112213=1, errors 112214=0",
-          "puddlestep result (switch off): would 112212=0, fixed 112213=0, errors 112214=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "puddlestep result (switch on): would 112212=1, fixed 112213=1, errors 112214=0"
-        ],
-        "noMatch": [
-          "puddlestep result (switch off): would 112212=1, fixed 112213=0, errors 112214=0",
-          "puddlestep result (switch on): would 112212=1, fixed 112213=1, errors 112214=2",
-          "puddlestep result (switch on): would 112212=1, fixed 112213=0, errors 112214=0"
-        ]
-      }
-    }
   }
 ]
