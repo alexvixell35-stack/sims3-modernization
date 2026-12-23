@@ -1785,3 +1785,8 @@ RabbitHoleHook.OutsideHook,RabbitHole,RouteOutside,Fixes.cs,OutsideOrig,yes,"Rab
 RpCatchHook.JigHook,PlayCatchObject.PlayCatchInteraction,CreateJig,ReachPlay.cs,JigOrig,yes,PlayCatchObject+PlayCatchInteraction::CreateJig > PlayCatchObject+PlayCatchInteraction::TryCreateJig > .. 2 .. > Simulator::Sleep,reachplay catch meeting place (docs/733),"keep, stub remap (SavedStacks.cs)"
 FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOrig,no,not recomputed (no call graph here),frontroomonce (docs/737; swapped only when on at load),keep
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
+HfdPercentHook.Hook,Easel,GetPercentComplete,HalfDone.cs,Orig,no,read from code: arithmetic only,HalfDone,keep
+HfdRemainHook.Hook,Easel,GetPaintTimeRemaining,HalfDone.cs,Orig,no,read from code: arithmetic only,HalfDone,keep
+HfdNaniteHook.Hook,BotMakingStation.CreateNanites,Cleanup,HalfDone.cs,Orig,no,read from code: stops effects and EA's clean-up,HalfDone,keep
+HfdChipHook.Hook,BotMakingStation.CreateTraitChip,Cleanup,HalfDone.cs,Orig,no,read from code: stops effects and EA's clean-up,HalfDone,keep
+HfdRoutineHook.Hook,RoutineMachine,UpdateGeometry,HalfDone.cs,Orig,no,read from code: sets the look only,HalfDone,keep

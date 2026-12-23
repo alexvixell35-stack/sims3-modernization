@@ -270679,6 +270679,970 @@
     ]
   },
   {
+    "id": "karaokeupgrade-force",
+    "bug": "the synthesizer upgrade of a karaoke machine is finished by cancelling it after 15 minutes (docs/12339)",
+    "fix": "ts3fixes HalfDone.cs: karaokeupgrade (default on, EA bug fix), docs/12339",
+    "save": "Baseline-BP-Spring",
+    "note": "The test: the other upgrade cancelled (control), the synthesizer upgrade cancelled after 20 minutes, one that stood at 50 % cancelled again. Needs Late Night. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117591 up). on: 'verdict: FIXED' (117592 up).",
+    "switches": [
+      "karaokeupgrade"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HalfDoneCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; synthesizer upgrade 240 minutes, bad failure 50; verdict: OK",
+        "note": "every hook is in, the shipped numbers are loaded"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokeupgrade": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"karaokeupgrade\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "karaokeupgrade_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "karaokeupgrade_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: the other upgrade cancelled (control), the synthesizer upgrade cancelled after 20 minutes, one that stood at 50 % cancelled again"
+      },
+      {
+        "cmd": "karaokeupgrade_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "karaokeupgrade force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HalfDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "karaokeupgrade result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "karaokeupgrade_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokeupgrade": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"karaokeupgrade\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "karaokeupgrade_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "karaokeupgrade_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: the other upgrade cancelled (control), the synthesizer upgrade cancelled after 20 minutes, one that stood at 50 % cancelled again"
+      },
+      {
+        "cmd": "karaokeupgrade_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "karaokeupgrade force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HalfDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "karaokeupgrade result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "karaokeupgrade_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokeupgrade": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "karaokeupgrade_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"karaokeupgrade\":false": {
+        "match": [
+          "{\"karaokeupgrade\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"karaokeupgrade\":true}"
+        ]
+      },
+      "\"karaokeupgrade\":true": {
+        "match": [
+          "{\"karaokeupgrade\":true}"
+        ],
+        "noMatch": [
+          "{\"karaokeupgrade\":false}"
+        ]
+      },
+      "karaokeupgrade force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"karaokeupgrade force (switch off): cancelled after 20 of 240 minutes: upgrade finished; one started before, at 50 %, cancelled after 11.5 minutes: upgrade finished; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"karaokeupgrade force (switch off): cancelled after 20 of 240 minutes: upgrade finished; one started before, at 50 %, cancelled after 11.5 minutes: upgrade finished; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"karaokeupgrade force (switch on): cancelled after 20 of 240 minutes: 8 %; one started before, at 50 %, cancelled after 11.5 minutes: 54 %; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "karaokeupgrade force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"karaokeupgrade force (switch on): cancelled after 20 of 240 minutes: 8 %; one started before, at 50 %, cancelled after 11.5 minutes: 54 %; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"karaokeupgrade force (switch on): cancelled after 20 of 240 minutes: upgrade finished; one started before, at 50 %, cancelled after 11.5 minutes: upgrade finished; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"karaokeupgrade force (switch off): cancelled after 20 of 240 minutes: upgrade finished; one started before, at 50 %, cancelled after 11.5 minutes: upgrade finished; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "karaokeupgrade result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"karaokeupgrade result (switch off): would 117591=1, fixed 117592=0, errors 117593=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"karaokeupgrade result (switch off): would 117591=0, fixed 117592=0, errors 117593=0\"}",
+          "{\"result\": \"karaokeupgrade result (switch on): would 117591=1, fixed 117592=0, errors 117593=0\"}"
+        ]
+      },
+      "karaokeupgrade result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"karaokeupgrade result (switch on): would 117591=0, fixed 117592=1, errors 117593=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"karaokeupgrade result (switch on): would 117591=0, fixed 117592=0, errors 117593=0\"}",
+          "{\"result\": \"karaokeupgrade result (switch off): would 117591=0, fixed 117592=1, errors 117593=0\"}"
+        ]
+      },
+      "hooks missing: none; synthesizer upgrade 240 minutes, bad failure 50; verdict: OK": {
+        "match": [
+          "halfdone check: hooks missing: none; synthesizer upgrade 240 minutes, bad failure 50; verdict: OK"
+        ],
+        "noMatch": [
+          "halfdone check: hooks missing: HfdChipHook; synthesizer upgrade 240 minutes, bad failure 50; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "paintingstuck-force",
+    "bug": "a started picture can't be finished once the painter's speed has changed (docs/12339)",
+    "fix": "ts3fixes HalfDone.cs: paintingstuck (default on, EA bug fix), docs/12339",
+    "save": "Baseline-BP-Spring",
+    "note": "The test: the speed unchanged (control), a Brushmaster since 60 % of the picture, then a speed lost 3 minutes before the end. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117594 up). on: 'verdict: FIXED' (117595 up).",
+    "switches": [
+      "paintingstuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HalfDoneCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; synthesizer upgrade 240 minutes, bad failure 50; verdict: OK",
+        "note": "every hook is in, the shipped numbers are loaded"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paintingstuck": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"paintingstuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "paintingstuck_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "paintingstuck_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: the speed unchanged (control), a Brushmaster since 60 % of the picture, then a speed lost 3 minutes before the end"
+      },
+      {
+        "cmd": "paintingstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "paintingstuck force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HalfDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "paintingstuck result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "paintingstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paintingstuck": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"paintingstuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "paintingstuck_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "paintingstuck_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: the speed unchanged (control), a Brushmaster since 60 % of the picture, then a speed lost 3 minutes before the end"
+      },
+      {
+        "cmd": "paintingstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "paintingstuck force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HalfDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "paintingstuck result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "paintingstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "paintingstuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "paintingstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"paintingstuck\":false": {
+        "match": [
+          "{\"paintingstuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"paintingstuck\":true}"
+        ]
+      },
+      "\"paintingstuck\":true": {
+        "match": [
+          "{\"paintingstuck\":true}"
+        ],
+        "noMatch": [
+          "{\"paintingstuck\":false}"
+        ]
+      },
+      "paintingstuck force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"paintingstuck force (switch off): Brushmaster at 60 %: stops by himself, not finished; speed lost 3 minutes before the end: finished, order still going after 25 minutes; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"paintingstuck force (switch off): Brushmaster at 60 %: stops by himself, not finished; speed lost 3 minutes before the end: finished, order still going after 25 minutes; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"paintingstuck force (switch on): Brushmaster at 60 %: paints on, finished; speed lost 3 minutes before the end: finished, order done after 25 minutes; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "paintingstuck force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"paintingstuck force (switch on): Brushmaster at 60 %: paints on, finished; speed lost 3 minutes before the end: finished, order done after 25 minutes; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"paintingstuck force (switch on): Brushmaster at 60 %: stops by himself, not finished; speed lost 3 minutes before the end: finished, order still going after 25 minutes; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"paintingstuck force (switch off): Brushmaster at 60 %: stops by himself, not finished; speed lost 3 minutes before the end: finished, order still going after 25 minutes; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "paintingstuck result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"paintingstuck result (switch off): would 117594=1, fixed 117595=0, errors 117596=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"paintingstuck result (switch off): would 117594=0, fixed 117595=0, errors 117596=0\"}",
+          "{\"result\": \"paintingstuck result (switch on): would 117594=1, fixed 117595=0, errors 117596=0\"}"
+        ]
+      },
+      "paintingstuck result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"paintingstuck result (switch on): would 117594=0, fixed 117595=1, errors 117596=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"paintingstuck result (switch on): would 117594=0, fixed 117595=0, errors 117596=0\"}",
+          "{\"result\": \"paintingstuck result (switch off): would 117594=0, fixed 117595=1, errors 117596=0\"}"
+        ]
+      },
+      "hooks missing: none; synthesizer upgrade 240 minutes, bad failure 50; verdict: OK": {
+        "match": [
+          "halfdone check: hooks missing: none; synthesizer upgrade 240 minutes, bad failure 50; verdict: OK"
+        ],
+        "noMatch": [
+          "halfdone check: hooks missing: HfdChipHook; synthesizer upgrade 240 minutes, bad failure 50; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botstationoff-force",
+    "bug": "the bot making station stays switched on after a cancelled nanite (docs/12339)",
+    "fix": "ts3fixes HalfDone.cs: botstationoff (default on, EA bug fix), docs/12339",
+    "save": "Baseline-BP-Spring",
+    "note": "The test: a nanite worked on to the end (control), then a cancelled one. Needs Into the Future. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117597 up). on: 'verdict: FIXED' (117598 up).",
+    "switches": [
+      "botstationoff"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HalfDoneCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; synthesizer upgrade 240 minutes, bad failure 50; verdict: OK",
+        "note": "every hook is in, the shipped numbers are loaded"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationoff": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"botstationoff\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botstationoff_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "botstationoff_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a nanite worked on to the end (control), then a cancelled one"
+      },
+      {
+        "cmd": "botstationoff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "botstationoff force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HalfDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "botstationoff result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botstationoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationoff": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"botstationoff\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botstationoff_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "botstationoff_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a nanite worked on to the end (control), then a cancelled one"
+      },
+      {
+        "cmd": "botstationoff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "botstationoff force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HalfDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "botstationoff result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botstationoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationoff": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botstationoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"botstationoff\":false": {
+        "match": [
+          "{\"botstationoff\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botstationoff\":true}"
+        ]
+      },
+      "\"botstationoff\":true": {
+        "match": [
+          "{\"botstationoff\":true}"
+        ],
+        "noMatch": [
+          "{\"botstationoff\":false}"
+        ]
+      },
+      "botstationoff force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"botstationoff force (switch off): nanite cancelled, station free: left on; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botstationoff force (switch off): nanite cancelled, station free: left on; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"botstationoff force (switch on): nanite cancelled, station free: switched off; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "botstationoff force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"botstationoff force (switch on): nanite cancelled, station free: switched off; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botstationoff force (switch on): nanite cancelled, station free: left on; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"botstationoff force (switch off): nanite cancelled, station free: left on; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "botstationoff result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"botstationoff result (switch off): would 117597=1, fixed 117598=0, errors 117599=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"botstationoff result (switch off): would 117597=0, fixed 117598=0, errors 117599=0\"}",
+          "{\"result\": \"botstationoff result (switch on): would 117597=1, fixed 117598=0, errors 117599=0\"}"
+        ]
+      },
+      "botstationoff result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"botstationoff result (switch on): would 117597=0, fixed 117598=1, errors 117599=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"botstationoff result (switch on): would 117597=0, fixed 117598=0, errors 117599=0\"}",
+          "{\"result\": \"botstationoff result (switch off): would 117597=0, fixed 117598=1, errors 117599=0\"}"
+        ]
+      },
+      "hooks missing: none; synthesizer upgrade 240 minutes, bad failure 50; verdict: OK": {
+        "match": [
+          "halfdone check: hooks missing: none; synthesizer upgrade 240 minutes, bad failure 50; verdict: OK"
+        ],
+        "noMatch": [
+          "halfdone check: hooks missing: HfdChipHook; synthesizer upgrade 240 minutes, bad failure 50; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "routineupgrade-force",
+    "bug": "the Store's routine machine breaks although its upgrade was cancelled (docs/12339)",
+    "fix": "ts3fixes HalfDone.cs: routineupgrade (default on, EA bug fix), docs/12339",
+    "save": "Baseline-BP-Spring",
+    "note": "The test: a failure that was due (control), then an attempt cancelled before its failure. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117600 up). on: 'verdict: FIXED' (117601 up).",
+    "switches": [
+      "routineupgrade"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HalfDoneCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; synthesizer upgrade 240 minutes, bad failure 50; verdict: OK",
+        "note": "every hook is in, the shipped numbers are loaded"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routineupgrade": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"routineupgrade\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "routineupgrade_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "routineupgrade_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a failure that was due (control), then an attempt cancelled before its failure"
+      },
+      {
+        "cmd": "routineupgrade_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "routineupgrade force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HalfDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "routineupgrade result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "routineupgrade_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routineupgrade": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"routineupgrade\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "routineupgrade_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "routineupgrade_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a failure that was due (control), then an attempt cancelled before its failure"
+      },
+      {
+        "cmd": "routineupgrade_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "routineupgrade force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HalfDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "routineupgrade result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "routineupgrade_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "routineupgrade": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "routineupgrade_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"routineupgrade\":false": {
+        "match": [
+          "{\"routineupgrade\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"routineupgrade\":true}"
+        ]
+      },
+      "\"routineupgrade\":true": {
+        "match": [
+          "{\"routineupgrade\":true}"
+        ],
+        "noMatch": [
+          "{\"routineupgrade\":false}"
+        ]
+      },
+      "routineupgrade force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"routineupgrade force (switch off): upgrade cancelled after 6 of 320 minutes: machine broken, 1 % kept; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"routineupgrade force (switch off): upgrade cancelled after 6 of 320 minutes: machine broken, 1 % kept; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"routineupgrade force (switch on): upgrade cancelled after 6 of 320 minutes: machine whole, 1 % kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "routineupgrade force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"routineupgrade force (switch on): upgrade cancelled after 6 of 320 minutes: machine whole, 1 % kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"routineupgrade force (switch on): upgrade cancelled after 6 of 320 minutes: machine broken, 1 % kept; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"routineupgrade force (switch off): upgrade cancelled after 6 of 320 minutes: machine broken, 1 % kept; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "routineupgrade result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"routineupgrade result (switch off): would 117600=1, fixed 117601=0, errors 117602=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"routineupgrade result (switch off): would 117600=0, fixed 117601=0, errors 117602=0\"}",
+          "{\"result\": \"routineupgrade result (switch on): would 117600=1, fixed 117601=0, errors 117602=0\"}"
+        ]
+      },
+      "routineupgrade result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"routineupgrade result (switch on): would 117600=0, fixed 117601=1, errors 117602=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"routineupgrade result (switch on): would 117600=0, fixed 117601=0, errors 117602=0\"}",
+          "{\"result\": \"routineupgrade result (switch off): would 117600=0, fixed 117601=1, errors 117602=0\"}"
+        ]
+      },
+      "hooks missing: none; synthesizer upgrade 240 minutes, bad failure 50; verdict: OK": {
+        "match": [
+          "halfdone check: hooks missing: none; synthesizer upgrade 240 minutes, bad failure 50; verdict: OK"
+        ],
+        "noMatch": [
+          "halfdone check: hooks missing: HfdChipHook; synthesizer upgrade 240 minutes, bad failure 50; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+karaokeupgrade_force,ForceHalfDoneHandlers,Live,"none (forced repro, test set-up): a karaoke machine at a resident's home; undo removes it",stress,,handler,live
+paintingstuck_force,ForceHalfDoneHandlers,Live,"none (forced repro, test set-up): two easels at a resident's home; undo removes it",stress,,handler,live
+botstationoff_force,ForceHalfDoneHandlers,Live,"none (forced repro, test set-up): a bot making station at a resident's home; undo removes it",stress,,handler,live
+routineupgrade_force,ForceHalfDoneHandlers,Live,"none (forced repro, test set-up): the class of the routine machine on a toy's body at a resident's home; undo removes it",stress,,handler,live
