@@ -270679,6 +270679,887 @@
     ]
   },
   {
+    "id": "autguard-check",
+    "bug": "docs/938: AutonomyManager.Simulate catches only ResetException, outside its loop, so any other exception from a search (meta, situation, solo pairs, the pick, the push) ends the manager task and every queued Sim stops running autonomy; only the local commodity loop catches a throwing pair, so one throwing pair elsewhere ends the Sim's whole search (it picks nothing)",
+    "fix": "ts3fixes autmgrguard / autpairguard / autpairguardhh (AutGuard.cs): Autonomy.TryFindBestAction catches a non-reset exception and frees the search's candidates; the shared pair hook catches a throwing pair and keeps (actor, pair) in a throw memo so later calls by that actor skip it while the rest of the lot keeps the interaction (EA's local catch drops it for every Sim on the lot); 6060 search catches, 6061 pair catches, 6062 memo skips",
+    "save": "any world (pure check)",
+    "note": "Forced. AutGuardCheck run scores one pair whose test throws (our own throwing definition, target the NPC itself) on an NPC's autonomy, scores it again, then runs the TryFindBestAction hook with one injected throw. Nothing is queued; the pair is dropped from the memo afterwards.",
+    "expect": "off: 'verdict: BROKEN' (both throw out). on: 'verdict: FIXED' (pair caught, then skipped for that NPC, other npc kept; manager search caught); 'autpairguard:' and 'autmgrguard:' log lines",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autmgrguard": false,
+          "autpairguard": false,
+          "autpairguardhh": false
+        },
+        "waitS": 1,
+        "note": "off first"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autmgrguard": true,
+          "autpairguard": true,
+          "autpairguardhh": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autmgrguard": false,
+          "autpairguard": false,
+          "autpairguardhh": false
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autmgrguard": false,
+          "autpairguard": false,
+          "autpairguardhh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "autmgrguard-force",
+    "bug": "docs/938: AutonomyManager.Simulate catches only ResetException, outside its while (true): any other exception from one Sim's search ends the manager task, so every queued Sim stops running managed autonomy for the session",
+    "fix": "ts3fixes autmgrguard (AutGuard.cs): the Autonomy.TryFindBestAction hook catches a non-reset exception, logs it, runs ClearScoring and ClearSearchType and returns as a search that found nothing; counters 26050 would, 6060 fixed, 6066 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Forced. Case trace: TryFindBestAction's only caller is AutonomyManager.Simulate (one Threaded task, try { while (true) { ...TryFindBestAction()... } } catch (ResetException)); ScriptProxy.Simulate resets and rethrows any other exception, so the task ends and there is no fallback. The check calls the hooked TryFindBestAction for an NPC with one throw injected at the hook's top (where an exception from the meta phase, situation/solo pairs, the pick or the push would surface); the check is the caller, so the off arm does not end the real manager task. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN', would 26050 >= 1. on: 'verdict: FIXED', fixed 6060 >= 1. errors 6066 = 0",
+    "switches": [
+      "autmgrguard"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "clock running (task loops and sim-minute sleeps)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autmgrguard": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"autmgrguard\":false",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "mgr"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "autmgrguard force \\(switch off\\).*verdict: BROKEN",
+        "note": "an NPC manager search (Autonomy.TryFindBestAction hook) with one injected throw: EA lets it out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "autmgrguard result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autmgrguard": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"autmgrguard\":true",
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "mgr"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "autmgrguard force \\(switch on\\).*verdict: FIXED",
+        "note": "same, the guard catches it and runs ClearScoring / ClearSearchType"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "autmgrguard result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autmgrguard": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"autmgrguard\":false",
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autmgrguard": false
+        }
+      }
+    ],
+    "regexCases": {
+      "autmgrguard force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "autmgrguard force (switch off): npc Gus Stark, manager search threw InvalidOperationException, deltas would 1 fixed 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "autmgrguard force (switch on): npc Gus Stark, manager search caught, deltas would 0 fixed 1; verdict: FIXED",
+          "autmgrguard force (switch off): npc X, manager search hook not run, deltas would 0 fixed 0; verdict: NOBUG"
+        ]
+      },
+      "autmgrguard force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "autmgrguard force (switch on): npc Gus Stark, manager search caught, deltas would 0 fixed 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "autmgrguard force (switch off): npc Gus Stark, manager search threw InvalidOperationException, deltas would 1 fixed 0; verdict: BROKEN",
+          "autmgrguard force (switch on): npc X, manager search no throw; verdict: NOBUG"
+        ]
+      },
+      "autmgrguard result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "autmgrguard result (switch off): would 26050=1, fixed 6060=0, errors 6066=0"
+        ],
+        "noMatch": [
+          "autmgrguard result (switch off): would 26050=0, fixed 6060=0, errors 6066=0",
+          "autmgrguard result (switch on): would 26050=0, fixed 6060=1, errors 6066=0"
+        ]
+      },
+      "autmgrguard result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "autmgrguard result (switch on): would 26050=1, fixed 6060=1, errors 6066=0"
+        ],
+        "noMatch": [
+          "autmgrguard result (switch on): would 26050=1, fixed 6060=0, errors 6066=0",
+          "autmgrguard result (switch on): would 26050=1, fixed 6060=1, errors 6066=2",
+          "autmgrguard result (switch off): would 26050=1, fixed 6060=0, errors 6066=0"
+        ]
+      },
+      "\"autmgrguard\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"autmgrguard\":false,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"autmgrguard\":true,\"zz\":1}"
+        ]
+      },
+      "\"autmgrguard\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"autmgrguard\":true,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"autmgrguard\":false,\"zz\":1}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "autpairguard-force",
+    "bug": "docs/938: only the local commodity loop (ScoreInteractionsForCommodity) catches a throwing pair; meta objects, GoHome/StayHome/GoOutToYard, situation and solo pairs call CalculateScoreAndAddToCandidates with no handler, so one throwing pair ends the whole search (the Sim picks nothing, every search); EA's own local catch drops the pair from the lot map for every Sim",
+    "fix": "ts3fixes autpairguard (NPCs) / autpairguardhh (household and selected Sims) (AutGuard.cs, ArmPairHook): the pair's exception is caught, (actor, pair) goes into a throw memo, later calls by that actor skip it, other Sims keep it; counters 26051/26052 would, 6061 fixed (26053 household part), 6062 skips, 6066 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Forced. Case trace: Autonomy.CalculateScoreAndAddToCandidates runs the definition's Test; with no handler in the meta/situation/solo callers the exception leaves the search (EA has no retry), and in the local commodity loop EA catches it and calls RemoveInteractionForObject (pair gone for the lot). The check builds a pair of our own definition whose Test throws (target: the actor) and calls the hooked CalculateScoreAndAddToCandidates twice for one NPC and one household Sim, as those callers do; nothing is queued and the memo entry is dropped after each call. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (npc and household), would 26051 / 26052 >= 1. on: 'verdict: FIXED' (caught, skipped the second time, other npc kept), fixed 6061 / 26053 >= 1. errors 6066 = 0",
+    "switches": [
+      "autpairguard",
+      "autpairguardhh"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "clock running (task loops and sim-minute sleeps)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autpairguard": false,
+          "autpairguardhh": false
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"autpairguard\":false)(?=.*\"autpairguardhh\":false)",
+        "note": "off arm: EA path for NPCs and household Sims"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "pair"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "autpairguard force \\(switch off\\): npc .*verdict: BROKEN",
+        "note": "an NPC scores our throwing pair twice through CalculateScoreAndAddToCandidates: EA lets both throws out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "pairhh"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "autpairguardhh force \\(switch off\\): household .*verdict: BROKEN",
+        "note": "the same for a household Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "autpairguard result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "autpairguardhh result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autpairguard": true,
+          "autpairguardhh": true
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"autpairguard\":true)(?=.*\"autpairguardhh\":true)",
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "pair"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "autpairguard force \\(switch on\\): npc .*verdict: FIXED",
+        "note": "caught, memoized for that NPC, skipped on the second call, another NPC keeps it"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "pairhh"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "autpairguardhh force \\(switch on\\): household .*verdict: FIXED",
+        "note": "the same for a household Sim (autpairguardhh)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "autpairguard result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "autpairguardhh result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autpairguard": false,
+          "autpairguardhh": false
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"autpairguard\":false)(?=.*\"autpairguardhh\":false)",
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autpairguard": false,
+          "autpairguardhh": false
+        }
+      }
+    ],
+    "regexCases": {
+      "autpairguard force \\(switch off\\): npc .*verdict: BROKEN": {
+        "match": [
+          "autpairguard force (switch off): npc Gus Stark, pair threw InvalidOperationException, again threw InvalidOperationException, other npc kept, deltas would 2 fixed 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "autpairguard force (switch on): npc Gus Stark, pair caught, again skipped, other npc kept, deltas would 0 fixed 1; verdict: FIXED",
+          "autpairguardhh force (switch off): household Jack Bunch, pair threw InvalidOperationException, again threw InvalidOperationException, other npc kept, deltas would 2 fixed 0; verdict: BROKEN"
+        ]
+      },
+      "autpairguardhh force \\(switch off\\): household .*verdict: BROKEN": {
+        "match": [
+          "autpairguardhh force (switch off): household Jack Bunch, pair threw InvalidOperationException, again threw InvalidOperationException, other npc kept, deltas would 2 fixed 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "autpairguardhh force (switch on): household Jack Bunch, pair caught, again skipped, other npc kept, deltas would 0 fixed 1; verdict: FIXED",
+          "autpairguard force (switch off): npc Gus Stark, pair threw InvalidOperationException, again threw InvalidOperationException, other npc kept, deltas would 2 fixed 0; verdict: BROKEN"
+        ]
+      },
+      "autpairguard force \\(switch on\\): npc .*verdict: FIXED": {
+        "match": [
+          "autpairguard force (switch on): npc Gus Stark, pair caught, again skipped, other npc kept, deltas would 0 fixed 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "autpairguard force (switch off): npc Gus Stark, pair threw InvalidOperationException, again threw InvalidOperationException, other npc kept, deltas would 2 fixed 0; verdict: BROKEN",
+          "autpairguardhh force (switch on): household Jack Bunch, pair caught, again skipped, other npc kept, deltas would 0 fixed 1; verdict: FIXED",
+          "autpairguard force (switch on): npc X, pair caught, again scored, other npc kept, deltas would 0 fixed 1; verdict: MIXED"
+        ]
+      },
+      "autpairguardhh force \\(switch on\\): household .*verdict: FIXED": {
+        "match": [
+          "autpairguardhh force (switch on): household Jack Bunch, pair caught, again skipped, other npc kept, deltas would 0 fixed 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "autpairguardhh force (switch off): household Jack Bunch, pair threw InvalidOperationException, again threw InvalidOperationException, other npc kept, deltas would 2 fixed 0; verdict: BROKEN",
+          "autpairguard force (switch on): npc Gus Stark, pair caught, again skipped, other npc kept, deltas would 0 fixed 1; verdict: FIXED"
+        ]
+      },
+      "autpairguard result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "autpairguard result (switch off): would 26051=2, fixed 6061=0, errors 6066=0, skipped 6062=0"
+        ],
+        "noMatch": [
+          "autpairguard result (switch off): would 26051=0, fixed 6061=0, errors 6066=0, skipped 6062=0",
+          "autpairguardhh result (switch off): would 26052=2, fixed 26053=0, errors 6066=0"
+        ]
+      },
+      "autpairguardhh result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "autpairguardhh result (switch off): would 26052=2, fixed 26053=0, errors 6066=0"
+        ],
+        "noMatch": [
+          "autpairguardhh result (switch off): would 26052=0, fixed 26053=0, errors 6066=0",
+          "autpairguard result (switch off): would 26051=2, fixed 6061=0, errors 6066=0, skipped 6062=0"
+        ]
+      },
+      "autpairguard result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "autpairguard result (switch on): would 26051=2, fixed 6061=1, errors 6066=0, skipped 6062=1"
+        ],
+        "noMatch": [
+          "autpairguard result (switch on): would 26051=2, fixed 6061=0, errors 6066=0, skipped 6062=0",
+          "autpairguard result (switch on): would 26051=2, fixed 6061=1, errors 6066=3, skipped 6062=1",
+          "autpairguardhh result (switch on): would 26052=2, fixed 26053=1, errors 6066=0"
+        ]
+      },
+      "autpairguardhh result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "autpairguardhh result (switch on): would 26052=2, fixed 26053=1, errors 6066=0"
+        ],
+        "noMatch": [
+          "autpairguardhh result (switch on): would 26052=2, fixed 26053=0, errors 6066=0",
+          "autpairguard result (switch on): would 26051=2, fixed 6061=1, errors 6066=0, skipped 6062=1"
+        ]
+      },
+      "^(?=.*\"autpairguard\":false)(?=.*\"autpairguardhh\":false)": {
+        "match": [
+          "{\"applied\":\"x\",\"autpairguard\":false,\"autpairguardhh\":false,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"autpairguard\":true,\"autpairguardhh\":true,\"zz\":1}"
+        ]
+      },
+      "^(?=.*\"autpairguard\":true)(?=.*\"autpairguardhh\":true)": {
+        "match": [
+          "{\"applied\":\"x\",\"autpairguard\":true,\"autpairguardhh\":true,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"autpairguard\":false,\"autpairguardhh\":false,\"zz\":1}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "taskloopguard-force",
+    "bug": "docs/938 §6: EA service tasks (RoleManagerTask, traffic, ice-cream truck, FinalizerTask, ReferenceWatchdog, UI balloons/map tags/tooltips) run try { while (true) {...} } catch (ResetException); any other exception from one item ends that system for the session",
+    "fix": "ts3fixes taskloopguard (TaskLoopGuard.cs): the Simulate hook catches a non-reset exception, sleeps 1, 2, 4 ... 60 sim-minutes and runs the loop again, gives up after 10 throws on one task; counters 26054 would, 6093-6095/6097 fixed, 6098 gave up, 6066 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Forced on EA's own FinalizerTask loop (the one service loop whose items can be queued from script). Case trace: FinalizerTask.Simulate is while (true) { mQueue.DisposeAll(); Sleep(30) } in a try that catches ResetException only; DisposeAll swaps the list and calls Dispose on each item with no handler, so one throwing Dispose leaves Simulate; ScriptProxy resets and rethrows, the task ends and nothing restarts it (StaticInitialize runs once). The marker queued after the throw shows whether the loop still runs. The off arm ends the real FinalizerTask; the restore step puts a new one on the old queue. Partial case: the other loops (roles, traffic, ice cream, watchdog, UI) share the same hook body and policy; their items cannot be poisoned from script without a broken mod. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN', would 26054 >= 1. on: 'verdict: FIXED', fixed 6093-6097 >= 1. errors 6066 = 0",
+    "switches": [
+      "taskloopguard"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "clock running (task loops and sim-minute sleeps)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "taskloopguard": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"taskloopguard\":false",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "finalizer"
+          ]
+        },
+        "waitS": 4,
+        "note": "queue one IDisposable whose Dispose throws on EA's FinalizerTask (DelayFinalization); its DisposeAll pass throws"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 6,
+        "note": "queue a marker after the throw"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "finalizerread"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "taskloopguard force \\(switch off\\).*verdict: BROKEN",
+        "note": "EA: the task ended, the marker is never disposed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "restore"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "taskloopguard restore: (new FinalizerTask took over the queue|not needed)",
+        "note": "a new FinalizerTask takes over the old queue, so the session keeps delayed disposal"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "taskloopguard result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "taskloopguard": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"taskloopguard\":true",
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "finalizer"
+          ]
+        },
+        "waitS": 4,
+        "note": "the same throw on the new task"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 10,
+        "note": "marker queued; the guard sleeps 1 sim-minute and runs the loop again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "finalizerread"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "taskloopguard force \\(switch on\\).*verdict: FIXED",
+        "note": "the marker is disposed: the loop runs again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "taskloopguard result \\(switch on\\): .*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "taskloopguard": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"taskloopguard\":false",
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "taskloopguard": false
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "restore"
+          ]
+        }
+      }
+    ],
+    "regexCases": {
+      "taskloopguard force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "taskloopguard force (switch off): FinalizerTask marker not disposed (task ended), deltas would 1 fixed 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "taskloopguard force (switch on): FinalizerTask marker disposed (loop ran again), deltas would 0 fixed 1; verdict: FIXED"
+        ]
+      },
+      "taskloopguard force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "taskloopguard force (switch on): FinalizerTask marker disposed (loop ran again), deltas would 0 fixed 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "taskloopguard force (switch off): FinalizerTask marker not disposed (task ended), deltas would 1 fixed 0; verdict: BROKEN"
+        ]
+      },
+      "taskloopguard restore: (new FinalizerTask took over the queue|not needed)": {
+        "match": [
+          "taskloopguard restore: new FinalizerTask took over the queue",
+          "taskloopguard restore: not needed"
+        ],
+        "noMatch": [
+          "taskloopcheck <finalizer|probe|finalizerread|restore|simupdate|simupdateread|result>"
+        ]
+      },
+      "taskloopguard result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "taskloopguard result (switch off): would 26054=1, fixed 6093-6097=0, errors 6066=0, gave up 6098=0, not patched 6099=0"
+        ],
+        "noMatch": [
+          "taskloopguard result (switch off): would 26054=0, fixed 6093-6097=0, errors 6066=0, gave up 6098=0, not patched 6099=0"
+        ]
+      },
+      "taskloopguard result \\(switch on\\): .*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "taskloopguard result (switch on): would 26054=1, fixed 6093-6097=1, errors 6066=0, gave up 6098=0, not patched 6099=0"
+        ],
+        "noMatch": [
+          "taskloopguard result (switch off): would 26054=1, fixed 6093-6097=0, errors 6066=0, gave up 6098=0, not patched 6099=0",
+          "taskloopguard result (switch on): would 26054=1, fixed 6093-6097=1, errors 6066=1, gave up 6098=0, not patched 6099=0"
+        ]
+      },
+      "\"taskloopguard\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"taskloopguard\":false,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"taskloopguard\":true,\"zz\":1}"
+        ]
+      },
+      "\"taskloopguard\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"taskloopguard\":true,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"taskloopguard\":false,\"zz\":1}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "taskloopsim-force",
+    "bug": "docs/938 §6: SimUpdate.Simulate is try { while (true) {...} } catch (ResetException); one exception in one pass ends that Sim's update task (environment, blend shapes, LOD hide) for the session",
+    "fix": "ts3fixes taskloopsim (TaskLoopGuard.cs): the SimUpdate.Simulate hook catches a non-reset exception, sleeps 1, 2, 4 ... 60 sim-minutes and runs the loop again (gives up at once when the Sim is destroyed, after 10 throws otherwise); counters 26055 would, 6096 fixed, 6066 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Forced, partial. Case trace: SimUpdate.Simulate has no code before its while (true) and no handler but ResetException; ScriptProxy resets and rethrows, and Sim.cs starts SimUpdate only once per Sim, so nothing restarts it. A pass cannot be made to throw from script without breaking a real Sim, so the check starts a second SimUpdate for an NPC and injects one throw in the hook before EA's loop (the same catch and restart path a throw from the loop takes); mLastTime (set by SimClock.ElapsedTimeInMinutes on every pass) shows whether EA's loop ran. The extra task is destroyed after each arm. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN', would 26055 >= 1. on: 'verdict: FIXED', fixed 6096 >= 1. errors 6066 = 0",
+    "switches": [
+      "taskloopsim"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "clock running (task loops and sim-minute sleeps)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "taskloopsim": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"taskloopsim\":false",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "simupdate"
+          ]
+        },
+        "waitS": 6,
+        "note": "a second SimUpdate task for an NPC (as Sim.cs starts one); its first pass throws once"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "simupdateread"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "taskloopsim force \\(switch off\\).*verdict: BROKEN",
+        "note": "EA: the task ended, its loop never ran (mLastTime unchanged); the check destroys the task"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "taskloopsim result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "taskloopsim": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"taskloopsim\":true",
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "simupdate"
+          ]
+        },
+        "waitS": 10,
+        "note": "the same; the guard sleeps 1 sim-minute and runs EA's loop"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "simupdateread"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "taskloopsim force \\(switch on\\).*verdict: FIXED",
+        "note": "EA's loop ran after the restart (mLastTime moved); the extra task is destroyed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "taskloopsim result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "taskloopsim": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"taskloopsim\":false",
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "taskloopsim": false
+        }
+      }
+    ],
+    "regexCases": {
+      "taskloopsim force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "taskloopsim force (switch off): injected throw fired, EA loop never ran (task ended), deltas would 1 fixed 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "taskloopsim force (switch on): injected throw fired, EA loop ran after it, deltas would 0 fixed 1; verdict: FIXED",
+          "taskloopsim force (switch off): injected throw not reached, EA loop never ran (task ended), deltas would 0 fixed 0; verdict: NOBUG"
+        ]
+      },
+      "taskloopsim force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "taskloopsim force (switch on): injected throw fired, EA loop ran after it, deltas would 0 fixed 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "taskloopsim force (switch off): injected throw fired, EA loop never ran (task ended), deltas would 1 fixed 0; verdict: BROKEN"
+        ]
+      },
+      "taskloopsim result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "taskloopsim result (switch off): would 26055=1, fixed 6096=0, errors 6066=0"
+        ],
+        "noMatch": [
+          "taskloopsim result (switch off): would 26055=0, fixed 6096=0, errors 6066=0"
+        ]
+      },
+      "taskloopsim result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "taskloopsim result (switch on): would 26055=1, fixed 6096=1, errors 6066=0"
+        ],
+        "noMatch": [
+          "taskloopsim result (switch off): would 26055=1, fixed 6096=0, errors 6066=0",
+          "taskloopsim result (switch on): would 26055=1, fixed 6096=1, errors 6066=4"
+        ]
+      },
+      "\"taskloopsim\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"taskloopsim\":false,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"taskloopsim\":true,\"zz\":1}"
+        ]
+      },
+      "\"taskloopsim\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"taskloopsim\":true,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"taskloopsim\":false,\"zz\":1}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,886 +274744,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "autguard-check",
-    "bug": "docs/938: AutonomyManager.Simulate catches only ResetException, outside its loop, so any other exception from a search (meta, situation, solo pairs, the pick, the push) ends the manager task and every queued Sim stops running autonomy; only the local commodity loop catches a throwing pair, so one throwing pair elsewhere ends the Sim's whole search (it picks nothing)",
-    "fix": "ts3fixes autmgrguard / autpairguard / autpairguardhh (AutGuard.cs): Autonomy.TryFindBestAction catches a non-reset exception and frees the search's candidates; the shared pair hook catches a throwing pair and keeps (actor, pair) in a throw memo so later calls by that actor skip it while the rest of the lot keeps the interaction (EA's local catch drops it for every Sim on the lot); 6060 search catches, 6061 pair catches, 6062 memo skips",
-    "save": "any world (pure check)",
-    "note": "Forced. AutGuardCheck run scores one pair whose test throws (our own throwing definition, target the NPC itself) on an NPC's autonomy, scores it again, then runs the TryFindBestAction hook with one injected throw. Nothing is queued; the pair is dropped from the memo afterwards.",
-    "expect": "off: 'verdict: BROKEN' (both throw out). on: 'verdict: FIXED' (pair caught, then skipped for that NPC, other npc kept; manager search caught); 'autpairguard:' and 'autmgrguard:' log lines",
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "autmgrguard": false,
-          "autpairguard": false,
-          "autpairguardhh": false
-        },
-        "waitS": 1,
-        "note": "off first"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "waitS": 1,
-        "note": "off: EA's path"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "autmgrguard": true,
-          "autpairguard": true,
-          "autpairguardhh": true
-        },
-        "waitS": 1,
-        "note": "on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "waitS": 1,
-        "note": "on: the fix"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "autmgrguard": false,
-          "autpairguard": false,
-          "autpairguardhh": false
-        },
-        "waitS": 1,
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "autmgrguard": false,
-          "autpairguard": false,
-          "autpairguardhh": false
-        }
-      }
-    ]
-  },
-  {
-    "id": "autmgrguard-force",
-    "bug": "docs/938: AutonomyManager.Simulate catches only ResetException, outside its while (true): any other exception from one Sim's search ends the manager task, so every queued Sim stops running managed autonomy for the session",
-    "fix": "ts3fixes autmgrguard (AutGuard.cs): the Autonomy.TryFindBestAction hook catches a non-reset exception, logs it, runs ClearScoring and ClearSearchType and returns as a search that found nothing; counters 26050 would, 6060 fixed, 6066 errors",
-    "save": "Baseline-SV-Spring",
-    "note": "Forced. Case trace: TryFindBestAction's only caller is AutonomyManager.Simulate (one Threaded task, try { while (true) { ...TryFindBestAction()... } } catch (ResetException)); ScriptProxy.Simulate resets and rethrows any other exception, so the task ends and there is no fallback. The check calls the hooked TryFindBestAction for an NPC with one throw injected at the hook's top (where an exception from the meta phase, situation/solo pairs, the pick or the push would surface); the check is the caller, so the off arm does not end the real manager task. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN', would 26050 >= 1. on: 'verdict: FIXED', fixed 6060 >= 1. errors 6066 = 0",
-    "switches": [
-      "autmgrguard"
-    ],
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "setup": true,
-        "note": "clock running (task loops and sim-minute sleeps)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "autmgrguard": false
-        },
-        "waitS": 1,
-        "mustMatch": "\"autmgrguard\":false",
-        "note": "off arm: EA path"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "mgr"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "autmgrguard force \\(switch off\\).*verdict: BROKEN",
-        "note": "an NPC manager search (Autonomy.TryFindBestAction hook) with one injected throw: EA lets it out"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "autmgrguard result \\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "autmgrguard": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"autmgrguard\":true",
-        "note": "on arm"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "mgr"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "autmgrguard force \\(switch on\\).*verdict: FIXED",
-        "note": "same, the guard catches it and runs ClearScoring / ClearSearchType"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "autmgrguard result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "autmgrguard": false
-        },
-        "waitS": 1,
-        "mustMatch": "\"autmgrguard\":false",
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "autmgrguard": false
-        }
-      }
-    ],
-    "regexCases": {
-      "autmgrguard force \\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "autmgrguard force (switch off): npc Gus Stark, manager search threw InvalidOperationException, deltas would 1 fixed 0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "autmgrguard force (switch on): npc Gus Stark, manager search caught, deltas would 0 fixed 1; verdict: FIXED",
-          "autmgrguard force (switch off): npc X, manager search hook not run, deltas would 0 fixed 0; verdict: NOBUG"
-        ]
-      },
-      "autmgrguard force \\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "autmgrguard force (switch on): npc Gus Stark, manager search caught, deltas would 0 fixed 1; verdict: FIXED"
-        ],
-        "noMatch": [
-          "autmgrguard force (switch off): npc Gus Stark, manager search threw InvalidOperationException, deltas would 1 fixed 0; verdict: BROKEN",
-          "autmgrguard force (switch on): npc X, manager search no throw; verdict: NOBUG"
-        ]
-      },
-      "autmgrguard result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "autmgrguard result (switch off): would 26050=1, fixed 6060=0, errors 6066=0"
-        ],
-        "noMatch": [
-          "autmgrguard result (switch off): would 26050=0, fixed 6060=0, errors 6066=0",
-          "autmgrguard result (switch on): would 26050=0, fixed 6060=1, errors 6066=0"
-        ]
-      },
-      "autmgrguard result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "autmgrguard result (switch on): would 26050=1, fixed 6060=1, errors 6066=0"
-        ],
-        "noMatch": [
-          "autmgrguard result (switch on): would 26050=1, fixed 6060=0, errors 6066=0",
-          "autmgrguard result (switch on): would 26050=1, fixed 6060=1, errors 6066=2",
-          "autmgrguard result (switch off): would 26050=1, fixed 6060=0, errors 6066=0"
-        ]
-      },
-      "\"autmgrguard\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"autmgrguard\":false,\"zz\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"autmgrguard\":true,\"zz\":1}"
-        ]
-      },
-      "\"autmgrguard\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"autmgrguard\":true,\"zz\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"autmgrguard\":false,\"zz\":1}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "autpairguard-force",
-    "bug": "docs/938: only the local commodity loop (ScoreInteractionsForCommodity) catches a throwing pair; meta objects, GoHome/StayHome/GoOutToYard, situation and solo pairs call CalculateScoreAndAddToCandidates with no handler, so one throwing pair ends the whole search (the Sim picks nothing, every search); EA's own local catch drops the pair from the lot map for every Sim",
-    "fix": "ts3fixes autpairguard (NPCs) / autpairguardhh (household and selected Sims) (AutGuard.cs, ArmPairHook): the pair's exception is caught, (actor, pair) goes into a throw memo, later calls by that actor skip it, other Sims keep it; counters 26051/26052 would, 6061 fixed (26053 household part), 6062 skips, 6066 errors",
-    "save": "Baseline-SV-Spring",
-    "note": "Forced. Case trace: Autonomy.CalculateScoreAndAddToCandidates runs the definition's Test; with no handler in the meta/situation/solo callers the exception leaves the search (EA has no retry), and in the local commodity loop EA catches it and calls RemoveInteractionForObject (pair gone for the lot). The check builds a pair of our own definition whose Test throws (target: the actor) and calls the hooked CalculateScoreAndAddToCandidates twice for one NPC and one household Sim, as those callers do; nothing is queued and the memo entry is dropped after each call. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (npc and household), would 26051 / 26052 >= 1. on: 'verdict: FIXED' (caught, skipped the second time, other npc kept), fixed 6061 / 26053 >= 1. errors 6066 = 0",
-    "switches": [
-      "autpairguard",
-      "autpairguardhh"
-    ],
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "setup": true,
-        "note": "clock running (task loops and sim-minute sleeps)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "autpairguard": false,
-          "autpairguardhh": false
-        },
-        "waitS": 1,
-        "mustMatch": "^(?=.*\"autpairguard\":false)(?=.*\"autpairguardhh\":false)",
-        "note": "off arm: EA path for NPCs and household Sims"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "pair"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "autpairguard force \\(switch off\\): npc .*verdict: BROKEN",
-        "note": "an NPC scores our throwing pair twice through CalculateScoreAndAddToCandidates: EA lets both throws out"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "pairhh"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "autpairguardhh force \\(switch off\\): household .*verdict: BROKEN",
-        "note": "the same for a household Sim"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "autpairguard result \\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "autpairguardhh result \\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "autpairguard": true,
-          "autpairguardhh": true
-        },
-        "waitS": 1,
-        "mustMatch": "^(?=.*\"autpairguard\":true)(?=.*\"autpairguardhh\":true)",
-        "note": "on arm"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "pair"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "autpairguard force \\(switch on\\): npc .*verdict: FIXED",
-        "note": "caught, memoized for that NPC, skipped on the second call, another NPC keeps it"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "pairhh"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "autpairguardhh force \\(switch on\\): household .*verdict: FIXED",
-        "note": "the same for a household Sim (autpairguardhh)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "autpairguard result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "autpairguardhh result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "autpairguard": false,
-          "autpairguardhh": false
-        },
-        "waitS": 1,
-        "mustMatch": "^(?=.*\"autpairguard\":false)(?=.*\"autpairguardhh\":false)",
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "autpairguard": false,
-          "autpairguardhh": false
-        }
-      }
-    ],
-    "regexCases": {
-      "autpairguard force \\(switch off\\): npc .*verdict: BROKEN": {
-        "match": [
-          "autpairguard force (switch off): npc Gus Stark, pair threw InvalidOperationException, again threw InvalidOperationException, other npc kept, deltas would 2 fixed 0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "autpairguard force (switch on): npc Gus Stark, pair caught, again skipped, other npc kept, deltas would 0 fixed 1; verdict: FIXED",
-          "autpairguardhh force (switch off): household Jack Bunch, pair threw InvalidOperationException, again threw InvalidOperationException, other npc kept, deltas would 2 fixed 0; verdict: BROKEN"
-        ]
-      },
-      "autpairguardhh force \\(switch off\\): household .*verdict: BROKEN": {
-        "match": [
-          "autpairguardhh force (switch off): household Jack Bunch, pair threw InvalidOperationException, again threw InvalidOperationException, other npc kept, deltas would 2 fixed 0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "autpairguardhh force (switch on): household Jack Bunch, pair caught, again skipped, other npc kept, deltas would 0 fixed 1; verdict: FIXED",
-          "autpairguard force (switch off): npc Gus Stark, pair threw InvalidOperationException, again threw InvalidOperationException, other npc kept, deltas would 2 fixed 0; verdict: BROKEN"
-        ]
-      },
-      "autpairguard force \\(switch on\\): npc .*verdict: FIXED": {
-        "match": [
-          "autpairguard force (switch on): npc Gus Stark, pair caught, again skipped, other npc kept, deltas would 0 fixed 1; verdict: FIXED"
-        ],
-        "noMatch": [
-          "autpairguard force (switch off): npc Gus Stark, pair threw InvalidOperationException, again threw InvalidOperationException, other npc kept, deltas would 2 fixed 0; verdict: BROKEN",
-          "autpairguardhh force (switch on): household Jack Bunch, pair caught, again skipped, other npc kept, deltas would 0 fixed 1; verdict: FIXED",
-          "autpairguard force (switch on): npc X, pair caught, again scored, other npc kept, deltas would 0 fixed 1; verdict: MIXED"
-        ]
-      },
-      "autpairguardhh force \\(switch on\\): household .*verdict: FIXED": {
-        "match": [
-          "autpairguardhh force (switch on): household Jack Bunch, pair caught, again skipped, other npc kept, deltas would 0 fixed 1; verdict: FIXED"
-        ],
-        "noMatch": [
-          "autpairguardhh force (switch off): household Jack Bunch, pair threw InvalidOperationException, again threw InvalidOperationException, other npc kept, deltas would 2 fixed 0; verdict: BROKEN",
-          "autpairguard force (switch on): npc Gus Stark, pair caught, again skipped, other npc kept, deltas would 0 fixed 1; verdict: FIXED"
-        ]
-      },
-      "autpairguard result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "autpairguard result (switch off): would 26051=2, fixed 6061=0, errors 6066=0, skipped 6062=0"
-        ],
-        "noMatch": [
-          "autpairguard result (switch off): would 26051=0, fixed 6061=0, errors 6066=0, skipped 6062=0",
-          "autpairguardhh result (switch off): would 26052=2, fixed 26053=0, errors 6066=0"
-        ]
-      },
-      "autpairguardhh result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "autpairguardhh result (switch off): would 26052=2, fixed 26053=0, errors 6066=0"
-        ],
-        "noMatch": [
-          "autpairguardhh result (switch off): would 26052=0, fixed 26053=0, errors 6066=0",
-          "autpairguard result (switch off): would 26051=2, fixed 6061=0, errors 6066=0, skipped 6062=0"
-        ]
-      },
-      "autpairguard result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "autpairguard result (switch on): would 26051=2, fixed 6061=1, errors 6066=0, skipped 6062=1"
-        ],
-        "noMatch": [
-          "autpairguard result (switch on): would 26051=2, fixed 6061=0, errors 6066=0, skipped 6062=0",
-          "autpairguard result (switch on): would 26051=2, fixed 6061=1, errors 6066=3, skipped 6062=1",
-          "autpairguardhh result (switch on): would 26052=2, fixed 26053=1, errors 6066=0"
-        ]
-      },
-      "autpairguardhh result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "autpairguardhh result (switch on): would 26052=2, fixed 26053=1, errors 6066=0"
-        ],
-        "noMatch": [
-          "autpairguardhh result (switch on): would 26052=2, fixed 26053=0, errors 6066=0",
-          "autpairguard result (switch on): would 26051=2, fixed 6061=1, errors 6066=0, skipped 6062=1"
-        ]
-      },
-      "^(?=.*\"autpairguard\":false)(?=.*\"autpairguardhh\":false)": {
-        "match": [
-          "{\"applied\":\"x\",\"autpairguard\":false,\"autpairguardhh\":false,\"zz\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"autpairguard\":true,\"autpairguardhh\":true,\"zz\":1}"
-        ]
-      },
-      "^(?=.*\"autpairguard\":true)(?=.*\"autpairguardhh\":true)": {
-        "match": [
-          "{\"applied\":\"x\",\"autpairguard\":true,\"autpairguardhh\":true,\"zz\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"autpairguard\":false,\"autpairguardhh\":false,\"zz\":1}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "taskloopguard-force",
-    "bug": "docs/938 §6: EA service tasks (RoleManagerTask, traffic, ice-cream truck, FinalizerTask, ReferenceWatchdog, UI balloons/map tags/tooltips) run try { while (true) {...} } catch (ResetException); any other exception from one item ends that system for the session",
-    "fix": "ts3fixes taskloopguard (TaskLoopGuard.cs): the Simulate hook catches a non-reset exception, sleeps 1, 2, 4 ... 60 sim-minutes and runs the loop again, gives up after 10 throws on one task; counters 26054 would, 6093-6095/6097 fixed, 6098 gave up, 6066 errors",
-    "save": "Baseline-SV-Spring",
-    "note": "Forced on EA's own FinalizerTask loop (the one service loop whose items can be queued from script). Case trace: FinalizerTask.Simulate is while (true) { mQueue.DisposeAll(); Sleep(30) } in a try that catches ResetException only; DisposeAll swaps the list and calls Dispose on each item with no handler, so one throwing Dispose leaves Simulate; ScriptProxy resets and rethrows, the task ends and nothing restarts it (StaticInitialize runs once). The marker queued after the throw shows whether the loop still runs. The off arm ends the real FinalizerTask; the restore step puts a new one on the old queue. Partial case: the other loops (roles, traffic, ice cream, watchdog, UI) share the same hook body and policy; their items cannot be poisoned from script without a broken mod. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN', would 26054 >= 1. on: 'verdict: FIXED', fixed 6093-6097 >= 1. errors 6066 = 0",
-    "switches": [
-      "taskloopguard"
-    ],
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "setup": true,
-        "note": "clock running (task loops and sim-minute sleeps)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "taskloopguard": false
-        },
-        "waitS": 1,
-        "mustMatch": "\"taskloopguard\":false",
-        "note": "off arm: EA path"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "finalizer"
-          ]
-        },
-        "waitS": 4,
-        "note": "queue one IDisposable whose Dispose throws on EA's FinalizerTask (DelayFinalization); its DisposeAll pass throws"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "probe"
-          ]
-        },
-        "waitS": 6,
-        "note": "queue a marker after the throw"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "finalizerread"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "taskloopguard force \\(switch off\\).*verdict: BROKEN",
-        "note": "EA: the task ended, the marker is never disposed"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "restore"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "taskloopguard restore: (new FinalizerTask took over the queue|not needed)",
-        "note": "a new FinalizerTask takes over the old queue, so the session keeps delayed disposal"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "taskloopguard result \\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "taskloopguard": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"taskloopguard\":true",
-        "note": "on arm"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "finalizer"
-          ]
-        },
-        "waitS": 4,
-        "note": "the same throw on the new task"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "probe"
-          ]
-        },
-        "waitS": 10,
-        "note": "marker queued; the guard sleeps 1 sim-minute and runs the loop again"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "finalizerread"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "taskloopguard force \\(switch on\\).*verdict: FIXED",
-        "note": "the marker is disposed: the loop runs again"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "taskloopguard result \\(switch on\\): .*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "taskloopguard": false
-        },
-        "waitS": 1,
-        "mustMatch": "\"taskloopguard\":false",
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "taskloopguard": false
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "restore"
-          ]
-        }
-      }
-    ],
-    "regexCases": {
-      "taskloopguard force \\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "taskloopguard force (switch off): FinalizerTask marker not disposed (task ended), deltas would 1 fixed 0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "taskloopguard force (switch on): FinalizerTask marker disposed (loop ran again), deltas would 0 fixed 1; verdict: FIXED"
-        ]
-      },
-      "taskloopguard force \\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "taskloopguard force (switch on): FinalizerTask marker disposed (loop ran again), deltas would 0 fixed 1; verdict: FIXED"
-        ],
-        "noMatch": [
-          "taskloopguard force (switch off): FinalizerTask marker not disposed (task ended), deltas would 1 fixed 0; verdict: BROKEN"
-        ]
-      },
-      "taskloopguard restore: (new FinalizerTask took over the queue|not needed)": {
-        "match": [
-          "taskloopguard restore: new FinalizerTask took over the queue",
-          "taskloopguard restore: not needed"
-        ],
-        "noMatch": [
-          "taskloopcheck <finalizer|probe|finalizerread|restore|simupdate|simupdateread|result>"
-        ]
-      },
-      "taskloopguard result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "taskloopguard result (switch off): would 26054=1, fixed 6093-6097=0, errors 6066=0, gave up 6098=0, not patched 6099=0"
-        ],
-        "noMatch": [
-          "taskloopguard result (switch off): would 26054=0, fixed 6093-6097=0, errors 6066=0, gave up 6098=0, not patched 6099=0"
-        ]
-      },
-      "taskloopguard result \\(switch on\\): .*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "taskloopguard result (switch on): would 26054=1, fixed 6093-6097=1, errors 6066=0, gave up 6098=0, not patched 6099=0"
-        ],
-        "noMatch": [
-          "taskloopguard result (switch off): would 26054=1, fixed 6093-6097=0, errors 6066=0, gave up 6098=0, not patched 6099=0",
-          "taskloopguard result (switch on): would 26054=1, fixed 6093-6097=1, errors 6066=1, gave up 6098=0, not patched 6099=0"
-        ]
-      },
-      "\"taskloopguard\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"taskloopguard\":false,\"zz\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"taskloopguard\":true,\"zz\":1}"
-        ]
-      },
-      "\"taskloopguard\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"taskloopguard\":true,\"zz\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"taskloopguard\":false,\"zz\":1}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "taskloopsim-force",
-    "bug": "docs/938 §6: SimUpdate.Simulate is try { while (true) {...} } catch (ResetException); one exception in one pass ends that Sim's update task (environment, blend shapes, LOD hide) for the session",
-    "fix": "ts3fixes taskloopsim (TaskLoopGuard.cs): the SimUpdate.Simulate hook catches a non-reset exception, sleeps 1, 2, 4 ... 60 sim-minutes and runs the loop again (gives up at once when the Sim is destroyed, after 10 throws otherwise); counters 26055 would, 6096 fixed, 6066 errors",
-    "save": "Baseline-SV-Spring",
-    "note": "Forced, partial. Case trace: SimUpdate.Simulate has no code before its while (true) and no handler but ResetException; ScriptProxy resets and rethrows, and Sim.cs starts SimUpdate only once per Sim, so nothing restarts it. A pass cannot be made to throw from script without breaking a real Sim, so the check starts a second SimUpdate for an NPC and injects one throw in the hook before EA's loop (the same catch and restart path a throw from the loop takes); mLastTime (set by SimClock.ElapsedTimeInMinutes on every pass) shows whether EA's loop ran. The extra task is destroyed after each arm. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN', would 26055 >= 1. on: 'verdict: FIXED', fixed 6096 >= 1. errors 6066 = 0",
-    "switches": [
-      "taskloopsim"
-    ],
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "setup": true,
-        "note": "clock running (task loops and sim-minute sleeps)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "taskloopsim": false
-        },
-        "waitS": 1,
-        "mustMatch": "\"taskloopsim\":false",
-        "note": "off arm: EA path"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "simupdate"
-          ]
-        },
-        "waitS": 6,
-        "note": "a second SimUpdate task for an NPC (as Sim.cs starts one); its first pass throws once"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "simupdateread"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "taskloopsim force \\(switch off\\).*verdict: BROKEN",
-        "note": "EA: the task ended, its loop never ran (mLastTime unchanged); the check destroys the task"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "taskloopsim result \\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "taskloopsim": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"taskloopsim\":true",
-        "note": "on arm"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "simupdate"
-          ]
-        },
-        "waitS": 10,
-        "note": "the same; the guard sleeps 1 sim-minute and runs EA's loop"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "simupdateread"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "taskloopsim force \\(switch on\\).*verdict: FIXED",
-        "note": "EA's loop ran after the restart (mLastTime moved); the extra task is destroyed"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TaskLoopCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "mustMatch": "taskloopsim result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "taskloopsim": false
-        },
-        "waitS": 1,
-        "mustMatch": "\"taskloopsim\":false",
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "taskloopsim": false
-        }
-      }
-    ],
-    "regexCases": {
-      "taskloopsim force \\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "taskloopsim force (switch off): injected throw fired, EA loop never ran (task ended), deltas would 1 fixed 0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "taskloopsim force (switch on): injected throw fired, EA loop ran after it, deltas would 0 fixed 1; verdict: FIXED",
-          "taskloopsim force (switch off): injected throw not reached, EA loop never ran (task ended), deltas would 0 fixed 0; verdict: NOBUG"
-        ]
-      },
-      "taskloopsim force \\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "taskloopsim force (switch on): injected throw fired, EA loop ran after it, deltas would 0 fixed 1; verdict: FIXED"
-        ],
-        "noMatch": [
-          "taskloopsim force (switch off): injected throw fired, EA loop never ran (task ended), deltas would 1 fixed 0; verdict: BROKEN"
-        ]
-      },
-      "taskloopsim result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "taskloopsim result (switch off): would 26055=1, fixed 6096=0, errors 6066=0"
-        ],
-        "noMatch": [
-          "taskloopsim result (switch off): would 26055=0, fixed 6096=0, errors 6066=0"
-        ]
-      },
-      "taskloopsim result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "taskloopsim result (switch on): would 26055=1, fixed 6096=1, errors 6066=0"
-        ],
-        "noMatch": [
-          "taskloopsim result (switch off): would 26055=1, fixed 6096=0, errors 6066=0",
-          "taskloopsim result (switch on): would 26055=1, fixed 6096=1, errors 6066=4"
-        ]
-      },
-      "\"taskloopsim\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"taskloopsim\":false,\"zz\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"taskloopsim\":true,\"zz\":1}"
-        ]
-      },
-      "\"taskloopsim\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"taskloopsim\":true,\"zz\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"taskloopsim\":false,\"zz\":1}"
-        ]
-      }
-    }
   }
 ]

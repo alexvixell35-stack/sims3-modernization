@@ -82,6 +82,7 @@ tools/selftest/algosweep/run.ts
 tools/selftest/alibiwalk/run.ts
 tools/selftest/aptjobtargets/run.ts
 tools/selftest/asyncjigsync/run.ts
+tools/selftest/autguard/run.ts PURE
 tools/selftest/autoffload/run.ts
 tools/selftest/autonomyfailcooldown/run.ts
 tools/selftest/autonomyfix/run.ts
