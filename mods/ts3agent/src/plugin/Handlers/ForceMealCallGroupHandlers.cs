@@ -28,36 +28,36 @@ namespace Ts3Agent
     {
         static void RegisterForceMealCallGroup() { Dispatcher.Register("mealcallgroup_force", ForceMealCallGroup); }
 
-        static ServingContainerGroup sMgfDish;
-        static Sim sMgfCook, sMgfMe;
-        static InteractionInstance sMgfChat;
-        static bool sMgfRan, sMgfListed;
-        static int sMgfGrabAt, sMgfChatAt;
-        static int[] sMgfBase, sMgfAfter;
-        const int kMgfWould = 47800, kMgfBehind = 47803, kMgfErr = 47804;
+        static ServingContainerGroup sMgfwDish;
+        static Sim sMgfwCook, sMgfwMe;
+        static InteractionInstance sMgfwChat;
+        static bool sMgfwRan, sMgfwListed;
+        static int sMgfwGrabAt, sMgfwChatAt;
+        static int[] sMgfwBase, sMgfwAfter;
+        const int kMgfwWould = 47800, kMgfwBehind = 47803, kMgfwErr = 47804;
 
-        static int[] MgfCounters()
+        static int[] MgfwCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 47805) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static bool MgfNpcOk(Sim s)
+        static bool MgfwNpcOk(Sim s)
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.IsHuman && s.SimDescription.TeenOrAbove
                 && !s.IsSelectable && s.Household != null && s.Household != Household.ActiveHousehold && s.Service == null;
         }
 
-        static void MgfCancelGrabs()
+        static void MgfwCancelGrabs()
         {
-            if (sMgfDish == null) return;
+            if (sMgfwDish == null) return;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || s.InteractionQueue == null) continue;
                 List<InteractionInstance> l = new List<InteractionInstance>();
                 foreach (InteractionInstance ii in s.InteractionQueue.InteractionList)
-                    if (ii is ServingContainerGroup.ServingContainerGroup_GrabAServing && ii.Target == sMgfDish) l.Add(ii);
+                    if (ii is ServingContainerGroup.ServingContainerGroup_GrabAServing && ii.Target == sMgfwDish) l.Add(ii);
                 foreach (InteractionInstance g in l) s.InteractionQueue.CancelInteraction(g.Id, ExitReason.CanceledByScript);
             }
         }
@@ -66,10 +66,10 @@ namespace Ts3Agent
         {
             RequireLive();
             string op = a.Str("op", "read");
-            if (op == "undo") { bool had = sMgfDish != null; MgfUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+            if (op == "undo") { bool had = sMgfwDish != null; MgfwUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
             if (op == "setup")
             {
-                MgfUndo();
+                MgfwUndo();
                 Sim me = Util.ActiveSim();
                 if (me == null || !me.InWorld || me.LotCurrent == null) throw new McpException("mealcallgroup_force: no active Sim on a lot");
                 Recipe recipe = null;
@@ -83,7 +83,7 @@ namespace Ts3Agent
                 dish.AddToWorld();
                 Sim cook = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    if (MgfNpcOk(s) && (cook == null || s.LotCurrent == me.LotCurrent)) { cook = s; if (s.LotCurrent == me.LotCurrent) break; }
+                    if (MgfwNpcOk(s) && (cook == null || s.LotCurrent == me.LotCurrent)) { cook = s; if (s.LotCurrent == me.LotCurrent) break; }
                 if (cook == null) { dish.Destroy(); throw new McpException("mealcallgroup_force: no human NPC in the world"); }
                 cook.InteractionQueue.CancelAllInteractions();
                 Vector3 p = me.Position - me.ForwardVector * 1.5f;
@@ -98,59 +98,59 @@ namespace Ts3Agent
                 chat = new SocialInteractionA.Definition("Chat", new string[0], null, false)
                     .CreateInstance(cook, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 bool queued = me.InteractionQueue.Add(chat);
-                sMgfDish = dish; sMgfCook = cook; sMgfMe = me; sMgfChat = chat; sMgfBase = null; sMgfAfter = null;
+                sMgfwDish = dish; sMgfwCook = cook; sMgfwMe = me; sMgfwChat = chat; sMgfwBase = null; sMgfwAfter = null;
                 Dictionary<string, object> r = Util.Obj();
                 r["dish"] = recipe.Key; r["cook"] = cook.FullName; r["active"] = me.FullName; r["chat_queued"] = queued; r["lot"] = me.LotCurrent.Name;
                 return r;
             }
-            if (sMgfDish == null || sMgfCook == null || sMgfMe == null || sMgfDish.HasBeenDestroyed || sMgfCook.HasBeenDestroyed)
+            if (sMgfwDish == null || sMgfwCook == null || sMgfwMe == null || sMgfwDish.HasBeenDestroyed || sMgfwCook.HasBeenDestroyed)
                 throw new McpException("mealcallgroup_force: run op setup first");
             if (op == "trigger")
             {
-                InteractionObjectPair iop = ServingContainerGroup.CallToMeal.GetCallToMealInteractionForEveryone(sMgfCook, sMgfDish);
+                InteractionObjectPair iop = ServingContainerGroup.CallToMeal.GetCallToMealInteractionForEveryone(sMgfwCook, sMgfwDish);
                 ServingContainerGroup.CallToMeal.Definition def = (ServingContainerGroup.CallToMeal.Definition)iop.InteractionDefinition;
-                sMgfListed = def.SelectedSims != null && def.SelectedSims.Contains(sMgfMe);
-                if (!sMgfListed) throw new McpException("mealcallgroup_force: EA's list for the NPC cook does not hold the active Sim (not on its home lot?)");
-                InteractionInstance inst = def.CreateInstance(sMgfDish, sMgfCook, new InteractionPriority(InteractionPriorityLevel.NonCriticalNPCBehavior), false, false);
-                sMgfBase = (int[])MgfCounters().Clone();
-                sMgfRan = inst.RunInteractionWithoutCleanup();
-                sMgfAfter = (int[])MgfCounters().Clone();
-                sMgfGrabAt = -1; sMgfChatAt = -1;
+                sMgfwListed = def.SelectedSims != null && def.SelectedSims.Contains(sMgfwMe);
+                if (!sMgfwListed) throw new McpException("mealcallgroup_force: EA's list for the NPC cook does not hold the active Sim (not on its home lot?)");
+                InteractionInstance inst = def.CreateInstance(sMgfwDish, sMgfwCook, new InteractionPriority(InteractionPriorityLevel.NonCriticalNPCBehavior), false, false);
+                sMgfwBase = (int[])MgfwCounters().Clone();
+                sMgfwRan = inst.RunInteractionWithoutCleanup();
+                sMgfwAfter = (int[])MgfwCounters().Clone();
+                sMgfwGrabAt = -1; sMgfwChatAt = -1;
                 int i = 0;
-                foreach (InteractionInstance ii in sMgfMe.InteractionQueue.InteractionList)
+                foreach (InteractionInstance ii in sMgfwMe.InteractionQueue.InteractionList)
                 {
-                    if (ii == sMgfChat && sMgfChatAt < 0) sMgfChatAt = i;
-                    if (ii is ServingContainerGroup.ServingContainerGroup_GrabAServing && ii.Target == sMgfDish && sMgfGrabAt < 0) sMgfGrabAt = i;
+                    if (ii == sMgfwChat && sMgfwChatAt < 0) sMgfwChatAt = i;
+                    if (ii is ServingContainerGroup.ServingContainerGroup_GrabAServing && ii.Target == sMgfwDish && sMgfwGrabAt < 0) sMgfwGrabAt = i;
                     i++;
                 }
-                MgfCancelGrabs();
+                MgfwCancelGrabs();
                 Dictionary<string, object> t = Util.Obj();
-                t["ran"] = sMgfRan; t["grab_index"] = sMgfGrabAt; t["chat_index"] = sMgfChatAt;
+                t["ran"] = sMgfwRan; t["grab_index"] = sMgfwGrabAt; t["chat_index"] = sMgfwChatAt;
                 return t;
             }
             if (op != "read") throw new McpException("mealcallgroup_force: op setup|trigger|read|undo");
-            if (sMgfAfter == null) throw new McpException("mealcallgroup_force: run op trigger before read");
-            int would = sMgfAfter[kMgfWould] - sMgfBase[kMgfWould], behind = sMgfAfter[kMgfBehind] - sMgfBase[kMgfBehind], err = sMgfAfter[kMgfErr] - sMgfBase[kMgfErr];
-            bool chatQueued = sMgfChatAt >= 0, ahead = sMgfGrabAt >= 0 && chatQueued && sMgfGrabAt < sMgfChatAt, after = sMgfGrabAt > sMgfChatAt && chatQueued;
+            if (sMgfwAfter == null) throw new McpException("mealcallgroup_force: run op trigger before read");
+            int would = sMgfwAfter[kMgfwWould] - sMgfwBase[kMgfwWould], behind = sMgfwAfter[kMgfwBehind] - sMgfwBase[kMgfwBehind], err = sMgfwAfter[kMgfwErr] - sMgfwBase[kMgfwErr];
+            bool chatQueued = sMgfwChatAt >= 0, ahead = sMgfwGrabAt >= 0 && chatQueued && sMgfwGrabAt < sMgfwChatAt, after = sMgfwGrabAt > sMgfwChatAt && chatQueued;
             bool? on = ModOn("mealcallgroup");
-            string verdict = err > 0 || !sMgfRan || !chatQueued ? "NOBUG" : ahead && would > 0 && behind == 0 ? "BROKEN" : after && behind > 0 && would == 0 ? "FIXED" : "NOBUG";
+            string verdict = err > 0 || !sMgfwRan || !chatQueued ? "NOBUG" : ahead && would > 0 && behind == 0 ? "BROKEN" : after && behind > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "mealcallgroup force (switch " + (on == true ? "on" : "off") + "): NPC cook " + sMgfCook.FullName + ", active Sim with a player Chat queued: serving at "
-                + sMgfGrabAt + ", Chat at " + sMgfChatAt + "; would " + would + ", behind " + behind + ", errors " + err + "; verdict: " + verdict;
+            res["line"] = "mealcallgroup force (switch " + (on == true ? "on" : "off") + "): NPC cook " + sMgfwCook.FullName + ", active Sim with a player Chat queued: serving at "
+                + sMgfwGrabAt + ", Chat at " + sMgfwChatAt + "; would " + would + ", behind " + behind + ", errors " + err + "; verdict: " + verdict;
             res["would_47800"] = would; res["behind_47803"] = behind; res["errors_47804"] = err;
             return res;
         }
 
-        static void MgfUndo()
+        static void MgfwUndo()
         {
             try
             {
-                MgfCancelGrabs();
-                if (sMgfChat != null && sMgfMe != null && !sMgfMe.HasBeenDestroyed) sMgfMe.InteractionQueue.CancelInteraction(sMgfChat.Id, ExitReason.CanceledByScript);
-                if (sMgfDish != null && !sMgfDish.HasBeenDestroyed) sMgfDish.Destroy();
+                MgfwCancelGrabs();
+                if (sMgfwChat != null && sMgfwMe != null && !sMgfwMe.HasBeenDestroyed) sMgfwMe.InteractionQueue.CancelInteraction(sMgfwChat.Id, ExitReason.CanceledByScript);
+                if (sMgfwDish != null && !sMgfwDish.HasBeenDestroyed) sMgfwDish.Destroy();
             }
             catch (Exception) { }
-            sMgfDish = null; sMgfCook = null; sMgfMe = null; sMgfChat = null; sMgfBase = null; sMgfAfter = null;
+            sMgfwDish = null; sMgfwCook = null; sMgfwMe = null; sMgfwChat = null; sMgfwBase = null; sMgfwAfter = null;
         }
     }
 }
