@@ -270679,6 +270679,203 @@
     ]
   },
   {
+    "id": "socialteen-force",
+    "bug": "SocialWorkerChildAbuseSituation.VerifyChildren drops a Sim who is no longer a child from mChildAndBelowSims only; mSimsToCollect keeps him, so a child who aged up to teen before the worker arrived is taken with the others (docs/2516)",
+    "fix": "socialteen (default on): after EA's VerifyChildren, humans who are no longer children leave mSimsToCollect too and get their aging back",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: VerifyChildren removes non-ChildOrBelow Sims only from mChildAndBelowSims and returns true while another child (or pets) remain; ScoldAdultAndStartGrabbingKids then moves every Sim on mSimsToCollect to the new household and GrabKidsRegularRouting puts a non-dependent into mKidsToBeDestroyed; no later step reads the age again. The force step uses EA's targeted constructor with an NPC child and an NPC teen (the state of a child aged up during WaitToRoute) and a free NPC adult as the worker, calls VerifyChildren and reads mSimsToCollect. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14300 >= 1, teen still on the collect list. on: fixed 13300 >= 1, teen off it, child still on it.",
+    "switches": [
+      "socialteen"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "setup": true,
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "near": "@household.LotHome",
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "standard setup: the active Sim home, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialteen": false
+        },
+        "waitS": 1,
+        "note": "off arm: EA's code runs (hook stays installed)",
+        "mustMatch": "\\\"socialteen\\\":false"
+      },
+      {
+        "cmd": "socialteen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's targeted social-worker visit holding an NPC child and an NPC teen on mSimsToCollect"
+      },
+      {
+        "cmd": "socialteen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's VerifyChildren (its arrival check)"
+      },
+      {
+        "cmd": "socialteen_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off arm verdict; the visit exits and both NPCs are listed in AgingManager again",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialTeenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters: would counted",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialteen": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\\\"socialteen\\\":true"
+      },
+      {
+        "cmd": "socialteen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's targeted social-worker visit holding an NPC child and an NPC teen on mSimsToCollect"
+      },
+      {
+        "cmd": "socialteen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's VerifyChildren (its arrival check)"
+      },
+      {
+        "cmd": "socialteen_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on arm verdict; the visit exits and both NPCs are listed in AgingManager again",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialTeenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters: fixed counted, errors 0",
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialteen": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "socialteen": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "near": "@household.LotHome",
+          "autonomy": true
+        },
+        "waitS": 2
+      }
+    ],
+    "regexCases": {
+      "\\\"socialteen\\\":false": {
+        "match": [
+          "{\"applied\":1,\"socialteen\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"socialteen\":true}"
+        ]
+      },
+      "\\\"socialteen\\\":true": {
+        "match": [
+          "{\"applied\":1,\"socialteen\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"socialteen\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "socialteen force (switch off): after VerifyChildren (True) teen still on the collect list, child on it; would 14300 +1, fixed 13300 +0, errors 13303 +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "socialteen force (switch on): after VerifyChildren (True) teen off the collect list, child on it; would 14300 +0, fixed 13300 +1, errors 13303 +0; verdict: FIXED",
+          "socialteen force (switch off): after VerifyChildren (True) teen still on the collect list, child on it; would 14300 +1, fixed 13300 +0, errors 13303 +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "socialteen force (switch on): after VerifyChildren (True) teen off the collect list, child on it; would 14300 +0, fixed 13300 +1, errors 13303 +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "socialteen force (switch off): after VerifyChildren (True) teen still on the collect list, child on it; would 14300 +1, fixed 13300 +0, errors 13303 +0; verdict: BROKEN",
+          "socialteen force (switch on): after VerifyChildren (True) teen off the collect list, child on it; would 14300 +0, fixed 13300 +1, errors 13303 +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "socialteen result (switch off): would 14300=1, fixed 13300=0, errors 13303=0, aging given back 13301=0, visits to leave 13302=0"
+        ],
+        "noMatch": [
+          "socialteen result (switch on): would 14300=1, fixed 13300=1, errors 13303=0, aging given back 13301=1, visits to leave 13302=0",
+          "socialteen result (switch off): would 14300=0, fixed 13300=0, errors 13303=0, aging given back 13301=0, visits to leave 13302=0"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "socialteen result (switch on): would 14300=1, fixed 13300=1, errors 13303=0, aging given back 13301=1, visits to leave 13302=0"
+        ],
+        "noMatch": [
+          "socialteen result (switch off): would 14300=1, fixed 13300=0, errors 13303=0, aging given back 13301=0, visits to leave 13302=0",
+          "socialteen result (switch on): would 14300=1, fixed 13300=0, errors 13303=0, aging given back 13301=0, visits to leave 13302=0",
+          "socialteen result (switch on): would 14300=1, fixed 13300=1, errors 13303=2, aging given back 13301=1, visits to leave 13302=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,202 +274060,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "socialteen-force",
-    "bug": "SocialWorkerChildAbuseSituation.VerifyChildren drops a Sim who is no longer a child from mChildAndBelowSims only; mSimsToCollect keeps him, so a child who aged up to teen before the worker arrived is taken with the others (docs/2516)",
-    "fix": "socialteen (default on): after EA's VerifyChildren, humans who are no longer children leave mSimsToCollect too and get their aging back",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace: VerifyChildren removes non-ChildOrBelow Sims only from mChildAndBelowSims and returns true while another child (or pets) remain; ScoldAdultAndStartGrabbingKids then moves every Sim on mSimsToCollect to the new household and GrabKidsRegularRouting puts a non-dependent into mKidsToBeDestroyed; no later step reads the age again. The force step uses EA's targeted constructor with an NPC child and an NPC teen (the state of a child aged up during WaitToRoute) and a free NPC adult as the worker, calls VerifyChildren and reads mSimsToCollect. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14300 >= 1, teen still on the collect list. on: fixed 13300 >= 1, teen off it, child still on it.",
-    "switches": [
-      "socialteen"
-    ],
-    "steps": [
-      {
-        "cmd": "setup_sims",
-        "setup": true,
-        "args": {
-          "sims": [
-            "active"
-          ],
-          "near": "@household.LotHome",
-          "autonomy": false
-        },
-        "waitS": 5,
-        "note": "standard setup: the active Sim home, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialteen": false
-        },
-        "waitS": 1,
-        "note": "off arm: EA's code runs (hook stays installed)",
-        "mustMatch": "\\\"socialteen\\\":false"
-      },
-      {
-        "cmd": "socialteen_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: EA's targeted social-worker visit holding an NPC child and an NPC teen on mSimsToCollect"
-      },
-      {
-        "cmd": "socialteen_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's VerifyChildren (its arrival check)"
-      },
-      {
-        "cmd": "socialteen_force",
-        "args": {
-          "op": "read"
-        },
-        "note": "off arm verdict; the visit exits and both NPCs are listed in AgingManager again",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SocialTeenCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "off arm counters: would counted",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialteen": true
-        },
-        "waitS": 1,
-        "note": "on arm",
-        "mustMatch": "\\\"socialteen\\\":true"
-      },
-      {
-        "cmd": "socialteen_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: EA's targeted social-worker visit holding an NPC child and an NPC teen on mSimsToCollect"
-      },
-      {
-        "cmd": "socialteen_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's VerifyChildren (its arrival check)"
-      },
-      {
-        "cmd": "socialteen_force",
-        "args": {
-          "op": "read"
-        },
-        "note": "on arm verdict; the visit exits and both NPCs are listed in AgingManager again",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SocialTeenCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "on arm counters: fixed counted, errors 0",
-        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialteen": true
-        },
-        "waitS": 1,
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "socialteen": true
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "setup_sims",
-        "args": {
-          "sims": [
-            "active"
-          ],
-          "near": "@household.LotHome",
-          "autonomy": true
-        },
-        "waitS": 2
-      }
-    ],
-    "regexCases": {
-      "\\\"socialteen\\\":false": {
-        "match": [
-          "{\"applied\":1,\"socialteen\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"socialteen\":true}"
-        ]
-      },
-      "\\\"socialteen\\\":true": {
-        "match": [
-          "{\"applied\":1,\"socialteen\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"socialteen\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "socialteen force (switch off): after VerifyChildren (True) teen still on the collect list, child on it; would 14300 +1, fixed 13300 +0, errors 13303 +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "socialteen force (switch on): after VerifyChildren (True) teen off the collect list, child on it; would 14300 +0, fixed 13300 +1, errors 13303 +0; verdict: FIXED",
-          "socialteen force (switch off): after VerifyChildren (True) teen still on the collect list, child on it; would 14300 +1, fixed 13300 +0, errors 13303 +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "socialteen force (switch on): after VerifyChildren (True) teen off the collect list, child on it; would 14300 +0, fixed 13300 +1, errors 13303 +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "socialteen force (switch off): after VerifyChildren (True) teen still on the collect list, child on it; would 14300 +1, fixed 13300 +0, errors 13303 +0; verdict: BROKEN",
-          "socialteen force (switch on): after VerifyChildren (True) teen off the collect list, child on it; would 14300 +0, fixed 13300 +1, errors 13303 +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "socialteen result (switch off): would 14300=1, fixed 13300=0, errors 13303=0, aging given back 13301=0, visits to leave 13302=0"
-        ],
-        "noMatch": [
-          "socialteen result (switch on): would 14300=1, fixed 13300=1, errors 13303=0, aging given back 13301=1, visits to leave 13302=0",
-          "socialteen result (switch off): would 14300=0, fixed 13300=0, errors 13303=0, aging given back 13301=0, visits to leave 13302=0"
-        ]
-      },
-      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "socialteen result (switch on): would 14300=1, fixed 13300=1, errors 13303=0, aging given back 13301=1, visits to leave 13302=0"
-        ],
-        "noMatch": [
-          "socialteen result (switch off): would 14300=1, fixed 13300=0, errors 13303=0, aging given back 13301=0, visits to leave 13302=0",
-          "socialteen result (switch on): would 14300=1, fixed 13300=0, errors 13303=0, aging given back 13301=0, visits to leave 13302=0",
-          "socialteen result (switch on): would 14300=1, fixed 13300=1, errors 13303=2, aging given back 13301=1, visits to leave 13302=0"
-        ]
-      }
-    }
   }
 ]
