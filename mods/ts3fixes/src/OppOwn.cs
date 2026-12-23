@@ -296,10 +296,21 @@ namespace Ts3Fixes
 
         // ---- oppgiverback ----
 
+        // The dead are left to EA (Opportunity.IsTargetDeleted ends the opportunity); a playable ghost counts as there.
+        internal static bool OtxHere(bool inWorld, bool died, bool playableGhost) { return inWorld && (!died || playableGhost); }
+
         static Sim OtxThere(SimDescription d)
         {
             Sim s = d == null ? null : d.CreatedSim;
-            return s == null || s.HasBeenDestroyed ? null : s;
+            return OtxHere(s != null && !s.HasBeenDestroyed, d != null && d.DeathStyle != SimDescription.DeathType.None, d != null && d.IsPlayableGhost) ? s : null;
+        }
+
+        // Only Sims in the world are asked: EA's SimDescription.Find also goes through every urn, and this runs at each update while the giver is away.
+        static Sim OtxById(ulong id)
+        {
+            foreach (Sim s in LotManager.Actors)
+                if (s != null && s.SimDescription != null && s.SimDescription.SimDescriptionId == id) return OtxThere(s.SimDescription);
+            return null;
         }
 
         // The giver now in the world, when the object the opportunity holds is dead (or lost over a save). null = nothing to do.
@@ -309,7 +320,7 @@ namespace Ts3Fixes
             if (old != null) return old.HasBeenDestroyed ? OtxThere(old.SimDescription) : null;
             if (op.SourceObject != null || op.CustomSource != null || op.Actor == null || op.Actor.SimDescription == null || op.Actor.SimDescription.OpportunityHistory == null) return null;
             OpportunityHistory.OpportunityExportInfo info = op.Actor.SimDescription.OpportunityHistory.GetCurrentOpportunity(op.OpportunityCategory);
-            return info == null || info.Guid != op.Guid || info.SourceSimDescriptionId == 0 ? null : OtxThere(SimDescription.Find(info.SourceSimDescriptionId));
+            return info == null || info.Guid != op.Guid || info.SourceSimDescriptionId == 0 ? null : OtxById(info.SourceSimDescriptionId);
         }
 
         static void OtxFindAgain(Opportunity op)
