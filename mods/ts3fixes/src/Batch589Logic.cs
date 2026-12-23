@@ -57,6 +57,7 @@ namespace Ts3Fixes
             {
                 PreOrig(actor, target, ref full, ref fat);
                 if (actor != null) sEpPending[actor] = target;
+                SfiiFirstBite(actor, target);  // docs/12329 picnictable (SmallFinds2.cs)
             }
 
             public static void PreOrig(Sim actor, GameObject target, ref bool full, ref bool fat) { }
@@ -114,6 +115,7 @@ namespace Ts3Fixes
         {
             sEpPending.Clear(); sEpSkip.Clear(); sMtMay.Clear(); sBcKeep.Clear(); sTwSkip.Clear(); sSuKeep.Clear();
             sPhCost = 0; sPhSim = null; sLtForced = null;
+            SmallFinds2WorldQuit();
         }
 
         // ---- B11 §2 motivemultonce (U2) ---------------------------------------------------------------------------------

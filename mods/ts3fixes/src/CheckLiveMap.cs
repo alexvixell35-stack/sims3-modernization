@@ -156,8 +156,8 @@ namespace Ts3Fixes
                 case "ceremonylisten": return EpLive(typeof(DfCeremonyHook), 1);
                 case "ceremonylistenhh": return EpLive(typeof(DfCeremonyHook), 1);
                 case "ceremonyspot": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
-                case "cheatfriends": return EpLive(typeof(SfiiFriendsHook), 1);
-                case "cheathappybot": return EpLive(typeof(SfiiHappyHook), 1);
+                case "cheatfriends": return EpJoin(EpLive(typeof(SfiiFriendsHook), 1), EpLive(typeof(SfiiPicnicHook), 0, "sSfiiPlate", sSfiiPlate, null));
+                case "cheathappybot": return EpJoin(EpLive(typeof(SfiiHappyHook), 1), EpLive(typeof(SfiiPicnicHook), 0, "sSfiiPlate", sSfiiPlate, null));
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
                 case "cleandefer": return EpLive(typeof(CdHook), 1);
@@ -165,7 +165,7 @@ namespace Ts3Fixes
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
                 case "cleanflag": return EpJoin(EpLive(typeof(CfBasketHook), 0), EpLive(typeof(CfPitHook), 0));
                 case "cleanupvfx": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
-                case "climbskill": return EpLive(typeof(SfiiClimbHook), 0, "sSfiiClimbing", sSfiiClimbing, null, "sSfiiClimbing", sSfiiClimbing, "static", "sSfiiTraining", sSfiiTraining, null, "sSfiiTraining", sSfiiTraining, "static");
+                case "climbskill": return EpJoin(EpLive(typeof(SfiiClimbHook), 0, "sSfiiClimbing", sSfiiClimbing, null, "sSfiiClimbing", sSfiiClimbing, "static", "sSfiiTraining", sSfiiTraining, null, "sSfiiTraining", sSfiiTraining, "static"), EpLive(typeof(SfiiPicnicHook), 0, "sSfiiPlate", sSfiiPlate, null));
                 case "cloudedborn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbAptHooks), 1), EpLive(typeof(CbChestHooks), 1)), EpLive(typeof(CbEpVenueHook), 1)), EpLive(typeof(CbHooks), 4)), EpLive(typeof(CbLotHook), 2)), EpLive(typeof(CbSaveHook), 2)), EpLive(typeof(CbTruckHook), 2));
                 case "combojob": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ComboJobHook), 1), EpLive(typeof(ComboJobMapTagHook), 1)), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4));
                 case "comboopp": return EpJoin(EpJoin(EpLive(typeof(ComboOppHook), 2), EpLive(typeof(ComboOppListenerHook), 1, "sRhListenerTargets", sRhListenerTargets, null, "sRhEventTarget", sRhEventTarget, null)), EpLive(typeof(ComboOppTestHook), 4));
@@ -271,7 +271,7 @@ namespace Ts3Fixes
                 case "eventrouteretry": return EpJoin(EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1)), EpLive(typeof(EventRouteRetryHook), 1));
                 case "evilfirelaugh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "evilfirelaughhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
-                case "exactprice2": return EpLive(typeof(SfiiGiftHook), 1);
+                case "exactprice2": return EpJoin(EpLive(typeof(SfiiGiftHook), 1), EpLive(typeof(SfiiPicnicHook), 0, "sSfiiPlate", sSfiiPlate, null));
                 case "facialidleweight": return EpLive(typeof(BFiHook), 1, "sFiSim", sFiSim, null);
                 case "facilityplanlog": return EpJoin(EpLive(typeof(FfHaveHook), 1, "sFfThing", sFfThing, null), EpLive(typeof(FfLeftHook), 0, "sFfChosen", sFfChosen, null));
                 case "failrepeat": return EpLive(typeof(RouteBackoffHook), 4);
