@@ -1,0 +1,347 @@
+{
+  "note": "The five forced repros of docs/12362 in one game session (2026-12-23), each off then on (runtime switches, both on by default). A thing the game does not have is left out and named in the line. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-neverbreakkeep",
+      "note": "[est 4 min] neverbreakkeep off then on (runtime switch, default on): buy mode copy, an export without our keys and a packed new thing (controls), then the packing and the inventory export of EA; off = BROKEN (would 118371), on = FIXED (118372). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "neverbreakkeep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNeverBreakKeep(, |$)": 1,
+        "^ts3fixes: neverbreakkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: neverbreakkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNeverBreakKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNeverBreakKeep, kZzz",
+            "ts3fixes: settings on: kNeverBreakKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNeverBreakKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: neverbreakkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: neverbreakkeep result (switch off): would 118371=1, fixed 118372=0"
+          ],
+          "noMatch": [
+            "ts3fixes: neverbreakkeep result (switch off): would 118371=0, fixed 118372=0",
+            "ts3fixes: neverbreakkeep result (switch on): would 118371=1, fixed 118372=1",
+            "neverbreakkeep result (switch off): would 118371=1, fixed 118372=0"
+          ]
+        },
+        "^ts3fixes: neverbreakkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: neverbreakkeep result (switch on): would 118371=1, fixed 118372=1"
+          ],
+          "noMatch": [
+            "ts3fixes: neverbreakkeep result (switch on): would 118371=1, fixed 118372=0",
+            "ts3fixes: neverbreakkeep result (switch off): would 118371=1, fixed 118372=1",
+            "neverbreakkeep result (switch on): would 118371=1, fixed 118372=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-phoneskinkeep",
+      "note": "[est 4 min] phoneskinkeep off then on (runtime switch, default on): buy mode copy, an export without our keys and a packed new thing (controls), then the packing and the inventory export of EA; off = BROKEN (would 118374), on = FIXED (118375). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "phoneskinkeep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPhoneSkinKeep(, |$)": 1,
+        "^ts3fixes: phoneskinkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: phoneskinkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPhoneSkinKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPhoneSkinKeep, kZzz",
+            "ts3fixes: settings on: kPhoneSkinKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPhoneSkinKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: phoneskinkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: phoneskinkeep result (switch off): would 118374=1, fixed 118375=0"
+          ],
+          "noMatch": [
+            "ts3fixes: phoneskinkeep result (switch off): would 118374=0, fixed 118375=0",
+            "ts3fixes: phoneskinkeep result (switch on): would 118374=1, fixed 118375=1",
+            "phoneskinkeep result (switch off): would 118374=1, fixed 118375=0"
+          ]
+        },
+        "^ts3fixes: phoneskinkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: phoneskinkeep result (switch on): would 118374=1, fixed 118375=1"
+          ],
+          "noMatch": [
+            "ts3fixes: phoneskinkeep result (switch on): would 118374=1, fixed 118375=0",
+            "ts3fixes: phoneskinkeep result (switch off): would 118374=1, fixed 118375=1",
+            "phoneskinkeep result (switch on): would 118374=1, fixed 118375=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-fortunekeep",
+      "note": "[est 4 min] fortunekeep off then on (runtime switch, default on): buy mode copy, an export without our keys and a packed new thing (controls), then the packing and the inventory export of EA; off = BROKEN (would 118377), on = FIXED (118378). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fortunekeep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFortuneKeep(, |$)": 1,
+        "^ts3fixes: fortunekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: fortunekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFortuneKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFortuneKeep, kZzz",
+            "ts3fixes: settings on: kFortuneKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFortuneKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fortunekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: fortunekeep result (switch off): would 118377=1, fixed 118378=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fortunekeep result (switch off): would 118377=0, fixed 118378=0",
+            "ts3fixes: fortunekeep result (switch on): would 118377=1, fixed 118378=1",
+            "fortunekeep result (switch off): would 118377=1, fixed 118378=0"
+          ]
+        },
+        "^ts3fixes: fortunekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: fortunekeep result (switch on): would 118377=1, fixed 118378=1"
+          ],
+          "noMatch": [
+            "ts3fixes: fortunekeep result (switch on): would 118377=1, fixed 118378=0",
+            "ts3fixes: fortunekeep result (switch off): would 118377=1, fixed 118378=1",
+            "fortunekeep result (switch on): would 118377=1, fixed 118378=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-anniversarykeep",
+      "note": "[est 4 min] anniversarykeep off then on (runtime switch, default on): buy mode copy, an export without our keys and a packed new thing (controls), then the packing and the inventory export of EA; off = BROKEN (would 118380), on = FIXED (118381). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "anniversarykeep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAnniversaryKeep(, |$)": 1,
+        "^ts3fixes: anniversarykeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: anniversarykeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAnniversaryKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAnniversaryKeep, kZzz",
+            "ts3fixes: settings on: kAnniversaryKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAnniversaryKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: anniversarykeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: anniversarykeep result (switch off): would 118380=1, fixed 118381=0"
+          ],
+          "noMatch": [
+            "ts3fixes: anniversarykeep result (switch off): would 118380=0, fixed 118381=0",
+            "ts3fixes: anniversarykeep result (switch on): would 118380=1, fixed 118381=1",
+            "anniversarykeep result (switch off): would 118380=1, fixed 118381=0"
+          ]
+        },
+        "^ts3fixes: anniversarykeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: anniversarykeep result (switch on): would 118380=1, fixed 118381=1"
+          ],
+          "noMatch": [
+            "ts3fixes: anniversarykeep result (switch on): would 118380=1, fixed 118381=0",
+            "ts3fixes: anniversarykeep result (switch off): would 118380=1, fixed 118381=1",
+            "anniversarykeep result (switch on): would 118380=1, fixed 118381=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-rangerecordkeep",
+      "note": "[est 4 min] rangerecordkeep off then on (runtime switch, default on): buy mode copy, an export without our keys and a packed new thing (controls), then the packing and the inventory export of EA; off = BROKEN (would 118383), on = FIXED (118384). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "rangerecordkeep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRangeRecordKeep(, |$)": 1,
+        "^ts3fixes: rangerecordkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: rangerecordkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRangeRecordKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRangeRecordKeep, kZzz",
+            "ts3fixes: settings on: kRangeRecordKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRangeRecordKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: rangerecordkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: rangerecordkeep result (switch off): would 118383=1, fixed 118384=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rangerecordkeep result (switch off): would 118383=0, fixed 118384=0",
+            "ts3fixes: rangerecordkeep result (switch on): would 118383=1, fixed 118384=1",
+            "rangerecordkeep result (switch off): would 118383=1, fixed 118384=0"
+          ]
+        },
+        "^ts3fixes: rangerecordkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: rangerecordkeep result (switch on): would 118383=1, fixed 118384=1"
+          ],
+          "noMatch": [
+            "ts3fixes: rangerecordkeep result (switch on): would 118383=1, fixed 118384=0",
+            "ts3fixes: rangerecordkeep result (switch off): would 118383=1, fixed 118384=1",
+            "rangerecordkeep result (switch on): would 118383=1, fixed 118384=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

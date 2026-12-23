@@ -343,3 +343,9 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+neverbreakkeep_force,ForceMoveKeepsMoreHandlers,Live,"none (forced repro, test set-up): makes things out of world and lets EA copy them; undo destroys them",stress,,handler,live
+phoneskinkeep_force,ForceMoveKeepsMoreHandlers,Live,"none (forced repro, test set-up): makes things out of world and lets EA copy them; undo destroys them",stress,,handler,live
+fortunekeep_force,ForceMoveKeepsMoreHandlers,Live,"none (forced repro, test set-up): makes things out of world and lets EA copy them; undo destroys them",stress,,handler,live
+anniversarykeep_force,ForceMoveKeepsMoreHandlers,Live,"none (forced repro, test set-up): makes things out of world and lets EA copy them; undo destroys them",stress,,handler,live
+rangerecordkeep_force,ForceMoveKeepsMoreHandlers,Live,"none (forced repro, test set-up): makes things out of world and lets EA copy them; undo destroys them",stress,,handler,live
+keepsmore_save,ForceMoveKeepsMoreHandlers,Live,"none (test set-up): puts packed copies into the family inventory and reads them after a load; undo destroys them",stress,,handler,live

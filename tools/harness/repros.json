@@ -270679,6 +270679,991 @@
     ]
   },
   {
+    "id": "neverbreakkeep-force",
+    "bug": "Repaired for good is forgotten when the thing is moved (docs/12362)",
+    "fix": "ts3fixes MoveKeepsMore.cs: neverbreakkeep (default on, EA bug fix), docs/12362",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: buy mode copy, an export without our keys and a packed new thing (controls), then the packing and the inventory export of EA. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118371 up). on: 'verdict: FIXED' (118372 up).",
+    "switches": [
+      "neverbreakkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movekeepsmore check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "neverbreakkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"neverbreakkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "neverbreakkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "neverbreakkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "neverbreakkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "neverbreakkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "neverbreakkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"neverbreakkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "neverbreakkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "neverbreakkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "neverbreakkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "neverbreakkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "neverbreakkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "neverbreakkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"neverbreakkeep\":false": {
+        "match": [
+          "{\"neverbreakkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"neverbreakkeep\":true}"
+        ]
+      },
+      "\"neverbreakkeep\":true": {
+        "match": [
+          "{\"neverbreakkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"neverbreakkeep\":false}"
+        ]
+      },
+      "neverbreakkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"neverbreakkeep force (switch off): packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"neverbreakkeep force (switch off): packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"neverbreakkeep force (switch on): packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "neverbreakkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"neverbreakkeep force (switch on): packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"neverbreakkeep force (switch on): packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"neverbreakkeep force (switch off): packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "neverbreakkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"neverbreakkeep result (switch off): would 118371=1, fixed 118372=0, errors 118373=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"neverbreakkeep result (switch off): would 118371=0, fixed 118372=0, errors 118373=0\"}",
+          "{\"result\": \"neverbreakkeep result (switch on): would 118371=1, fixed 118372=0, errors 118373=0\"}"
+        ]
+      },
+      "neverbreakkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"neverbreakkeep result (switch on): would 118371=0, fixed 118372=1, errors 118373=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"neverbreakkeep result (switch on): would 118371=0, fixed 118372=0, errors 118373=0\"}",
+          "{\"result\": \"neverbreakkeep result (switch off): would 118371=0, fixed 118372=1, errors 118373=0\"}"
+        ]
+      },
+      "movekeepsmore check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"movekeepsmore check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movekeepsmore check: hooks missing: MkmStreamHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "phoneskinkeep-force",
+    "bug": "A smart phone loses its skins on a trip (docs/12362)",
+    "fix": "ts3fixes MoveKeepsMore.cs: phoneskinkeep (default on, EA bug fix), docs/12362",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: buy mode copy, an export without our keys and a packed new thing (controls), then the packing and the inventory export of EA. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118374 up). on: 'verdict: FIXED' (118375 up).",
+    "switches": [
+      "phoneskinkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movekeepsmore check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phoneskinkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"phoneskinkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "phoneskinkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "phoneskinkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "phoneskinkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "phoneskinkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phoneskinkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"phoneskinkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "phoneskinkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "phoneskinkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "phoneskinkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "phoneskinkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "phoneskinkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "phoneskinkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"phoneskinkeep\":false": {
+        "match": [
+          "{\"phoneskinkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"phoneskinkeep\":true}"
+        ]
+      },
+      "\"phoneskinkeep\":true": {
+        "match": [
+          "{\"phoneskinkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"phoneskinkeep\":false}"
+        ]
+      },
+      "phoneskinkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"phoneskinkeep force (switch off): packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"phoneskinkeep force (switch off): packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"phoneskinkeep force (switch on): packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "phoneskinkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"phoneskinkeep force (switch on): packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"phoneskinkeep force (switch on): packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"phoneskinkeep force (switch off): packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "phoneskinkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"phoneskinkeep result (switch off): would 118374=1, fixed 118375=0, errors 118376=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"phoneskinkeep result (switch off): would 118374=0, fixed 118375=0, errors 118376=0\"}",
+          "{\"result\": \"phoneskinkeep result (switch on): would 118374=1, fixed 118375=0, errors 118376=0\"}"
+        ]
+      },
+      "phoneskinkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"phoneskinkeep result (switch on): would 118374=0, fixed 118375=1, errors 118376=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"phoneskinkeep result (switch on): would 118374=0, fixed 118375=0, errors 118376=0\"}",
+          "{\"result\": \"phoneskinkeep result (switch off): would 118374=0, fixed 118375=1, errors 118376=0\"}"
+        ]
+      },
+      "movekeepsmore check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"movekeepsmore check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movekeepsmore check: hooks missing: MkmStreamHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fortunekeep-force",
+    "bug": "Fortunes the player wrote are gone after a move (docs/12362)",
+    "fix": "ts3fixes MoveKeepsMore.cs: fortunekeep (default on, EA bug fix), docs/12362",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: buy mode copy, an export without our keys and a packed new thing (controls), then the packing and the inventory export of EA. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118377 up). on: 'verdict: FIXED' (118378 up).",
+    "switches": [
+      "fortunekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movekeepsmore check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fortunekeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"fortunekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fortunekeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "fortunekeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "fortunekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fortunekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fortunekeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"fortunekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fortunekeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "fortunekeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "fortunekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fortunekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fortunekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fortunekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"fortunekeep\":false": {
+        "match": [
+          "{\"fortunekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fortunekeep\":true}"
+        ]
+      },
+      "\"fortunekeep\":true": {
+        "match": [
+          "{\"fortunekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"fortunekeep\":false}"
+        ]
+      },
+      "fortunekeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fortunekeep force (switch off): packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fortunekeep force (switch off): packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"fortunekeep force (switch on): packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "fortunekeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fortunekeep force (switch on): packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fortunekeep force (switch on): packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"fortunekeep force (switch off): packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "fortunekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"fortunekeep result (switch off): would 118377=1, fixed 118378=0, errors 118379=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"fortunekeep result (switch off): would 118377=0, fixed 118378=0, errors 118379=0\"}",
+          "{\"result\": \"fortunekeep result (switch on): would 118377=1, fixed 118378=0, errors 118379=0\"}"
+        ]
+      },
+      "fortunekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"fortunekeep result (switch on): would 118377=0, fixed 118378=1, errors 118379=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"fortunekeep result (switch on): would 118377=0, fixed 118378=0, errors 118379=0\"}",
+          "{\"result\": \"fortunekeep result (switch off): would 118377=0, fixed 118378=1, errors 118379=0\"}"
+        ]
+      },
+      "movekeepsmore check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"movekeepsmore check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movekeepsmore check: hooks missing: MkmStreamHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "anniversarykeep-force",
+    "bug": "Anniversary gifts and SimFest trophies forget whose they are (docs/12362)",
+    "fix": "ts3fixes MoveKeepsMore.cs: anniversarykeep (default on, EA bug fix), docs/12362",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: buy mode copy, an export without our keys and a packed new thing (controls), then the packing and the inventory export of EA. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118380 up). on: 'verdict: FIXED' (118381 up).",
+    "switches": [
+      "anniversarykeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movekeepsmore check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "anniversarykeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"anniversarykeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "anniversarykeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "anniversarykeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "anniversarykeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "anniversarykeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "anniversarykeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"anniversarykeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "anniversarykeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "anniversarykeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "anniversarykeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "anniversarykeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "anniversarykeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "anniversarykeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"anniversarykeep\":false": {
+        "match": [
+          "{\"anniversarykeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"anniversarykeep\":true}"
+        ]
+      },
+      "\"anniversarykeep\":true": {
+        "match": [
+          "{\"anniversarykeep\":true}"
+        ],
+        "noMatch": [
+          "{\"anniversarykeep\":false}"
+        ]
+      },
+      "anniversarykeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"anniversarykeep force (switch off): packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"anniversarykeep force (switch off): packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"anniversarykeep force (switch on): packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "anniversarykeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"anniversarykeep force (switch on): packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"anniversarykeep force (switch on): packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"anniversarykeep force (switch off): packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "anniversarykeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"anniversarykeep result (switch off): would 118380=1, fixed 118381=0, errors 118382=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"anniversarykeep result (switch off): would 118380=0, fixed 118381=0, errors 118382=0\"}",
+          "{\"result\": \"anniversarykeep result (switch on): would 118380=1, fixed 118381=0, errors 118382=0\"}"
+        ]
+      },
+      "anniversarykeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"anniversarykeep result (switch on): would 118380=0, fixed 118381=1, errors 118382=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"anniversarykeep result (switch on): would 118380=0, fixed 118381=0, errors 118382=0\"}",
+          "{\"result\": \"anniversarykeep result (switch off): would 118380=0, fixed 118381=1, errors 118382=0\"}"
+        ]
+      },
+      "movekeepsmore check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"movekeepsmore check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movekeepsmore check: hooks missing: MkmStreamHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rangerecordkeep-force",
+    "bug": "Records of driving and archery ranges are gone after a move (docs/12362)",
+    "fix": "ts3fixes MoveKeepsMore.cs: rangerecordkeep (default on, EA bug fix), docs/12362",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: buy mode copy, an export without our keys and a packed new thing (controls), then the packing and the inventory export of EA. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118383 up). on: 'verdict: FIXED' (118384 up).",
+    "switches": [
+      "rangerecordkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movekeepsmore check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rangerecordkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"rangerecordkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rangerecordkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "rangerecordkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rangerecordkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rangerecordkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rangerecordkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"rangerecordkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rangerecordkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "rangerecordkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rangerecordkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rangerecordkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rangerecordkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rangerecordkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"rangerecordkeep\":false": {
+        "match": [
+          "{\"rangerecordkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rangerecordkeep\":true}"
+        ]
+      },
+      "\"rangerecordkeep\":true": {
+        "match": [
+          "{\"rangerecordkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"rangerecordkeep\":false}"
+        ]
+      },
+      "rangerecordkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rangerecordkeep force (switch off): packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rangerecordkeep force (switch off): packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"rangerecordkeep force (switch on): packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "rangerecordkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rangerecordkeep force (switch on): packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rangerecordkeep force (switch on): packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"rangerecordkeep force (switch off): packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "rangerecordkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"rangerecordkeep result (switch off): would 118383=1, fixed 118384=0, errors 118385=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"rangerecordkeep result (switch off): would 118383=0, fixed 118384=0, errors 118385=0\"}",
+          "{\"result\": \"rangerecordkeep result (switch on): would 118383=1, fixed 118384=0, errors 118385=0\"}"
+        ]
+      },
+      "rangerecordkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"rangerecordkeep result (switch on): would 118383=0, fixed 118384=1, errors 118385=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"rangerecordkeep result (switch on): would 118383=0, fixed 118384=0, errors 118385=0\"}",
+          "{\"result\": \"rangerecordkeep result (switch off): would 118383=0, fixed 118384=1, errors 118385=0\"}"
+        ]
+      },
+      "movekeepsmore check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"movekeepsmore check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movekeepsmore check: hooks missing: MkmStreamHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
