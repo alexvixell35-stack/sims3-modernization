@@ -99,8 +99,8 @@ namespace Ts3Fixes
                 case "bonfirespice": return EpJoin(EpLive(typeof(BfFireHook), 1), EpLive(typeof(BfRunHook), 1));
                 case "bookcarry": return EpLive(typeof(BookCarryHook), 1);
                 case "boothflirty": return EpJoin(EpJoin(EpJoin(EpLive(typeof(EvrAskHook), 0), EpLive(typeof(EvrBoothHook), 0, "sEvrFlirty", sEvrFlirty, typeof(float), "sEvrFlirty", sEvrFlirty, "static", "sEvrAttractive", sEvrAttractive, typeof(float), "sEvrAttractive", sEvrAttractive, "static")), EpLive(typeof(EvrNpcHook), 0)), EpLive(typeof(EvrReadyHook), 0));
-                case "botrepaironce": return EpLive(typeof(HrpBotHook), 0);
                 case "boothrefund": return EpJoin(EpJoin(EpLive(typeof(ShcrPhotoHook), 0), EpLive(typeof(ShcrTesterHook), 0, "sShcrMaster", sShcrMaster, typeof(bool))), EpLive(typeof(ShcrWooHook), 0, "sShcrHooer", sShcrHooer, null));
+                case "botrepaironce": return EpLive(typeof(HrpBotHook), 0);
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerplace": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(BouncerRunHook), 1)), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerrole": return EpLive(typeof(B12BrHook), 3, "sBrDist", sBrDist, typeof(float), "sBrDist", sBrDist, "static");
@@ -894,10 +894,10 @@ namespace Ts3Fixes
                 case "rhentryrelaxnear": return EpLive(typeof(RheEnterHook), 1);
                 case "rhexitunseen": return EpLive(typeof(RhxSkipHook), 1);
                 case "rinkexit": return EpLive(typeof(RinkExitHook), 2, "sRxQueue", sRxQueue, null);
+                case "roachunreachable": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CmfBuyHook), 0), EpLive(typeof(CmfFameHook), 0, "sCmfSim", sCmfSim, typeof(ulong))), EpLive(typeof(CmfFoodHook), 0)), EpLive(typeof(CmfStompHook), 0));
                 case "rockwithone": return EpJoin(EpLive(typeof(FgrRockHook), 0), EpLive(typeof(FgrRowsHook), 0));
                 case "rolecutagain": return EpLive(typeof(RouteBackoffHook), 4);
                 case "rolecutarrive": return EpLive(typeof(RouteBackoffHook), 4);
-                case "roachunreachable": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CmfBuyHook), 0), EpLive(typeof(CmfFameHook), 0, "sCmfSim", sCmfSim, typeof(ulong))), EpLive(typeof(CmfFoodHook), 0)), EpLive(typeof(CmfStompHook), 0));
                 case "rolenullguard": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BRnDrinkHook), 1), EpLive(typeof(BRnSnackHook), 1)), EpLive(typeof(BRnSocialHook), 1)), EpLive(typeof(BRnWaiterHook), 2));
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);
                 case "roleunprotect": return EpLive(typeof(B12RuHook), 1, "sRuSim", sRuSim, null, "sRuFlag", sRuFlag, typeof(bool), "sRuFlag", sRuFlag, null);
@@ -1091,8 +1091,8 @@ namespace Ts3Fixes
                 case "supervampelderhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "surfline": return EpLive(typeof(SurfLineHook), 1, "sSuQueue", sSuQueue, null);
                 case "svcleavealarm": return EpJoin(EpLive(typeof(SlaMaidHook), 1), EpLive(typeof(SlaSitterHook), 1));
-                case "swabsentkids": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(UrkCleanHook), 0), EpLive(typeof(UrkGhostHook), 0, "sUrkGhostHouse", sUrkGhostHouse, null)), EpLive(typeof(UrkHouseHook), 0)), EpLive(typeof(UrkKidHook), 0)), EpLive(typeof(UrkLastHook), 0)), EpLive(typeof(UrkShiftHook), 0));
                 case "svctravelreorder": return EpJoin(EpLive(typeof(TpeMoveHook), 0), EpLive(typeof(TpeOrderHook), 0));
+                case "swabsentkids": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(UrkCleanHook), 0), EpLive(typeof(UrkGhostHook), 0, "sUrkGhostHouse", sUrkGhostHouse, null)), EpLive(typeof(UrkHouseHook), 0)), EpLive(typeof(UrkKidHook), 0)), EpLive(typeof(UrkLastHook), 0)), EpLive(typeof(UrkShiftHook), 0));
                 case "swapdelegates": return EpJoin(EpLive(typeof(SnManyHook), 2), EpLive(typeof(SnOneHook), 2));
                 case "swapinvokediag": return EpLive(typeof(SidHook), 1);
                 case "swimwearplaces": return EpLive(typeof(XpkSwimHook), 0);
