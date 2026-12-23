@@ -1,4 +1,7 @@
 using System;
+        [Tunable] public static bool kPlannerWatchJig = true;  // ON by default; plannerwatchjig (docs/12343): the invisible helper object of each watcher of a business plan presentation is removed, also old ones after a load
+        [Tunable] public static bool kWormholeJig = true;  // ON by default; wormholejig (docs/12343): the invisible helper object of each wormhole jump is removed (Store stasis chamber)
+        [Tunable] public static bool kStormJig = true;  // ON by default; stormjig (docs/12343): the invisible helper object of each lightning bolt of a meteor shower is removed
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
