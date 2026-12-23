@@ -270679,6 +270679,224 @@
     ]
   },
   {
+    "id": "cooldownquit-force",
+    "bug": "three rabbit hole interactions keep their cooldown time (the running save's clock) in a plain static that nothing clears at world quit; a save loaded next in the session, with its clock behind, sees the interaction on cooldown until its clock passes the other save's time",
+    "fix": "ts3fixes CooldownQuit.cs (switch cooldownquit, default on, docs/2132): the three statics go back to EA's initial values (-1, -1, empty) at world quit; counters 28850 would, 28851 fixed, 28852 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: each Test computes now - last and refuses while it is below the cooldown; with last from a later clock the difference is negative. The step writes a time far ahead of this save's clock into the two time statics and a far-ahead entry under key 0 into the dictionary, then runs the quit step (the handler's own body). The two times are put back and the key removed at read. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 28850 >= 1. on: fixed 28851 >= 1. off: 3/3 statics still set. on: 0/3.",
+    "switches": [
+      "cooldownquit"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cooldownquit": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"cooldownquit\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "off: the three statics set to a later save's time",
+        "mustMatch": "cooldownquit force setup, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
+          "args": [
+            "trigger"
+          ]
+        },
+        "note": "off: the quit step",
+        "mustMatch": "cooldownquit force trigger, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "off: read",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cooldownquit": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"cooldownquit\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "on: the three statics set to a later save's time",
+        "mustMatch": "cooldownquit force setup, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
+          "args": [
+            "trigger"
+          ]
+        },
+        "note": "on: the quit step",
+        "mustMatch": "cooldownquit force trigger, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "on: read",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cooldownquit": true
+        },
+        "waitS": 1,
+        "note": "back to the default",
+        "mustMatch": "\"cooldownquit\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cooldownquit": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"cooldownquit\":false": {
+        "match": [
+          "{\"cooldownquit\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"cooldownquit\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"cooldownquit\":true": {
+        "match": [
+          "{\"cooldownquit\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"cooldownquit\":false,\"savestackmap\":true}"
+        ]
+      },
+      "cooldownquit force setup, switch (on|off): ": {
+        "match": [
+          "cooldownquit force setup, switch off: 3 cooldown statics hold a later save's time",
+          "cooldownquit force setup, switch on: 3 cooldown statics hold a later save's time"
+        ],
+        "noMatch": [
+          "cooldownquit force setup refused: cooldown statics not found",
+          "cooldownquit setup error NullReferenceException: x"
+        ]
+      },
+      "cooldownquit force trigger, switch (on|off): ": {
+        "match": [
+          "cooldownquit force trigger, switch off: quit step: 3 cooldown statics left"
+        ],
+        "noMatch": [
+          "cooldownquit force trigger refused: run setup first",
+          "cooldownquit trigger error NullReferenceException: x"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "cooldownquit force (switch off): cooldown statics still set 3/3; deltas would 28850=1, fixed 28851=0, errors 28852=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "cooldownquit force (switch on): cooldown statics still set 0/3; deltas would 28850=0, fixed 28851=1, errors 28852=0; verdict: FIXED",
+          "cooldownquit force (switch off): cooldown statics still set 3/3; deltas would 28850=1, fixed 28851=0, errors 28852=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "cooldownquit force (switch on): cooldown statics still set 0/3; deltas would 28850=0, fixed 28851=1, errors 28852=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "cooldownquit force (switch off): cooldown statics still set 3/3; deltas would 28850=1, fixed 28851=0, errors 28852=0; verdict: BROKEN",
+          "cooldownquit force (switch on): cooldown statics still set 0/3; deltas would 28850=0, fixed 28851=1, errors 28852=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cooldownquit result (switch off): would 28850=1, fixed 28851=0, errors 28852=0"
+        ],
+        "noMatch": [
+          "cooldownquit result (switch off): would 28850=0, fixed 28851=0, errors 28852=0",
+          "cooldownquit result (switch on): would 28850=1, fixed 28851=1, errors 28852=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cooldownquit result (switch on): would 28850=1, fixed 28851=1, errors 28852=0"
+        ],
+        "noMatch": [
+          "cooldownquit result (switch on): would 28850=1, fixed 28851=0, errors 28852=0",
+          "cooldownquit result (switch on): would 28850=1, fixed 28851=1, errors 28852=2",
+          "cooldownquit result (switch off): would 28850=1, fixed 28851=0, errors 28852=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,223 +274081,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "cooldownquit-force",
-    "bug": "three rabbit hole interactions keep their cooldown time (the running save's clock) in a plain static that nothing clears at world quit; a save loaded next in the session, with its clock behind, sees the interaction on cooldown until its clock passes the other save's time",
-    "fix": "ts3fixes CooldownQuit.cs (switch cooldownquit, default on, docs/2132): the three statics go back to EA's initial values (-1, -1, empty) at world quit; counters 28850 would, 28851 fixed, 28852 errors",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: each Test computes now - last and refuses while it is below the cooldown; with last from a later clock the difference is negative. The step writes a time far ahead of this save's clock into the two time statics and a far-ahead entry under key 0 into the dictionary, then runs the quit step (the handler's own body). The two times are put back and the key removed at read. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 28850 >= 1. on: fixed 28851 >= 1. off: 3/3 statics still set. on: 0/3.",
-    "switches": [
-      "cooldownquit"
-    ],
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "note": "live game"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cooldownquit": false
-        },
-        "waitS": 1,
-        "note": "switch off",
-        "mustMatch": "\"cooldownquit\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
-          "args": [
-            "setup"
-          ]
-        },
-        "note": "off: the three statics set to a later save's time",
-        "mustMatch": "cooldownquit force setup, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
-          "args": [
-            "trigger"
-          ]
-        },
-        "note": "off: the quit step",
-        "mustMatch": "cooldownquit force trigger, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
-          "args": [
-            "read"
-          ]
-        },
-        "note": "off: read",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "off arm counters (also logged)",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cooldownquit": true
-        },
-        "waitS": 1,
-        "note": "switch on",
-        "mustMatch": "\"cooldownquit\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
-          "args": [
-            "setup"
-          ]
-        },
-        "note": "on: the three statics set to a later save's time",
-        "mustMatch": "cooldownquit force setup, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
-          "args": [
-            "trigger"
-          ]
-        },
-        "note": "on: the quit step",
-        "mustMatch": "cooldownquit force trigger, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
-          "args": [
-            "read"
-          ]
-        },
-        "note": "on: read",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CooldownQuitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "on arm counters (also logged)",
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cooldownquit": true
-        },
-        "waitS": 1,
-        "note": "back to the default",
-        "mustMatch": "\"cooldownquit\":true"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cooldownquit": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"cooldownquit\":false": {
-        "match": [
-          "{\"cooldownquit\":false,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"cooldownquit\":true,\"savestackmap\":false}"
-        ]
-      },
-      "\"cooldownquit\":true": {
-        "match": [
-          "{\"cooldownquit\":true,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"cooldownquit\":false,\"savestackmap\":true}"
-        ]
-      },
-      "cooldownquit force setup, switch (on|off): ": {
-        "match": [
-          "cooldownquit force setup, switch off: 3 cooldown statics hold a later save's time",
-          "cooldownquit force setup, switch on: 3 cooldown statics hold a later save's time"
-        ],
-        "noMatch": [
-          "cooldownquit force setup refused: cooldown statics not found",
-          "cooldownquit setup error NullReferenceException: x"
-        ]
-      },
-      "cooldownquit force trigger, switch (on|off): ": {
-        "match": [
-          "cooldownquit force trigger, switch off: quit step: 3 cooldown statics left"
-        ],
-        "noMatch": [
-          "cooldownquit force trigger refused: run setup first",
-          "cooldownquit trigger error NullReferenceException: x"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "cooldownquit force (switch off): cooldown statics still set 3/3; deltas would 28850=1, fixed 28851=0, errors 28852=0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "cooldownquit force (switch on): cooldown statics still set 0/3; deltas would 28850=0, fixed 28851=1, errors 28852=0; verdict: FIXED",
-          "cooldownquit force (switch off): cooldown statics still set 3/3; deltas would 28850=1, fixed 28851=0, errors 28852=0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "cooldownquit force (switch on): cooldown statics still set 0/3; deltas would 28850=0, fixed 28851=1, errors 28852=0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "cooldownquit force (switch off): cooldown statics still set 3/3; deltas would 28850=1, fixed 28851=0, errors 28852=0; verdict: BROKEN",
-          "cooldownquit force (switch on): cooldown statics still set 0/3; deltas would 28850=0, fixed 28851=1, errors 28852=0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "cooldownquit result (switch off): would 28850=1, fixed 28851=0, errors 28852=0"
-        ],
-        "noMatch": [
-          "cooldownquit result (switch off): would 28850=0, fixed 28851=0, errors 28852=0",
-          "cooldownquit result (switch on): would 28850=1, fixed 28851=1, errors 28852=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "cooldownquit result (switch on): would 28850=1, fixed 28851=1, errors 28852=0"
-        ],
-        "noMatch": [
-          "cooldownquit result (switch on): would 28850=1, fixed 28851=0, errors 28852=0",
-          "cooldownquit result (switch on): would 28850=1, fixed 28851=1, errors 28852=2",
-          "cooldownquit result (switch off): would 28850=1, fixed 28851=0, errors 28852=0"
-        ]
-      }
-    }
   }
 ]
