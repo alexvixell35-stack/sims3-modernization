@@ -24,6 +24,7 @@ namespace Ts3Fixes
     //    method does the rest. EA returns at once for a Sim that is not the active one, so only the hh switch reaches it.
     public static partial class Fixes
     {
+        static int sLftErrors;  // of v0.3.6, used only by the kept released bodies
         static readonly FieldInfo sLftTargetTraits = typeof(SocialRuleLHSBase).GetField("mTargetTraits", kInstAll);
         const int kLftWould = 22720, kLftFixed = 22721, kLftErrors = 22722;
 
@@ -58,6 +59,18 @@ namespace Ts3Fixes
                 SocialRuleLHS lhs = null;
                 List<Pair<TraitNames, bool>> saved = null;
                 try { lhs = LftLearnLhs(sim, targetSim, bestEffect, out saved); } catch (Exception) { PatchCounters()[kLftErrors]++; lhs = null; saved = null; }
+                if (lhs == null) { LearnOrig(sim, targetSim, bestEffect); return; }
+                sLftTargetTraits.SetValue(lhs, null);  // shared rule object: EA's call does not yield, and it is put back below
+                try { LearnOrig(sim, targetSim, bestEffect); }
+                finally { sLftTargetTraits.SetValue(lhs, saved); }
+            }
+
+            // LearnHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void LearnHook_v036(Sim sim, Sim targetSim, SocialRule bestEffect)
+            {
+                SocialRuleLHS lhs = null;
+                List<Pair<TraitNames, bool>> saved = null;
+                try { lhs = LftLearnLhs(sim, targetSim, bestEffect, out saved); } catch (Exception) { sLftErrors++; lhs = null; saved = null; }
                 if (lhs == null) { LearnOrig(sim, targetSim, bestEffect); return; }
                 sLftTargetTraits.SetValue(lhs, null);  // shared rule object: EA's call does not yield, and it is put back below
                 try { LearnOrig(sim, targetSim, bestEffect); }
