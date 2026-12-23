@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
@@ -89,6 +90,10 @@ namespace Ts3Agent
         static Skill sFrp3Skill;
         static bool sFrp3NewSkill;
         static int sFrp3Level;
+        static Opportunity.OpportunitySharedData sFrp3Data;  // EA's entry of the opportunity; it asks for China, so the test lifts that until undo
+        static WorldName sFrp3World;
+        static ArrayList sFrp3Needs;
+        static OpportunityNames sFrp3Last;
         static EventListener sFrp3Step;
         static bool sFrp3Bug;
         static string sFrp3What;
@@ -179,11 +184,12 @@ namespace Ts3Agent
         }
 
         // Puts a new dig site on a lot where EA's search finds nothing and the same search with AllowOnSlopes does. The limits 0.1 m,
-        // 0.02 m, 2 m and 400 places are of this test only.
+        // 2 m and 2000 places are of this test only. Places where the flag helps but which do not fit the test are counted too.
         static void Frp3FindSlope(Dictionary<string, object> r, out Vector3 flat)
         {
             List<KeyValuePair<float, Vector3>> steep = new List<KeyValuePair<float, Vector3>>();
-            Dictionary<Lot, Vector3> level = new Dictionary<Lot, Vector3>();
+            Dictionary<Lot, Vector3> level = new Dictionary<Lot, Vector3>();  // the flattest spot of the lot that EA's search accepts
+            Dictionary<Lot, float> best = new Dictionary<Lot, float>();
             SocialJig jig = GlobalFunctions.CreateObjectOutOfWorld("SocialJigOnePerson") as SocialJig;
             if (jig == null) throw new McpException("no SocialJigOnePerson");
             sFrp3Made.Add(jig);
@@ -200,7 +206,7 @@ namespace Ts3Agent
                         Vector3 p = new Vector3(q.x, World.GetTerrainHeight(q.x, q.y), q.y), at;
                         float rise = Frp3Rise(p);
                         if (rise > 0.1f) steep.Add(new KeyValuePair<float, Vector3>(rise, p));
-                        else if (rise < 0.02f && !level.ContainsKey(lot) && Frp3Stand(jig, p, FindGoodLocationBooleans.None, out at)) level.Add(lot, at);
+                        else if ((!best.ContainsKey(lot) || rise < best[lot]) && Frp3Stand(jig, p, FindGoodLocationBooleans.None, out at)) { level[lot] = at; best[lot] = rise; }
                     }
             }
             r["slope_places"] = steep.Count;
@@ -208,12 +214,13 @@ namespace Ts3Agent
             if (level.Count == 0) throw new McpException("control failed: EA's search finds no spot on flat ground either");
             if (steep.Count == 0) throw new McpException("no slope on any lot of this town (use another save)");
             steep.Sort(delegate (KeyValuePair<float, Vector3> a, KeyValuePair<float, Vector3> b) { return b.Key.CompareTo(a.Key); });
-            int step = Math.Max(1, steep.Count / 400), plain = 0, none = 0;
+            int step = Math.Max(1, steep.Count / 2000), plain = 0, none = 0, helps = 0, noflat = 0;
             for (int i = 0; i < steep.Count; i += step)
             {
                 Vector3 p = steep[i].Value, at;
                 if (Frp3Stand(jig, p, FindGoodLocationBooleans.None, out at)) { plain++; continue; }
                 if (!Frp3Stand(jig, p, FindGoodLocationBooleans.AllowOnSlopes, out at)) { none++; continue; }
+                helps++;
                 DigSite d = DigSite.CreateDigSite(DigSiteType.Regular, "Ts3AgentTest", 50);
                 if (d == null) throw new McpException("no dig site (World Adventures is not installed)");
                 d.SetPosition(p);
@@ -226,9 +233,12 @@ namespace Ts3Agent
                     r["rise_m"] = steep[i].Key;
                     return;
                 }
+                if (d.LotCurrent == null || d.LotCurrent.IsWorldLot || !level.ContainsKey(d.LotCurrent)) noflat++;
                 d.Destroy();
             }
-            throw new McpException("the engine does not refuse slopes here: of the steep places " + plain + " work without AllowOnSlopes, " + none + " fail with it too, steepest " + steep[0].Key + " m");
+            string seen = steep.Count + " steep places, one in " + step + " tested: " + plain + " work without AllowOnSlopes, " + none + " fail with it too, " + helps + " work only with it";
+            if (helps > 0) throw new McpException("the flag matters here, but no place fits the test: " + seen + "; of these " + noflat + " have no flat spot on their lot, the others change once the site stands there");
+            throw new McpException("the engine does not refuse slopes here: " + seen + ", steepest " + steep[0].Key + " m");
         }
 
         static object Frp3Run(Args a, int part)
@@ -358,7 +368,17 @@ namespace Ts3Agent
                 }
                 case "oppskillmax":
                 {
-                    if (!sFrp3Sim.OpportunityManager.AddOpportunityNow(kFrp3Opp, false, false)) throw new McpException("EA did not give the opportunity");
+                    Opportunity ea = OpportunityManager.GetStaticOpportunity(kFrp3Opp);
+                    if (ea == null) throw new McpException("setup: the opportunity does not exist (World Adventures is not installed)");
+                    sFrp3Data = ea.SharedData;
+                    sFrp3Last = sFrp3Sim.OpportunityManager.GetLastOpportunity(OpportunityCategory.Career);
+                    sFrp3World = sFrp3Data.mTargetWorldRequired;
+                    sFrp3Needs = sFrp3Data.mRequirementList;
+                    sFrp3Data.mTargetWorldRequired = WorldName.Undefined;
+                    sFrp3Data.mRequirementList = new ArrayList();  // the career level; only the step is tested
+                    r["world"] = sFrp3World.ToString(); r["needs"] = sFrp3Needs == null ? 0 : sFrp3Needs.Count;
+                    if (!sFrp3Sim.OpportunityManager.AddOpportunityNow(kFrp3Opp, false, false))
+                        throw new McpException("setup: EA did not give the opportunity: done before or last one " + !ea.IsAvailable(sFrp3Sim) + ", needs a world " + sFrp3World + ", needs " + r["needs"]);
                     Opportunity o = sFrp3Sim.OpportunityManager.GetActiveOpportunity(OpportunityCategory.Career);
                     if (o == null || o.Guid != kFrp3Opp) throw new McpException("the opportunity is not there");
                     foreach (EventListener l in o.GetEventAndCompletionListeners())
@@ -407,6 +427,13 @@ namespace Ts3Agent
                 sFrp3Skill.SkillLevel = sFrp3Level;
                 if (sFrp3NewSkill) sFrp3Sim.SkillManager.RemoveElement(SkillNames.MartialArts);
             }
+            if (sFrp3Data != null)
+            {
+                sFrp3Data.mTargetWorldRequired = sFrp3World;
+                sFrp3Data.mRequirementList = sFrp3Needs;
+                sFrp3Sim.SimDescription.OpportunityHistory.SetLastOpportunityGiven(sFrp3Last, OpportunityCategory.Career);  // EA never gives the last one twice: the on arm needs it
+            }
+            sFrp3Data = null; sFrp3Needs = null;
             foreach (GameObject g in sFrp3Made) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFrp3Made.Clear();
             sFrp3Sim = null; sFrp3Site = null; sFrp3Shops = null; sFrp3Lists = null; sFrp3Tree = null; sFrp3Loop = null; sFrp3How = null;
