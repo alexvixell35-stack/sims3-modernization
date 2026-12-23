@@ -223,7 +223,7 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kHflParty + 2]++; }
         }
 
-        // ---- hooks: none of them sleeps ----------------------------------------------------------------------------------
+        // ---- hooks: our part never sleeps; EA's Cleanup can --------------------------------------------------------------
 
         // Runs when the order ends, is taken out of a queue, or its Sim is reset or deleted.
         public class HflBellHook
