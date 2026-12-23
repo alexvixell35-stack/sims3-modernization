@@ -1639,6 +1639,10 @@ namespace Ts3Fixes
         [Tunable] public static float kPenWaitGraceMinutes = 1f;       // penwait: sim minutes the owner must be missing in a row before the wait ends (0.1.., else 0.1)
         [Tunable] public static float kPenWaitCapMinutes = 30f;        // penwait: sim minutes WalkerClassic.TakeOut's route/cancel loop runs past EA's first passes before it gives up (1.., else 1)
         [Tunable] public static bool kFlagWait = true;                // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); flagwait (docs/939 §5): toy oven, baby basket, ping pong B, shower WooHoo, tattoo and DJ flag waits end when the owner stopped or at the cap (Sims the player does not control)
+        [Tunable] public static bool kPetPutUpItems = true;  // ON by default; petputupitems (docs/12304): what a pet given up for adoption carries goes to the family before EA destroys the pet
+        [Tunable] public static bool kPetPutUpFree = true;  // ON by default; petputupfree (docs/12304): a pet still in the family when the adoption visit ends gets its interactions, autonomy and selection back
+        [Tunable] public static bool kShowerWoohooWait = true;  // ON by default; showerwoohoowait (docs/12304): a showering Sim waits for the partner's WooHoo order only while it runs or is next in line, and leaves when cancelled
+        [Tunable] public static bool kShowerWoohooFail = true;  // ON by default; showerwoohoofail (docs/12304): a shower WooHoo whose last step failed no longer counts as the first WooHoo
         [Tunable] public static bool kFlagWaitHh = true;              // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); flagwaithh (docs/939 §5): flagwait for household and selected Sims
         [Tunable] public static float kFlagWaitGraceMinutes = 1f;      // flagwait: sim minutes the owner must be gone in a row (0.1.., else 0.1)
         [Tunable] public static float kFlagWaitCapMinutes = 240f;      // flagwait: hard ceiling in sim minutes for a held field (1.., else 1)
