@@ -270679,6 +270679,419 @@
     ]
   },
   {
+    "id": "decayboarding-force",
+    "bug": "Relationship.DecayAll steps each pair once, under the Sim with the lower id, and spares a Sim at boarding school only when it is the partner (higher id), so a child at boarding school loses its relationships with higher-id Sims; our easpreaddecay copy has the same test (docs/3005)",
+    "fix": "ts3fixes DecayBoarding.cs + EaSpread.cs: decayboarding (default on, restores EA intent), both decay paths, docs/3005",
+    "save": "Baseline-BP-Spring (any save with NPC relationships older than a day)",
+    "note": "Case trace: DecayAll's only skips before the liking change are the owner's Long Distance Friend trait (whole Sim), a genie-wish pair, and the partner's Long Distance Friend trait or boarding school; super-friendly charisma holds friendly pairs; a state younger than MinHoursToHoldRelationshipState is held. Setup picks a pair none of these spare (owner an NPC outside the active household, partner from the active household first for the full decay rate, liking above 0, state older than the hold time) and enrolls the owner (a BoardingSchoolInfo with a school type, no pickup alarm; undone after each arm). The decay is the real callback SocialComponent.RelationshipDecay from a one-minute alarm (Fixes.EaSpreadNow): easpreaddecay off runs EA's DecayAll (through the decayboarding hook), on runs our sliced copy; the two never both run for one alarm. Four arms: each path with the switch off (liking moves, would 31640) and on (liking stays, fixed 31641). Built from code, not yet run in game.",
+    "expect": "each off arm 'verdict: BROKEN', each on arm 'verdict: FIXED', both paths; self-check mismatches 0; errors 31642 = 0.",
+    "switches": [
+      "decayboarding",
+      "easpreaddecay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime",
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the decay alarm needs the clock running"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "easpreaddecay": false,
+          "decayboarding": false
+        },
+        "mustMatch": "\"decayboarding\":false",
+        "waitS": 1,
+        "note": "arm 1 (easpreaddecay off, decayboarding off): switches"
+      },
+      {
+        "cmd": "decayboarding_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "arm 1 (easpreaddecay off, decayboarding off): a pair EA's decay steps, its lower-id owner put at boarding school"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DecayBoardingCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "mismatches 0; verdict: BROKEN",
+        "note": "self-check with the student in place: rule rows, and EA's path and our copy name the same owner-side pairs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EaSpreadNow",
+          "args": [
+            "decay"
+          ]
+        },
+        "waitUntil": {
+          "counter": "decayboarding_ea_runs"
+        },
+        "minS": 2,
+        "maxS": 120,
+        "note": "arm 1 (easpreaddecay off, decayboarding off): the real decay callback from a one-minute alarm (EA's DecayAll)"
+      },
+      {
+        "cmd": "decayboarding_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off, easpreaddecay off\\).*verdict: BROKEN",
+        "note": "arm 1 (easpreaddecay off, decayboarding off): verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DecayBoardingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off, easpreaddecay off\\): .*errors \\d+=0\\b",
+        "note": "arm 1 (easpreaddecay off, decayboarding off): counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "decayboarding_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "arm 1 (easpreaddecay off, decayboarding off): the owner's boarding-school state put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "easpreaddecay": false,
+          "decayboarding": true
+        },
+        "mustMatch": "\"decayboarding\":true",
+        "waitS": 1,
+        "note": "arm 2 (easpreaddecay off, decayboarding on): switches"
+      },
+      {
+        "cmd": "decayboarding_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "arm 2 (easpreaddecay off, decayboarding on): a pair EA's decay steps, its lower-id owner put at boarding school"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EaSpreadNow",
+          "args": [
+            "decay"
+          ]
+        },
+        "waitUntil": {
+          "counter": "decayboarding_ea_runs"
+        },
+        "minS": 2,
+        "maxS": 120,
+        "note": "arm 2 (easpreaddecay off, decayboarding on): the real decay callback from a one-minute alarm (EA's DecayAll)"
+      },
+      {
+        "cmd": "decayboarding_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on, easpreaddecay off\\).*verdict: FIXED",
+        "note": "arm 2 (easpreaddecay off, decayboarding on): verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DecayBoardingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on, easpreaddecay off\\): .*errors \\d+=0\\b",
+        "note": "arm 2 (easpreaddecay off, decayboarding on): counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "decayboarding_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "arm 2 (easpreaddecay off, decayboarding on): the owner's boarding-school state put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "easpreaddecay": true,
+          "decayboarding": false
+        },
+        "mustMatch": "\"decayboarding\":false",
+        "waitS": 1,
+        "note": "arm 3 (easpreaddecay on, decayboarding off): switches"
+      },
+      {
+        "cmd": "decayboarding_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "arm 3 (easpreaddecay on, decayboarding off): a pair EA's decay steps, its lower-id owner put at boarding school"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EaSpreadNow",
+          "args": [
+            "decay"
+          ]
+        },
+        "waitUntil": {
+          "counter": "easpread_decay_passes"
+        },
+        "minS": 2,
+        "maxS": 120,
+        "note": "arm 3 (easpreaddecay on, decayboarding off): the real decay callback from a one-minute alarm (our sliced copy)"
+      },
+      {
+        "cmd": "decayboarding_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off, easpreaddecay on\\).*verdict: BROKEN",
+        "note": "arm 3 (easpreaddecay on, decayboarding off): verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DecayBoardingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off, easpreaddecay on\\): .*errors \\d+=0\\b",
+        "note": "arm 3 (easpreaddecay on, decayboarding off): counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "decayboarding_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "arm 3 (easpreaddecay on, decayboarding off): the owner's boarding-school state put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "easpreaddecay": true,
+          "decayboarding": true
+        },
+        "mustMatch": "\"decayboarding\":true",
+        "waitS": 1,
+        "note": "arm 4 (easpreaddecay on, decayboarding on): switches"
+      },
+      {
+        "cmd": "decayboarding_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "arm 4 (easpreaddecay on, decayboarding on): a pair EA's decay steps, its lower-id owner put at boarding school"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EaSpreadNow",
+          "args": [
+            "decay"
+          ]
+        },
+        "waitUntil": {
+          "counter": "easpread_decay_passes"
+        },
+        "minS": 2,
+        "maxS": 120,
+        "note": "arm 4 (easpreaddecay on, decayboarding on): the real decay callback from a one-minute alarm (our sliced copy)"
+      },
+      {
+        "cmd": "decayboarding_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on, easpreaddecay on\\).*verdict: FIXED",
+        "note": "arm 4 (easpreaddecay on, decayboarding on): verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DecayBoardingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on, easpreaddecay on\\): .*errors \\d+=0\\b",
+        "note": "arm 4 (easpreaddecay on, decayboarding on): counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "decayboarding_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "arm 4 (easpreaddecay on, decayboarding on): the owner's boarding-school state put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "easpreaddecay": true,
+          "decayboarding": true
+        },
+        "note": "switches back to their defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "decayboarding_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "owner's boarding-school state put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "easpreaddecay": true,
+          "decayboarding": true
+        },
+        "note": "switches back to their defaults"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off, easpreaddecay off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"decayboarding force (switch off, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: BROKEN\",\"would_31640\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"decayboarding force (switch on, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 41.0000, decay passes 1; owner-side pairs decayed 0, skipped 1, errors 0; verdict: FIXED\",\"would_31640\":0}",
+          "{\"line\":\"decayboarding force (switch off, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: BROKEN\",\"would_31640\":1}",
+          "{\"line\":\"decayboarding force (switch off, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: NOBUG\",\"would_31640\":1}"
+        ]
+      },
+      "\\(switch off, easpreaddecay off\\): .*errors \\d+=0\\b": {
+        "match": [
+          "decayboarding result (switch off, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+        ],
+        "noMatch": [
+          "decayboarding result (switch off, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=2, ea runs 31643=1",
+          "decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+          "decayboarding result (switch off, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+        ]
+      },
+      "\\(switch on, easpreaddecay off\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"decayboarding force (switch on, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 41.0000, decay passes 1; owner-side pairs decayed 0, skipped 1, errors 0; verdict: FIXED\",\"would_31640\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"decayboarding force (switch off, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: BROKEN\",\"would_31640\":1}",
+          "{\"line\":\"decayboarding force (switch on, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 41.0000, decay passes 1; owner-side pairs decayed 0, skipped 1, errors 0; verdict: FIXED\",\"would_31640\":0}",
+          "{\"line\":\"decayboarding force (switch on, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: NOBUG\",\"would_31640\":1}"
+        ]
+      },
+      "\\(switch on, easpreaddecay off\\): .*errors \\d+=0\\b": {
+        "match": [
+          "decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+        ],
+        "noMatch": [
+          "decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=2, ea runs 31643=1",
+          "decayboarding result (switch off, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+          "decayboarding result (switch on, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+        ]
+      },
+      "\\(switch off, easpreaddecay on\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"decayboarding force (switch off, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: BROKEN\",\"would_31640\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"decayboarding force (switch on, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 41.0000, decay passes 1; owner-side pairs decayed 0, skipped 1, errors 0; verdict: FIXED\",\"would_31640\":0}",
+          "{\"line\":\"decayboarding force (switch off, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: BROKEN\",\"would_31640\":1}",
+          "{\"line\":\"decayboarding force (switch off, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: NOBUG\",\"would_31640\":1}"
+        ]
+      },
+      "\\(switch off, easpreaddecay on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "decayboarding result (switch off, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+        ],
+        "noMatch": [
+          "decayboarding result (switch off, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=2, ea runs 31643=1",
+          "decayboarding result (switch on, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+          "decayboarding result (switch off, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+        ]
+      },
+      "\\(switch on, easpreaddecay on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"decayboarding force (switch on, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 41.0000, decay passes 1; owner-side pairs decayed 0, skipped 1, errors 0; verdict: FIXED\",\"would_31640\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"decayboarding force (switch off, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: BROKEN\",\"would_31640\":1}",
+          "{\"line\":\"decayboarding force (switch on, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 41.0000, decay passes 1; owner-side pairs decayed 0, skipped 1, errors 0; verdict: FIXED\",\"would_31640\":0}",
+          "{\"line\":\"decayboarding force (switch on, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: NOBUG\",\"would_31640\":1}"
+        ]
+      },
+      "\\(switch on, easpreaddecay on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "decayboarding result (switch on, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+        ],
+        "noMatch": [
+          "decayboarding result (switch on, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=2, ea runs 31643=1",
+          "decayboarding result (switch off, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+          "decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+        ]
+      },
+      "mismatches 0; verdict: BROKEN": {
+        "match": [
+          "decayboarding check (switch off, easpreaddecay off): rows=True; live: 1 Sims at boarding school with relationships, owner-side pairs EA's path 3, our copy 3, mismatches 0; verdict: BROKEN; would 31640=0"
+        ],
+        "noMatch": [
+          "decayboarding check (switch off, easpreaddecay off): rows=True; live: 1 Sims at boarding school with relationships, owner-side pairs EA's path 3, our copy 2, mismatches 1; verdict: UNEXPECTED; would 31640=0"
+        ]
+      },
+      "\"decayboarding\":false": {
+        "match": [
+          "{\"x\":1,\"decayboarding\":false}"
+        ],
+        "noMatch": [
+          "{\"decayboarding\":true}"
+        ]
+      },
+      "\"decayboarding\":true": {
+        "match": [
+          "{\"x\":1,\"decayboarding\":true}"
+        ],
+        "noMatch": [
+          "{\"decayboarding\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,418 +274276,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "decayboarding-force",
-    "bug": "Relationship.DecayAll steps each pair once, under the Sim with the lower id, and spares a Sim at boarding school only when it is the partner (higher id), so a child at boarding school loses its relationships with higher-id Sims; our easpreaddecay copy has the same test (docs/3005)",
-    "fix": "ts3fixes DecayBoarding.cs + EaSpread.cs: decayboarding (default on, restores EA intent), both decay paths, docs/3005",
-    "save": "Baseline-BP-Spring (any save with NPC relationships older than a day)",
-    "note": "Case trace: DecayAll's only skips before the liking change are the owner's Long Distance Friend trait (whole Sim), a genie-wish pair, and the partner's Long Distance Friend trait or boarding school; super-friendly charisma holds friendly pairs; a state younger than MinHoursToHoldRelationshipState is held. Setup picks a pair none of these spare (owner an NPC outside the active household, partner from the active household first for the full decay rate, liking above 0, state older than the hold time) and enrolls the owner (a BoardingSchoolInfo with a school type, no pickup alarm; undone after each arm). The decay is the real callback SocialComponent.RelationshipDecay from a one-minute alarm (Fixes.EaSpreadNow): easpreaddecay off runs EA's DecayAll (through the decayboarding hook), on runs our sliced copy; the two never both run for one alarm. Four arms: each path with the switch off (liking moves, would 31640) and on (liking stays, fixed 31641). Built from code, not yet run in game.",
-    "expect": "each off arm 'verdict: BROKEN', each on arm 'verdict: FIXED', both paths; self-check mismatches 0; errors 31642 = 0.",
-    "switches": [
-      "decayboarding",
-      "easpreaddecay"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime",
-        "setup": true
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "the decay alarm needs the clock running"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "easpreaddecay": false,
-          "decayboarding": false
-        },
-        "mustMatch": "\"decayboarding\":false",
-        "waitS": 1,
-        "note": "arm 1 (easpreaddecay off, decayboarding off): switches"
-      },
-      {
-        "cmd": "decayboarding_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "arm 1 (easpreaddecay off, decayboarding off): a pair EA's decay steps, its lower-id owner put at boarding school"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DecayBoardingCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "mismatches 0; verdict: BROKEN",
-        "note": "self-check with the student in place: rule rows, and EA's path and our copy name the same owner-side pairs"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EaSpreadNow",
-          "args": [
-            "decay"
-          ]
-        },
-        "waitUntil": {
-          "counter": "decayboarding_ea_runs"
-        },
-        "minS": 2,
-        "maxS": 120,
-        "note": "arm 1 (easpreaddecay off, decayboarding off): the real decay callback from a one-minute alarm (EA's DecayAll)"
-      },
-      {
-        "cmd": "decayboarding_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off, easpreaddecay off\\).*verdict: BROKEN",
-        "note": "arm 1 (easpreaddecay off, decayboarding off): verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DecayBoardingCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off, easpreaddecay off\\): .*errors \\d+=0\\b",
-        "note": "arm 1 (easpreaddecay off, decayboarding off): counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "decayboarding_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "arm 1 (easpreaddecay off, decayboarding off): the owner's boarding-school state put back"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "easpreaddecay": false,
-          "decayboarding": true
-        },
-        "mustMatch": "\"decayboarding\":true",
-        "waitS": 1,
-        "note": "arm 2 (easpreaddecay off, decayboarding on): switches"
-      },
-      {
-        "cmd": "decayboarding_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "arm 2 (easpreaddecay off, decayboarding on): a pair EA's decay steps, its lower-id owner put at boarding school"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EaSpreadNow",
-          "args": [
-            "decay"
-          ]
-        },
-        "waitUntil": {
-          "counter": "decayboarding_ea_runs"
-        },
-        "minS": 2,
-        "maxS": 120,
-        "note": "arm 2 (easpreaddecay off, decayboarding on): the real decay callback from a one-minute alarm (EA's DecayAll)"
-      },
-      {
-        "cmd": "decayboarding_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on, easpreaddecay off\\).*verdict: FIXED",
-        "note": "arm 2 (easpreaddecay off, decayboarding on): verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DecayBoardingCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on, easpreaddecay off\\): .*errors \\d+=0\\b",
-        "note": "arm 2 (easpreaddecay off, decayboarding on): counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "decayboarding_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "arm 2 (easpreaddecay off, decayboarding on): the owner's boarding-school state put back"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "easpreaddecay": true,
-          "decayboarding": false
-        },
-        "mustMatch": "\"decayboarding\":false",
-        "waitS": 1,
-        "note": "arm 3 (easpreaddecay on, decayboarding off): switches"
-      },
-      {
-        "cmd": "decayboarding_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "arm 3 (easpreaddecay on, decayboarding off): a pair EA's decay steps, its lower-id owner put at boarding school"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EaSpreadNow",
-          "args": [
-            "decay"
-          ]
-        },
-        "waitUntil": {
-          "counter": "easpread_decay_passes"
-        },
-        "minS": 2,
-        "maxS": 120,
-        "note": "arm 3 (easpreaddecay on, decayboarding off): the real decay callback from a one-minute alarm (our sliced copy)"
-      },
-      {
-        "cmd": "decayboarding_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off, easpreaddecay on\\).*verdict: BROKEN",
-        "note": "arm 3 (easpreaddecay on, decayboarding off): verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DecayBoardingCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off, easpreaddecay on\\): .*errors \\d+=0\\b",
-        "note": "arm 3 (easpreaddecay on, decayboarding off): counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "decayboarding_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "arm 3 (easpreaddecay on, decayboarding off): the owner's boarding-school state put back"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "easpreaddecay": true,
-          "decayboarding": true
-        },
-        "mustMatch": "\"decayboarding\":true",
-        "waitS": 1,
-        "note": "arm 4 (easpreaddecay on, decayboarding on): switches"
-      },
-      {
-        "cmd": "decayboarding_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "arm 4 (easpreaddecay on, decayboarding on): a pair EA's decay steps, its lower-id owner put at boarding school"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EaSpreadNow",
-          "args": [
-            "decay"
-          ]
-        },
-        "waitUntil": {
-          "counter": "easpread_decay_passes"
-        },
-        "minS": 2,
-        "maxS": 120,
-        "note": "arm 4 (easpreaddecay on, decayboarding on): the real decay callback from a one-minute alarm (our sliced copy)"
-      },
-      {
-        "cmd": "decayboarding_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on, easpreaddecay on\\).*verdict: FIXED",
-        "note": "arm 4 (easpreaddecay on, decayboarding on): verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DecayBoardingCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on, easpreaddecay on\\): .*errors \\d+=0\\b",
-        "note": "arm 4 (easpreaddecay on, decayboarding on): counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "decayboarding_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "arm 4 (easpreaddecay on, decayboarding on): the owner's boarding-school state put back"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "easpreaddecay": true,
-          "decayboarding": true
-        },
-        "note": "switches back to their defaults"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "decayboarding_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "owner's boarding-school state put back"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "easpreaddecay": true,
-          "decayboarding": true
-        },
-        "note": "switches back to their defaults"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off, easpreaddecay off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"decayboarding force (switch off, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: BROKEN\",\"would_31640\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"decayboarding force (switch on, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 41.0000, decay passes 1; owner-side pairs decayed 0, skipped 1, errors 0; verdict: FIXED\",\"would_31640\":0}",
-          "{\"line\":\"decayboarding force (switch off, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: BROKEN\",\"would_31640\":1}",
-          "{\"line\":\"decayboarding force (switch off, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: NOBUG\",\"would_31640\":1}"
-        ]
-      },
-      "\\(switch off, easpreaddecay off\\): .*errors \\d+=0\\b": {
-        "match": [
-          "decayboarding result (switch off, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
-        ],
-        "noMatch": [
-          "decayboarding result (switch off, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=2, ea runs 31643=1",
-          "decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
-          "decayboarding result (switch off, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
-        ]
-      },
-      "\\(switch on, easpreaddecay off\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"decayboarding force (switch on, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 41.0000, decay passes 1; owner-side pairs decayed 0, skipped 1, errors 0; verdict: FIXED\",\"would_31640\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"decayboarding force (switch off, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: BROKEN\",\"would_31640\":1}",
-          "{\"line\":\"decayboarding force (switch on, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 41.0000, decay passes 1; owner-side pairs decayed 0, skipped 1, errors 0; verdict: FIXED\",\"would_31640\":0}",
-          "{\"line\":\"decayboarding force (switch on, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: NOBUG\",\"would_31640\":1}"
-        ]
-      },
-      "\\(switch on, easpreaddecay off\\): .*errors \\d+=0\\b": {
-        "match": [
-          "decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
-        ],
-        "noMatch": [
-          "decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=2, ea runs 31643=1",
-          "decayboarding result (switch off, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
-          "decayboarding result (switch on, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
-        ]
-      },
-      "\\(switch off, easpreaddecay on\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"decayboarding force (switch off, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: BROKEN\",\"would_31640\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"decayboarding force (switch on, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 41.0000, decay passes 1; owner-side pairs decayed 0, skipped 1, errors 0; verdict: FIXED\",\"would_31640\":0}",
-          "{\"line\":\"decayboarding force (switch off, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: BROKEN\",\"would_31640\":1}",
-          "{\"line\":\"decayboarding force (switch off, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: NOBUG\",\"would_31640\":1}"
-        ]
-      },
-      "\\(switch off, easpreaddecay on\\): .*errors \\d+=0\\b": {
-        "match": [
-          "decayboarding result (switch off, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
-        ],
-        "noMatch": [
-          "decayboarding result (switch off, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=2, ea runs 31643=1",
-          "decayboarding result (switch on, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
-          "decayboarding result (switch off, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
-        ]
-      },
-      "\\(switch on, easpreaddecay on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"decayboarding force (switch on, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 41.0000, decay passes 1; owner-side pairs decayed 0, skipped 1, errors 0; verdict: FIXED\",\"would_31640\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"decayboarding force (switch off, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: BROKEN\",\"would_31640\":1}",
-          "{\"line\":\"decayboarding force (switch on, easpreaddecay off): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 41.0000, decay passes 1; owner-side pairs decayed 0, skipped 1, errors 0; verdict: FIXED\",\"would_31640\":0}",
-          "{\"line\":\"decayboarding force (switch on, easpreaddecay on): owner Ann Lee at boarding school, partner Bob Roe: liking 41.0000 -> 40.9800, decay passes 1; owner-side pairs decayed 1, skipped 0, errors 0; verdict: NOBUG\",\"would_31640\":1}"
-        ]
-      },
-      "\\(switch on, easpreaddecay on\\): .*errors \\d+=0\\b": {
-        "match": [
-          "decayboarding result (switch on, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
-        ],
-        "noMatch": [
-          "decayboarding result (switch on, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=2, ea runs 31643=1",
-          "decayboarding result (switch off, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
-          "decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
-        ]
-      },
-      "mismatches 0; verdict: BROKEN": {
-        "match": [
-          "decayboarding check (switch off, easpreaddecay off): rows=True; live: 1 Sims at boarding school with relationships, owner-side pairs EA's path 3, our copy 3, mismatches 0; verdict: BROKEN; would 31640=0"
-        ],
-        "noMatch": [
-          "decayboarding check (switch off, easpreaddecay off): rows=True; live: 1 Sims at boarding school with relationships, owner-side pairs EA's path 3, our copy 2, mismatches 1; verdict: UNEXPECTED; would 31640=0"
-        ]
-      },
-      "\"decayboarding\":false": {
-        "match": [
-          "{\"x\":1,\"decayboarding\":false}"
-        ],
-        "noMatch": [
-          "{\"decayboarding\":true}"
-        ]
-      },
-      "\"decayboarding\":true": {
-        "match": [
-          "{\"x\":1,\"decayboarding\":true}"
-        ],
-        "noMatch": [
-          "{\"decayboarding\":false}"
-        ]
-      }
-    }
   }
 ]
