@@ -271657,9 +271657,9 @@
   {
     "id": "gathererhunt-force",
     "bug": "WerewolfHuntTerrain.DetermineCollectiblesFound adds GathererTraitWerewolfHuntObjectQualityModifier to a local that nothing reads afterwards (docs/6100)",
-    "fix": "ts3fixes WerewolfLogic.cs: gathererhunt (default off), docs/6100",
+    "fix": "ts3fixes WerewolfLogic.cs: gathererhunt (default on), docs/6100",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: num2 is last read by its own clamp; the finds were already made in FoundMetal, FoundGem and FoundInsect. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: num2 is last read by its own clamp; the finds were already made in FoundMetal, FoundGem and FoundInsect. Built 2026-12-22 from code, run in the game 2026-12-23: off BROKEN, on FIXED.",
     "expect": "off: 'verdict: BROKEN' (would 50212 up). on: 'verdict: FIXED' (fixed 50213 up). errors 50214 = 0.",
     "switches": [
       "gathererhunt"

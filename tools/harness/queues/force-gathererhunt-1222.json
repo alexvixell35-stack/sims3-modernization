@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro gathererhunt-force (2026-12-22): gathererhunt off then on (runtime switch, default off, turned on at load for the job): asks EA's GetIndexFromWeights with every weight on the lowest band; off = BROKEN (would 50212), on = FIXED (fixed 50213). Package: build-fixes.ts --on kGathererHunt, copied to the fixesPackage path. Built from code, not yet run in game.",
+  "note": "Forced repro gathererhunt-force (2026-12-22): gathererhunt off then on (runtime switch, default on): asks EA's GetIndexFromWeights with every weight on the lowest band; off = BROKEN (would 50212), on = FIXED (fixed 50213). Run in the game 2026-12-23: off BROKEN, on FIXED, errors 0.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-gathererhunt",
-      "note": "[est 8 min] gathererhunt off then on (runtime switch, default off, turned on at load for the job): asks EA's GetIndexFromWeights with every weight on the lowest band; off = BROKEN (would 50212), on = FIXED (fixed 50213).",
+      "note": "[est 8 min] gathererhunt off then on (runtime switch, default on): asks EA's GetIndexFromWeights with every weight on the lowest band; off = BROKEN (would 50212), on = FIXED (fixed 50213).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -75,8 +75,7 @@
             "SKIP uaf check: x"
           ]
         }
-      },
-      "fixesPackage": "game-copy/ts3fixes.package.gathererhunt"
+      }
     }
   ]
 }

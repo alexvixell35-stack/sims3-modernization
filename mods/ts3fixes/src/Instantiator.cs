@@ -14,7 +14,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kTopDogLoser = true;  // ON by default (EA bug fix); topdogloser (docs/6100): a werewolf beaten in a fight by a Sim that is no werewolf no longer gets the winner's Top Dog moodlet
         [Tunable] public static bool kDyingBite = true;  // ON by default (EA bug fix); dyingbite (docs/6100): a bitten Sim that dies no longer becomes a werewolf or a vampire when KillSim clears its buffs
         [Tunable] public static bool kHunterStormTest = true;  // ON by default (EA bug fix); hunterstormtest (docs/6100): a pregnant werewolf in human form cannot summon the Hunter's Storm (it would run the wolf change with no Test), with EA's own greyed-out text
-        [Tunable] public static bool kGathererHunt = false;  // off by default; gathererhunt (docs/6100): the Gatherer trait's werewolf hunt quality modifier is applied to the finds
+        [Tunable] public static bool kGathererHunt = true;  // gathererhunt (docs/6100): the Gatherer trait's werewolf hunt quality modifier is applied to the finds
         [Tunable] public static bool kExWolfMotive = true;  // ON by default (EA bug fix); exwolfmotive (docs/6100): a cured werewolf with a maxed Lycanthropy skill no longer keeps the werewolf's slower Bladder, Fun and Energy
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

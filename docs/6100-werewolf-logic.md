@@ -1,6 +1,6 @@
 # 6100. Werewolf logic fixes (wolfpackend, topdogloser, dyingbite, hunterstormtest, gathererhunt, exwolfmotive, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/WerewolfLogic.cs`, checks in `WerewolfLogicChecks.cs`.
+Status: `gathererhunt` proven in game 2026-12-23 (off BROKEN, on FIXED, errors 0). The results of the other switches are in the PR. Source `mods/ts3fixes/src/WerewolfLogic.cs`, checks in `WerewolfLogicChecks.cs`.
 Each fix has its own switch. A swap is installed, with an original stub, only when its switch is on at load. No tuning value
 changes and no player order is touched. They apply to all Sims (docs/1024).
 
@@ -10,7 +10,7 @@ changes and no player order is touched. They apply to all Sims (docs/1024).
 | `topdogloser` | `kTopDogLoser` | on | 50203 / 50204 / 50205 |
 | `dyingbite` | `kDyingBite` | on | 50206 / 50207 / 50208 |
 | `hunterstormtest` | `kHunterStormTest` | on | 50209 / 50210 / 50211 |
-| `gathererhunt` | `kGathererHunt` | **off** | 50212 / 50213 / 50214 |
+| `gathererhunt` | `kGathererHunt` | on | 50212 / 50213 / 50214 |
 | `exwolfmotive` | `kExWolfMotive` | on | 50215 / 50216 / 50217 |
 
 50218-50219 are spare. All code claims below are [verified, decompiled].
@@ -58,15 +58,15 @@ Pregnancy blocks the change everywhere else: the pie menu, `ForceTransformation`
 Fix: the summon's own Test (also used for Join) fails for a pregnant werewolf in human form and shows EA's "cannot transform
 while pregnant" text. Swimming is not tested here, because the walk to the stone leaves the pool first.
 
-## gathererhunt (off)
+## gathererhunt
 
 `DetermineCollectiblesFound` adds `GathererTraitWerewolfHuntObjectQualityModifier` to a local that nothing reads afterwards. The
 tuning comment says it is added to the quality of the object found. Fix: it is added to the rarity band from
 `GetIndexFromWeights`, clamped to the last band.
 
-OFF by default. The code default is 1, but EA's tuning XML sets 5, on a scale of 3 bands (metals, gems) or 4 (insects). Applied as
-written, every find of a Gatherer comes from the best band. That is a large change to what a hunt pays, and nothing shows that EA
-wanted it.
+On by default since 2026-12-23. The code default is 1, but EA's tuning XML sets 5, on a scale of 3 bands (metals, gems) or 4
+(insects). The number is EA's and used unchanged. What gets bigger for the player: every find of a Gatherer comes from the best band, so
+his hunts pay more. It was off because of the size of that change; EA's own tuning comment asks for it. Other Sims' hunts are unchanged.
 
 ## exwolfmotive
 
@@ -104,13 +104,13 @@ Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent 
 | `topdogloser-force` | Calls EA's `AfterFight` with a winner that is no werewolf and a werewolf target. |
 | `dyingbite-force` | Gives two NPCs the two bites, then sets the death style and removes the buff in `KillSim`'s order. |
 | `hunterstormtest-force` | Runs the summon's Test for a werewolf NPC with a `Pregnancy` object. |
-| `gathererhunt-force` | Calls `GetIndexFromWeights` for a Gatherer with every weight on band 0. Needs a package built with `--on kGathererHunt`. |
+| `gathererhunt-force` | Calls `GetIndexFromWeights` for a Gatherer with every weight on band 0. |
 | `exwolfmotive-force` | Calls `SimIsAWereWolf` for an NPC that is no werewolf with a maxed Lycanthropy skill. |
 
 Off must read `verdict: BROKEN` with `would` up, on `verdict: FIXED` with `fixed` up, errors 0. `undo` takes back every occult,
 trait, skill, buff and field set for the test.
 
-Repro built, not yet run in game.
+`gathererhunt-force` ran on 2026-12-23: a find with every weight on band 0 came from band 0 with the switch off and from band 2, the best, with it on.
 
 Run r22-q5 (2026-12-22), after which two steps were corrected (not run since):
 - `wolfpackend-force`: EA refused the follower's hunt (`queued: false`), so nothing ran. `Definition.Test` looks at the kind of ground at the click point,

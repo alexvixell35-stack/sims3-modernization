@@ -39,9 +39,9 @@ namespace Ts3Fixes
     // hunterstormtest (kHunterStormTest): WeatherStone.SummonWeather.Run runs the wolf change with no Test, so a pregnant
     //   werewolf changes there and nowhere else. Fix: the summon's Test greys out with EA's own "cannot transform while
     //   pregnant" text for a pregnant werewolf in human form. Counters [50209] would, [50210] fixed, [50211] errors.
-    // gathererhunt (kGathererHunt, OFF): DetermineCollectiblesFound adds GathererTraitWerewolfHuntObjectQualityModifier to a
-    //   value nothing reads. Fix: it is added to the rarity band each find uses. OFF because EA's tuned value is 5 on a scale of
-    //   3 or 4 bands, so every find of a Gatherer would come from the best band. Counters [50212] would, [50213] fixed, [50214] errors.
+    // gathererhunt (kGathererHunt): DetermineCollectiblesFound adds GathererTraitWerewolfHuntObjectQualityModifier to a
+    //   value nothing reads. Fix: it is added to the rarity band each find uses. EA's tuned value is 5 on a scale of
+    //   3 or 4 bands, so every find of a Gatherer comes from the best band. Counters [50212] would, [50213] fixed, [50214] errors.
     // exwolfmotive (kExWolfMotive): Motives.SimIsAWereWolf also says yes for a maxed Lycanthropy skill, which a cure does not
     //   remove, so a cured Sim keeps the slower Bladder, Fun and Energy for life. Fix: only a Sim that is a werewolf.
     //   Counters [50215] would, [50216] fixed, [50217] errors. 50218-50219 spare.
