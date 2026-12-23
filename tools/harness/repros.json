@@ -270679,6 +270679,182 @@
     ]
   },
   {
+    "id": "slideloungerwait-force",
+    "bug": "WaterSlide / DivingBoard.GetStateAndConfigureSMCForSimEnteringPool waits, with the Sim in the Idle state at the top, for as long as Queries.GetObjectsIntersectingObject(slide) holds any PoolLounger, used or not, with no timeout and no exit-reason test; a lounger nobody lies on keeps the Sim there for good (docs/2147)",
+    "fix": "ts3fixes SlideLoungerWait.cs: slideloungerwait (default ON), docs/2147",
+    "save": "Baseline-IP-Spring (needs a water slide or diving board that has a pool somewhere in the world; the setup step refuses otherwise)",
+    "note": "Case trace: EA's loop sets its flag for every intersecting PoolLounger and only cancels the RelaxingPosture of Sims in its use list; with an empty use list nothing can change, so every pass sleeps 3 ticks and asks again. There is no other exit (no fallback to trace). Setup puts a catalogue lounger with nobody on it where EA's own query reports it (landing slot, then 4 steps towards the slide) and refuses when the query never reports it, so a job cannot pass without the case. One flow, the real interaction: the active Sim is ordered to Slide / Dive with the switch off (after 25 s it is still inside the interaction, would 28642 up), then the switch goes on and the same wait ends at its next poll (28640 up, the Sim slides).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28642 up; on fixed 28640 (or 28641) up; errors 28643 = 0.",
+    "switches": [
+      "slideloungerwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slideloungerwait": false
+        },
+        "mustMatch": "\"slideloungerwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "slidelounger_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "a slide / board with a pool, the active Sim next to it, an empty lounger where EA's query reports it"
+      },
+      {
+        "cmd": "slidelounger_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: EA's Slide / Dive as a player order"
+      },
+      {
+        "cmd": "slidelounger_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict: the Sim is still at the top"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlideLoungerWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slideloungerwait": true
+        },
+        "mustMatch": "\"slideloungerwait\":true",
+        "waitS": 10,
+        "note": "arm on: the same wait ends at its next poll"
+      },
+      {
+        "cmd": "slidelounger_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlideLoungerWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed( cap)? \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "slidelounger_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "lounger destroyed, Sim back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "slideloungerwait": true
+        },
+        "note": "switch back to the default (on)"
+      },
+      {
+        "cmd": "slidelounger_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"slideloungerwait force (switch off): Ann Lee, WaterSlide on Resort, lounger poolLounger at 10.0,20.0 (users 0), Sim in the interaction True, posture Standing; waits on a lounger 1, would end 1, ended 0, errors 0; verdict: BROKEN\",\"would_28642\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"slideloungerwait force (switch on): Ann Lee, WaterSlide on Resort, lounger poolLounger at 10.0,20.0 (users 0), Sim in the interaction False, posture SwimmingInPool; waits on a lounger 1, would end 1, ended 1, errors 0; verdict: FIXED\",\"would_28642\":1}",
+          "{\"line\":\"slideloungerwait force (switch off): Ann Lee, WaterSlide on Resort, lounger poolLounger at 10.0,20.0 (users 0), Sim in the interaction False, posture Standing; waits on a lounger 0, would end 0, ended 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"slideloungerwait force (switch on): Ann Lee, WaterSlide on Resort, lounger poolLounger at 10.0,20.0 (users 0), Sim in the interaction False, posture SwimmingInPool; waits on a lounger 1, would end 1, ended 1, errors 0; verdict: FIXED\",\"would_28642\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"slideloungerwait force (switch off): Ann Lee, WaterSlide on Resort, lounger poolLounger at 10.0,20.0 (users 0), Sim in the interaction True, posture Standing; waits on a lounger 1, would end 1, ended 0, errors 0; verdict: BROKEN\",\"would_28642\":1}",
+          "{\"line\":\"slideloungerwait force (switch on): Ann Lee, WaterSlide on Resort, lounger poolLounger at 10.0,20.0 (users 0), Sim in the interaction False, posture Standing; waits on a lounger 0, would end 0, ended 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "slideloungerwait result (switch off): would 28642=1, fixed 28640=0, fixed cap 28641=0, waits 28644=1, errors 28643=0"
+        ],
+        "noMatch": [
+          "slideloungerwait result (switch off): would 28642=0, fixed 28640=0, fixed cap 28641=0, waits 28644=1, errors 28643=0",
+          "slideloungerwait result (switch on): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed( cap)? \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "slideloungerwait result (switch on): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=0",
+          "slideloungerwait result (switch on): would 28642=1, fixed 28640=0, fixed cap 28641=1, waits 28644=1, errors 28643=0"
+        ],
+        "noMatch": [
+          "slideloungerwait result (switch on): would 28642=1, fixed 28640=0, fixed cap 28641=0, waits 28644=1, errors 28643=0",
+          "slideloungerwait result (switch on): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=2",
+          "slideloungerwait result (switch off): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=0"
+        ]
+      },
+      "\"slideloungerwait\":false": {
+        "match": [
+          "{\"slideloungerwait\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"slideloungerwait\":true}",
+          "{\"slideloungerwaitx\":false}"
+        ]
+      },
+      "\"slideloungerwait\":true": {
+        "match": [
+          "{\"slideloungerwait\":true,\"other\":false}"
+        ],
+        "noMatch": [
+          "{\"slideloungerwait\":false}",
+          "{\"slideloungerwaitx\":true}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,181 +274039,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "slideloungerwait-force",
-    "bug": "WaterSlide / DivingBoard.GetStateAndConfigureSMCForSimEnteringPool waits, with the Sim in the Idle state at the top, for as long as Queries.GetObjectsIntersectingObject(slide) holds any PoolLounger, used or not, with no timeout and no exit-reason test; a lounger nobody lies on keeps the Sim there for good (docs/2147)",
-    "fix": "ts3fixes SlideLoungerWait.cs: slideloungerwait (default ON), docs/2147",
-    "save": "Baseline-IP-Spring (needs a water slide or diving board that has a pool somewhere in the world; the setup step refuses otherwise)",
-    "note": "Case trace: EA's loop sets its flag for every intersecting PoolLounger and only cancels the RelaxingPosture of Sims in its use list; with an empty use list nothing can change, so every pass sleeps 3 ticks and asks again. There is no other exit (no fallback to trace). Setup puts a catalogue lounger with nobody on it where EA's own query reports it (landing slot, then 4 steps towards the slide) and refuses when the query never reports it, so a job cannot pass without the case. One flow, the real interaction: the active Sim is ordered to Slide / Dive with the switch off (after 25 s it is still inside the interaction, would 28642 up), then the switch goes on and the same wait ends at its next poll (28640 up, the Sim slides).",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28642 up; on fixed 28640 (or 28641) up; errors 28643 = 0.",
-    "switches": [
-      "slideloungerwait"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "slideloungerwait": false
-        },
-        "mustMatch": "\"slideloungerwait\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "slidelounger_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "a slide / board with a pool, the active Sim next to it, an empty lounger where EA's query reports it"
-      },
-      {
-        "cmd": "slidelounger_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 25,
-        "note": "off arm: EA's Slide / Dive as a player order"
-      },
-      {
-        "cmd": "slidelounger_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict: the Sim is still at the top"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SlideLoungerWaitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "slideloungerwait": true
-        },
-        "mustMatch": "\"slideloungerwait\":true",
-        "waitS": 10,
-        "note": "arm on: the same wait ends at its next poll"
-      },
-      {
-        "cmd": "slidelounger_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SlideLoungerWaitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed( cap)? \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "slidelounger_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "lounger destroyed, Sim back"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "slideloungerwait": true
-        },
-        "note": "switch back to the default (on)"
-      },
-      {
-        "cmd": "slidelounger_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo what setup added"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"slideloungerwait force (switch off): Ann Lee, WaterSlide on Resort, lounger poolLounger at 10.0,20.0 (users 0), Sim in the interaction True, posture Standing; waits on a lounger 1, would end 1, ended 0, errors 0; verdict: BROKEN\",\"would_28642\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"slideloungerwait force (switch on): Ann Lee, WaterSlide on Resort, lounger poolLounger at 10.0,20.0 (users 0), Sim in the interaction False, posture SwimmingInPool; waits on a lounger 1, would end 1, ended 1, errors 0; verdict: FIXED\",\"would_28642\":1}",
-          "{\"line\":\"slideloungerwait force (switch off): Ann Lee, WaterSlide on Resort, lounger poolLounger at 10.0,20.0 (users 0), Sim in the interaction False, posture Standing; waits on a lounger 0, would end 0, ended 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"slideloungerwait force (switch on): Ann Lee, WaterSlide on Resort, lounger poolLounger at 10.0,20.0 (users 0), Sim in the interaction False, posture SwimmingInPool; waits on a lounger 1, would end 1, ended 1, errors 0; verdict: FIXED\",\"would_28642\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"slideloungerwait force (switch off): Ann Lee, WaterSlide on Resort, lounger poolLounger at 10.0,20.0 (users 0), Sim in the interaction True, posture Standing; waits on a lounger 1, would end 1, ended 0, errors 0; verdict: BROKEN\",\"would_28642\":1}",
-          "{\"line\":\"slideloungerwait force (switch on): Ann Lee, WaterSlide on Resort, lounger poolLounger at 10.0,20.0 (users 0), Sim in the interaction False, posture Standing; waits on a lounger 0, would end 0, ended 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "slideloungerwait result (switch off): would 28642=1, fixed 28640=0, fixed cap 28641=0, waits 28644=1, errors 28643=0"
-        ],
-        "noMatch": [
-          "slideloungerwait result (switch off): would 28642=0, fixed 28640=0, fixed cap 28641=0, waits 28644=1, errors 28643=0",
-          "slideloungerwait result (switch on): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed( cap)? \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "slideloungerwait result (switch on): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=0",
-          "slideloungerwait result (switch on): would 28642=1, fixed 28640=0, fixed cap 28641=1, waits 28644=1, errors 28643=0"
-        ],
-        "noMatch": [
-          "slideloungerwait result (switch on): would 28642=1, fixed 28640=0, fixed cap 28641=0, waits 28644=1, errors 28643=0",
-          "slideloungerwait result (switch on): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=2",
-          "slideloungerwait result (switch off): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=0"
-        ]
-      },
-      "\"slideloungerwait\":false": {
-        "match": [
-          "{\"slideloungerwait\":false,\"other\":true}"
-        ],
-        "noMatch": [
-          "{\"slideloungerwait\":true}",
-          "{\"slideloungerwaitx\":false}"
-        ]
-      },
-      "\"slideloungerwait\":true": {
-        "match": [
-          "{\"slideloungerwait\":true,\"other\":false}"
-        ],
-        "noMatch": [
-          "{\"slideloungerwait\":false}",
-          "{\"slideloungerwaitx\":true}"
-        ]
-      }
-    }
   }
 ]
