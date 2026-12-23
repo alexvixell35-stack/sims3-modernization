@@ -880,6 +880,7 @@ namespace Ts3Fixes
             ApplyPerformerDay();       // PerformerDay.cs (docs/10600): gigendclean, giglatestart, singagramdays, engagingmeter, crowdwishown, singercarryon, savedstagego; hooks only when on at load
             ApplyShowGigs();           // ShowGigs.cs (docs/8601): steadygigowner, steadygigvenue, steadygigday, steadygigskip, steadygigtime, gigoldalarm, stagelayoutown; hooks only when on at load
             ApplyGenieLampFix();       // GenieLampFix.cs (docs/7200): lampkeep, itemstatekeep, showlampgift, lampquestagain, raisedeadlist, ltrorder, geniefreehome; hooks only when on at load
+            ApplyTermFixes();          // TermFixes.cs (docs/8500): gradestuck, techgown, latestgown, gradfinale, gradcleanup, degreeage, examskipped, classtoolate; hooks only when on at load, the last two always
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2332,7 +2333,8 @@ namespace Ts3Fixes
         // [93000-93020] gigendclean / giglatestart / singagramdays / engagingmeter / crowdwishown / singercarryon / savedstagego (PerformerDay.cs, docs/10600; block 93000-93029): would / fixed / errors each, in that order.
         // [73030-73050] steadygigowner / steadygigvenue / steadygigday / steadygigskip / steadygigtime / gigoldalarm / stagelayoutown (ShowGigs.cs, docs/8601; block 73030-73059): would / fixed / errors each, in that order.
         // [61000-61020] lampkeep / itemstatekeep / showlampgift / lampquestagain / raisedeadlist / ltrorder / geniefreehome (GenieLampFix.cs, docs/7200; block 61000-61029): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116573;
+        // [72000-72020] gradestuck / techgown / latestgown / gradfinale / gradcleanup / degreeage / examskipped (TermFixes.cs, docs/8500; block 72000-72029): would / fixed / errors each, in that order.
+        const int kCounterSlots = 116633;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3634,6 +3636,14 @@ namespace Ts3Fixes
                 case "raisedeadlist": return Instantiator.kRaiseDeadList;  // GenieLampFix.cs (docs/7200): the wish to raise the dead is offered only when its window has somebody in it, ON (EA bug fix)
                 case "ltrorder": return Instantiator.kLtrOrder;  // GenieLampFix.cs (docs/7200): an ex or an enemy no longer counts as more than a best friend where EA compares relationships, ON (EA bug fix)
                 case "geniefreehome": return Instantiator.kGenieFreeHome;  // GenieLampFix.cs (docs/7200): a genie freed by a full household becomes a townie with a household of her own, ON (EA bug fix)
+                case "gradestuck": return Instantiator.kGradestuck;  // TermFixes.cs (docs/8500): a first term without credits no longer turns the grade of the major into F for good, and stuck grades in saves are repaired, ON (EA bug fix; also repairs grades that are already stuck, only where the state is certain)
+                case "techgown": return Instantiator.kTechgown;  // TermFixes.cs (docs/8500): Technology graduates wear their own gown, ON (EA bug fix)
+                case "latestgown": return Instantiator.kLatestgown;  // TermFixes.cs (docs/8500): a second degree is celebrated in its own gown, ON (EA bug fix)
+                case "gradfinale": return Instantiator.kGradfinale;  // TermFixes.cs (docs/8500): the finale firework of the graduation plays, ON (EA bug fix)
+                case "gradcleanup": return Instantiator.kGradcleanup;  // TermFixes.cs (docs/8500): the ceremony sounds and search lights of the Annex end with the ceremony, ON (EA bug fix)
+                case "degreeage": return Instantiator.kDegreeage;  // TermFixes.cs (docs/8500): only Sims from young adult up get degrees from story progression, ON (EA bug fix)
+                case "classtoolate": return Instantiator.kClasstoolate;  // TermFixes.cs (docs/8500): a Sim still on the way when the class or exam ends turns back, and the class counts as missed, ON (EA bug fix)
+                case "examskipped": return Instantiator.kExamskipped;  // TermFixes.cs (docs/8500): an exam a Sim sits does not count as a skipped class, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

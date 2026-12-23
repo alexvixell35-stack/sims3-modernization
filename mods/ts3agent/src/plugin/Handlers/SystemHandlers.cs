@@ -171,6 +171,7 @@ namespace Ts3Agent
             RegisterForcePerformerDay(); // ForcePerformerDayHandlers.cs, repros gigendclean-force, giglatestart-force, engagingmeter-force, crowdwishown-force, singercarryon-force (docs/10600)
             RegisterForceShowGigs(); // ForceShowGigsHandlers.cs, repros steadygigowner-force, steadygigvenue-force, steadygigday-force, steadygigskip-force, steadygigtime-force, gigoldalarm-force, stagelayoutown-force (docs/8601)
             RegisterForceGenieLamp(); // ForceGenieLampHandlers.cs, repros lampkeep-force, itemstatekeep-force, showlampgift-force, lampquestagain-force, raisedeadlist-force, ltrorder-force, geniefreehome-force (docs/7200)
+            RegisterForceTermFixes(); // ForceTermFixesHandlers.cs, repros gradestuck-force, techgown-force, latestgown-force, gradfinale-force, gradcleanup-force, degreeage-force, examskipped-force (docs/8500)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

@@ -574,6 +574,14 @@ namespace Ts3Fixes
         [Tunable] public static bool kRaiseDeadList = true;  // ON by default (EA bug fix); raisedeadlist (docs/7200): the wish to raise the dead is offered only when its window has somebody in it
         [Tunable] public static bool kLtrOrder = true;  // ON by default (EA bug fix); ltrorder (docs/7200): an ex or an enemy no longer counts as more than a best friend where EA compares relationships
         [Tunable] public static bool kGenieFreeHome = true;  // ON by default (EA bug fix); geniefreehome (docs/7200): a genie freed by a full household becomes a townie with a household of her own
+        [Tunable] public static bool kGradestuck = true;  // ON by default (EA bug fix; also repairs grades that are already stuck, only where the state is certain); gradestuck (docs/8500): a first term without credits no longer turns the grade of the major into F for good, and stuck grades in saves are repaired
+        [Tunable] public static bool kTechgown = true;  // ON by default (EA bug fix); techgown (docs/8500): Technology graduates wear their own gown
+        [Tunable] public static bool kLatestgown = true;  // ON by default (EA bug fix); latestgown (docs/8500): a second degree is celebrated in its own gown
+        [Tunable] public static bool kGradfinale = true;  // ON by default (EA bug fix); gradfinale (docs/8500): the finale firework of the graduation plays
+        [Tunable] public static bool kGradcleanup = true;  // ON by default (EA bug fix); gradcleanup (docs/8500): the ceremony sounds and search lights of the Annex end with the ceremony
+        [Tunable] public static bool kDegreeage = true;  // ON by default (EA bug fix); degreeage (docs/8500): only Sims from young adult up get degrees from story progression
+        [Tunable] public static bool kClasstoolate = true;  // ON by default (EA bug fix); classtoolate (docs/8500): a Sim still on the way when the class or exam ends turns back, and the class counts as missed
+        [Tunable] public static bool kExamskipped = true;  // ON by default (EA bug fix); examskipped (docs/8500): an exam a Sim sits does not count as a skipped class
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

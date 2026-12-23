@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro latestgown-force (2026-12-22): latestgown off then on (runtime switch, default on): gives the NPC five finished majors and asks twelve times for the gown of the last one; off = BROKEN (would 72006), on = FIXED (fixed 72007). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-latestgown",
+      "note": "[est 8 min] latestgown off then on (runtime switch, default on): gives the NPC five finished majors and asks twelve times for the gown of the last one; off = BROKEN (would 72006), on = FIXED (fixed 72007).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "latestgown-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLatestgown(, |$)": 1,
+        "^ts3fixes: latestgown result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: latestgown result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: latestgown result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLatestgown(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLatestgown, kZzz",
+            "ts3fixes: settings on: kLatestgown"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLatestgownX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: latestgown result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: latestgown result (switch off): would 72006=1, fixed 72007=0, errors 72008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: latestgown result (switch off): would 72006=0, fixed 72007=0, errors 72008=0",
+            "ts3fixes: latestgown result (switch on): would 72006=1, fixed 72007=1, errors 72008=0",
+            "latestgown result (switch off): would 72006=1, fixed 72007=0, errors 72008=0"
+          ]
+        },
+        "^ts3fixes: latestgown result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: latestgown result (switch on): would 72006=1, fixed 72007=1, errors 72008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: latestgown result (switch on): would 72006=1, fixed 72007=0, errors 72008=0",
+            "ts3fixes: latestgown result (switch off): would 72006=1, fixed 72007=0, errors 72008=0",
+            "latestgown result (switch on): would 72006=1, fixed 72007=1, errors 72008=0"
+          ]
+        },
+        "^ts3fixes: latestgown result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: latestgown result (switch on): would 72006=1, fixed 72007=1, errors 72008=2"
+          ],
+          "noMatch": [
+            "ts3fixes: latestgown result (switch on): would 72006=1, fixed 72007=1, errors 72008=0",
+            "ts3fixes: latestgown result (switch off): would 72006=1, fixed 72007=0, errors 72008=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

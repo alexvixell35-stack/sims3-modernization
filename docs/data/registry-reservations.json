@@ -17425,6 +17425,36 @@
       "what": "lampkeep 61000-61002, itemstatekeep 61003-61005, showlampgift 61006-61008, lampquestagain 61009-61011, raisedeadlist 61012-61014, ltrorder 61015-61017, geniefreehome 61018-61020, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-8500",
+      "kind": "doc",
+      "from": 8500,
+      "to": 8500,
+      "by": "university-build-1222",
+      "what": "gradestuck, techgown, latestgown, gradfinale, gradcleanup, degreeage, examskipped",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-72000",
+      "kind": "fixes",
+      "from": 72000,
+      "to": 72029,
+      "by": "university-build-1222",
+      "what": "gradestuck 72000-72002, techgown 72003-72005, latestgown 72006-72008, gradfinale 72009-72011, gradcleanup 72012-72014, degreeage 72015-72017, examskipped 72018-72020, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-116630",
+      "kind": "fixes",
+      "from": 116630,
+      "to": 116632,
+      "by": "uniend-1223",
+      "what": "classtoolate 116630-116632 (would, fixed, errors; docs/8500, PR #1735); the block 116603-116629 is uniend (docs/12307, branch fix/uniend1223)",
+      "at": "2026-12-23T19:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

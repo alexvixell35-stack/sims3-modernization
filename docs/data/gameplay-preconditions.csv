@@ -949,3 +949,11 @@ lampquestagain_force,ForceGenieLampHandlers,Live,"none (forced repro, test set-u
 raisedeadlist_force,ForceGenieLampHandlers,Live,"none (forced repro, test set-up): nothing to set up: no urn on the active lot; gives EA's enabled entry to the list step while the window would be empty (docs/7200)",stress,,handler,none
 ltrorder_force,ForceGenieLampHandlers,Live,"none (forced repro, test set-up): a summoned genie who is an enemy; runs EA's BuildListOfWishes (docs/7200)",stress,,handler,none
 geniefreehome_force,ForceGenieLampHandlers,Live,"none (forced repro, test set-up): a household of eight and its genie, made for the test; runs EA's OnFreedFromLamp for the full household (docs/7200)",stress,,handler,none
+gradestuck_force,ForceTermFixesHandlers,Live,none: EA's end of a term on a new degree of an NPC; taken off again (docs/8500 repro),stress,,handler,none
+techgown_force,ForceTermFixesHandlers,Live,none: EA's choice of the gown for an NPC with a test degree; taken off again (docs/8500 repro),stress,,handler,none
+latestgown_force,ForceTermFixesHandlers,Live,none: EA's choice of the gown for an NPC with test degrees; taken off again (docs/8500 repro),stress,,handler,none
+gradfinale_force,ForceTermFixesHandlers,Live,none: EA's end of the ceremony on an Annex made for the test (docs/8500 repro),stress,,handler,none
+gradcleanup_force,ForceTermFixesHandlers,Live,none: EA's end of the ceremony on an Annex made for the test (docs/8500 repro),stress,,handler,none
+degreeage_force,ForceTermFixesHandlers,Live,none: EA's terms away from the university town for a child of another household; degrees taken off again (docs/8500 repro),stress,,handler,none
+examskipped_force,ForceTermFixesHandlers,Live,none: EA's end of an exam that is in the queue of an NPC with a job (docs/8500 repro),stress,,handler,none
+classtoolate_force,ForceTermFixesHandlers,Live,none: EA's class and exam orders for a test Sim with EA's enrolment; the end hour is called early (docs/8500 repro),stress,,handler,live

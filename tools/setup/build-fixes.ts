@@ -581,6 +581,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kRaiseDeadList value="True" />
     <kLtrOrder value="True" />
     <kGenieFreeHome value="True" />
+    <kGradestuck value="True" />
+    <kTechgown value="True" />
+    <kLatestgown value="True" />
+    <kGradfinale value="True" />
+    <kGradcleanup value="True" />
+    <kDegreeage value="True" />
+    <kClasstoolate value="True" />
+    <kExamskipped value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />
