@@ -43,7 +43,7 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                    && !s.IsSleeping && s.Household != null && s.Parent == null && !s.SimInRabbitHolePosture)
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
@@ -242,10 +242,10 @@ namespace Ts3Agent
                     foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Bladder, CommodityKind.Energy, CommodityKind.Fun, CommodityKind.Social, CommodityKind.Hygiene }) s.Motives.SetMax(k);
                     if (s.MoodManager.IsInStrongNegativeMood) throw new McpException("vampthirststop_force: his mood is too bad for the test");
                     s.Motives.SetValue(CommodityKind.VampireThirst, -70f);
-                    InteractionInstance own = Sim.LunacyFreakOut.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);  // any action of his own choice
+                    InteractionInstance own = ForceHelp.Held.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);  // an action of his own choice
                     FieldInfo active = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kFvdAll);
                     bool was = (bool)active.GetValue(s.InteractionQueue);
-                    if (!s.InteractionQueue.Add(own)) throw new McpException("vampthirststop_force: the action was refused");
+                    if (!s.InteractionQueue.Add(own)) throw new McpException("vampthirststop_force: EA refuses the action for " + s.FullName + ": " + (ForceHelp.Refused(own) ?? "the test passes, the queue does not take it"));
                     try
                     {
                         active.SetValue(s.InteractionQueue, true);
