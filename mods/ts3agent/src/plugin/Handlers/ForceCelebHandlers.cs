@@ -350,7 +350,7 @@ namespace Ts3Agent
                 }
                 case "starmapsell":
                 {
-                    GameObject map = GlobalFunctions.CreateObjectOutOfWorld("maptothestars", ProductVersion.EP3) as GameObject;
+                    GameObject map = GlobalFunctions.CreateObjectOutOfWorld("mapToTheStarsReward", ProductVersion.EP3) as GameObject;
                     if (map == null) throw new McpException("starmapsell_force: no map (Late Night is not installed)");
                     if (!Household.ActiveHousehold.SharedFamilyInventory.Inventory.TryToAdd(map)) throw new McpException("starmapsell_force: the family inventory refused the map");
                     sWceBug = WceThrows(delegate { map.Dispose(); });
