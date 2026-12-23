@@ -1,5 +1,5 @@
 {
-  "note": "docs/12387. All four only need a home town. youngfamily and falsefarewell make and remove test Sims: don't save. Not yet run in game.",
+  "note": "docs/12387. The four forced ones only need a home town. youngfamily and falsefarewell make and remove test Sims: don't save. youngfamily-save writes and deletes a save of its own. Not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -243,6 +243,42 @@
           ],
           "noMatch": [
             "ts3fixes: babyfit result (switch on): would 119201=0, fixed 119202=3, another couple 119203=5, errors 119204=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "youngfamily-save",
+      "note": "[est 8 min] a family moves, save, load, compare. Alone and last: it loads another save. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "youngfamily-save"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kYoungFamily(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kYoungFamily(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kYoungFamily, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kYoungFamilyX"
           ]
         },
         "^FAIL\\b": {

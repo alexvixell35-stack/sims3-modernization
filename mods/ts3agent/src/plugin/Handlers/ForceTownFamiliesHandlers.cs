@@ -17,6 +17,7 @@ namespace Ts3Agent
 {
     // Forced repros youngfamily-force, falsefarewell-force, homelesskin-force, babyfit-force (docs/12387). Each command:
     //   {op: "trigger"} builds what it needs and runs EA's own action; {op: "read"} the verdict line; {op: "undo"} test Sims gone.
+    // youngfamily_save (repro youngfamily-save) plants a moved family, checks it after a save and a load, and removes it.
     // youngfamily and falsefarewell make test Sims named "Made Tfa"; run them on a save that is not kept.
     public static partial class Handlers
     {
@@ -26,6 +27,7 @@ namespace Ts3Agent
             Dispatcher.Register("falsefarewell_force", ForceFalseFarewell);
             Dispatcher.Register("homelesskin_force", ForceHomelessKin);
             Dispatcher.Register("babyfit_force", ForceBabyFit);
+            Dispatcher.Register("youngfamily_save", TfaSave);
         }
 
         static object ForceYoungFamily(Args a) { RequireLive(); return TfaRun(a, "youngfamily", 119171, 119174, TfaFamily); }
@@ -133,7 +135,8 @@ namespace Ts3Agent
             return a.Partner == b && b.Partner == a && r != null && r.CurrentLTR == LongTermRelationshipTypes.Spouse;
         }
 
-        static string TfaFamily(out bool control, out bool good, out bool bad)
+        // Setup of a real move: story progression runs here and the town has houses to spare.
+        static void TfaTown()
         {
             // the numbers of free houses are those of the service's last count
             object service = typeof(StoryProgressionService).GetField("sService", kTfaAll).GetValue(null);
@@ -141,15 +144,26 @@ namespace Ts3Agent
             if (demographics == null) throw new McpException("setup: story progression does not run in this world");
             demographics.GetType().GetMethod("Collect", kTfaAll, null, Type.EmptyTypes, null).Invoke(demographics, null);
             if (!StoryProgressionService.AllowMoreStoryProgressionMoveIns()) throw new McpException("setup: the town has too few free houses for a story move");
+        }
 
-            // parents, their teen, their grown-up child with a spouse and a child
-            Household h = TfaHouse();
+        // Parents, their teen, their grown-up child with a spouse and a child: {son, wife, kid, mom, dad, teen}.
+        static SimDescription[] TfaBigHouse(Household h)
+        {
             SimDescription mom = TfaMake(h, CASAgeGenderFlags.Adult, false, null, null), dad = TfaMake(h, CASAgeGenderFlags.Adult, true, null, null);
             TfaMarry(mom, dad);
             SimDescription son = TfaMake(h, CASAgeGenderFlags.YoungAdult, true, dad, mom), teen = TfaMake(h, CASAgeGenderFlags.Teen, false, dad, mom);
             SimDescription wife = TfaMake(h, CASAgeGenderFlags.YoungAdult, false, null, null);
             TfaMarry(son, wife);
             SimDescription kid = TfaMake(h, CASAgeGenderFlags.Child, false, son, wife);
+            return new SimDescription[] { son, wife, kid, mom, dad, teen };
+        }
+
+        static string TfaFamily(out bool control, out bool good, out bool bad)
+        {
+            TfaTown();
+            Household h = TfaHouse();
+            SimDescription[] f = TfaBigHouse(h);
+            SimDescription son = f[0], wife = f[1], kid = f[2], mom = f[3], dad = f[4], teen = f[5];
             // control: a single grown-up leaves alone, as in EA, in both arms
             Household h2 = TfaHouse();
             SimDescription owner = TfaMake(h2, CASAgeGenderFlags.Adult, false, null, null), single = TfaMake(h2, CASAgeGenderFlags.YoungAdult, true, null, null);
@@ -168,6 +182,137 @@ namespace Ts3Agent
             bad = ran && !together && son.Partner != wife && ran3 && !couple;
             return "split ran " + ran + ", family together " + together + ", still married " + TfaMarried(son, wife) + ", has a house " + housed + "; couple alone: split ran " + ran3 + ", still married at home " + couple
                 + "; single moved out alone " + (ran2 && single.Household != h2);
+        }
+
+        // ---- youngfamily_save: {op: "plant"} moves a family, {op: "check"} after the load, {op: "undo"} the family is gone ----
+
+        const string kTfaMark = "YoungFamily";
+        static SimDescription sTfaPlanted;  // the son as he was before the load: only compared, never used
+        static string sTfaBio;
+
+        // The note in the played household's bio (the save is only for this test): mark, new house, its lot, old house, Sims
+        // that were in two households before, then the six test Sims. Null = no family planted in this world.
+        static ulong[] TfaNote(Household home)
+        {
+            string[] p = (home == null ? "" : home.BioTextUnlocalized ?? "").Split(';');
+            if (p.Length != 11 || p[0] != kTfaMark) return null;
+            ulong[] n = new ulong[10];
+            for (int i = 0; i < 10; i++) n[i] = ulong.Parse(p[i + 1]);
+            return n;
+        }
+
+        // The Sims that are listed in more than one household, or twice in one.
+        static List<ulong> TfaDoubles()
+        {
+            Dictionary<ulong, int> seen = new Dictionary<ulong, int>();
+            List<ulong> twice = new List<ulong>();
+            foreach (Household h in Household.sHouseholdList)
+                foreach (SimDescription d in h.AllSimDescriptions)
+                {
+                    int k;
+                    seen.TryGetValue(d.SimDescriptionId, out k);
+                    seen[d.SimDescriptionId] = k + 1;
+                    if (k == 1) twice.Add(d.SimDescriptionId);
+                }
+            return twice;
+        }
+
+        static SimDescription TfaFind(ulong id)
+        {
+            foreach (Household h in Household.sHouseholdList)
+                foreach (SimDescription d in h.AllSimDescriptions) if (d.SimDescriptionId == id) return d;
+            return null;
+        }
+
+        static bool TfaChildOf(SimDescription kid, SimDescription parent)
+        {
+            if (kid.Genealogy != null) foreach (Genealogy g in kid.Genealogy.Parents) if (g.SimDescription == parent) return true;
+            return false;
+        }
+
+        // The family against the note: the same households, home, marriages and child, and nobody in two households.
+        static string TfaState(ulong[] n, out bool ok)
+        {
+            SimDescription[] f = new SimDescription[6];
+            int found = 0, twice = 0;
+            for (int i = 0; i < 6; i++) if ((f[i] = TfaFind(n[4 + i])) != null) found++;
+            ok = false;
+            if (found < 6) return "test Sims found " + found + " of 6";
+            Household to = Household.Find(n[0]), old = Household.Find(n[2]);
+            bool together = to != null && to != old, stayed = old != null;
+            for (int i = 0; i < 3; i++) together &= f[i].Household == to && to.Contains(f[i]);
+            for (int i = 3; i < 6; i++) stayed &= f[i].Household == old && old.Contains(f[i]);
+            bool sizes = to != null && old != null && to.AllSimDescriptions.Count == 3 && old.AllSimDescriptions.Count == 3;
+            Lot lot = to == null ? null : to.LotHome;
+            bool home = lot != null && lot.LotId == n[1] && lot.Household == to && f[0].LotHome == lot && f[1].LotHome == lot && f[2].LotHome == lot;
+            bool married = TfaMarried(f[0], f[1]), parents = TfaMarried(f[3], f[4]), child = TfaChildOf(f[2], f[0]) && TfaChildOf(f[2], f[1]);
+            List<ulong> doubles = TfaDoubles();
+            for (int i = 0; i < 6; i++) if (doubles.Contains(n[4 + i])) twice++;
+            ok = together && stayed && sizes && home && married && parents && child && twice == 0 && (ulong)doubles.Count <= n[3];
+            return "family together " + together + ", others in the old house " + stayed + ", three each " + sizes + ", same home " + home + ", still married " + married + ", parents married " + parents
+                + ", child of both " + child + ", test Sims in two households " + twice + ", in town " + doubles.Count + " (before " + n[3] + ")";
+        }
+
+        static object TfaSave(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "check"), text;
+            Household home = Household.ActiveHousehold;
+            Dictionary<string, object> res = Util.Obj();
+            if (op == "undo")
+            {
+                ulong[] u = TfaNote(home);
+                if (u != null)
+                {
+                    for (int i = 4; i < 10; i++) { SimDescription d = TfaFind(u[i]); if (d != null && !sTfaSims.Contains(d)) sTfaSims.Add(d); }
+                    home.BioText = sTfaBio ?? "";
+                }
+                TfaUndo();
+                sTfaPlanted = null; sTfaBio = null;
+                res["undone"] = true;
+                return res;
+            }
+            if (home == null) throw new McpException("setup: no family is played");
+            bool ok;
+            if (op == "plant")
+            {
+                if (TfaNote(home) != null) throw new McpException("setup: a family is already planted, op undo first");
+                if (!(bool)TfaFix("ShortcutOn").Invoke(null, new object[] { "youngfamily" })) throw new McpException("setup: youngfamily is off");
+                int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+                if (c == null || c.Length <= 119210) throw new McpException("setup: ts3fixes counters missing or too short");
+                bool planted = false;
+                try
+                {
+                    TfaTown();
+                    int before = TfaDoubles().Count, moved = c[119172], errors = c[119174];
+                    Household old = TfaHouse();
+                    SimDescription[] f = TfaBigHouse(old);
+                    bool ran = TfaSplit(old, f[0]);
+                    Household to = f[0].Household;
+                    string note = kTfaMark + ";" + (to == null ? 0UL : to.HouseholdId) + ";" + (to == null || to.LotHome == null ? 0UL : to.LotHome.LotId) + ";" + old.HouseholdId + ";" + before;
+                    foreach (SimDescription d in f) note += ";" + d.SimDescriptionId;
+                    string bio = home.BioTextUnlocalized;
+                    home.BioText = note;
+                    sTfaBio = bio; sTfaPlanted = f[0];
+                    text = TfaState(TfaNote(home), out ok);
+                    moved = c[119172] - moved; errors = c[119174] - errors;
+                    ok &= ran && moved == 1 && errors == 0;
+                    text = "split ran " + ran + ", moved " + moved + ", errors " + errors + "; " + text;
+                    sTfaSims.Clear();  // they stay for the save; undo finds them by the note
+                    planted = true;
+                }
+                finally { if (!planted) TfaUndo(); }
+            }
+            else
+            {
+                ulong[] n = TfaNote(home);
+                if (n == null) throw new McpException("setup: no planted family in this save");
+                bool loaded = sTfaPlanted == null || TfaFind(n[4]) != sTfaPlanted;  // a load makes new objects
+                if (!loaded) throw new McpException("setup: the save was not loaded");
+                text = TfaState(n, out ok);
+            }
+            res["line"] = "youngfamily save (" + op + "): " + text + "; verdict: " + (ok ? "OK" : "WRONG");
+            return res;
         }
 
         static uint TfaCalls() { return (uint)typeof(PhoneCall).GetField("sNextCallId", kTfaAll).GetValue(null); }

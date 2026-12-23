@@ -33,4 +33,4 @@ Nothing of ours is stored: households, homes and partners are what EA writes.
 
 ## Tests
 
-`youngfamily-force`, `falsefarewell-force`, `homelesskin-force`, `babyfit-force`, queue `townfamilies-1223`. Not covered: pets, a town without free houses (pure rule only), the old house standing on a lot, a real birth, the town after weeks.
+`youngfamily-force`, `falsefarewell-force`, `homelesskin-force`, `babyfit-force`, then alone `youngfamily-save` (the family moves, save, load in the same session: household, partner, child, home, nobody in two households), queue `townfamilies-1223`. Not covered: pets, a town without free houses (pure rule only), the old house standing on a lot, a real birth, the town after weeks.

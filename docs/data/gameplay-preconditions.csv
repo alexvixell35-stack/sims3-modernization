@@ -347,3 +347,4 @@ youngfamily_force,ForceTownFamiliesHandlers,Live,"none (forced repro): makes thr
 falsefarewell_force,ForceTownFamiliesHandlers,Live,"none (forced repro): makes a test family and sends EA's two moving events; test Sim removed",stress,,handler,live
 homelesskin_force,ForceTownFamiliesHandlers,Live,"none (forced repro): builds 60 Move In Household actions, none executed",stress,,handler,live
 babyfit_force,ForceTownFamiliesHandlers,Live,"none (forced repro): builds 300 Have Baby actions, none executed",stress,,handler,live
+youngfamily_save,ForceTownFamiliesHandlers,Live,"none (forced repro, test set-up): moves a test family with EA's Split Household action, its ids in the played bio of a save of its own; undo removes it",stress,,handler,live

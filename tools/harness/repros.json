@@ -271347,6 +271347,164 @@
     }
   },
   {
+    "id": "youngfamily-save",
+    "bug": "A family that a story split moved together must still be one married household with its child and its home after a save and a load (docs/12387)",
+    "fix": "ts3fixes TownFamilies.cs: youngfamily (default on), docs/12387",
+    "save": "Baseline-BP-Spring",
+    "note": "Switch on only: EA's own Split Household action moves a test family (son, wife, child) out of his parents' house into a free house; the ids are noted in the played household's bio. Writes a save of its own (Repro-tfa1223), deleted in the clean-up. Story progression stays on because the move needs it. Not covered: a restart of the game, the off arm, an old house on a lot, pets. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "'verdict: OK' after the move and again after the load. 'WRONG' names what changed. 'setup:' = no verdict.",
+    "switches": [
+      "youngfamily"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.YoungFamilyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "youngfamily check \\(switch on\\): .*verdict: OK",
+        "note": "switch on, hooks in"
+      },
+      {
+        "cmd": "youngfamily_save",
+        "args": {
+          "op": "plant"
+        },
+        "timeoutS": 60,
+        "mustMatch": "youngfamily save \\(plant\\): .*verdict: OK",
+        "note": "the family really moves"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-tfa1223"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-tfa1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-tfa1223.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-tfa1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "the clock runs a little after the load"
+      },
+      {
+        "cmd": "youngfamily_save",
+        "args": {
+          "op": "check"
+        },
+        "timeoutS": 60,
+        "mustMatch": "youngfamily save \\(check\\): .*verdict: OK",
+        "note": "household, partner, child and home as before, nobody in two households"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "youngfamily_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone, bio back"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-tfa1223"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
+      }
+    ],
+    "regexCases": {
+      "youngfamily check \\(switch on\\): .*verdict: OK": {
+        "match": [
+          "youngfamily check (switch on): rows True, hooks True, simler90's core installed (its bodies run); verdict: OK; would"
+        ],
+        "noMatch": [
+          "youngfamily check (switch off): rows True, hooks True, simler90's core installed (its bodies run); verdict: OK; would",
+          "youngfamily check (switch on): rows True, hooks False, simler90's core installed (its bodies run); verdict: UNEXPECTED; would"
+        ]
+      },
+      "youngfamily save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"youngfamily save (plant): split ran True, moved 1, errors 0; family together True, others in the old house True, three each True, same home True, still married True, parents married True, child of both True, test Sims in two households 0, in town 0 (before 0); verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"youngfamily save (check): family together True, others in the old house True, three each True, same home True, still married True, parents married True, child of both True, test Sims in two households 0, in town 0 (before 0); verdict: OK\"}",
+          "{\"line\": \"youngfamily save (plant): split ran True, moved 0, errors 0; family together True, others in the old house True, three each True, same home True, still married False, parents married True, child of both True, test Sims in two households 0, in town 0 (before 0); verdict: WRONG\"}"
+        ]
+      },
+      "youngfamily save \\(check\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"youngfamily save (check): family together True, others in the old house True, three each True, same home True, still married True, parents married True, child of both True, test Sims in two households 0, in town 0 (before 0); verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"youngfamily save (check): family together True, others in the old house True, three each True, same home True, still married False, parents married True, child of both True, test Sims in two households 0, in town 0 (before 0); verdict: WRONG\"}",
+          "{\"line\": \"youngfamily save (check): test Sims found 5 of 6; verdict: WRONG\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
