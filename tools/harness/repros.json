@@ -270679,6 +270679,400 @@
     ]
   },
   {
+    "id": "cuddletimestuck-force",
+    "bug": "Cuddle Time stays after a sleep broken off by a reset (docs/12357)",
+    "fix": "ts3fixes LessonCuddle.cs: cuddletimestuck (default on, EA bug fix), docs/12357",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a normal end, another stopped moodlet and a sleeping Sim (controls), then the broken-off sleeps and the pass after a load. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118201 up). on: 'verdict: FIXED' (118202 up).",
+    "switches": [
+      "cuddletimestuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LessonCuddleCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "lessoncuddle check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cuddletimestuck": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cuddletimestuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cuddletimestuck_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "cuddletimestuck force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LessonCuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cuddletimestuck result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cuddletimestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cuddletimestuck": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cuddletimestuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cuddletimestuck_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "cuddletimestuck force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LessonCuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cuddletimestuck result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cuddletimestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cuddletimestuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cuddletimestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"cuddletimestuck\":false": {
+        "match": [
+          "{\"cuddletimestuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cuddletimestuck\":true}"
+        ]
+      },
+      "\"cuddletimestuck\":true": {
+        "match": [
+          "{\"cuddletimestuck\":true}"
+        ],
+        "noMatch": [
+          "{\"cuddletimestuck\":false}"
+        ]
+      },
+      "cuddletimestuck force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cuddletimestuck force (switch off): clock still stopped after 2 of 2 broken-off sleeps, after a load still stopped; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cuddletimestuck force (switch off): clock still stopped after 2 of 2 broken-off sleeps, after a load still stopped; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cuddletimestuck force (switch on): clock still stopped after 0 of 2 broken-off sleeps, after a load running; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "cuddletimestuck force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cuddletimestuck force (switch on): clock still stopped after 0 of 2 broken-off sleeps, after a load running; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cuddletimestuck force (switch on): clock still stopped after 2 of 2 broken-off sleeps, after a load still stopped; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cuddletimestuck force (switch off): clock still stopped after 2 of 2 broken-off sleeps, after a load still stopped; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "cuddletimestuck result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"cuddletimestuck result (switch off): would 118201=1, fixed 118202=0, errors 118203=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cuddletimestuck result (switch off): would 118201=0, fixed 118202=0, errors 118203=0\"}",
+          "{\"result\": \"cuddletimestuck result (switch on): would 118201=1, fixed 118202=0, errors 118203=0\"}"
+        ]
+      },
+      "cuddletimestuck result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"cuddletimestuck result (switch on): would 118201=0, fixed 118202=1, errors 118203=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cuddletimestuck result (switch on): would 118201=0, fixed 118202=0, errors 118203=0\"}",
+          "{\"result\": \"cuddletimestuck result (switch off): would 118201=0, fixed 118202=1, errors 118203=0\"}"
+        ]
+      },
+      "lessoncuddle check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"lessoncuddle check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"lessoncuddle check: hooks missing: LcdStormHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "daycarestormhome-force",
+    "bug": "A parent who stormed off from the day care is still on the way in for EA (docs/12357)",
+    "fix": "ts3fixes LessonCuddle.cs: daycarestormhome (default on, EA bug fix), docs/12357",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the end of a normal drop-off (control), then a parent who storms off. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118204 up). on: 'verdict: FIXED' (118205 up).",
+    "switches": [
+      "daycarestormhome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LessonCuddleCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "lessoncuddle check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarestormhome": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"daycarestormhome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "daycarestormhome_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "daycarestormhome force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LessonCuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "daycarestormhome result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycarestormhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarestormhome": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"daycarestormhome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "daycarestormhome_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "daycarestormhome force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LessonCuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "daycarestormhome result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycarestormhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarestormhome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "daycarestormhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"daycarestormhome\":false": {
+        "match": [
+          "{\"daycarestormhome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"daycarestormhome\":true}"
+        ]
+      },
+      "\"daycarestormhome\":true": {
+        "match": [
+          "{\"daycarestormhome\":true}"
+        ],
+        "noMatch": [
+          "{\"daycarestormhome\":false}"
+        ]
+      },
+      "daycarestormhome force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"daycarestormhome force (switch off): after storming off the step is RouteIn, orders 1; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycarestormhome force (switch off): after storming off the step is RouteIn, orders 1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"daycarestormhome force (switch on): after storming off the step is MakeAdultSimGoHome, orders 1; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "daycarestormhome force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"daycarestormhome force (switch on): after storming off the step is MakeAdultSimGoHome, orders 1; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycarestormhome force (switch on): after storming off the step is RouteIn, orders 1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"daycarestormhome force (switch off): after storming off the step is RouteIn, orders 1; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "daycarestormhome result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"daycarestormhome result (switch off): would 118204=1, fixed 118205=0, errors 118206=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"daycarestormhome result (switch off): would 118204=0, fixed 118205=0, errors 118206=0\"}",
+          "{\"result\": \"daycarestormhome result (switch on): would 118204=1, fixed 118205=0, errors 118206=0\"}"
+        ]
+      },
+      "daycarestormhome result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"daycarestormhome result (switch on): would 118204=0, fixed 118205=1, errors 118206=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"daycarestormhome result (switch on): would 118204=0, fixed 118205=0, errors 118206=0\"}",
+          "{\"result\": \"daycarestormhome result (switch off): would 118204=0, fixed 118205=1, errors 118206=0\"}"
+        ]
+      },
+      "lessoncuddle check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"lessoncuddle check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"lessoncuddle check: hooks missing: LcdStormHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

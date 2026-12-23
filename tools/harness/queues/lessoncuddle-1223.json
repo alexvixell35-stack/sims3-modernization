@@ -1,0 +1,143 @@
+{
+  "note": "The two forced repros of docs/12357 in one game session (2026-12-23), each off then on (runtime switches, both on by default). The day care needs Generations. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-cuddletimestuck",
+      "note": "[est 4 min] cuddletimestuck off then on (runtime switch, default on): a normal end, another stopped moodlet and a sleeping Sim (controls), then the broken-off sleeps and the pass after a load; off = BROKEN (would 118201), on = FIXED (118202). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cuddletimestuck-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCuddleTimeStuck(, |$)": 1,
+        "^ts3fixes: cuddletimestuck result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: cuddletimestuck result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCuddleTimeStuck(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCuddleTimeStuck, kZzz",
+            "ts3fixes: settings on: kCuddleTimeStuck"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCuddleTimeStuckX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cuddletimestuck result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: cuddletimestuck result (switch off): would 118201=1, fixed 118202=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cuddletimestuck result (switch off): would 118201=0, fixed 118202=0",
+            "ts3fixes: cuddletimestuck result (switch on): would 118201=1, fixed 118202=1",
+            "cuddletimestuck result (switch off): would 118201=1, fixed 118202=0"
+          ]
+        },
+        "^ts3fixes: cuddletimestuck result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: cuddletimestuck result (switch on): would 118201=1, fixed 118202=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cuddletimestuck result (switch on): would 118201=1, fixed 118202=0",
+            "ts3fixes: cuddletimestuck result (switch off): would 118201=1, fixed 118202=1",
+            "cuddletimestuck result (switch on): would 118201=1, fixed 118202=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-daycarestormhome",
+      "note": "[est 4 min] daycarestormhome off then on (runtime switch, default on): the end of a normal drop-off (control), then a parent who storms off; off = BROKEN (would 118204), on = FIXED (118205). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "daycarestormhome-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDaycareStormHome(, |$)": 1,
+        "^ts3fixes: daycarestormhome result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: daycarestormhome result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDaycareStormHome(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDaycareStormHome, kZzz",
+            "ts3fixes: settings on: kDaycareStormHome"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDaycareStormHomeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: daycarestormhome result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: daycarestormhome result (switch off): would 118204=1, fixed 118205=0"
+          ],
+          "noMatch": [
+            "ts3fixes: daycarestormhome result (switch off): would 118204=0, fixed 118205=0",
+            "ts3fixes: daycarestormhome result (switch on): would 118204=1, fixed 118205=1",
+            "daycarestormhome result (switch off): would 118204=1, fixed 118205=0"
+          ]
+        },
+        "^ts3fixes: daycarestormhome result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: daycarestormhome result (switch on): would 118204=1, fixed 118205=1"
+          ],
+          "noMatch": [
+            "ts3fixes: daycarestormhome result (switch on): would 118204=1, fixed 118205=0",
+            "ts3fixes: daycarestormhome result (switch off): would 118204=1, fixed 118205=1",
+            "daycarestormhome result (switch on): would 118204=1, fixed 118205=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    }
+  ]
+}
