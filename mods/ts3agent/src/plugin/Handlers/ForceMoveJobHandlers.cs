@@ -227,7 +227,30 @@ namespace Ts3Agent
             return r;
         }
 
-        static object MvjfPension(Args a) { RequireLive(); return MvjfRun(a, "movepension", 118441, new long[] { 0L }); }
+        static object MvjfPension(Args a)
+        {
+            RequireLive();
+            return a.Str("op", "run") == "apart" ? MvjfApart() : MvjfRun(a, "movepension", 118441, new long[] { 0L });
+        }
+
+        // movehiredate off, movepension on, the old town 200 days ahead: the hire date of the working stylist stays on the old clock, so the earnings must not come
+        // along, or the pension is money divided by a negative number of days. The retired one has both days on the old clock and keeps the pension.
+        static object MvjfApart()
+        {
+            MvjfUndo();
+            if (ModOn("movepension") != true || ModOn("movehiredate") != false) throw new McpException("setup: movepension on and movehiredate off first");
+            Household h = MvjfFamily(SimClock.CurrentTicks + 200 * kMvjfDay);
+            int want = MvjfSim(h, 0).CareerManager.RetiredCareer.PensionAmount();
+            MvjfAhead(200 * kMvjfDay);
+            ulong id;
+            try { id = MvjfStore(h); } finally { MvjfAhead(0L); }
+            Household n = MvjfRead(id);
+            MvjfControl(n);
+            int retired = MvjfSim(n, 0).CareerManager.RetiredCareer.PensionAmount(), working = MvjfSim(n, 1).CareerManager.Occupation.PensionAmount();
+            Dictionary<string, object> r = Util.Obj();
+            r["line"] = "movepension apart (movehiredate off): retired pension was " + want + ", is " + retired + "; working pension is " + working + " (0, as EA has it); verdict: " + (want > 0 && retired == want && working == 0 ? "OK" : "WRONG");
+            return r;
+        }
         // a new town that starts at zero, then the library of a younger save
         static object MvjfDate(Args a) { RequireLive(); return MvjfRun(a, "movehiredate", 118444, new long[] { 200 * kMvjfDay, -30 * kMvjfDay }); }
 

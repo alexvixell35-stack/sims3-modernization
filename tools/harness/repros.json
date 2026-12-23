@@ -270794,9 +270794,54 @@
         "timeoutS": 60,
         "waitS": 1,
         "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movehiredate": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movehiredate\":false",
+        "waitS": 1,
+        "note": "the dates stay on the old clock"
+      },
+      {
+        "cmd": "movepension_force",
+        "args": {
+          "op": "apart"
+        },
+        "mustMatch": "movepension apart \\(movehiredate off\\): .*verdict: OK",
+        "timeoutS": 60,
+        "note": "no pension from days of two clocks"
+      },
+      {
+        "cmd": "movepension_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movehiredate": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movehiredate\":true",
+        "waitS": 1,
+        "note": "back to the default"
       }
     ],
     "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movehiredate": true
+        },
+        "note": "back to the default (the last part turns it off)"
+      },
       {
         "cmd": "patches",
         "args": {
@@ -270813,6 +270858,30 @@
       }
     ],
     "regexCases": {
+      "\"movehiredate\":false": {
+        "match": [
+          "{\"movehiredate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"movehiredate\":true}"
+        ]
+      },
+      "\"movehiredate\":true": {
+        "match": [
+          "{\"movehiredate\":true}"
+        ],
+        "noMatch": [
+          "{\"movehiredate\":false}"
+        ]
+      },
+      "movepension apart \\(movehiredate off\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"movepension apart (movehiredate off): retired pension was 250, is 250; working pension is 0 (0, as EA has it); verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movepension apart (movehiredate off): retired pension was 250, is 250; working pension is -75 (0, as EA has it); verdict: WRONG\"}"
+        ]
+      },
       "\"movepension\":false": {
         "match": [
           "{\"movepension\":false,\"x\":true}"

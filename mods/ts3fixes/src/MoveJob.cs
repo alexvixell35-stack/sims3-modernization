@@ -21,6 +21,7 @@ namespace Ts3Fixes
     // Counters are would (switch off, something was lost) / fixed (switch on, put right) / errors.
     //
     //   movepension  [118441-118443] ON: a job on the map keeps the earnings its pension is made of and the day it was left; the age at hire comes back right
+    //                (the earnings of a Sim who still works only together with movehiredate: they are divided by the days since the hire date)
     //   movehiredate [118444-118446] ON: dates are counted in the clock of the new town
     //   moveschool   [118447-118449] ON: the school grade and the after-school classes come along
     //
@@ -303,12 +304,16 @@ namespace Ts3Fixes
             public bool ImportHook(ResKeyTable resKeyTable, ObjectIdTable objIdTable, IPropertyStreamReader reader)
             {
                 bool r = ImportOrig(resKeyTable, objIdTable, reader);
-                if (!sMvjDateOk || Household.IsTravelImport) return r;  // a trip runs on the clock of home, and only what EA merges comes back
+                if (Household.IsTravelImport) return r;  // a trip runs on the clock of home, and only what EA merges comes back
                 try
                 {
+                    Household h = (Household)(object)this;
                     long clock, now = SimClock.CurrentTicks;
                     bool known = reader.ReadInt64(sMvjClock, out clock, 0L);
-                    MvjDates((Household)(object)this, known, known ? now - clock : 0L, now, now);
+                    if (!known || !sMvjDateOk || !ShortcutOn("movehiredate")) MvjNoEarnings(h);
+                    if (!sMvjDateOk) return r;
+                    MvjDates(h, known, known ? now - clock : 0L, now, now);
+                    if (known) MvjStates(h, reader, now - clock, now);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { MvjError("movehiredate", kMvjDate, e); }
@@ -348,13 +353,64 @@ namespace Ts3Fixes
                     if (b != null && known) { long t = (long)sMvjPostF.GetValue(b); if (t != 0L) { n++; if (on) sMvjPostF.SetValue(b, Math.Max(1L, t + shift)); } }
                 }
             }
-            for (int i = 0; i < all.Count; i++)
+            // At an import EA has just started every state anew (MvjStates); here only a date in the future is looked for.
+            for (int i = 0; !known && i < all.Count; i++)
                 for (int j = i + 1; j < all.Count; j++)
                 {
                     Relationship q = all[i] == null || all[j] == null ? null : Relationship.Get(all[i], all[j], false);
-                    if (q != null && q.LTR != null) n += MvjField(sMvjStateF, q.LTR, on, known, shift, now, instead);
+                    if (q != null && q.LTR != null) n += MvjField(sMvjStateF, q.LTR, on, false, 0L, now, instead);
                 }
             if (n > 0) PatchCounters()[on ? kMvjDate + 1 : kMvjDate] += n;
+        }
+
+        // How long two members have been what they are to each other. EA writes the date and reads it, but its reader then changes the state from "undefined"
+        // to the one in the file, and that sets the date to now. So the date is set from the file, never shifted from what is there: movewedding (docs/12365)
+        // sets the same date for a married couple, and in either order both end on the same day.
+        const uint kMvjEaPairs = 2706303414u, kMvjEaPairCount = 308660384u, kMvjEaSimA = 3385230853u, kMvjEaSimB = 3205132738u, kMvjEaLtr = 931256501u, kMvjEaSince = 2228626419u, kMvjEaState = 413140402u;
+        static void MvjStates(Household h, IPropertyStreamReader reader, long shift, long now)
+        {
+            IPropertyStreamReader pairs = reader.GetChild(kMvjEaPairs);
+            uint count; int n = 0;
+            if (pairs == null || !pairs.ReadUint32(kMvjEaPairCount, out count, 0u)) return;
+            bool on = ShortcutOn("movehiredate");
+            for (uint i = 0u; i < count; i++)
+            {
+                IPropertyStreamReader pair = pairs.GetChild(i), ltr = pair == null ? null : pair.GetChild(kMvjEaLtr);
+                ulong a, b; long since; string state;
+                if (ltr == null || !pair.ReadUint64(kMvjEaSimA, out a, 0uL) || !pair.ReadUint64(kMvjEaSimB, out b, 0uL) || !ltr.ReadInt64(kMvjEaSince, out since, 0L) || !ltr.ReadString(kMvjEaState, out state, "")) continue;
+                SimDescription x = MvjMember(h, a), y = MvjMember(h, b);
+                Relationship q = x == null || y == null || x == y ? null : Relationship.Get(x, y, false);
+                if (q == null || q.LTR == null) continue;
+                // another state than in the file did begin just now (EA works it out again from the clock)
+                LTRData was = LTRData.Get(Relationship.GetLtrEnumValue(state)), is_ = LTRData.Get(q.LTR.CurrentLTR);
+                if (was == null || is_ == null || was.Group != is_.Group) continue;
+                long d = MvjDate(since, true, shift, now, now);
+                if (d == 0L || d == q.LTR.WhenStateStarted.Ticks) continue;
+                n++;
+                if (on) sMvjStateF.SetValue(q.LTR, new DateAndTime(d));
+            }
+            if (n > 0) PatchCounters()[on ? kMvjDate + 1 : kMvjDate] += n;
+        }
+
+        // The Sim of this household for an id of the file. The map may still hold another copy of the family.
+        static SimDescription MvjMember(Household h, ulong id)
+        {
+            SimDescription d;
+            if (Household.sOldIdToNewSimDescriptionMap != null && Household.sOldIdToNewSimDescriptionMap.TryGetValue(id, out d) && d != null && h.AllSimDescriptions.Contains(d)) return d;
+            foreach (SimDescription m in h.AllSimDescriptions) if (m != null && m.SimDescriptionId == id) return m;
+            return null;
+        }
+
+        // The pension is earnings by days since the hire date. For a Sim who still works that date must be in the clock of the new town, or 200 days of
+        // earnings are divided by one day, or by a negative number. Without it the earnings stay at 0, as EA has them. A retired Sim has both days, and the time between is right in any clock.
+        static void MvjNoEarnings(Household h)
+        {
+            if (!sMvjPensionOk) return;
+            foreach (SimDescription d in h.AllSimDescriptions)
+            {
+                ActiveCareer a = d == null || d.CareerManager == null ? null : d.CareerManager.Occupation as ActiveCareer;
+                if (a != null && (int)sMvjEarnedF.GetValue(a) != 0) sMvjEarnedF.SetValue(a, 0);
+            }
         }
 
         static int MvjField(FieldInfo f, object o, bool on, bool known, long shift, long now, long instead)
