@@ -1299,7 +1299,7 @@ namespace Ts3Fixes
                 finally { sGvuRoute = null; if (ReferenceEquals(sUfMarked, this)) sUfMarked = null; cut = UfSend(2); sOwProbe.Exit(id, task); }
                 int ms = unchecked(System.Environment.TickCount - t0);
                 if (ms > c[312]) c[312] = ms;
-                if (rlcForced) { cut = true; r = FailFast(RoutePlanResultType.FailedBecauseNoPathToDestination); }
+                if (rlcForced) { cut = true; sRlcOwnCuts++; r = FailFast(RoutePlanResultType.FailedBecauseNoPathToDestination); }
                 if (!cut || r.mType == RoutePlanResultType.Succeeded) return true;
                 c[306]++;
                 // ts3native KdCutCamRecheck=2 (plandeadline.cpp): the Sim was in view (or no fresh camera / no points) at the first cut,
@@ -1855,12 +1855,15 @@ namespace Ts3Fixes
                 Vector3 start = sim.Position, h;
                 if (dest == Vector3.Origin || dest == Vector3.Invalid || (start - dest).Length() < kBackoffMinDistance) { c[308]++; return false; }
                 long gl = 0;  // SaveHold token of the ghost line; far tier: none, D's stand-still hold to H
-                bool arrive = !UfGhostHandOff(start, dest, out h) || (ghost && (gl = UfGhostLineHold(start, h)) == 0);
+                bool arrive = true;
+                if (sRlcForce == sim.ObjectId.Value) h = Vector3.Invalid;  // forced repro (RoleCutCheck): as if the straight line had no hand-off point
+                else arrive = !UfGhostHandOff(start, dest, out h) || (ghost && (gl = UfGhostLineHold(start, h)) == 0);
                 if (arrive && !RlcArrive(sim, dest, h, out h)) return false;  // rolecutarrive (RoleCut.cs): a role Sim's workplace, stand-still hold
                 float minutes = UfPreCore.HoldMinutes((h - start).Length());
                 bool heldB;
                 try { heldB = UfHold(sim, h, minutes, gl); } finally { SaveHold.Drop(gl); }
-                if (!heldB || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(h) || !IsPointRoutable(h))
+                if (!heldB || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(h) || !IsPointRoutable(h)
+                    || (arrive && !ShortcutOn("rolecutarrive")))  // switched off while he waited: no move, the cut stands
                 {
                     c[316]++;
                     if (sUfHoldWhy != "seen or moved" || sim.HasBeenDestroyed) return false;
@@ -1871,7 +1874,7 @@ namespace Ts3Fixes
                 fwd.y = 0f;
                 fwd = fwd.LengthSqr() > 0.01f ? fwd / fwd.Length() : sim.ForwardVector;
                 PlaceSim(sim, h, fwd, "unseenfbghost hand-off");
-                if (arrive) c[kRlc + 6]++;
+                if (arrive) RlcCount(sim, 6);
                 ShortcutLog(sim.FullName + " => hand-off (unseenfbghost, cut plan, " + (int)(h - start).Length() + " m, held " + (int)minutes + " sim-min)");
                 bool marked = UfSend(1), cut = false;
                 try { r = PlanBackoff(marked); }

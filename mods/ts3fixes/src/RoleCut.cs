@@ -39,12 +39,21 @@ namespace Ts3Fixes
         static ulong sRlcForce;       // forced repro only (RoleCutCheck): this Sim's marked plan to its workplace counts as cut
         static bool sRlcForceNone;    // forced repro only: no arrival place is found
 
+        static readonly int[] sRlcOwn = new int[13];  // forced repro only: the same counters, of the forced Sim alone
+        static int sRlcOwnCuts;                       // forced repro only: his plans that were ended as cut
+
+        static void RlcCount(Sim sim, int i)
+        {
+            PatchCounters()[kRlc + i]++;
+            if (sRlcForce != 0 && sim != null && sim.ObjectId.Value == sRlcForce) sRlcOwn[i]++;
+        }
+
         static void ApplyRoleCut()
         {
             World.OnWorldLoadFinishedEventHandler -= RlcWorldLoaded;
             World.OnWorldLoadFinishedEventHandler += RlcWorldLoaded;
         }
-        static void RlcWorldLoaded(object sender, EventArgs e) { sRlcMemo.Clear(); sRlcForce = 0; sRlcForceNone = false; }
+        static void RlcWorldLoaded(object sender, EventArgs e) { sRlcMemo.Clear(); sRlcForce = 0; sRlcForceNone = false; RlcForget(); }
 
         static void RlcLine(string s) { if (sRlcLogged < kRlcLogMax) { sRlcLogged++; DiagLine(s); } }
 
@@ -94,16 +103,15 @@ namespace Ts3Fixes
         // the cut plan of a role Sim ended without recovery: its next plan to the workplace may run longer
         static void RlcCut(Sim sim, Vector3 dest)
         {
-            int[] c = PatchCounters();
             try
             {
                 IRoleGiver g = RlcWork(sim, dest);
                 if (g == null) return;
-                if (!ShortcutOn("rolecutagain")) { c[kRlc + 8]++; return; }
-                if (sRlcMemo.Cut(sim.ObjectId.Value, g.LotCurrent.LotId, SimClock.CurrentTicks, System.Environment.TickCount)) c[kRlc + 7]++;
+                if (!ShortcutOn("rolecutagain")) { RlcCount(sim, 8); return; }
+                if (sRlcMemo.Cut(sim.ObjectId.Value, g.LotCurrent.LotId, SimClock.CurrentTicks, System.Environment.TickCount)) RlcCount(sim, 7);
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[kRlc + 12]++; }
+            catch (Exception) { RlcCount(sim, 12); }
         }
 
         // asked with rolecutagain on, for an own-task Route.Plan of an unseen Sim outside the household only
@@ -113,16 +121,16 @@ namespace Ts3Fixes
             {
                 IRoleGiver g = RlcWork(sim, dest);
                 if (g == null || !sRlcMemo.Take(sim.ObjectId.Value, g.LotCurrent.LotId, SimClock.CurrentTicks, System.Environment.TickCount)) return false;
-                PatchCounters()[kRlc + 9]++;
+                RlcCount(sim, 9);
                 return true;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kRlc + 12]++; return false; }
+            catch (Exception) { RlcCount(sim, 12); return false; }
         }
         static void RlcAgainDone(Sim sim, RoutePlanResult r, int ms)
         {
             bool ok = r.mType == RoutePlanResultType.Succeeded;
-            PatchCounters()[kRlc + (ok ? 10 : 11)]++;
+            RlcCount(sim, ok ? 10 : 11);
             RlcLine("rolecutagain: " + (sim != null ? sim.FullName : "?") + ", plan to the workplace with the longer limit " + (ok ? "succeeded" : "failed, " + r.mType) + ", " + ms + " ms");
         }
 
@@ -132,38 +140,37 @@ namespace Ts3Fixes
             bool RlcArrive(Sim sim, Vector3 dest, Vector3 handOff, out Vector3 at)
             {
                 at = Vector3.Invalid;
-                int[] c = PatchCounters();
                 try
                 {
                     IRoleGiver g = RlcWork(sim, dest);
                     if (g == null) return false;
-                    c[kRlc]++;
-                    if (!ShortcutOn("rolecutarrive")) { c[kRlc + 1]++; return false; }
-                    if (sRlcForceNone && sRlcForce == sim.ObjectId.Value) { c[kRlc + 5]++; return false; }
-                    if (handOff != Vector3.Invalid) { at = handOff; c[kRlc + 4]++; return true; }
+                    RlcCount(sim, 0);
+                    if (!ShortcutOn("rolecutarrive")) { RlcCount(sim, 1); return false; }
+                    if (sRlcForceNone && sRlcForce == sim.ObjectId.Value) { RlcCount(sim, 5); return false; }
+                    if (handOff != Vector3.Invalid) { at = handOff; RlcCount(sim, 4); return true; }
                     Lot lot = g.LotCurrent;
                     string door = "-", entry = "-", room = "-", all = !HouseboatOk(lot) ? "boat under way" : UfLotSeen(lot) ? "in view" : null;
                     if (all == null)
                     {
                         Door front = lot.FindFrontDoor();
                         door = front == null ? "no front door" : RlcTry(sim, lot, lot.EntryPoint(), 0, kRlcDoorM, out at);
-                        if (door == null) { c[kRlc + 2]++; return true; }
+                        if (door == null) { RlcCount(sim, 2); return true; }
                         entry = RlcTry(sim, lot, RlcLotEntry(lot), 0, kRlcEntryM, out at);
-                        if (entry == null) { c[kRlc + 2]++; return true; }
+                        if (entry == null) { RlcCount(sim, 2); return true; }
                         int id = g.RoomId, n;
                         bool outside = LotManager.RoomIdIsOutside(id);
                         room = TombRoomManager.IsPointInATombOrHiddenRoom(g.Position) || lot.IsRoomHidden(id) ? "hidden room"
                             : !outside && HrReachesOutside(lot, id, sim, out n) != true ? "no way out for him"
                             : RlcTry(sim, lot, g.Position, id, kRlcEntryM, out at);
-                        if (room == null) { c[kRlc + (outside ? 2 : 3)]++; return true; }
+                        if (room == null) { RlcCount(sim, outside ? 2 : 3); return true; }
                     }
                     at = Vector3.Invalid;
-                    c[kRlc + 5]++;
+                    RlcCount(sim, 5);
                     RlcLine("rolecutarrive: " + sim.FullName + " (" + g.GetType().Name + "), no arrival place at " + lot.Name + ": "
                         + (all != null ? "lot " + all : "front door " + door + ", lot entry " + entry + ", workplace " + room));
                 }
                 catch (ResetException) { throw; }
-                catch (Exception e) { at = Vector3.Invalid; c[kRlc + 12]++; RlcLine("rolecutarrive: error " + e.GetType().Name); }
+                catch (Exception e) { at = Vector3.Invalid; RlcCount(sim, 12); RlcLine("rolecutarrive: error " + e.GetType().Name); }
                 return false;
             }
 

@@ -270683,7 +270683,7 @@
     "bug": "UnseenFallback (v0.3.6, ours) cuts the route plan of an unseen Sim after 150 ms; its recovery ends without a word when the straight line to the goal has no hand-off point, so a Sim on duty who stands upstairs in another building never reaches his workplace (docs/12130)",
     "fix": "ts3fixes RoleCut.cs: rolecutarrive (default on), docs/12130",
     "save": "Baseline-BP-Spring (an evening in a town with bars and apartment buildings; Late Night loaded)",
-    "note": "The step picks an unseen Sim on duty (a bartender first) with an unseen workplace, puts him into an upstairs bedroom with a way out, and starts EA's own role interaction. The real search runs; its result is replaced by a cut, because whether a real search needs more than 150 ms depends on the machine. N/A in setup = no such Sim or room in this save, not a verdict. The camera must stay at the active household's home.",
+    "note": "The step picks an unseen Sim on duty (a bartender first) with an unseen workplace, puts him into an upstairs bedroom with a way out, and starts EA's own role interaction. Both arms use the same Sim, room and workplace, and only his own counters are read. The real search runs; its result is replaced by a cut, because whether a real search needs more than 150 ms depends on the machine. N/A in setup = no such Sim or room in this save, not a verdict. The camera must stay at the active household's home. For him the usual hand-off point on the straight line is left out, because the bug only shows without one.",
     "expect": "off: 'verdict: BROKEN' (cut, still upstairs). on: 'verdict: FIXED' (placed at the workplace's lot after the walk time). Counters: off 109601 up; on 109606 up; errors 109612 = 0.",
     "switches": [
       "rolecutarrive"
@@ -270738,7 +270738,7 @@
               "matches": "ready: "
             }
           ],
-          "everyS": 10,
+          "everyS": 3,
           "maxS": 240
         },
         "note": "off arm: an unseen Sim on duty is put upstairs in another, unseen building; asked again until a role is on duty"
@@ -270798,7 +270798,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.RoleCutCheck",
           "args": [
-            "undo"
+            "unforce"
           ]
         },
         "waitS": 1,
@@ -270818,7 +270818,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.RoleCutCheck",
           "args": [
-            "undo"
+            "unforce"
           ]
         },
         "waitS": 1,
@@ -270827,7 +270827,7 @@
           "args": {
             "path": "Ts3Fixes.Fixes.RoleCutCheck",
             "args": [
-              "setup"
+              "setup same"
             ]
           },
           "all": [
@@ -270836,10 +270836,10 @@
               "matches": "ready: "
             }
           ],
-          "everyS": 10,
+          "everyS": 3,
           "maxS": 240
         },
-        "note": "on arm: an unseen Sim on duty is put upstairs in another, unseen building; asked again until a role is on duty"
+        "note": "on arm: the same Sim is put into the same room; asked again until he has stopped what he was doing"
       },
       {
         "cmd": "reflect_call",
@@ -270900,7 +270900,7 @@
           ]
         },
         "waitS": 1,
-        "note": "on arm: end of the forcing"
+        "note": "on arm: end of the forcing, the Sim goes back where he was"
       },
       {
         "cmd": "patches",
@@ -270948,7 +270948,8 @@
           "rolecut setup: ready: Ann Lee (Bartender) upstairs, apartment building, workplace 400 m away"
         ],
         "noMatch": [
-          "rolecut setup: N/A (no unseen Sim on duty with an unseen workplace)"
+          "rolecut setup: N/A (no unseen Sim on duty with an unseen workplace)",
+          "rolecut setup: waiting: Ann Lee still does Tend"
         ]
       },
       "arrive off,.*verdict: BROKEN": {
@@ -270994,7 +270995,7 @@
     "bug": "UnseenFallback (v0.3.6, ours): when a cut plan of a Sim on duty cannot be recovered, his next plan gets the same 150 ms and is cut again, all evening (docs/12130)",
     "fix": "ts3fixes RoleCut.cs: rolecutagain (default on), docs/12130",
     "save": "Baseline-BP-Spring (an evening in a town with bars and apartment buildings; Late Night loaded)",
-    "note": "The step picks an unseen Sim on duty (a bartender first) with an unseen workplace, puts him into an upstairs bedroom with a way out, and starts EA's own role interaction. The real search runs; its result is replaced by a cut, because whether a real search needs more than 150 ms depends on the machine. In this repro no arrival place is found (push none), which is the case rolecutagain is for. N/A in setup = no such Sim or room in this save, not a verdict. The camera must stay at the active household's home.",
+    "note": "The step picks an unseen Sim on duty (a bartender first) with an unseen workplace, puts him into an upstairs bedroom with a way out, and starts EA's own role interaction. Both arms use the same Sim, room and workplace, and only his own counters are read. The real search runs; its result is replaced by a cut, because whether a real search needs more than 150 ms depends on the machine. In this repro no arrival place is found (push none), which is the case rolecutagain is for. N/A in setup = no such Sim or room in this save, not a verdict. The camera must stay at the active household's home. For him the usual hand-off point on the straight line is left out, because the bug only shows without one.",
     "expect": "off: 'verdict: BROKEN' (the second plan is cut too). on: 'verdict: FIXED' (the second plan has the seen-NPC limit). Counters: off 109608 up by 2; on 109607 and 109609 up; errors 109612 = 0.",
     "switches": [
       "rolecutagain"
@@ -271049,7 +271050,7 @@
               "matches": "ready: "
             }
           ],
-          "everyS": 10,
+          "everyS": 3,
           "maxS": 240
         },
         "note": "off arm: an unseen Sim on duty is put upstairs in another, unseen building; asked again until a role is on duty"
@@ -271149,7 +271150,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.RoleCutCheck",
           "args": [
-            "undo"
+            "unforce"
           ]
         },
         "waitS": 1,
@@ -271169,7 +271170,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.RoleCutCheck",
           "args": [
-            "undo"
+            "unforce"
           ]
         },
         "waitS": 1,
@@ -271178,7 +271179,7 @@
           "args": {
             "path": "Ts3Fixes.Fixes.RoleCutCheck",
             "args": [
-              "setup"
+              "setup same"
             ]
           },
           "all": [
@@ -271187,10 +271188,10 @@
               "matches": "ready: "
             }
           ],
-          "everyS": 10,
+          "everyS": 3,
           "maxS": 240
         },
-        "note": "on arm: an unseen Sim on duty is put upstairs in another, unseen building; asked again until a role is on duty"
+        "note": "on arm: the same Sim is put into the same room; asked again until he has stopped what he was doing"
       },
       {
         "cmd": "reflect_call",
@@ -271291,7 +271292,7 @@
           ]
         },
         "waitS": 1,
-        "note": "on arm: end of the forcing"
+        "note": "on arm: end of the forcing, the Sim goes back where he was"
       },
       {
         "cmd": "patches",
@@ -271339,7 +271340,8 @@
           "rolecut setup: ready: Ann Lee (Bartender) upstairs, apartment building, workplace 400 m away"
         ],
         "noMatch": [
-          "rolecut setup: N/A (no unseen Sim on duty with an unseen workplace)"
+          "rolecut setup: N/A (no unseen Sim on duty with an unseen workplace)",
+          "rolecut setup: waiting: Ann Lee still does Tend"
         ]
       },
       "again off;.*verdict: BROKEN": {
