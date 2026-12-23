@@ -46,7 +46,7 @@ namespace Ts3Agent
         static EventListener sFgfListener;
         static AlarmHandle sFgfAlarm = AlarmHandle.kInvalidHandle;
         static bool sFgfCancelled;
-        static int[] sFgfBase;
+        static int[] sFgfBase1653;
 
         static Sim FgfPick(bool household, Sim not)
         {
@@ -97,7 +97,7 @@ namespace Ts3Agent
             if (sFgfA == null) throw new McpException(sw + "_force: run op setup first");
             if (op == "trigger")
             {
-                sFgfBase = (int[])c.Clone();
+                sFgfBase1653 = (int[])c.Clone();
                 if (part == 0)
                 {
                     SocialInteractionA.Definition d = new SocialInteractionA.Definition("Fairy Bestow Inner Beauty", new string[0], null, false);
@@ -133,7 +133,7 @@ namespace Ts3Agent
                 }
                 return r;
             }
-            if (sFgfBase == null) throw new McpException(sw + "_force: run op trigger first");
+            if (sFgfBase1653 == null) throw new McpException(sw + "_force: run op trigger first");
             if (op == "end")
             {
                 if (part != 2) throw new McpException(sw + "_force: op end is for pollenpunch_force");
@@ -152,7 +152,7 @@ namespace Ts3Agent
             else if (part == 1) { broken = sFgfPass; ok = !sFgfPass; detail = "Skivvies test passes for a mummy " + sFgfPass; }
             else { broken = sFgfEvents > 0; ok = sFgfEvents == 0; detail = "cancelled drink, drank-it events " + sFgfEvents; }
             int ws = kFgfFirst + part * 3;
-            int would = c[ws] - sFgfBase[ws], fixd = c[ws + 1] - sFgfBase[ws + 1], err = c[ws + 2] - sFgfBase[ws + 2];
+            int would = c[ws] - sFgfBase1653[ws], fixd = c[ws + 1] - sFgfBase1653[ws + 1], err = c[ws + 2] - sFgfBase1653[ws + 2];
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && broken ? "BROKEN" : fixd > 0 && would == 0 && ok ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
@@ -182,7 +182,7 @@ namespace Ts3Agent
                     sFgfA.OccultManager.RemoveOccultType(OccultTypes.Fairy);
                 }
             }
-            sFgfA = null; sFgfB = null; sFgfFairy = false; sFgfSkill = false; sFgfPass = false; sFgfEvents = 0; sFgfHouse = null; sFgfListener = null; sFgfBase = null;
+            sFgfA = null; sFgfB = null; sFgfFairy = false; sFgfSkill = false; sFgfPass = false; sFgfEvents = 0; sFgfHouse = null; sFgfListener = null; sFgfBase1653 = null;
         }
     }
 }
