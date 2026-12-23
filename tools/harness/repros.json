@@ -275606,7 +275606,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a gypsy caravan and an NPC"
+        "note": "off arm: a gypsy caravan and a household Sim"
       },
       {
         "cmd": "caravangift_force",
@@ -275658,7 +275658,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a gypsy caravan and an NPC"
+        "note": "on arm: a gypsy caravan and a household Sim"
       },
       {
         "cmd": "caravangift_force",

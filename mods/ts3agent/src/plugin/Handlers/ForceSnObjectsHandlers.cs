@@ -7,6 +7,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
@@ -34,7 +35,7 @@ namespace Ts3Agent
     //   fortuneadded_force:      EA's AddUserCreatedFortune. Judged by the counters (the notice is shown on screen).
     //   fortuneexport_force:     a maker with one written fortune is exported and imported into another. BROKEN = it is gone.
     //   moodlampownerless_force: a lit lamp whose owner is not in the world gets EA's lights-out callback. BROKEN = still lit.
-    //   caravangift_force:       EA's GetRandomItem 40 times for an NPC. BROKEN = rolls without a name.
+    //   caravangift_force:       EA's GetRandomItem 40 times for a household Sim. BROKEN = rolls without a name.
     public static partial class Handlers
     {
         static readonly string[] kFsoSwitch = { "whackreset", "loopsoundreset", "pottygainstop", "mirrormakeover", "mirrorgossip", "fortuneadded", "fortuneexport", "moodlampownerless", "caravangift" };
@@ -87,6 +88,52 @@ namespace Ts3Agent
             throw new McpException(sw + "_force: no free " + typeof(T).Name + " in the world (the repro's buy_object step buys one)");
         }
 
+        // A bought object can land in a room the household has not explored (a neighbour's flat), where EA refuses every order: moves it to
+        // the Sim or outside, then the Sim beside it.
+        static void FsoBring(string sw, Sim s, GameObject o)
+        {
+            if (!s.IsRouting && s.Posture != s.Standing) throw new McpException(sw + "_force: " + s.FullName + " is not standing (posture " + s.Posture + ")");
+            Vector3 p, f = Vector3.UnitZ;
+            if (TombRoomManager.IsObjectInAFoggedRoom(o))
+            {
+                List<Vector3> from = new List<Vector3>();
+                from.Add(s.Position);
+                if (o.LotCurrent != null && !o.LotCurrent.IsWorldLot) for (int i = 0; i < 4; i++) from.Add(o.LotCurrent.Corners[i]);
+                bool moved = false;
+                foreach (Vector3 v in from)
+                {
+                    p = v;
+                    if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(o, ref p, ref f) || TombRoomManager.IsPointInAFoggedRoom(p)) continue;
+                    o.SetPosition(p); o.SetForward(f); moved = true;
+                    break;
+                }
+                if (!moved) throw new McpException(sw + "_force: the " + o.GetType().Name + " stands in an unexplored room and there is no free spot outside it");
+            }
+            if (s.RoomId == o.RoomId && s.Level == o.Level && s.LotCurrent == o.LotCurrent) return;
+            p = o.Position;
+            if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(s, ref p, ref f)) throw new McpException(sw + "_force: no free spot beside the " + o.GetType().Name + " for " + s.FullName);
+            s.SetPosition(p); s.SetForward(f);
+        }
+
+        // AddNext answers no without a word: ask EA's test first and tell its reason.
+        static void FsoPush(string sw, Sim s, InteractionInstance i)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            InteractionTestResult why = i.InteractionDefinition.Test(ref p, ref tip);
+            if (!InteractionDefinitionUtilities.IsPass(why) || !s.InteractionQueue.AddNext(i))
+                throw new McpException(sw + "_force: EA refuses " + i.GetType().Name + " for " + s.FullName + ": " + why + (tip != null ? " (" + tip() + ")" : ""));
+        }
+
+        // A World Adventures object, not EP7: its product key as shipped (OBJD "fortuneCookieMaker").
+        static FortuneCookieMaker FsoMaker(string sw)
+        {
+            IGameObject g = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98975AuL, 0x319E4F1Du, 0x08000000u));
+            FortuneCookieMaker m = g as FortuneCookieMaker;
+            if (m == null) throw new McpException(sw + "_force: the fortune cookie maker's product made " + (g == null ? "nothing (World Adventures not installed? " + Simulator.sCreateObjectError + ")" : g.GetType().Name));
+            return m;
+        }
+
         static object ForceFso(Args a, int part)
         {
             RequireLive();
@@ -98,9 +145,9 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 FsoUndo();
-                sFsoA = FsoPick(part == 1 || part == 3, null);
+                sFsoA = FsoPick(part == 1 || part == 3 || part == 8, null);  // the caravan announces gifts to the player's Sims only
                 if (part == 2 || part == 4) sFsoB = FsoPick(false, sFsoA);
-                if (sFsoA == null || ((part == 2 || part == 4) && sFsoB == null)) { sFsoA = null; throw new McpException(sw + "_force: not enough free adults on a lot"); }
+                if (sFsoA == null || ((part == 2 || part == 4) && sFsoB == null)) { sFsoA = null; throw new McpException(sw + "_force: not enough free adults on a lot (human, no occult, not pregnant or tired, " + (part == 1 || part == 3 || part == 8 ? "in the household)" : "not in the household)")); }
                 sFsoBase = (int[])c.Clone();
                 try { FsoSetup(part, sw); }
                 catch (Exception) { FsoUndo(); throw; }
@@ -117,7 +164,7 @@ namespace Ts3Agent
             switch (part)
             {
                 case 0: broken = ((WhackASupernatural)sFsoObj).mWatchBroadcaster != null; ok = !broken; detail = "watch broadcaster after the reset " + broken; break;
-                case 1: broken = sFsoReset && would > 0; ok = sFsoReset && fixd > 0; detail = "reset while the loop sound played " + sFsoReset; break;
+                case 1: broken = sFsoReset && would > 0; ok = sFsoReset && fixd > 0; detail = "reset while the loop sound played " + sFsoReset + (sFsoReset ? "" : " (the step never saw the sound: " + sFsoA.FullName + " does " + (sFsoA.CurrentInteraction != null ? sFsoA.CurrentInteraction.GetType().Name : "nothing") + ")"); break;
                 case 2: broken = sFsoB.SkillManager.GetElement(SkillNames.PottyTrain).SkillGainRate > 0f; ok = !broken; detail = "skill still gains after the lesson " + broken; break;
                 case 3: float now = sFsoA.Motives.GetValue(CommodityKind.Social); ok = now > sFsoSocial + 25f; broken = !ok; detail = "makeover paid its Social gain " + ok; break;
                 case 4: broken = sFsoText; ok = !sFsoText; detail = "gossip text for the player from an NPC's mirror " + sFsoText; break;
@@ -137,18 +184,16 @@ namespace Ts3Agent
             switch (part)
             {
                 case 0: sFsoObj = FsoFind<WhackASupernatural>(sw); break;
-                case 1: sFsoObj = FsoFind<MechanicalBull>(sw); sFsoA.InteractionQueue.CancelAllInteractions(); break;
+                case 1: sFsoObj = FsoFind<MechanicalBull>(sw); sFsoA.InteractionQueue.CancelAllInteractions(); FsoBring(sw, sFsoA, sFsoObj); break;
                 case 2:
                     if (sFsoB.SkillManager.HasElement(SkillNames.PottyTrain)) throw new McpException("pottygainstop_force: the adult has the potty skill already");
                     sFsoB.SkillManager.AddElement(SkillNames.PottyTrain); sFsoSkill = true;
                     break;
-                case 3: sFsoObj = FsoFind<MagicMirror>(sw); sFsoA.InteractionQueue.CancelAllInteractions(); break;
+                case 3: sFsoObj = FsoFind<MagicMirror>(sw); sFsoA.InteractionQueue.CancelAllInteractions(); FsoBring(sw, sFsoA, sFsoObj); break;
                 case 4: break;
                 case 5:
                 case 6:
-                    sFsoObj = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("FortuneCookieMaker", ProductVersion.EP7) as GameObject;
-                    sFsoObj2 = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("FortuneCookieMaker", ProductVersion.EP7) as GameObject;
-                    if (!(sFsoObj is FortuneCookieMaker) || !(sFsoObj2 is FortuneCookieMaker)) throw new McpException(sw + "_force: could not create a fortune cookie maker");
+                    sFsoObj = FsoMaker(sw); sFsoObj2 = FsoMaker(sw);
                     break;
                 case 7:
                     foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>())
@@ -181,7 +226,8 @@ namespace Ts3Agent
                     List<InteractionObjectPair> menu = new List<InteractionObjectPair>();
                     any.AddInteractions(new InteractionObjectPair(any, sFsoObj), sFsoA, menu);
                     foreach (InteractionObjectPair p in menu) ride = p.InteractionDefinition;
-                    if (ride == null || !sFsoA.InteractionQueue.AddNext(ride.CreateInstance(sFsoObj, sFsoA, user, false, true))) throw new McpException("loopsoundreset_force: the ride was not queued");
+                    if (ride == null) throw new McpException("loopsoundreset_force: EA's menu has no ride");
+                    FsoPush("loopsoundreset", sFsoA, ride.CreateInstance(sFsoObj, sFsoA, user, false, true));
                     Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(FsoResetOnBull));
                     break;
                 case 2:
@@ -196,7 +242,7 @@ namespace Ts3Agent
                 case 3:
                     sFsoA.Motives.SetValue(CommodityKind.Social, -20f); sFsoSocial = sFsoA.Motives.GetValue(CommodityKind.Social);
                     InteractionDefinition mk = (InteractionDefinition)typeof(MagicMirror).GetNestedType("MagicalMakeover", kFsoAll).GetField("Singleton", kFsoAll).GetValue(null);
-                    if (!sFsoA.InteractionQueue.AddNext(mk.CreateInstance(sFsoObj, sFsoA, user, false, true))) throw new McpException("mirrormakeover_force: the makeover was not queued");
+                    FsoPush("mirrormakeover", sFsoA, mk.CreateInstance(sFsoObj, sFsoA, user, false, true));
                     break;
                 case 4: sFsoText = Gossip.GetGossipAbout(sFsoA, sFsoA, sFsoB) != null; break;
                 case 5: ((FortuneCookieMaker)sFsoObj).AddUserCreatedFortune(FortuneCookieMaker.FortuneType.Good, "test fortune"); break;
