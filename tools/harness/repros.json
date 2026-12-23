@@ -271305,14 +271305,30 @@
       {
         "cmd": "save_game",
         "args": {
-          "name": "MoveKeepsSave"
+          "name": "Repro-mov1223"
         },
-        "waitS": 60
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mov1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "MoveKeepsSave.sims3",
+          "file": "Repro-mov1223.sims3",
           "reload": true
         },
         "waitS": 10,
@@ -271322,11 +271338,38 @@
             {
               "path": "in_world",
               "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mov1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
             }
           ],
-          "everyS": 10,
+          "everyS": 5,
           "maxS": 300
-        }
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "the clock runs a little after the load"
       },
       {
         "cmd": "movekeeps_save",
@@ -271345,6 +271388,15 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-mov1223"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
       }
     ],
     "regexCases": {
