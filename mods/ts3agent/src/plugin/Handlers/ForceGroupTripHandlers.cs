@@ -453,7 +453,7 @@ namespace Ts3Agent
                     Sim lead = sFgtSims[0];
                     if (sFgtClick < 0f && sFgtArrived.ContainsKey(lead) && sFgtArrived.Count < sFgtSims.Count && lead.InteractionQueue.HasInteraction(trip))
                     {
-                        if (PlumbBob.SelectedActor != lead) PlumbBob.ForceSelectActor(lead);
+                        if (PlumbBob.SelectedActor != lead) { Util.SelectGuard(lead, new Args(new Dictionary<string, object>())); PlumbBob.ForceSelectActor(lead); }
                         sFgtClickAway = sFgtSims.Count - sFgtArrived.Count;
                         bool took = Sims3.Gameplay.UI.Responder.Instance.HudModel.CancelInteraction(trip.Id);  // the queue on screen
                         DiagLine(sFgtTag + ": t+" + (now - sFgtFrom).ToString("0") + " the player clicks the trip away, taken " + took + ", not there yet " + sFgtClickAway);
