@@ -270910,14 +270910,6 @@
           "oppturninown result (switch off): would 116353=1, fixed 116354=0, errors 116355=0, put back 116356=0, second copies not added 116357=0",
           "oppturninown result (switch on): would 116353=0, fixed 116354=1, errors 116355=2, put back 116356=1, second copies not added 116357=0"
         ]
-      },
-      "verdict: ": {
-        "match": [
-          "oppturninown force (switch off): 1111 accepted and 2222 refused at one Hospital: entries for the accepted one 1, after the refusal 0; would 1, fixed 0, errors 0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "oppturninown_force: nothing to read yet"
-        ]
       }
     }
   },
@@ -271408,17 +271400,17 @@
           "oppgiverback force (switch off): 1111, target and giver made anew before it was accepted: target found again False, giver found again False, the delivery to him counts False; would 1, fixed 0, errors 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "oppgiverback force (switch on): 1111, target and giver made anew before it was accepted: target found again True, giver found again True, the delivery to him counts True; would 0, fixed 2, errors 0; verdict: FIXED",
+          "oppgiverback force (switch on): 1111, target and giver made anew before it was accepted: target found again True, giver found again True, the delivery to him counts True; would 0, fixed 1, errors 0; verdict: FIXED",
           "oppgiverback force (switch off): 1111, target and giver made anew before it was accepted: target found again False, giver found again False, the delivery to him counts False; would 1, fixed 0, errors 0; verdict: NOBUG"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "oppgiverback force (switch on): 1111, target and giver made anew before it was accepted: target found again True, giver found again True, the delivery to him counts True; would 0, fixed 2, errors 0; verdict: FIXED"
+          "oppgiverback force (switch on): 1111, target and giver made anew before it was accepted: target found again True, giver found again True, the delivery to him counts True; would 0, fixed 1, errors 0; verdict: FIXED"
         ],
         "noMatch": [
           "oppgiverback force (switch off): 1111, target and giver made anew before it was accepted: target found again False, giver found again False, the delivery to him counts False; would 1, fixed 0, errors 0; verdict: BROKEN",
-          "oppgiverback force (switch on): 1111, target and giver made anew before it was accepted: target found again True, giver found again True, the delivery to him counts True; would 0, fixed 2, errors 0; verdict: NOBUG"
+          "oppgiverback force (switch on): 1111, target and giver made anew before it was accepted: target found again True, giver found again True, the delivery to him counts True; would 0, fixed 1, errors 0; verdict: NOBUG"
         ]
       },
       "\"oppgiverback\":false": {
@@ -271453,14 +271445,6 @@
         "noMatch": [
           "oppgiverback result (switch off): would 116361=1, target fixed 116362=0, giver fixed 116363=0, errors 116364=0",
           "oppgiverback result (switch on): would 116361=0, target fixed 116362=1, giver fixed 116363=1, errors 116364=2"
-        ]
-      },
-      "verdict: ": {
-        "match": [
-          "oppgiverback force (switch off): 1111, target and giver made anew before it was accepted: target found again False, giver found again False, the delivery to him counts False; would 1, fixed 0, errors 0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "oppgiverback_force: nothing to read yet"
         ]
       }
     }
