@@ -83,6 +83,16 @@ namespace Ts3Agent
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
         }
 
+        // By its product key as shipped (OBJD "juiceKeg", University Life): the name alone finds nothing.
+        static JuiceKeg WplKeg()
+        {
+            GameObject g = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DB0AuL, 0x319E4F1Du, 0x88000000u)) as GameObject;
+            JuiceKeg k = g as JuiceKeg;
+            if (k != null) { sWplMade.Add(k); return k; }
+            if (g != null) g.Destroy();
+            return WplObj<JuiceKeg>();
+        }
+
         static readonly List<GameObject> sWplMade = new List<GameObject>();
         delegate void WplVoidFn();
         static object WplGet(object o, Type t, string f) { return t.GetField(f, kWplAll).GetValue(o); }
@@ -378,7 +388,7 @@ namespace Ts3Agent
                 }
                 case "kegstandself":
                 {
-                    JuiceKeg keg = WplObj<JuiceKeg>("juiceKeg", "JuiceKeg");
+                    JuiceKeg keg = WplKeg();
                     keg.SetPosition(sWplSim.Position);
                     keg.AddToWorld();
                     if (JuiceKeg.GetSims(sWplSim, sWplSim.LotCurrent).Count < 2) throw new McpException("kegstandself_force: the NPC is alone, run it again");
@@ -395,7 +405,7 @@ namespace Ts3Agent
                 }
                 case "kegstandreset":
                 {
-                    JuiceKeg keg = WplObj<JuiceKeg>("juiceKeg", "JuiceKeg");
+                    JuiceKeg keg = WplKeg();
                     Type st = typeof(JuiceKeg).GetNestedType("KegStand", kWplAll);
                     InteractionInstance i = WplMake(st, keg, sWplSim);
                     WplSet(i, st, "mTimePassed", 2f);  // reset in the middle of the stand
