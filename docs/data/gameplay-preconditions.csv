@@ -347,3 +347,4 @@ sneakcaughtlate_force,ForceTeenNightHandlers,Live,none: a grounded teen and an a
 sneakwalkstuck_force,ForceTeenNightHandlers,Live,none: a grounded teen joins the household for the test (docs/12270 repro),stress,,handler,none
 curfewparentwork_force,ForceTeenNightHandlers,Live,none: a child and an adult join the household for the test (docs/12270 repro),stress,,handler,none
 policeparentwait_force,ForceTeenNightHandlers,Live,none: a teen and an adult join the household for the test and an NPC plays the policeman (docs/12270 repro),stress,,handler,none
+teennight_save,ForceTeenNightHandlers,Live,"none: two teens, an adult and a child join the household for the save test, counted before a save and after its load (docs/12270 repro)",stress,,handler,live
