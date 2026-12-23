@@ -33,7 +33,8 @@ namespace Ts3Fixes
     // work tags are never clouded. Save: MtSaveHook sweeps, then keeps every still-clouded tag out of the write (sec. 62.5).
     public static partial class Fixes
     {
-        static bool MtOn() { return RhqOn() && Instantiator.kCloudedMapTags; }
+        static bool sMtHooksIn;   // ApplyCloudedMapTags ran to its end; without its hooks no tag may be clouded (docs/12243)
+        static bool MtOn() { return sMtHooksIn && RhqOn() && Instantiator.kCloudedMapTags; }
         static bool MtLive() { return MtOn() && !sRhPaging && !OnWorker(); }
 
         // Pos = record position; Tag = EA's own draw point (object box top centre, MapTagController.GetMaptagPos) when it was read
@@ -98,6 +99,7 @@ namespace Ts3Fixes
             Patch(typeof(ShellMapTag), "get_ShouldShowActiveSimPlumbob", typeof(MtShellHooks), "PlumbHook", "PlumbOrig");
             Patch(typeof(ShellMapTag), "get_ContainsNonActiveHouseholdSims", typeof(MtShellHooks), "OthersHook", "OthersOrig");
             Patch(typeof(ShellMapTag), "get_SimsInside", typeof(MtShellHooks), "InsideHook", "InsideOrig");
+            sMtHooksIn = true;
         }
 
         static MtRec MtOf(MapTag t)

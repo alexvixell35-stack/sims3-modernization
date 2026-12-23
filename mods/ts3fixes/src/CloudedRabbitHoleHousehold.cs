@@ -305,7 +305,7 @@ namespace Ts3Fixes
 
         static void ApplyCloudedRabbitHoleHousehold()
         {
-            if (!Instantiator.kCloudedRabbitHoleHousehold) return;   // default off: no hooks at all
+            if (!Instantiator.kCloudedRabbitHoleHousehold) return;   // default off: no hooks at all; always off here, Apply runs before the tuning is loaded (docs/12243)
             RhHhInstallHooks();
             List<RhHhReader> rs = RhHhReaders();
             string cls = ""; bool[] ok = new bool[rs.Count];

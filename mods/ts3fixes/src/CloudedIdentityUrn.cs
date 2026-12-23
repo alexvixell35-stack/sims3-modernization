@@ -367,10 +367,11 @@ namespace Ts3Fixes
         // ---- lookups that read urns: answered for held descriptions as if the urn were in (installed only with kCloudedStableIds) ----
         static void ApplyCloudedIdentity()
         {
-            if (!Instantiator.kCloudedStableIds) return;
-            Patch(typeof(SimDescription), "Find", new Type[] { typeof(ulong) }, typeof(CiFindHook), "FindHook", "FindOrig");
-            Patch(typeof(SimDescription), "GetHomelessSimDescriptionsFromUrnstones", Type.EmptyTypes, typeof(CiFindHook), "HomelessHook", "HomelessOrig");
-            Patch(typeof(Genealogy), "PurgeDistantGenealogyRelations", new Type[] { typeof(List<Pair<Genealogy, int>>) }, typeof(CiFindHook), "PurgeHook", "PurgeOrig");
+            if (!Instantiator.kCloudedStableIds) return;  // always False here: Apply runs before the tuning is loaded, so the switch does nothing yet (docs/12243)
+            bool find = Patch(typeof(SimDescription), "Find", new Type[] { typeof(ulong) }, typeof(CiFindHook), "FindHook", "FindOrig");
+            bool homeless = Patch(typeof(SimDescription), "GetHomelessSimDescriptionsFromUrnstones", Type.EmptyTypes, typeof(CiFindHook), "HomelessHook", "HomelessOrig");
+            bool purge = Patch(typeof(Genealogy), "PurgeDistantGenealogyRelations", new Type[] { typeof(List<Pair<Genealogy, int>>) }, typeof(CiFindHook), "PurgeHook", "PurgeOrig");
+            sCiHooksIn = find && homeless && purge;
         }
 
         static readonly FieldInfo sCiDeadLinks = typeof(SimDescription).GetField("kPreservedGenealogyLinksForDeadSims", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);

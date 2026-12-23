@@ -7,6 +7,8 @@
 //   node tools/tuned-gate-check.ts                 scan mods/ts3fixes/src, one line per hit, exit 1 on a hit not in ALLOW
 //   node tools/tuned-gate-check.ts --src <dir>     scan another tree (a worktree of another branch)
 //   node tools/tuned-gate-check.ts --self-check    unit checks on small fixtures, then the scan
+// Second check: every [Tunable] bool has a line in the tuning XML (tools/setup/build-fixes.ts). Without one there is no value
+// to flip in the package and `--on` refuses the switch (docs/12243: 17 OFF switches had none).
 // Static text scan (comments and strings blanked, methods found by brace matching, calls followed by name, overloads
 // merged): reachable = every method called from Fixes.Apply(), directly or through other methods, not inside a delegate
 // or lambda and not through ApplyTuned. Hit = a reachable method with an `if` whose condition reads a tuning (or a local
@@ -20,10 +22,9 @@ const INSTALL = new Set(['Patch', 'SwapMethod']);
 const DEFERRED_ROOTS = new Set(['ApplyTuned']);  // runs once the tuning is set
 // known gates kept on purpose: method -> reason (a hit listed here prints as "allowed" and does not fail)
 export const ALLOW: Record<string, string> = {
-  ApplySwapInvokeDiag: 'pre-existing: the diag kit file (AdaptWantsSwapInvokeDiag) arms it at Apply time; the kSwapInvokeDiag package tuning alone never does (lead, not fixed here)',
-  ApplyCloudedIdentity: 'found by the tuned-gate-check import (#961), not by us: clouded install gated on kCloudedStableIds outside ApplyTuned (lead for the clouded owners, not fixed here)',
-  ApplyCloudedRabbitHoleHousehold: 'found by the tuned-gate-check import (#961): clouded install gated on kCloudedRabbitHoleHousehold outside ApplyTuned (lead for the clouded owners, not fixed here)',
-  ApplyCloudedRabbitHoleLive: 'found by the tuned-gate-check import (#961): clouded install gated on kCloudedMapTags outside ApplyTuned (lead for the clouded owners, not fixed here)',
+  ApplyCloudedIdentity: 'kCloudedStableIds: not usable yet, its runtime part stays off without the hooks (docs/12243)',
+  ApplyCloudedRabbitHoleHousehold: 'kCloudedRabbitHoleHousehold: not usable yet, household job lots stay in without the hooks (docs/12243)',
+  ApplyCloudedRabbitHoleLive: 'kCloudedMapTags: not usable yet, its runtime part stays off without the hooks (docs/12243)',
 };
 const KEYWORDS = new Set(['if', 'for', 'foreach', 'while', 'switch', 'catch', 'using', 'lock', 'fixed', 'return', 'new', 'typeof', 'sizeof',
   'nameof', 'base', 'this', 'delegate', 'default', 'checked', 'unchecked', 'else', 'do', 'try', 'finally', 'throw', 'get', 'set', 'when']);
@@ -119,6 +120,15 @@ export function methods(text: string, file: string): Method[] {
 export function tunables(text: string): Set<string> {
   const out = new Set<string>();
   for (const m of strip(text).matchAll(/\[\s*Tunable\s*\][^;=]*?\b(k\w+)\s*(=|;)/g)) out.add(m[1]);
+  return out;
+}
+
+// [Tunable] bools without a line in the tuning XML
+export function missingXml(files: { text: string }[], xml: string): string[] {
+  const lines = new Set([...xml.matchAll(/^\s*<(k\w+)\s+value="/gm)].map(m => m[1]));
+  const out: string[] = [];
+  for (const f of files) for (const m of strip(f.text).matchAll(/\[\s*Tunable\s*\]([^;=]*?)\b(k\w+)\s*(?:=|;)/g))
+    if (/\bbool\s+$/.test(m[1]) && !lines.has(m[2])) out.push(m[2]);
   return out;
 }
 
@@ -241,6 +251,9 @@ function selfCheck() {
   // Fixes.-qualified call and bare tunable name
   assert.deepEqual(run('Fixes.ApplyH();', 'static void ApplyH() { if (kFoo) Patch(typeof(int), "T"); }'), ['ApplyH']);
   assert.equal(strip('a "x//y" /* z */ b').replace(/\s+/g, ' '), 'a " " b');
+  // a bool without an XML line is named; one in a comment, a number and a listed bool are not
+  assert.deepEqual(missingXml([{ text: '[Tunable] public static bool kFoo = false;\n[Tunable] public static bool kBar = true;\n// [Tunable] public static bool kOld = false;\n[Tunable] public static float kNum = 1f;' }],
+    '<Current_Tuning>\n    <kBar value="True" />\n</Current_Tuning>'), ['kFoo']);
   console.log('tuned-gate-check self-check ok');
 }
 
@@ -249,12 +262,16 @@ function main() {
   if (argv.includes('--self-check')) selfCheck();
   const si = argv.indexOf('--src');
   const src = si >= 0 ? resolve(argv[si + 1]) : join(ROOT, 'mods', 'ts3fixes', 'src');
-  const { hits, reachable, root } = scan(readTree(src));
+  const files = readTree(src);
+  const noXml = missingXml(files, readFileSync(join(src, '..', '..', '..', 'tools', 'setup', 'build-fixes.ts'), 'utf8'));
+  const { hits, reachable, root } = scan(files);
   if (!root) { console.error(`tuned-gate-check: no Fixes.Apply() in ${src}`); process.exit(2); }
   for (const h of hits) console.log(`${h.allowed ? 'allowed' : 'HIT'}  ${h.method}  ${h.file}:${h.line}  ${h.gate} -> ${h.install}${h.allowed ? `  (${h.allowed})` : ''}`);
   const bad = hits.filter(h => !h.allowed);
   console.log(`tuned-gate-check: ${reachable} methods reachable from Fixes.Apply(), ${bad.length} tuning-gated install(s) outside ApplyTuned${hits.length - bad.length ? `, ${hits.length - bad.length} allowed` : ''}`);
-  if (bad.length) process.exit(1);
+  for (const k of noXml) console.log(`HIT  ${k}  no line in the tuning XML (tools/setup/build-fixes.ts): the switch cannot be set in the package`);
+  console.log(`tuned-gate-check: ${noXml.length} bool tuning(s) without an XML line`);
+  if (bad.length || noXml.length) process.exit(1);
 }
 
 main();
