@@ -89,6 +89,41 @@ namespace Ts3Agent
             return null;
         }
 
+        static readonly List<TraitNames> sWwfTraitsOut = new List<TraitNames>();  // the Sim's own traits that made room for Gatherer
+
+        // EA refuses a trait that conflicts with one the Sim has, or when it has all the traits of its age: those in the way go out until undo.
+        static void WwfGatherer(TraitManager m)
+        {
+            Trait other;
+            while (m.IsConflictingTrait(TraitNames.GathererTrait, out other)) WwfTakeOut(m, other);
+            foreach (Trait t in new List<Trait>(m.List))
+            {
+                if (!m.TraitsMaxed()) break;
+                if (t.IsVisible && !t.IsReward) WwfTakeOut(m, t);
+            }
+            m.AddElement(TraitNames.GathererTrait);
+        }
+
+        static void WwfTakeOut(TraitManager m, Trait t)
+        {
+            sWwfTraitsOut.Add(t.Guid);
+            m.RemoveElement(t.Guid);
+            if (m.HasElement(t.Guid)) throw new McpException("gathererhunt_force: a trait could not be taken out");
+        }
+
+        static bool WwfGone(Sim s) { return s == null || s.HasBeenDestroyed || s.InteractionQueue == null; }
+
+        // The game can take a townsperson out of the world between two steps: another one follows then.
+        static void WwfNewFollower()
+        {
+            sWwfB = WwfPick(sWwfA);
+            if (sWwfB == null) throw new McpException("wolfpackend_force: the follower left the world, and there is no other adult NPC");
+            sWwfTraitB = false; sWwfOccB = OccultTypes.None;
+            sWwfB.InteractionQueue.CancelAllInteractions();
+            WwfWolf(sWwfB); sWwfOccB = OccultTypes.Werewolf;
+            sWwfTraitB = sWwfB.TraitManager.AddHiddenElement(TraitNames.LycanthropyWerewolf);
+        }
+
         static void WwfWolf(Sim s)
         {
             if (!s.OccultManager.AddOccultType(OccultTypes.Werewolf, false, false, false)) throw new McpException("force: could not make " + s.FullName + " a werewolf for the test");
@@ -152,8 +187,9 @@ namespace Ts3Agent
                 }
                 else if (part == 4)
                 {
-                    if (!sWwfA.HasTrait(TraitNames.GathererTrait)) sWwfGatherer = sWwfA.TraitManager.AddHiddenElement(TraitNames.GathererTrait);
-                    if (!sWwfA.HasTrait(TraitNames.GathererTrait)) { WwfUndo(); throw new McpException("gathererhunt_force: could not add Gatherer for the test"); }
+                    if (!sWwfA.HasTrait(TraitNames.GathererTrait)) { sWwfGatherer = true; WwfGatherer(sWwfA.TraitManager); }
+                    if (!sWwfA.HasTrait(TraitNames.GathererTrait))
+                    { int n = sWwfTraitsOut.Count; WwfUndo(); throw new McpException("gathererhunt_force: could not add Gatherer for the test, " + n + " traits taken out"); }
                 }
                 else
                 {
@@ -229,6 +265,8 @@ namespace Ts3Agent
             if (op == "running")
             {
                 if (part != 0) throw new McpException(sw + "_force: op running is for wolfpackend_force");
+                if (WwfGone(sWwfA)) throw new McpException("wolfpackend_force: the leader left the world, run it again");
+                if (WwfGone(sWwfB)) { WwfNewFollower(); WwfFollow(r); r["newFollower"] = sWwfB.FullName; }
                 bool runs = sWwfB.InteractionQueue.IsRunning(sWwfFollow, false);
                 if (!runs && !sWwfB.InteractionQueue.HasInteraction(sWwfFollow)) WwfFollow(r);  // dropped or over: once more
                 r["running"] = runs;
@@ -237,6 +275,7 @@ namespace Ts3Agent
             if (op == "end")
             {
                 if (part != 0) throw new McpException(sw + "_force: op end is for wolfpackend_force");
+                if (WwfGone(sWwfA) || WwfGone(sWwfB)) throw new McpException("wolfpackend_force: a Sim of the test left the world, run it again");
                 r["followerRunning"] = sWwfB.InteractionQueue.IsRunning(sWwfFollow, false);
                 sWwfA.ClearExitReasons();  // as the leader's next interaction does
                 sWwfLead.Cleanup();  // the leader's hunt is over before it chose a lot
@@ -245,6 +284,7 @@ namespace Ts3Agent
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|running|end|read|undo|idle");
             if (part == 0)
             {
+                if (WwfGone(sWwfB)) throw new McpException("wolfpackend_force: the follower left the world, run it again");
                 bool hunts = sWwfB.InteractionQueue.HasInteraction(sWwfFollow) || sWwfB.InteractionQueue.IsRunning(sWwfFollow, true);
                 sWwfBroken = hunts; sWwfOk = !hunts;
                 sWwfDetail = "leader's hunt over, follower " + sWwfB.FullName + " still hunts " + hunts;
@@ -306,7 +346,7 @@ namespace Ts3Agent
 
         static void WwfUndo()
         {
-            if (sWwfFollow != null && sWwfB != null && !sWwfB.HasBeenDestroyed && sWwfB.InteractionQueue.IsRunning(sWwfFollow, true) && sWwfFollow.RouteLot == null)
+            if (sWwfFollow != null && !WwfGone(sWwfB) && sWwfB.InteractionQueue.IsRunning(sWwfFollow, true) && sWwfFollow.RouteLot == null)
             {
                 // the off arm's follower sits in EA's wait, which only a lot ends: give it one next to the Sim, then the leader's finish
                 RadialRangeDestination here = new RadialRangeDestination();
@@ -323,6 +363,7 @@ namespace Ts3Agent
             {
                 Sim a = sWwfA, b = sWwfB;
                 OccultTypes oa = sWwfOccA, ob = sWwfOccB;
+                TraitNames[] back = sWwfTraitsOut.ToArray();
                 bool ta = sWwfTraitA, tb = sWwfTraitB, held = sWwfHeld, gatherer = sWwfGatherer, skill = sWwfSkill;
                 sWwfUndoing = true;
                 Simulator.AddObject(new OneShotFunctionTask(delegate
@@ -334,12 +375,14 @@ namespace Ts3Agent
                         if (a.HasBeenDestroyed) return;
                         if (held) a.Autonomy.DecrementAutonomyDisabled();
                         if (gatherer) a.TraitManager.RemoveElement(TraitNames.GathererTrait);
+                        foreach (TraitNames t in back) a.TraitManager.AddElement(t);
                         if (skill) a.SkillManager.RemoveElement(SkillNames.Lycanthropy);
                         a.BuffManager.RemoveElement(BuffNames.OnceBittenTwiceShy);
                     }
                     finally { sWwfUndoing = false; }
                 }));
             }
+            sWwfTraitsOut.Clear();
             sWwfA = null; sWwfB = null; sWwfOccA = OccultTypes.None; sWwfOccB = OccultTypes.None; sWwfTraitA = false; sWwfTraitB = false;
             sWwfGatherer = false; sWwfSkill = false; sWwfPreg = false; sWwfHeld = false; sWwfDone = false; sWwfLead = null; sWwfFollow = null; sWwfFollowers = null; sWwfStone = null;
             sWwfDetail = null; sWwfBroken = false; sWwfOk = false; sWwfBase = null;
