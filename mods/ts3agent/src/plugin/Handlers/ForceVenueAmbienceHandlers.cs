@@ -120,7 +120,7 @@ namespace Ts3Agent
                         try
                         {
                             VafSet(room, "mPopulationSize", n);
-                            remove.Invoke(room, null);
+                            ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), room, remove))();  // bind-ok: concrete; hooked, so Invoke would throw
                             sVafCalls++;
                             if ((uint)VafGet(room, "mSoundHandle") != 0u) sVafStarted++;
                             if ((int)VafGet(room, "mPopulationSize") == n - 1) sVafCountOk++;
