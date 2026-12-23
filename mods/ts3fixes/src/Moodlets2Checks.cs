@@ -14,18 +14,22 @@ namespace Ts3Fixes
         public static object PrankamusedCheck(string what) { return MduCheck("prankamused", what, kMduPrank); }
 
         // would / fixed / errors are three slots in a row
+        static readonly int[] sMduBase = new int[3];
+
+        // "base" notes the counters, "result" gives what came since: normal play counts too while the switch is on.
         static object MduCheck(string sw, string what, int would)
         {
             int[] c = PatchCounters();
             bool on = ShortcutOn(sw);
+            if (what == "base") { for (int k = 0; k < 3; k++) sMduBase[k] = c[would + k]; return sw + " base"; }
             if (what == "result")
             {
-                string line = sw + " result (switch " + (on ? "on" : "off") + "): would " + would + "=" + c[would] + ", fixed " + (would + 1) + "=" + c[would + 1]
-                    + ", errors " + (would + 2) + "=" + c[would + 2];
+                string line = sw + " result (switch " + (on ? "on" : "off") + "): would " + would + "=" + (c[would] - sMduBase[0]) + ", fixed " + (would + 1) + "=" + (c[would + 1] - sMduBase[1])
+                    + ", errors " + (would + 2) + "=" + (c[would + 2] - sMduBase[2]);
                 DiagLine(line);
                 return line;
             }
-            if (what != "run") return sw + " <run|result>";
+            if (what != "run") return sw + " <run|base|result>";
             bool rows = MduEnded(ExitReason.StageComplete, ExitReason.None) && !MduEnded(ExitReason.None, ExitReason.None) && !MduEnded(ExitReason.StageComplete | ExitReason.UserCanceled, ExitReason.None) && !MduEnded(ExitReason.StageComplete, ExitReason.UserCanceled) && MduHeals(MassageTable.MassageType.Swedish) && MduHeals(MassageTable.MassageType.DeepTissue) && !MduHeals(MassageTable.MassageType.HotStone) && MduBedAmused(BuffNames.Amused, Origin.FromVibratingBed) && !MduBedAmused(BuffNames.Amused, Origin.None) && !MduBedAmused(BuffNames.Excited, Origin.FromVibratingBed)
                 && MduPrankAmused(BuffNames.Amused, Origin.FromFairy) && MduPrankAmused(BuffNames.Amused, Origin.FromBartenderMixologyAdvice) && !MduPrankAmused(BuffNames.Amused, Origin.None) && !MduPrankAmused(BuffNames.Amused, Origin.FromVibratingBed) && !MduPrankAmused(BuffNames.Scared, Origin.FromFairy);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");

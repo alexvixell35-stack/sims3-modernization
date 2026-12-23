@@ -271124,6 +271124,16 @@
         "note": "off arm: nothing to prepare"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrankamusedCheck",
+          "args": [
+            "base"
+          ]
+        },
+        "note": "note the counters: normal play counts too while the switch is on"
+      },
+      {
         "cmd": "prankamused_force",
         "args": {
           "op": "trigger"
@@ -271174,6 +271184,16 @@
         },
         "waitS": 1,
         "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrankamusedCheck",
+          "args": [
+            "base"
+          ]
+        },
+        "note": "note the counters: normal play counts too while the switch is on"
       },
       {
         "cmd": "prankamused_force",
