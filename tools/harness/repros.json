@@ -315111,7 +315111,7 @@
     "bug": "docs/12236: a water or snowball fight that EA ended with the Sim still in a slot left its start time behind, and our cap sent the NPC out of its next fight within about a minute",
     "fix": "ts3fixes FightStayCap.cs: fightstaycap (default on) starts a new time in a new fight",
     "save": "Baseline-BP-Spring",
-    "note": "No off arm in one build: the control line shows that the cap itself still releases. NOSETUP = no idle NPC, no place for a fight, or the NPC did not get there. The ready step says why it is not ready. Changed after a first run without a verdict, not run since.",
+    "note": "No off arm in one build: the control line shows that the cap itself still releases. NOSETUP = no idle NPC, no place for a fight, or the NPC did not get there. The ready step says why it is not ready. The check runs in the tick in which the NPC waits in the fight: EA ends a fight with one player at its next sim-minute, and the second run lost it that way. Not run since.",
     "expect": "'fightstaycap force: 3 h old entry of another fight: stays in the new fight; control, 3 h in this fight: released; errors 0; verdict: FIXED'",
     "switches": [
       "fightstaycap"
@@ -315164,7 +315164,7 @@
           ]
         },
         "waitS": 1,
-        "note": "the NPC waits in the fight",
+        "note": "the NPC waited in the fight and the check ran in that tick",
         "until": {
           "cmd": "reflect_call",
           "args": {
@@ -315180,7 +315180,7 @@
             }
           ],
           "everyS": 2,
-          "maxS": 90
+          "maxS": 150
         }
       },
       {
