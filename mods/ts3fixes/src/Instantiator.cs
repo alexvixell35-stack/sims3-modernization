@@ -1692,6 +1692,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kFollowerGrade = true;  // ON by default; followergrade (docs/12367): asking the followers for help with academics raises the grade
+        [Tunable] public static bool kSkeletonGrade = true;  // ON by default; skeletongrade (docs/12367): Test Skeletal Structure raises the grade for Physical Education and Science
 
         public const string Version = "0.1.1";
 
