@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro stagepropsback-force (2026-12-22): stagepropsback off then on (runtime switch, default on): puts a prop of the stage away as a show does and lets the hour after the show pass; off = BROKEN (would 73135), on = FIXED (fixed 73136). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-stagepropsback",
+      "note": "[est 8 min] stagepropsback off then on (runtime switch, default on): puts a prop of the stage away as a show does and lets the hour after the show pass; off = BROKEN (would 73135), on = FIXED (fixed 73136).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stagepropsback-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStagepropsback(, |$)": 1,
+        "^ts3fixes: stagepropsback result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stagepropsback result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stagepropsback result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStagepropsback(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStagepropsback, kZzz",
+            "ts3fixes: settings on: kStagepropsback"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStagepropsbackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stagepropsback result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stagepropsback result (switch off): would 73135=1, fixed 73136=0, errors 73137=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stagepropsback result (switch off): would 73135=0, fixed 73136=0, errors 73137=0",
+            "ts3fixes: stagepropsback result (switch on): would 73135=1, fixed 73136=1, errors 73137=0",
+            "stagepropsback result (switch off): would 73135=1, fixed 73136=0, errors 73137=0"
+          ]
+        },
+        "^ts3fixes: stagepropsback result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stagepropsback result (switch on): would 73135=1, fixed 73136=1, errors 73137=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stagepropsback result (switch on): would 73135=1, fixed 73136=0, errors 73137=0",
+            "ts3fixes: stagepropsback result (switch off): would 73135=1, fixed 73136=0, errors 73137=0",
+            "stagepropsback result (switch on): would 73135=1, fixed 73136=1, errors 73137=0"
+          ]
+        },
+        "^ts3fixes: stagepropsback result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stagepropsback result (switch on): would 73135=1, fixed 73136=1, errors 73137=2"
+          ],
+          "noMatch": [
+            "ts3fixes: stagepropsback result (switch on): would 73135=1, fixed 73136=1, errors 73137=0",
+            "ts3fixes: stagepropsback result (switch off): would 73135=1, fixed 73136=0, errors 73137=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

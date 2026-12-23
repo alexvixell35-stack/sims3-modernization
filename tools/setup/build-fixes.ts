@@ -545,6 +545,13 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kGrouptickets value="True" />
     <kSimfestcrowd value="True" />
     <kPerformerjobs value="True" />
+    <kStageabort value="True" />
+    <kDjshowmusic value="True" />
+    <kStagelightrandom value="True" />
+    <kStagelayoutedit value="True" />
+    <kStageindoorroute value="True" />
+    <kStagepropsback value="True" />
+    <kHouselights value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

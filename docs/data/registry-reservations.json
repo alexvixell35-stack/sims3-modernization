@@ -17325,6 +17325,26 @@
       "what": "proprietorjuice 73150-73152, grouptickets 73153-73155, simfestcrowd 73156-73158, performerjobs 73159-73161, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-8604",
+      "kind": "doc",
+      "from": 8604,
+      "to": 8604,
+      "by": "showtime-build-1222",
+      "what": "stageabort, djshowmusic, stagelightrandom, stagelayoutedit, stageindoorroute, stagepropsback, houselights",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-73120",
+      "kind": "fixes",
+      "from": 73120,
+      "to": 73149,
+      "by": "showtime-build-1222",
+      "what": "stageabort 73120-73122, djshowmusic 73123-73125, stagelightrandom 73126-73128, stagelayoutedit 73129-73131, stageindoorroute 73132-73134, stagepropsback 73135-73137, houselights 73138-73140, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

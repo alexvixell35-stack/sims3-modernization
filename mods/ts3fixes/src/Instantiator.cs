@@ -538,6 +538,13 @@ namespace Ts3Fixes
         [Tunable] public static bool kGrouptickets = true;  // ON by default (EA bug fix); grouptickets (docs/8605): everybody in a group pays the ticket price that is their own
         [Tunable] public static bool kSimfestcrowd = true;  // ON by default (EA bug fix); simfestcrowd (docs/8605): a SimFest gets an audience of the tuned size
         [Tunable] public static bool kPerformerjobs = true;  // ON by default (logic improvement); performerjobs (docs/8605): townies do not lose their job when an NPC performer is needed
+        [Tunable] public static bool kStageabort = true;  // ON by default (EA bug fix); stageabort (docs/8604): after a show that was cut off, lights, effects, props and jukeboxes end as after a normal one
+        [Tunable] public static bool kDjshowmusic = true;  // ON by default (EA bug fix); djshowmusic (docs/8604): after a DJ's mini show the jukeboxes play again
+        [Tunable] public static bool kStagelightrandom = true;  // ON by default (EA bug fix); stagelightrandom (docs/8604): stage lights keep Random, Disco and Automatic through a show
+        [Tunable] public static bool kStagelayoutedit = true;  // ON by default (EA bug fix); stagelayoutedit (docs/8604): props and chairs changed in Build/Buy stay after the next show
+        [Tunable] public static bool kStageindoorroute = true;  // ON by default (EA bug fix); stageindoorroute (docs/8604): Sims find a way off an indoor stage when the first route fails
+        [Tunable] public static bool kStagepropsback = true;  // ON by default (EA bug fix); stagepropsback (docs/8604): a stage gets its own props and chairs back after the show, also where no venue closes
+        [Tunable] public static bool kHouselights = true;  // ON by default (EA bug fix); houselights (docs/8604): lamps the player had switched keep their state after a show
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

@@ -875,6 +875,7 @@ namespace Ts3Fixes
             ApplySculpture();          // Sculpture.cs (docs/8200): sculptopppay, sculptfinishedkeep, icemeltkeep, sculptstuckdone, sculptclockreset, npcsculptsell; hooks only when on at load
             ApplyPhotoFixes();         // PhotoFixes.cs (docs/7501): photocollections, phototripcount, photoworldname, photosubjectgone, photoscorestuck, photorawscore, phototellnow, photoand, photofastscore; hooks only when on at load
             ApplyShowFest();           // ShowFest.cs (docs/8605): proprietorjuice, grouptickets, simfestcrowd, performerjobs; hooks only when on at load
+            ApplyStageState();         // StageState.cs (docs/8604): stageabort, djshowmusic, stagelightrandom, stagelayoutedit, stageindoorroute, stagepropsback, houselights; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2322,6 +2323,7 @@ namespace Ts3Fixes
         // [16250] lockeyremap (LocKeyRemap.cs): would (switch off: a listed key without text asked, EA's empty text kept).
         // [28620-28623] stagechatcooldown (StageChatCooldown.cs, docs/2136): stale handle repaired / zero count repaired / would (runtime switch off) / errors.
         // [73150-73161] proprietorjuice / grouptickets / simfestcrowd / performerjobs (ShowFest.cs, docs/8605; block 73150-73179): would / fixed / errors each, in that order.
+        // [73120-73140] stageabort / djshowmusic / stagelightrandom / stagelayoutedit / stageindoorroute / stagepropsback / houselights (StageState.cs, docs/8604; block 73120-73149): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3588,6 +3590,13 @@ namespace Ts3Fixes
                 case "grouptickets": return Instantiator.kGrouptickets;  // ShowFest.cs (docs/8605): everybody in a group pays the ticket price that is their own, ON (EA bug fix)
                 case "simfestcrowd": return Instantiator.kSimfestcrowd;  // ShowFest.cs (docs/8605): a SimFest gets an audience of the tuned size, ON (EA bug fix)
                 case "performerjobs": return Instantiator.kPerformerjobs;  // ShowFest.cs (docs/8605): townies do not lose their job when an NPC performer is needed, ON (logic improvement)
+                case "stageabort": return Instantiator.kStageabort;  // StageState.cs (docs/8604): after a show that was cut off, lights, effects, props and jukeboxes end as after a normal one, ON (EA bug fix)
+                case "djshowmusic": return Instantiator.kDjshowmusic;  // StageState.cs (docs/8604): after a DJ's mini show the jukeboxes play again, ON (EA bug fix)
+                case "stagelightrandom": return Instantiator.kStagelightrandom;  // StageState.cs (docs/8604): stage lights keep Random, Disco and Automatic through a show, ON (EA bug fix)
+                case "stagelayoutedit": return Instantiator.kStagelayoutedit;  // StageState.cs (docs/8604): props and chairs changed in Build/Buy stay after the next show, ON (EA bug fix)
+                case "stageindoorroute": return Instantiator.kStageindoorroute;  // StageState.cs (docs/8604): Sims find a way off an indoor stage when the first route fails, ON (EA bug fix)
+                case "stagepropsback": return Instantiator.kStagepropsback;  // StageState.cs (docs/8604): a stage gets its own props and chairs back after the show, also where no venue closes, ON (EA bug fix)
+                case "houselights": return Instantiator.kHouselights;  // StageState.cs (docs/8604): lamps the player had switched keep their state after a show, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro houselights-force (2026-12-22): houselights off then on (runtime switch, default on): runs the start and the end of a show around a lamp that was switched off by hand; off = BROKEN (would 73138), on = FIXED (fixed 73139). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-houselights",
+      "note": "[est 8 min] houselights off then on (runtime switch, default on): runs the start and the end of a show around a lamp that was switched off by hand; off = BROKEN (would 73138), on = FIXED (fixed 73139).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "houselights-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHouselights(, |$)": 1,
+        "^ts3fixes: houselights result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: houselights result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: houselights result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHouselights(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHouselights, kZzz",
+            "ts3fixes: settings on: kHouselights"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHouselightsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: houselights result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: houselights result (switch off): would 73138=1, fixed 73139=0, errors 73140=0"
+          ],
+          "noMatch": [
+            "ts3fixes: houselights result (switch off): would 73138=0, fixed 73139=0, errors 73140=0",
+            "ts3fixes: houselights result (switch on): would 73138=1, fixed 73139=1, errors 73140=0",
+            "houselights result (switch off): would 73138=1, fixed 73139=0, errors 73140=0"
+          ]
+        },
+        "^ts3fixes: houselights result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: houselights result (switch on): would 73138=1, fixed 73139=1, errors 73140=0"
+          ],
+          "noMatch": [
+            "ts3fixes: houselights result (switch on): would 73138=1, fixed 73139=0, errors 73140=0",
+            "ts3fixes: houselights result (switch off): would 73138=1, fixed 73139=0, errors 73140=0",
+            "houselights result (switch on): would 73138=1, fixed 73139=1, errors 73140=0"
+          ]
+        },
+        "^ts3fixes: houselights result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: houselights result (switch on): would 73138=1, fixed 73139=1, errors 73140=2"
+          ],
+          "noMatch": [
+            "ts3fixes: houselights result (switch on): would 73138=1, fixed 73139=1, errors 73140=0",
+            "ts3fixes: houselights result (switch off): would 73138=1, fixed 73139=0, errors 73140=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

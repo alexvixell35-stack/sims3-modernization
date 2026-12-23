@@ -414202,5 +414202,1274 @@
         ]
       }
     }
+  },
+  {
+    "id": "stageabort-force",
+    "bug": "a stage that is reset in the middle of a show tells its objects \"error reset\". Only the audience, the waiting host and the crowd dummies know that event; lights, smoke, rigs, stage kits and props do not (docs/8604)",
+    "fix": "ts3fixes StageState.cs: stageabort (default on, EA bug fix), docs/8604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The performer is reset, or a script error ends the show: light towers, smoke and the rig stay on with their repeating alarms, the magic box, ring or ball cannot be picked up until another show has ended, props that were disabled at the start stay so, and the jukeboxes stay off. `showstagerelease` gives the stage back in this case, but sends the same event. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73120 up). on: 'verdict: FIXED' (fixed 73121 up). errors 73122 = 0.",
+    "switches": [
+      "stageabort"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stageabort": false
+        },
+        "mustMatch": "\"stageabort\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stageabort_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stage and the stage kit of a singer"
+      },
+      {
+        "cmd": "stageabort_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cuts off a show on this stage as EA's reset of a stage does"
+      },
+      {
+        "cmd": "stageabort_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StageabortCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stageabort_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stageabort": true
+        },
+        "mustMatch": "\"stageabort\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stageabort_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stage and the stage kit of a singer"
+      },
+      {
+        "cmd": "stageabort_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cuts off a show on this stage as EA's reset of a stage does"
+      },
+      {
+        "cmd": "stageabort_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StageabortCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stageabort_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stageabort": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stageabort": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stageabort_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stageabort force (switch off): after a show that was cut off the prop is still locked and its lights are on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stageabort force (switch on): after a show that was cut off the prop is still locked and its lights are on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stageabort force (switch off): after a show that was cut off the prop is still locked and its lights are on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stageabort force (switch on): after a show that was cut off the prop is still locked and its lights are on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stageabort force (switch off): after a show that was cut off the prop is still locked and its lights are on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stageabort force (switch on): after a show that was cut off the prop is still locked and its lights are on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stageabort\":false": {
+        "match": [
+          "{\"stageabort\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stageabort\":true}"
+        ]
+      },
+      "\"stageabort\":true": {
+        "match": [
+          "{\"stageabort\":true}"
+        ],
+        "noMatch": [
+          "{\"stageabort\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stageabort result (switch off): would 73120=1, fixed 73121=0, errors 73122=0"
+        ],
+        "noMatch": [
+          "stageabort result (switch on): would 73120=1, fixed 73121=1, errors 73122=0",
+          "stageabort result (switch off): would 73120=0, fixed 73121=0, errors 73122=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stageabort result (switch on): would 73120=1, fixed 73121=1, errors 73122=0"
+        ],
+        "noMatch": [
+          "stageabort result (switch off): would 73120=1, fixed 73121=0, errors 73122=0",
+          "stageabort result (switch on): would 73120=1, fixed 73121=1, errors 73122=2",
+          "stageabort result (switch on): would 73120=1, fixed 73121=0, errors 73122=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "djshowmusic-force",
+    "bug": "the setup of the stage switches the jukeboxes off for every kind of show; only the shows of performers switch them on again (docs/8604)",
+    "fix": "ts3fixes StageState.cs: djshowmusic (default on, EA bug fix), docs/8604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A DJ plays a mini show in a club with a jukebox: after it the club stays silent. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73123 up). on: 'verdict: FIXED' (fixed 73124 up). errors 73125 = 0.",
+    "switches": [
+      "djshowmusic"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Jukebox",
+          "name": "jukebox",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a jukebox on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "DJTurntable",
+          "name": "DJ booth",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a DJ booth on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djshowmusic": false
+        },
+        "mustMatch": "\"djshowmusic\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "djshowmusic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stage, a DJ booth, a jukebox and an adult NPC"
+      },
+      {
+        "cmd": "djshowmusic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a DJ's mini show for which a playing jukebox had been switched off"
+      },
+      {
+        "cmd": "djshowmusic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DjshowmusicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djshowmusic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djshowmusic": true
+        },
+        "mustMatch": "\"djshowmusic\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "djshowmusic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stage, a DJ booth, a jukebox and an adult NPC"
+      },
+      {
+        "cmd": "djshowmusic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a DJ's mini show for which a playing jukebox had been switched off"
+      },
+      {
+        "cmd": "djshowmusic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DjshowmusicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djshowmusic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djshowmusic": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "djshowmusic": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "djshowmusic_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"djshowmusic force (switch off): the jukebox that played before the DJ is silent True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djshowmusic force (switch on): the jukebox that played before the DJ is silent True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"djshowmusic force (switch off): the jukebox that played before the DJ is silent True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"djshowmusic force (switch on): the jukebox that played before the DJ is silent True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djshowmusic force (switch off): the jukebox that played before the DJ is silent True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"djshowmusic force (switch on): the jukebox that played before the DJ is silent True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"djshowmusic\":false": {
+        "match": [
+          "{\"djshowmusic\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"djshowmusic\":true}"
+        ]
+      },
+      "\"djshowmusic\":true": {
+        "match": [
+          "{\"djshowmusic\":true}"
+        ],
+        "noMatch": [
+          "{\"djshowmusic\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "djshowmusic result (switch off): would 73123=1, fixed 73124=0, errors 73125=0"
+        ],
+        "noMatch": [
+          "djshowmusic result (switch on): would 73123=1, fixed 73124=1, errors 73125=0",
+          "djshowmusic result (switch off): would 73123=0, fixed 73124=0, errors 73125=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "djshowmusic result (switch on): would 73123=1, fixed 73124=1, errors 73125=0"
+        ],
+        "noMatch": [
+          "djshowmusic result (switch off): would 73123=1, fixed 73124=0, errors 73125=0",
+          "djshowmusic result (switch on): would 73123=1, fixed 73124=1, errors 73125=2",
+          "djshowmusic result (switch on): would 73123=1, fixed 73124=0, errors 73125=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stagelightrandom-force",
+    "bug": "every event of a show makes a stage light save its settings, and saving switches Random, Disco and Automatic off. They are put back only after a one-time effect, and by then a later event has usually saved the changed values over the good ones (docs/8604)",
+    "fix": "ts3fixes StageState.cs: stagelightrandom (default on, EA bug fix), docs/8604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: New stage lights are set to Random. At the start of the first show they take one fixed colour, keep it, and are no longer automatic afterwards. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73126 up). on: 'verdict: FIXED' (fixed 73127 up). errors 73128 = 0.",
+    "switches": [
+      "stagelightrandom"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "LightTower",
+          "name": "light tower",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a light tower on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelightrandom": false
+        },
+        "mustMatch": "\"stagelightrandom\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stagelightrandom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a light tower"
+      },
+      {
+        "cmd": "stagelightrandom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts and ends a show for a light that is set to Random"
+      },
+      {
+        "cmd": "stagelightrandom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StagelightrandomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stagelightrandom_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelightrandom": true
+        },
+        "mustMatch": "\"stagelightrandom\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stagelightrandom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a light tower"
+      },
+      {
+        "cmd": "stagelightrandom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts and ends a show for a light that is set to Random"
+      },
+      {
+        "cmd": "stagelightrandom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StagelightrandomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stagelightrandom_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelightrandom": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelightrandom": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stagelightrandom_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stagelightrandom force (switch off): a stage light lost Random when the show began True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stagelightrandom force (switch on): a stage light lost Random when the show began True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stagelightrandom force (switch off): a stage light lost Random when the show began True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stagelightrandom force (switch on): a stage light lost Random when the show began True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stagelightrandom force (switch off): a stage light lost Random when the show began True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stagelightrandom force (switch on): a stage light lost Random when the show began True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stagelightrandom\":false": {
+        "match": [
+          "{\"stagelightrandom\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stagelightrandom\":true}"
+        ]
+      },
+      "\"stagelightrandom\":true": {
+        "match": [
+          "{\"stagelightrandom\":true}"
+        ],
+        "noMatch": [
+          "{\"stagelightrandom\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stagelightrandom result (switch off): would 73126=1, fixed 73127=0, errors 73128=0"
+        ],
+        "noMatch": [
+          "stagelightrandom result (switch on): would 73126=1, fixed 73127=1, errors 73128=0",
+          "stagelightrandom result (switch off): would 73126=0, fixed 73127=0, errors 73128=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stagelightrandom result (switch on): would 73126=1, fixed 73127=1, errors 73128=0"
+        ],
+        "noMatch": [
+          "stagelightrandom result (switch off): would 73126=1, fixed 73127=0, errors 73128=0",
+          "stagelightrandom result (switch on): would 73126=1, fixed 73127=1, errors 73128=2",
+          "stagelightrandom result (switch on): would 73126=1, fixed 73127=0, errors 73128=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stagelayoutedit-force",
+    "bug": "the props of a stage and the chairs of a show floor are taken down once, at the first show, and that picture is used for ever (docs/8604)",
+    "fix": "ts3fixes StageState.cs: stagelayoutedit (default on, EA bug fix), docs/8604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Buy new chairs for the show floor of a venue that has had a show: at the next gig they are moved out of the world and forgotten, and the old ones come back. An old one that was sold leaves an empty reference that EA uses all the same. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73129 up). on: 'verdict: FIXED' (fixed 73130 up). errors 73131 = 0.",
+    "switches": [
+      "stagelayoutedit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelayoutedit": false
+        },
+        "mustMatch": "\"stagelayoutedit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stagelayoutedit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stage"
+      },
+      {
+        "cmd": "stagelayoutedit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sells a prop that the first show had taken into its picture of the stage, and leaves Build/Buy"
+      },
+      {
+        "cmd": "stagelayoutedit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StagelayouteditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stagelayoutedit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelayoutedit": true
+        },
+        "mustMatch": "\"stagelayoutedit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stagelayoutedit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stage"
+      },
+      {
+        "cmd": "stagelayoutedit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sells a prop that the first show had taken into its picture of the stage, and leaves Build/Buy"
+      },
+      {
+        "cmd": "stagelayoutedit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StagelayouteditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stagelayoutedit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelayoutedit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelayoutedit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stagelayoutedit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stagelayoutedit force (switch off): a prop that was sold is still in the picture of the stage True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stagelayoutedit force (switch on): a prop that was sold is still in the picture of the stage True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stagelayoutedit force (switch off): a prop that was sold is still in the picture of the stage True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stagelayoutedit force (switch on): a prop that was sold is still in the picture of the stage True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stagelayoutedit force (switch off): a prop that was sold is still in the picture of the stage True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stagelayoutedit force (switch on): a prop that was sold is still in the picture of the stage True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stagelayoutedit\":false": {
+        "match": [
+          "{\"stagelayoutedit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stagelayoutedit\":true}"
+        ]
+      },
+      "\"stagelayoutedit\":true": {
+        "match": [
+          "{\"stagelayoutedit\":true}"
+        ],
+        "noMatch": [
+          "{\"stagelayoutedit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stagelayoutedit result (switch off): would 73129=1, fixed 73130=0, errors 73131=0"
+        ],
+        "noMatch": [
+          "stagelayoutedit result (switch on): would 73129=1, fixed 73130=1, errors 73131=0",
+          "stagelayoutedit result (switch off): would 73129=0, fixed 73130=0, errors 73131=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stagelayoutedit result (switch on): would 73129=1, fixed 73130=1, errors 73131=0"
+        ],
+        "noMatch": [
+          "stagelayoutedit result (switch off): would 73129=1, fixed 73130=0, errors 73131=0",
+          "stagelayoutedit result (switch on): would 73129=1, fixed 73130=1, errors 73131=2",
+          "stagelayoutedit result (switch on): would 73129=1, fixed 73130=0, errors 73131=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stagepropsback-force",
+    "bug": "the props of the stage and the chairs of the show floor are put away for a show and come back only when the venue closes (docs/8604)",
+    "fix": "ts3fixes StageState.cs: stagepropsback (default on, EA bug fix), docs/8604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Parks, festival grounds and home stages never close: after their first show the stage stays bare, and after a singer's show the chairs are gone too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73135 up). on: 'verdict: FIXED' (fixed 73136 up). errors 73137 = 0.",
+    "switches": [
+      "stagepropsback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagepropsback": false
+        },
+        "mustMatch": "\"stagepropsback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stagepropsback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stage"
+      },
+      {
+        "cmd": "stagepropsback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts a prop of the stage away as a show does and lets the hour after the show pass"
+      },
+      {
+        "cmd": "stagepropsback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StagepropsbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stagepropsback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagepropsback": true
+        },
+        "mustMatch": "\"stagepropsback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stagepropsback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stage"
+      },
+      {
+        "cmd": "stagepropsback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts a prop of the stage away as a show does and lets the hour after the show pass"
+      },
+      {
+        "cmd": "stagepropsback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StagepropsbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stagepropsback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagepropsback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stagepropsback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stagepropsback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stagepropsback force (switch off): an hour after the show the stage is still without its prop True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stagepropsback force (switch on): an hour after the show the stage is still without its prop True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stagepropsback force (switch off): an hour after the show the stage is still without its prop True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stagepropsback force (switch on): an hour after the show the stage is still without its prop True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stagepropsback force (switch off): an hour after the show the stage is still without its prop True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stagepropsback force (switch on): an hour after the show the stage is still without its prop True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stagepropsback\":false": {
+        "match": [
+          "{\"stagepropsback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stagepropsback\":true}"
+        ]
+      },
+      "\"stagepropsback\":true": {
+        "match": [
+          "{\"stagepropsback\":true}"
+        ],
+        "noMatch": [
+          "{\"stagepropsback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stagepropsback result (switch off): would 73135=1, fixed 73136=0, errors 73137=0"
+        ],
+        "noMatch": [
+          "stagepropsback result (switch on): would 73135=1, fixed 73136=1, errors 73137=0",
+          "stagepropsback result (switch off): would 73135=0, fixed 73136=0, errors 73137=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stagepropsback result (switch on): would 73135=1, fixed 73136=1, errors 73137=0"
+        ],
+        "noMatch": [
+          "stagepropsback result (switch off): would 73135=1, fixed 73136=0, errors 73137=0",
+          "stagepropsback result (switch on): would 73135=1, fixed 73136=1, errors 73137=2",
+          "stagepropsback result (switch on): would 73135=1, fixed 73136=0, errors 73137=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "houselights-force",
+    "bug": "a show switches off every lamp of the lot and at the end switches all of them on and to automatic, whatever they were before (docs/8604)",
+    "fix": "ts3fixes StageState.cs: houselights (default on, EA bug fix), docs/8604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Hold a show on the stage at home: afterwards all lamps are lit, also those the player had switched off. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73138 up). on: 'verdict: FIXED' (fixed 73139 up). errors 73140 = 0.",
+    "switches": [
+      "houselights"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "houselights": false
+        },
+        "mustMatch": "\"houselights\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "houselights_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stage and a lamp on the home lot"
+      },
+      {
+        "cmd": "houselights_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the start and the end of a show around a lamp that was switched off by hand"
+      },
+      {
+        "cmd": "houselights_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HouselightsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "houselights_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "houselights": true
+        },
+        "mustMatch": "\"houselights\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "houselights_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stage and a lamp on the home lot"
+      },
+      {
+        "cmd": "houselights_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the start and the end of a show around a lamp that was switched off by hand"
+      },
+      {
+        "cmd": "houselights_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HouselightsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "houselights_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "houselights": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "houselights": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "houselights_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"houselights force (switch off): a lamp the player had switched off is lit after the show True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"houselights force (switch on): a lamp the player had switched off is lit after the show True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"houselights force (switch off): a lamp the player had switched off is lit after the show True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"houselights force (switch on): a lamp the player had switched off is lit after the show True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"houselights force (switch off): a lamp the player had switched off is lit after the show True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"houselights force (switch on): a lamp the player had switched off is lit after the show True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"houselights\":false": {
+        "match": [
+          "{\"houselights\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"houselights\":true}"
+        ]
+      },
+      "\"houselights\":true": {
+        "match": [
+          "{\"houselights\":true}"
+        ],
+        "noMatch": [
+          "{\"houselights\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "houselights result (switch off): would 73138=1, fixed 73139=0, errors 73140=0"
+        ],
+        "noMatch": [
+          "houselights result (switch on): would 73138=1, fixed 73139=1, errors 73140=0",
+          "houselights result (switch off): would 73138=0, fixed 73139=0, errors 73140=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "houselights result (switch on): would 73138=1, fixed 73139=1, errors 73140=0"
+        ],
+        "noMatch": [
+          "houselights result (switch off): would 73138=1, fixed 73139=0, errors 73140=0",
+          "houselights result (switch on): would 73138=1, fixed 73139=1, errors 73140=2",
+          "houselights result (switch on): would 73138=1, fixed 73139=0, errors 73140=0"
+        ]
+      }
+    }
   }
 ]
