@@ -217,6 +217,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSnowtogether value="True" />
     <kSnowhelper value="True" />
     <kPartychairs value="True" />
+    <kMosquitocount value="True" />
+    <kKelpplague value="True" />
+    <kPlaguehoneychili value="True" />
+    <kPlagueonecure value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

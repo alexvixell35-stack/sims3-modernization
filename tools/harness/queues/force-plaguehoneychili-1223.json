@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro plaguehoneychili-force (2026-12-23): plaguehoneychili off then on (runtime switch, default on): Sims with the plague have honey, then chili; off = BROKEN (would 115116), on = FIXED (fixed 115117). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-plaguehoneychili",
+      "note": "[est 8 min] plaguehoneychili off then on (runtime switch, default on): Sims with the plague have honey, then chili; off = BROKEN (would 115116), on = FIXED (fixed 115117).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "plaguehoneychili-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPlaguehoneychili(, |$)": 1,
+        "^ts3fixes: plaguehoneychili result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: plaguehoneychili result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: plaguehoneychili result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPlaguehoneychili(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPlaguehoneychili, kZzz",
+            "ts3fixes: settings on: kPlaguehoneychili"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPlaguehoneychiliX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: plaguehoneychili result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plaguehoneychili result (switch off): would 115116=1, fixed 115117=0, errors 115118=0"
+          ],
+          "noMatch": [
+            "ts3fixes: plaguehoneychili result (switch off): would 115116=0, fixed 115117=0, errors 115118=0",
+            "ts3fixes: plaguehoneychili result (switch on): would 115116=1, fixed 115117=1, errors 115118=0",
+            "plaguehoneychili result (switch off): would 115116=1, fixed 115117=0, errors 115118=0"
+          ]
+        },
+        "^ts3fixes: plaguehoneychili result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plaguehoneychili result (switch on): would 115116=1, fixed 115117=1, errors 115118=0"
+          ],
+          "noMatch": [
+            "ts3fixes: plaguehoneychili result (switch on): would 115116=1, fixed 115117=0, errors 115118=0",
+            "ts3fixes: plaguehoneychili result (switch off): would 115116=1, fixed 115117=0, errors 115118=0",
+            "plaguehoneychili result (switch on): would 115116=1, fixed 115117=1, errors 115118=0"
+          ]
+        },
+        "^ts3fixes: plaguehoneychili result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plaguehoneychili result (switch on): would 115116=1, fixed 115117=1, errors 115118=2"
+          ],
+          "noMatch": [
+            "ts3fixes: plaguehoneychili result (switch on): would 115116=1, fixed 115117=1, errors 115118=0",
+            "ts3fixes: plaguehoneychili result (switch off): would 115116=1, fixed 115117=0, errors 115118=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

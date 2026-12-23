@@ -200,6 +200,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kSnowtogether = true;  // ON by default (EA bug fix); snowtogether (docs/12237): an invited Sim who reaches the snowman first waits for the one who asked
         [Tunable] public static bool kSnowhelper = true;  // ON by default (EA bug fix); snowhelper (docs/12237): both builders of a snowman are recorded and know its kind
         [Tunable] public static bool kPartychairs = true;  // ON by default (EA bug fix); partychairs (docs/12237): chairs on the lot give the bonus at a tailgate, victory party or masquerade ball
+        [Tunable] public static bool kMosquitocount = true;  // ON by default (EA bug fix); mosquitocount (docs/12247): mosquito bites are counted for each Sim, not for the whole town
+        [Tunable] public static bool kKelpplague = true;  // ON by default (EA bug fix); kelpplague (docs/12247): Good Mermadic Kelp cures Sick and Tired in place of turning it into the Pestilence Plague
+        [Tunable] public static bool kPlaguehoneychili = true;  // ON by default (EA bug fix); plaguehoneychili (docs/12247): honey and spice cure the plague in either order
+        [Tunable] public static bool kPlagueonecure = false;  // off by default; plagueonecure (docs/12247): honey or spice alone cures the plague, as the text of the moodlet says
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
