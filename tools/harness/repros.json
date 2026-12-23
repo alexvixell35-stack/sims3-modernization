@@ -305403,5 +305403,821 @@
         ]
       }
     }
+  },
+  {
+    "id": "avantgardevalue-force",
+    "bug": "the trait says that the paintings and sculptures of the Sim are worth more. The code of both prices asks for other traits and not for this one. EA ships a value of 15 percent for street art of an Avant Garde Sim, and nothing reads it (docs/12219)",
+    "fix": "ts3fixes TraitPromises.cs: avantgardevalue (default on, the effect is promised by the game's own text, number EA's), docs/12219",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every painting, sketch and sculpture made by an Avant Garde Sim, and every tip for a mural. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114100 up). on: 'verdict: FIXED' (fixed 114101 up). errors 114102 = 0.",
+    "switches": [
+      "avantgardevalue"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "avantgardevalue": false
+        },
+        "mustMatch": "\"avantgardevalue\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "avantgardevalue_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a painting by the active Sim without the trait"
+      },
+      {
+        "cmd": "avantgardevalue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the price is worked out 300 times without the trait and 300 times with it"
+      },
+      {
+        "cmd": "avantgardevalue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AvantgardevalueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "avantgardevalue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "avantgardevalue": true
+        },
+        "mustMatch": "\"avantgardevalue\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "avantgardevalue_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a painting by the active Sim without the trait"
+      },
+      {
+        "cmd": "avantgardevalue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the price is worked out 300 times without the trait and 300 times with it"
+      },
+      {
+        "cmd": "avantgardevalue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AvantgardevalueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "avantgardevalue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "avantgardevalue": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "avantgardevalue": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "avantgardevalue_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"avantgardevalue force (switch off): 300 prices of one painting: average without the trait 40.0, with it 40.1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"avantgardevalue force (switch on): 300 prices of one painting: average without the trait 40.0, with it 40.1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"avantgardevalue force (switch off): 300 prices of one painting: average without the trait 40.0, with it 40.1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"avantgardevalue force (switch on): 300 prices of one painting: average without the trait 40.0, with it 40.1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"avantgardevalue force (switch off): 300 prices of one painting: average without the trait 40.0, with it 40.1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"avantgardevalue force (switch on): 300 prices of one painting: average without the trait 40.0, with it 40.1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"avantgardevalue\":false": {
+        "match": [
+          "{\"avantgardevalue\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"avantgardevalue\":true}"
+        ]
+      },
+      "\"avantgardevalue\":true": {
+        "match": [
+          "{\"avantgardevalue\":true}"
+        ],
+        "noMatch": [
+          "{\"avantgardevalue\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "avantgardevalue result (switch off): would 114100=1, fixed 114101=0, errors 114102=0"
+        ],
+        "noMatch": [
+          "avantgardevalue result (switch on): would 114100=1, fixed 114101=1, errors 114102=0",
+          "avantgardevalue result (switch off): would 114100=0, fixed 114101=0, errors 114102=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "avantgardevalue result (switch on): would 114100=1, fixed 114101=1, errors 114102=0"
+        ],
+        "noMatch": [
+          "avantgardevalue result (switch off): would 114100=1, fixed 114101=0, errors 114102=0",
+          "avantgardevalue result (switch on): would 114100=1, fixed 114101=1, errors 114102=2",
+          "avantgardevalue result (switch on): would 114100=1, fixed 114101=0, errors 114102=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sailorboatfish-force",
+    "bug": "the trait says that the Sim has better luck when fishing from a boat. The fishing code knows whether the Sim sits in a boat and asks only for the Angler (docs/12219)",
+    "fix": "ts3fixes TraitPromises.cs: sailorboatfish (default off), docs/12219",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every Sailor who fishes from a boat (Island Paradise). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114103 up). on: 'verdict: FIXED' (fixed 114104 up). errors 114105 = 0.",
+    "switches": [
+      "sailorboatfish"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sailorboatfish": false
+        },
+        "mustMatch": "\"sailorboatfish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sailorboatfish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim gets the trait; a boat"
+      },
+      {
+        "cmd": "sailorboatfish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own loop of the fishing action runs once for the Sim in a boat, with a wait of 100 minutes"
+      },
+      {
+        "cmd": "sailorboatfish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SailorboatfishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sailorboatfish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sailorboatfish": true
+        },
+        "mustMatch": "\"sailorboatfish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sailorboatfish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim gets the trait; a boat"
+      },
+      {
+        "cmd": "sailorboatfish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own loop of the fishing action runs once for the Sim in a boat, with a wait of 100 minutes"
+      },
+      {
+        "cmd": "sailorboatfish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SailorboatfishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sailorboatfish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sailorboatfish": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sailorboatfish": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sailorboatfish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sailorboatfish force (switch off): a Sailor fishes from a boat, EA's wait 100 minutes: wait 100.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sailorboatfish force (switch on): a Sailor fishes from a boat, EA's wait 100 minutes: wait 100.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sailorboatfish force (switch off): a Sailor fishes from a boat, EA's wait 100 minutes: wait 100.0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sailorboatfish force (switch on): a Sailor fishes from a boat, EA's wait 100 minutes: wait 100.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sailorboatfish force (switch off): a Sailor fishes from a boat, EA's wait 100 minutes: wait 100.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sailorboatfish force (switch on): a Sailor fishes from a boat, EA's wait 100 minutes: wait 100.0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sailorboatfish\":false": {
+        "match": [
+          "{\"sailorboatfish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sailorboatfish\":true}"
+        ]
+      },
+      "\"sailorboatfish\":true": {
+        "match": [
+          "{\"sailorboatfish\":true}"
+        ],
+        "noMatch": [
+          "{\"sailorboatfish\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sailorboatfish result (switch off): would 114103=1, fixed 114104=0, errors 114105=0"
+        ],
+        "noMatch": [
+          "sailorboatfish result (switch on): would 114103=1, fixed 114104=1, errors 114105=0",
+          "sailorboatfish result (switch off): would 114103=0, fixed 114104=0, errors 114105=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sailorboatfish result (switch on): would 114103=1, fixed 114104=1, errors 114105=0"
+        ],
+        "noMatch": [
+          "sailorboatfish result (switch off): would 114103=1, fixed 114104=0, errors 114105=0",
+          "sailorboatfish result (switch on): would 114103=1, fixed 114104=1, errors 114105=2",
+          "sailorboatfish result (switch on): would 114103=1, fixed 114104=0, errors 114105=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "equestriantrain-force",
+    "bug": "the trait says that horses train faster with this Sim. The bonus exists only for the Sim's own Riding skill. The gain of the horse asks for the horse's traits and for nothing about the rider's (docs/12219)",
+    "fix": "ts3fixes TraitPromises.cs: equestriantrain (default on, the effect is promised by the game's own text, number carried over by us from EA's Riding skill bonus of the same trait), docs/12219",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every ride and every training at the posts or jumps with an Equestrian rider (Pets). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114106 up). on: 'verdict: FIXED' (fixed 114107 up). errors 114108 = 0.",
+    "switches": [
+      "equestriantrain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "equestriantrain": false
+        },
+        "mustMatch": "\"equestriantrain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "equestriantrain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim gets the trait; a horse"
+      },
+      {
+        "cmd": "equestriantrain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the skill gain of the horse is read alone and with the Sim as its rider"
+      },
+      {
+        "cmd": "equestriantrain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EquestriantrainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "equestriantrain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "equestriantrain": true
+        },
+        "mustMatch": "\"equestriantrain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "equestriantrain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim gets the trait; a horse"
+      },
+      {
+        "cmd": "equestriantrain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the skill gain of the horse is read alone and with the Sim as its rider"
+      },
+      {
+        "cmd": "equestriantrain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EquestriantrainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "equestriantrain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "equestriantrain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "equestriantrain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "equestriantrain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"equestriantrain force (switch off): racing gain of a horse: alone 1.00, with an Equestrian rider 1.00; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"equestriantrain force (switch on): racing gain of a horse: alone 1.00, with an Equestrian rider 1.00; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"equestriantrain force (switch off): racing gain of a horse: alone 1.00, with an Equestrian rider 1.00; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"equestriantrain force (switch on): racing gain of a horse: alone 1.00, with an Equestrian rider 1.00; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"equestriantrain force (switch off): racing gain of a horse: alone 1.00, with an Equestrian rider 1.00; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"equestriantrain force (switch on): racing gain of a horse: alone 1.00, with an Equestrian rider 1.00; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"equestriantrain\":false": {
+        "match": [
+          "{\"equestriantrain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"equestriantrain\":true}"
+        ]
+      },
+      "\"equestriantrain\":true": {
+        "match": [
+          "{\"equestriantrain\":true}"
+        ],
+        "noMatch": [
+          "{\"equestriantrain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "equestriantrain result (switch off): would 114106=1, fixed 114107=0, errors 114108=0"
+        ],
+        "noMatch": [
+          "equestriantrain result (switch on): would 114106=1, fixed 114107=1, errors 114108=0",
+          "equestriantrain result (switch off): would 114106=0, fixed 114107=0, errors 114108=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "equestriantrain result (switch on): would 114106=1, fixed 114107=1, errors 114108=0"
+        ],
+        "noMatch": [
+          "equestriantrain result (switch off): would 114106=1, fixed 114107=0, errors 114108=0",
+          "equestriantrain result (switch on): would 114106=1, fixed 114107=1, errors 114108=2",
+          "equestriantrain result (switch on): would 114106=1, fixed 114107=0, errors 114108=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "supernaturalfanalchemy-force",
+    "bug": "the trait says that the Sim gets a bonus to Alchemy. The Alchemy skill asks only for the opposite trait, the Supernatural Skeptic, who learns it more slowly (docs/12219)",
+    "fix": "ts3fixes TraitPromises.cs: supernaturalfanalchemy (default off), docs/12219",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every Supernatural Fan who learns Alchemy (Supernatural). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114109 up). on: 'verdict: FIXED' (fixed 114110 up). errors 114111 = 0.",
+    "switches": [
+      "supernaturalfanalchemy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "supernaturalfanalchemy": false
+        },
+        "mustMatch": "\"supernaturalfanalchemy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "supernaturalfanalchemy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim without the trait, with the Alchemy skill"
+      },
+      {
+        "cmd": "supernaturalfanalchemy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the gain of the Alchemy skill is read without the trait and with it"
+      },
+      {
+        "cmd": "supernaturalfanalchemy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SupernaturalfanalchemyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "supernaturalfanalchemy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "supernaturalfanalchemy": true
+        },
+        "mustMatch": "\"supernaturalfanalchemy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "supernaturalfanalchemy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim without the trait, with the Alchemy skill"
+      },
+      {
+        "cmd": "supernaturalfanalchemy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the gain of the Alchemy skill is read without the trait and with it"
+      },
+      {
+        "cmd": "supernaturalfanalchemy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SupernaturalfanalchemyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "supernaturalfanalchemy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "supernaturalfanalchemy": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "supernaturalfanalchemy": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "supernaturalfanalchemy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"supernaturalfanalchemy force (switch off): Alchemy gain: without the trait 1.00, as a Supernatural Fan 1.00; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"supernaturalfanalchemy force (switch on): Alchemy gain: without the trait 1.00, as a Supernatural Fan 1.00; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"supernaturalfanalchemy force (switch off): Alchemy gain: without the trait 1.00, as a Supernatural Fan 1.00; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"supernaturalfanalchemy force (switch on): Alchemy gain: without the trait 1.00, as a Supernatural Fan 1.00; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"supernaturalfanalchemy force (switch off): Alchemy gain: without the trait 1.00, as a Supernatural Fan 1.00; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"supernaturalfanalchemy force (switch on): Alchemy gain: without the trait 1.00, as a Supernatural Fan 1.00; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"supernaturalfanalchemy\":false": {
+        "match": [
+          "{\"supernaturalfanalchemy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"supernaturalfanalchemy\":true}"
+        ]
+      },
+      "\"supernaturalfanalchemy\":true": {
+        "match": [
+          "{\"supernaturalfanalchemy\":true}"
+        ],
+        "noMatch": [
+          "{\"supernaturalfanalchemy\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "supernaturalfanalchemy result (switch off): would 114109=1, fixed 114110=0, errors 114111=0"
+        ],
+        "noMatch": [
+          "supernaturalfanalchemy result (switch on): would 114109=1, fixed 114110=1, errors 114111=0",
+          "supernaturalfanalchemy result (switch off): would 114109=0, fixed 114110=0, errors 114111=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "supernaturalfanalchemy result (switch on): would 114109=1, fixed 114110=1, errors 114111=0"
+        ],
+        "noMatch": [
+          "supernaturalfanalchemy result (switch off): would 114109=1, fixed 114110=0, errors 114111=0",
+          "supernaturalfanalchemy result (switch on): would 114109=1, fixed 114110=1, errors 114111=2",
+          "supernaturalfanalchemy result (switch on): would 114109=1, fixed 114110=0, errors 114111=0"
+        ]
+      }
+    }
   }
 ]

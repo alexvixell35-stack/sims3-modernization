@@ -137,6 +137,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kGenderprefkeep = true;  // ON by default (EA bug fix); genderprefkeep (docs/12216): a trip or a move no longer wipes whom a Sim is attracted to, nor the marks adopted, born in game and trained
         [Tunable] public static bool kSelfregnohall = true;  // ON by default (EA bug fix); selfregnohall (docs/12216): registering as self-employed by phone, computer or newspaper works in a town without a city hall
         [Tunable] public static bool kDischold = true;  // ON by default (EA bug fix); dischold (docs/12216): the discs in a sold or deleted disc holder go to the family inventory
+        [Tunable] public static bool kAvantgardevalue = true;  // ON by default (the effect is promised by the game's own text, number EA's); avantgardevalue (docs/12219): paintings, sculptures and street art of an Avant Garde Sim bring 15% more
+        [Tunable] public static bool kSailorboatfish = false;  // off by default; sailorboatfish (docs/12219): a Sailor who fishes from a boat waits less for a fish
+        [Tunable] public static bool kEquestriantrain = true;  // ON by default (the effect is promised by the game's own text, number carried over by us from EA's Riding skill bonus of the same trait); equestriantrain (docs/12219): a horse learns racing and jumping faster with an Equestrian in the saddle
+        [Tunable] public static bool kSupernaturalfanalchemy = false;  // off by default; supernaturalfanalchemy (docs/12219): a Supernatural Fan learns Alchemy 10% faster (our number)
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

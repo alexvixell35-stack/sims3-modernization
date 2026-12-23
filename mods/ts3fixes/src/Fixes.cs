@@ -754,6 +754,7 @@ namespace Ts3Fixes
             ApplySmallSchool();        // SmallSchool.cs (docs/12192): finalsdaysunday, fieldtripempty, phonewitness; hooks only when on at load
             ApplyChallengeRewards();   // ChallengeRewards.cs (docs/12160): sprayerfast, muralmaster, freerangewait, homingrarest; hooks only when on at load
             ApplyTripLoss();           // TripLoss.cs (docs/12216): genderprefkeep, selfregnohall, dischold; hooks only when on at load
+            ApplyTraitPromises();      // TraitPromises.cs (docs/12219): avantgardevalue, sailorboatfish, equestriantrain, supernaturalfanalchemy; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2147,7 +2148,8 @@ namespace Ts3Fixes
         // [112950-112958] finalsdaysunday / fieldtripempty / phonewitness (SmallSchool.cs, docs/12192; block 112950-112999): would / fixed / errors each, in that order.
         // [109900-109911] sprayerfast / muralmaster / freerangewait / homingrarest (ChallengeRewards.cs, docs/12160; block 109900-109959): would / fixed / errors each, in that order.
         // [113900-113908] genderprefkeep / selfregnohall / dischold (TripLoss.cs, docs/12216; block 113900-113929): would / fixed / errors each, in that order.
-        const int kCounterSlots = 113930;
+        // [114100-114111] avantgardevalue / sailorboatfish / equestriantrain / supernaturalfanalchemy (TraitPromises.cs, docs/12219; block 114100-114199): would / fixed / errors each, in that order.
+        const int kCounterSlots = 114200;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2996,6 +2998,10 @@ namespace Ts3Fixes
                 case "genderprefkeep": return Instantiator.kGenderprefkeep;  // TripLoss.cs (docs/12216): a trip or a move no longer wipes whom a Sim is attracted to, nor the marks adopted, born in game and trained, ON (EA bug fix)
                 case "selfregnohall": return Instantiator.kSelfregnohall;  // TripLoss.cs (docs/12216): registering as self-employed by phone, computer or newspaper works in a town without a city hall, ON (EA bug fix)
                 case "dischold": return Instantiator.kDischold;  // TripLoss.cs (docs/12216): the discs in a sold or deleted disc holder go to the family inventory, ON (EA bug fix)
+                case "avantgardevalue": return Instantiator.kAvantgardevalue;  // TraitPromises.cs (docs/12219): paintings, sculptures and street art of an Avant Garde Sim bring 15% more, ON (the effect is promised by the game's own text, number EA's)
+                case "sailorboatfish": return Instantiator.kSailorboatfish;  // TraitPromises.cs (docs/12219): a Sailor who fishes from a boat waits less for a fish, off
+                case "equestriantrain": return Instantiator.kEquestriantrain;  // TraitPromises.cs (docs/12219): a horse learns racing and jumping faster with an Equestrian in the saddle, ON (the effect is promised by the game's own text, number carried over by us from EA's Riding skill bonus of the same trait)
+                case "supernaturalfanalchemy": return Instantiator.kSupernaturalfanalchemy;  // TraitPromises.cs (docs/12219): a Supernatural Fan learns Alchemy 10% faster (our number), off
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

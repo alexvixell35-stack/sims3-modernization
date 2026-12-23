@@ -154,6 +154,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kGenderprefkeep value="True" />
     <kSelfregnohall value="True" />
     <kDischold value="True" />
+    <kAvantgardevalue value="True" />
+    <kSailorboatfish value="False" />
+    <kEquestriantrain value="True" />
+    <kSupernaturalfanalchemy value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

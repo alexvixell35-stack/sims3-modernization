@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro equestriantrain-force (2026-12-23): equestriantrain off then on (runtime switch, default on): the skill gain of the horse is read alone and with the Sim as its rider; off = BROKEN (would 114106), on = FIXED (fixed 114107). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-equestriantrain",
+      "note": "[est 8 min] equestriantrain off then on (runtime switch, default on): the skill gain of the horse is read alone and with the Sim as its rider; off = BROKEN (would 114106), on = FIXED (fixed 114107).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "equestriantrain-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEquestriantrain(, |$)": 1,
+        "^ts3fixes: equestriantrain result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: equestriantrain result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: equestriantrain result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEquestriantrain(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEquestriantrain, kZzz",
+            "ts3fixes: settings on: kEquestriantrain"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEquestriantrainX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: equestriantrain result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: equestriantrain result (switch off): would 114106=1, fixed 114107=0, errors 114108=0"
+          ],
+          "noMatch": [
+            "ts3fixes: equestriantrain result (switch off): would 114106=0, fixed 114107=0, errors 114108=0",
+            "ts3fixes: equestriantrain result (switch on): would 114106=1, fixed 114107=1, errors 114108=0",
+            "equestriantrain result (switch off): would 114106=1, fixed 114107=0, errors 114108=0"
+          ]
+        },
+        "^ts3fixes: equestriantrain result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: equestriantrain result (switch on): would 114106=1, fixed 114107=1, errors 114108=0"
+          ],
+          "noMatch": [
+            "ts3fixes: equestriantrain result (switch on): would 114106=1, fixed 114107=0, errors 114108=0",
+            "ts3fixes: equestriantrain result (switch off): would 114106=1, fixed 114107=0, errors 114108=0",
+            "equestriantrain result (switch on): would 114106=1, fixed 114107=1, errors 114108=0"
+          ]
+        },
+        "^ts3fixes: equestriantrain result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: equestriantrain result (switch on): would 114106=1, fixed 114107=1, errors 114108=2"
+          ],
+          "noMatch": [
+            "ts3fixes: equestriantrain result (switch on): would 114106=1, fixed 114107=1, errors 114108=0",
+            "ts3fixes: equestriantrain result (switch off): would 114106=1, fixed 114107=0, errors 114108=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
