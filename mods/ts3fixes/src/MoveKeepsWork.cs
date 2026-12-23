@@ -16,7 +16,8 @@ using Sims3.SimIFace.CustomContent;
 namespace Ts3Fixes
 {
     // docs/12359. A move with furniture, a lot or household in the library and a trip all make NEW objects and copy the state with ExportContent /
-    // ImportContent. These three kinds write nothing of their own there. The hooks always go in; the switches are read per call. [verified, decompiled]
+    // ImportContent. These three kinds write nothing of their own there. One exception: a move with furniture inside the town carries the certificate
+    // itself (GameObject.IDoNotDuplicateOnClone), so for certificates only the library, a trip and a move to another town count. The hooks always go in; the switches are read per call. [verified, decompiled]
     // Counters are would (switch off, state lost at the export) / fixed (switch on, state put into the new object) / errors.
     //
     //   muralmove       [118261-118263] ON: a mural keeps its picture, its stage and whether it is a masterpiece
@@ -32,7 +33,7 @@ namespace Ts3Fixes
 
         static readonly FieldInfo sMvwStage = typeof(GraffitiSurface).GetField("mStage", kMvwAll), sMvwQuality = typeof(GraffitiSurface).GetField("mQuality", kMvwAll),
             sMvwVariation = typeof(GraffitiSurface).GetField("mVariation", kMvwAll), sMvwDuration = typeof(GraffitiSurface).GetField("mDuration", kMvwAll),
-            sMvwMaster = typeof(GraffitiSurface).GetField("mMasterpiece", kMvwAll);
+            sMvwMaster = typeof(GraffitiSurface).GetField("mMasterpiece", kMvwAll), sMvwStarted = typeof(GraffitiSurface).GetField("mStarted", kMvwAll);
         static readonly FieldInfo sMvwHappy = typeof(BeekeepingBox).GetField("mHappinessLevel", kMvwAll), sMvwClean = typeof(BeekeepingBox).GetField("mCleanlinessLevel", kMvwAll),
             sMvwHunger = typeof(BeekeepingBox).GetField("mHungerLevel", kMvwAll), sMvwStore = typeof(BeekeepingBox).GetField("mStoredHoneyInfo", kMvwAll),
             sMvwLimit = typeof(BeekeepingBox).GetField("kHoneyStorageLimit", kMvwAll), sMvwAlarm = typeof(BeekeepingBox).GetField("mHoneyProductionAlarm", kMvwAll);
@@ -50,7 +51,7 @@ namespace Ts3Fixes
 
         static void ApplyMoveKeepsWork()
         {
-            sMvwMuralOk = MvwHave("muralmove", sMvwStage, sMvwQuality, sMvwVariation, sMvwDuration, sMvwMaster);
+            sMvwMuralOk = MvwHave("muralmove", sMvwStage, sMvwQuality, sMvwVariation, sMvwDuration, sMvwMaster, sMvwStarted);
             sMvwBeeOk = MvwHave("beeboxmove", sMvwHappy, sMvwClean, sMvwHunger, sMvwStore, sMvwLimit, sMvwAlarm, sMvwJarQuality, sMvwJarWax) && sMvwJarNew != null;
             sMvwMural = ResourceUtils.HashString32("ts3fixes.Mural.Names");
             sMvwMuralNum = ResourceUtils.HashString32("ts3fixes.Mural.Numbers");
@@ -83,13 +84,13 @@ namespace Ts3Fixes
             int stage = (int)sMvwStage.GetValue(g);
             if (stage <= 0 || !MvwCase("muralmove", kMvwMural)) return;
             w.WriteString(sMvwMural, sMvwQuality.GetValue(g) + "|" + g.MaterialAdditionalName + "|" + sMvwVariation.GetValue(g));
-            w.WriteInt32(sMvwMuralNum, new int[] { stage, (bool)sMvwMaster.GetValue(g) ? 1 : 0, (int)((float)sMvwDuration.GetValue(g) * 100f) });
+            w.WriteInt32(sMvwMuralNum, new int[] { stage, (bool)sMvwMaster.GetValue(g) ? 1 : 0, (int)((float)sMvwDuration.GetValue(g) * 100f), g.mSize, (int)g.MuralType });
         }
 
         static void MvwMuralIn(GraffitiSurface g, IPropertyStreamReader r)
         {
             string s; int[] n;
-            if (!r.ReadString(sMvwMural, out s, null) || !r.ReadInt32(sMvwMuralNum, out n) || s == null || n == null || n.Length < 3) return;
+            if (!r.ReadString(sMvwMural, out s, null) || !r.ReadInt32(sMvwMuralNum, out n) || s == null || n == null || n.Length < 5) return;
             string[] p = s.Split('|');
             if (p.Length != 3 || n[0] < 1 || n[0] > 4) return;
             sMvwQuality.SetValue(g, p[0]);
@@ -98,6 +99,9 @@ namespace Ts3Fixes
             sMvwDuration.SetValue(g, n[2] / 100f);
             sMvwMaster.SetValue(g, n[1] == 1);
             sMvwStage.SetValue(g, n[0]);
+            g.mSize = n[3];  // the tag bag sets size and kind from outside; without them every copy is a small one of the first kind
+            g.MuralType = (StreetArtSkill.Type)n[4];
+            sMvwStarted.SetValue(g, true);  // true from the first stage on: a painted mural can't be picked up in live mode
             g.SetMaterial(p[0] + p[1] + p[2] + "Stage" + n[0]);  // the name EA builds
             PatchCounters()[kMvwMural + 1]++;
         }
@@ -151,7 +155,10 @@ namespace Ts3Fixes
                 if (l.Count >= limit)
                 {
                     // as ProduceHoney does with the last jar: the harvest of a full box starts the alarm again, a second one would make honey twice as fast
-                    AlarmManager.Global.RemoveAlarm((AlarmHandle)sMvwAlarm.GetValue(b));
+                    // A box on a lot has its alarm in the lot's manager, one that is out of the world in the global one; a handle belongs to one box only.
+                    AlarmHandle a = (AlarmHandle)sMvwAlarm.GetValue(b);
+                    b.RemoveAlarm(a);
+                    AlarmManager.Global.RemoveAlarm(a);
                     sMvwAlarm.SetValue(b, AlarmHandle.kInvalidHandle);
                 }
             }
