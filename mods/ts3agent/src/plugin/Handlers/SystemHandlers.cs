@@ -143,6 +143,7 @@ namespace Ts3Agent
             RegisterForceSnFollowups(); // ForceSnFollowupsHandlers.cs, repros motivefillswap-force, unbreakablemore-force, graffitiqueue-force (docs/6903)
             RegisterForceSnAlchemy(); // ForceSnAlchemyHandlers.cs, repros potionreset-force, elixirwhy-force, spikecredit-force, alchsharexp-force, cloneopposite-force, masteralchbook-force, alchspawnerfail-force, alchcandlekeep-force (docs/6900)
             RegisterForceBoatFixes(); // ForceBoatFixesHandlers.cs, repros rowboatseat-force, boatgetinflag-force, boatstowfree-force, waterskiqueued-force, waterskistandin-force, hbentryplace-force, hbautopilotload-force (docs/8300)
+            RegisterForceUniWeek(); // ForceUniWeekHandlers.cs, repros groupstudyseats-force, studytonekeep-force, traitkeepneeds-force, gradefreezekeep-force, bookgnome-force, gradestudy-force (docs/10601)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

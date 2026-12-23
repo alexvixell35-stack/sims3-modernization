@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bookgnome-force (2026-12-22): bookgnome off then on (runtime switch, default on): lets him begin to study; off = BROKEN (would 93051), on = FIXED (fixed 93052). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bookgnome",
+      "note": "[est 8 min] bookgnome off then on (runtime switch, default on): lets him begin to study; off = BROKEN (would 93051), on = FIXED (fixed 93052).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bookgnome-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBookgnome(, |$)": 1,
+        "^ts3fixes: bookgnome result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bookgnome result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bookgnome result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBookgnome(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBookgnome, kZzz",
+            "ts3fixes: settings on: kBookgnome"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBookgnomeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bookgnome result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bookgnome result (switch off): would 93051=1, fixed 93052=0, errors 93053=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bookgnome result (switch off): would 93051=0, fixed 93052=0, errors 93053=0",
+            "ts3fixes: bookgnome result (switch on): would 93051=1, fixed 93052=1, errors 93053=0",
+            "bookgnome result (switch off): would 93051=1, fixed 93052=0, errors 93053=0"
+          ]
+        },
+        "^ts3fixes: bookgnome result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bookgnome result (switch on): would 93051=1, fixed 93052=1, errors 93053=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bookgnome result (switch on): would 93051=1, fixed 93052=0, errors 93053=0",
+            "ts3fixes: bookgnome result (switch off): would 93051=1, fixed 93052=0, errors 93053=0",
+            "bookgnome result (switch on): would 93051=1, fixed 93052=1, errors 93053=0"
+          ]
+        },
+        "^ts3fixes: bookgnome result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bookgnome result (switch on): would 93051=1, fixed 93052=1, errors 93053=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bookgnome result (switch on): would 93051=1, fixed 93052=1, errors 93053=0",
+            "ts3fixes: bookgnome result (switch off): would 93051=1, fixed 93052=0, errors 93053=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

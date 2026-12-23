@@ -445,6 +445,16 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWaterskistandin value="True" />
     <kHbentryplace value="True" />
     <kHbautopilotload value="True" />
+    <kFirstclassnotice value="True" />
+    <kGroupstudyseats value="True" />
+    <kStudytonekeep value="True" />
+    <kWorkouttonekeep value="True" />
+    <kReportcardonce value="True" />
+    <kTraitkeepneeds value="True" />
+    <kGradefreezekeep value="True" />
+    <kBookgnome value="True" />
+    <kGradestudy value="True" />
+    <kPregclasskeep value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

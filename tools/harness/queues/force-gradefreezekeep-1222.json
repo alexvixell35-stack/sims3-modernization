@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro gradefreezekeep-force (2026-12-22): gradefreezekeep off then on (runtime switch, default on): makes his needs new as a birthday does; off = BROKEN (would 93048), on = FIXED (fixed 93049). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-gradefreezekeep",
+      "note": "[est 8 min] gradefreezekeep off then on (runtime switch, default on): makes his needs new as a birthday does; off = BROKEN (would 93048), on = FIXED (fixed 93049).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gradefreezekeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGradefreezekeep(, |$)": 1,
+        "^ts3fixes: gradefreezekeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: gradefreezekeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: gradefreezekeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGradefreezekeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGradefreezekeep, kZzz",
+            "ts3fixes: settings on: kGradefreezekeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGradefreezekeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: gradefreezekeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gradefreezekeep result (switch off): would 93048=1, fixed 93049=0, errors 93050=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gradefreezekeep result (switch off): would 93048=0, fixed 93049=0, errors 93050=0",
+            "ts3fixes: gradefreezekeep result (switch on): would 93048=1, fixed 93049=1, errors 93050=0",
+            "gradefreezekeep result (switch off): would 93048=1, fixed 93049=0, errors 93050=0"
+          ]
+        },
+        "^ts3fixes: gradefreezekeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gradefreezekeep result (switch on): would 93048=1, fixed 93049=1, errors 93050=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gradefreezekeep result (switch on): would 93048=1, fixed 93049=0, errors 93050=0",
+            "ts3fixes: gradefreezekeep result (switch off): would 93048=1, fixed 93049=0, errors 93050=0",
+            "gradefreezekeep result (switch on): would 93048=1, fixed 93049=1, errors 93050=0"
+          ]
+        },
+        "^ts3fixes: gradefreezekeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gradefreezekeep result (switch on): would 93048=1, fixed 93049=1, errors 93050=2"
+          ],
+          "noMatch": [
+            "ts3fixes: gradefreezekeep result (switch on): would 93048=1, fixed 93049=1, errors 93050=0",
+            "ts3fixes: gradefreezekeep result (switch off): would 93048=1, fixed 93049=0, errors 93050=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

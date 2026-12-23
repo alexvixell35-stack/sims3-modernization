@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro groupstudyseats-force (2026-12-22): groupstudyseats off then on (runtime switch, default on): lets the group look for seats; off = BROKEN (would 93033), on = FIXED (fixed 93034). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-groupstudyseats",
+      "note": "[est 8 min] groupstudyseats off then on (runtime switch, default on): lets the group look for seats; off = BROKEN (would 93033), on = FIXED (fixed 93034).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "groupstudyseats-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGroupstudyseats(, |$)": 1,
+        "^ts3fixes: groupstudyseats result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: groupstudyseats result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: groupstudyseats result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGroupstudyseats(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGroupstudyseats, kZzz",
+            "ts3fixes: settings on: kGroupstudyseats"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGroupstudyseatsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: groupstudyseats result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupstudyseats result (switch off): would 93033=1, fixed 93034=0, errors 93035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: groupstudyseats result (switch off): would 93033=0, fixed 93034=0, errors 93035=0",
+            "ts3fixes: groupstudyseats result (switch on): would 93033=1, fixed 93034=1, errors 93035=0",
+            "groupstudyseats result (switch off): would 93033=1, fixed 93034=0, errors 93035=0"
+          ]
+        },
+        "^ts3fixes: groupstudyseats result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupstudyseats result (switch on): would 93033=1, fixed 93034=1, errors 93035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: groupstudyseats result (switch on): would 93033=1, fixed 93034=0, errors 93035=0",
+            "ts3fixes: groupstudyseats result (switch off): would 93033=1, fixed 93034=0, errors 93035=0",
+            "groupstudyseats result (switch on): would 93033=1, fixed 93034=1, errors 93035=0"
+          ]
+        },
+        "^ts3fixes: groupstudyseats result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupstudyseats result (switch on): would 93033=1, fixed 93034=1, errors 93035=2"
+          ],
+          "noMatch": [
+            "ts3fixes: groupstudyseats result (switch on): would 93033=1, fixed 93034=1, errors 93035=0",
+            "ts3fixes: groupstudyseats result (switch off): would 93033=1, fixed 93034=0, errors 93035=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

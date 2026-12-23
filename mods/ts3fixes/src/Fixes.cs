@@ -839,6 +839,7 @@ namespace Ts3Fixes
             ApplySnFollowups();        // SnFollowups.cs (docs/6903): motivefillswap, unbreakablemore, graffitiqueue; hooks only when on at load
             ApplySnAlchemy();          // SnAlchemy.cs (docs/6900): potionreset, elixirwhy, spikecredit, alchsharexp, cloneopposite, masteralchbook, alchspawnerfail, alchcandlekeep; hooks only when on at load
             ApplyBoatFixes();          // BoatFixes.cs (docs/8300): rowboatseat, boatgetinflag, boatstowfree, waterskiqueued, waterskistandin, hbentryplace, hbautopilotload; hooks only when on at load
+            ApplyUniWeek();            // UniWeek.cs (docs/10601): firstclassnotice, groupstudyseats, studytonekeep, workouttonekeep, reportcardonce, traitkeepneeds, gradefreezekeep, bookgnome, gradestudy, pregclasskeep; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2252,6 +2253,7 @@ namespace Ts3Fixes
         // [7373] npcstallend slow exits (docs/998).
         // [13660-13663] holidayseasonlen (HolidaySeasonLen.cs, docs/2586): reschedules skipped (holiday ran) / running holidays kept / pending holidays moved past / errors.
         // [14550-14551] holidayseasonlen would counters (switch off at run time): would skip (holiday ran) / would keep (running holiday).
+        // [93030-93059] firstclassnotice / groupstudyseats / studytonekeep / workouttonekeep / reportcardonce / traitkeepneeds / gradefreezekeep / bookgnome / gradestudy / pregclasskeep (UniWeek.cs, docs/10601; block 93030-93069): would / fixed / errors each, in that order.
         const int kCounterSlots = 116223;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3410,6 +3412,16 @@ namespace Ts3Fixes
                 case "waterskistandin": return Instantiator.kWaterskistandin;  // BoatFixes.cs (docs/8300): the passenger who takes the helm for "Waterski" of the driver is freed of actions he chose himself, ON (improvement: only actions the passenger chose himself are dropped, never an order of the player)
                 case "hbentryplace": return Instantiator.kHbentryplace;  // BoatFixes.cs (docs/8300): with no free spot at the houseboat entrance the Sim goes aboard at the entrance itself, ON (EA bug fix; Sims may overlap for a moment at the entrance)
                 case "hbautopilotload": return Instantiator.kHbautopilotload;  // BoatFixes.cs (docs/8300): a houseboat on autopilot that lost its worker at a load goes on to its goals, ON (EA bug fix, acts only after 20 sim-minutes without any movement)
+                case "firstclassnotice": return Instantiator.kFirstclassnotice;  // UniWeek.cs (docs/10601): "your first course starts soon" comes before the first course of today, ON (EA bug fix)
+                case "groupstudyseats": return Instantiator.kGroupstudyseats;  // UniWeek.cs (docs/10601): a study group takes the nearest tables, and whoever finds no chair studies too, ON (EA bug fix)
+                case "studytonekeep": return Instantiator.kStudytonekeep;  // UniWeek.cs (docs/10601): studying begins with the tone the player chose last, ON (less clicking)
+                case "workouttonekeep": return Instantiator.kWorkouttonekeep;  // UniWeek.cs (docs/10601): workouts and race training begin with the tone the player chose last, ON (less clicking)
+                case "reportcardonce": return Instantiator.kReportcardonce;  // UniWeek.cs (docs/10601): the report card is shown once per term, whoever is selected, ON (EA bug fix)
+                case "traitkeepneeds": return Instantiator.kTraitkeepneeds;  // UniWeek.cs (docs/10601): a change of traits leaves needs and term grade as they are, ON (EA bug fix)
+                case "gradefreezekeep": return Instantiator.kGradefreezekeep;  // UniWeek.cs (docs/10601): a birthday after the last exam does not start the fall of the grade again, ON (EA bug fix)
+                case "bookgnome": return Instantiator.kBookgnome;  // UniWeek.cs (docs/10601): the graduation gnome helps with a textbook, too, ON (EA bug fix)
+                case "gradestudy": return Instantiator.kGradestudy;  // UniWeek.cs (docs/10601): a student with a D or F studies on his own once a day, ON (better free will)
+                case "pregclasskeep": return Instantiator.kPregclasskeep;  // UniWeek.cs (docs/10601): a class of today is not dropped when the pregnancy shows, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

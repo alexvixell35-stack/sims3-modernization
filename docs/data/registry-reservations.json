@@ -16715,6 +16715,26 @@
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>",
       "by": "svc-build-1221"
+    },
+    {
+      "id": "doc-10601",
+      "kind": "doc",
+      "from": 10601,
+      "to": 10601,
+      "by": "shows-uni-build-1222",
+      "what": "firstclassnotice, groupstudyseats, studytonekeep, workouttonekeep, reportcardonce, traitkeepneeds, gradefreezekeep, bookgnome, gradestudy, pregclasskeep",
+      "at": "2026-12-22T19:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-93030",
+      "kind": "fixes",
+      "from": 93030,
+      "to": 93069,
+      "by": "shows-uni-build-1222",
+      "what": "firstclassnotice 93030-93032, groupstudyseats 93033-93035, studytonekeep 93036-93038, workouttonekeep 93039-93041, reportcardonce 93042-93044, traitkeepneeds 93045-93047, gradefreezekeep 93048-93050, bookgnome 93051-93053, gradestudy 93054-93056, pregclasskeep 93057-93059, the rest spare",
+      "at": "2026-12-22T19:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

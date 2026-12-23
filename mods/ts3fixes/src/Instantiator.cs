@@ -424,6 +424,16 @@ namespace Ts3Fixes
         [Tunable] public static bool kWaterskistandin = true;  // ON by default (improvement: only actions the passenger chose himself are dropped, never an order of the player); waterskistandin (docs/8300): the passenger who takes the helm for "Waterski" of the driver is freed of actions he chose himself
         [Tunable] public static bool kHbentryplace = true;  // ON by default (EA bug fix; Sims may overlap for a moment at the entrance); hbentryplace (docs/8300): with no free spot at the houseboat entrance the Sim goes aboard at the entrance itself
         [Tunable] public static bool kHbautopilotload = true;  // ON by default (EA bug fix, acts only after 20 sim-minutes without any movement); hbautopilotload (docs/8300): a houseboat on autopilot that lost its worker at a load goes on to its goals
+        [Tunable] public static bool kFirstclassnotice = true;  // ON by default (EA bug fix); firstclassnotice (docs/10601): "your first course starts soon" comes before the first course of today
+        [Tunable] public static bool kGroupstudyseats = true;  // ON by default (EA bug fix); groupstudyseats (docs/10601): a study group takes the nearest tables, and whoever finds no chair studies too
+        [Tunable] public static bool kStudytonekeep = true;  // ON by default (less clicking); studytonekeep (docs/10601): studying begins with the tone the player chose last
+        [Tunable] public static bool kWorkouttonekeep = true;  // ON by default (less clicking); workouttonekeep (docs/10601): workouts and race training begin with the tone the player chose last
+        [Tunable] public static bool kReportcardonce = true;  // ON by default (EA bug fix); reportcardonce (docs/10601): the report card is shown once per term, whoever is selected
+        [Tunable] public static bool kTraitkeepneeds = true;  // ON by default (EA bug fix); traitkeepneeds (docs/10601): a change of traits leaves needs and term grade as they are
+        [Tunable] public static bool kGradefreezekeep = true;  // ON by default (EA bug fix); gradefreezekeep (docs/10601): a birthday after the last exam does not start the fall of the grade again
+        [Tunable] public static bool kBookgnome = true;  // ON by default (EA bug fix); bookgnome (docs/10601): the graduation gnome helps with a textbook, too
+        [Tunable] public static bool kGradestudy = true;  // ON by default (better free will); gradestudy (docs/10601): a student with a D or F studies on his own once a day
+        [Tunable] public static bool kPregclasskeep = true;  // ON by default (EA bug fix); pregclasskeep (docs/10601): a class of today is not dropped when the pregnancy shows
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

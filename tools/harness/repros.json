@@ -382361,5 +382361,1244 @@
         ]
       }
     }
+  },
+  {
+    "id": "groupstudyseats-force",
+    "bug": "EA's method says \"done\" as soon as there is one free table, also when nobody got a chair, so its own way for a group without a table never runs; it also takes the tables of the lot in random order and never counts how many are enough (docs/10601)",
+    "fix": "ts3fixes UniWeek.cs: groupstudyseats (default on, EA bug fix), docs/10601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: All chairs at the table are taken, or there are none: \"Study with group\" does nothing at all, again and again. With three chairs for five students two stand around. A group is sent to another floor while the next table is free. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 93033 up). on: 'verdict: FIXED' (fixed 93034 up). errors 93035 = 0.",
+    "switches": [
+      "groupstudyseats"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "TableDining1x1",
+          "name": "dining table",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a dining table without chairs on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupstudyseats": false
+        },
+        "mustMatch": "\"groupstudyseats\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "groupstudyseats_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs and a dining table without chairs"
+      },
+      {
+        "cmd": "groupstudyseats_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the group look for seats"
+      },
+      {
+        "cmd": "groupstudyseats_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupstudyseatsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "groupstudyseats_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupstudyseats": true
+        },
+        "mustMatch": "\"groupstudyseats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "groupstudyseats_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs and a dining table without chairs"
+      },
+      {
+        "cmd": "groupstudyseats_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the group look for seats"
+      },
+      {
+        "cmd": "groupstudyseats_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupstudyseatsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "groupstudyseats_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupstudyseats": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupstudyseats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "groupstudyseats_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"groupstudyseats force (switch off): nobody of the group studies True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"groupstudyseats force (switch on): nobody of the group studies True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"groupstudyseats force (switch off): nobody of the group studies True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"groupstudyseats force (switch on): nobody of the group studies True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"groupstudyseats force (switch off): nobody of the group studies True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"groupstudyseats force (switch on): nobody of the group studies True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"groupstudyseats\":false": {
+        "match": [
+          "{\"groupstudyseats\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"groupstudyseats\":true}"
+        ]
+      },
+      "\"groupstudyseats\":true": {
+        "match": [
+          "{\"groupstudyseats\":true}"
+        ],
+        "noMatch": [
+          "{\"groupstudyseats\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "groupstudyseats result (switch off): would 93033=1, fixed 93034=0, errors 93035=0"
+        ],
+        "noMatch": [
+          "groupstudyseats result (switch on): would 93033=1, fixed 93034=1, errors 93035=0",
+          "groupstudyseats result (switch off): would 93033=0, fixed 93034=0, errors 93035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "groupstudyseats result (switch on): would 93033=1, fixed 93034=1, errors 93035=0"
+        ],
+        "noMatch": [
+          "groupstudyseats result (switch off): would 93033=1, fixed 93034=0, errors 93035=0",
+          "groupstudyseats result (switch on): would 93033=1, fixed 93034=1, errors 93035=2",
+          "groupstudyseats result (switch on): would 93033=1, fixed 93034=0, errors 93035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "studytonekeep-force",
+    "bug": "book, computer and phone set the normal tone at the start of every session (docs/10601)",
+    "fix": "ts3fixes UniWeek.cs: studytonekeep (default on, less clicking), docs/10601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: \"Study hard\" is worth twice as much, but it has to be picked again for each session, about ten times a week, also when the Sim takes up his work again after lunch (`skillreturn`). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 93036 up). on: 'verdict: FIXED' (fixed 93037 up). errors 93038 = 0.",
+    "switches": [
+      "studytonekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studytonekeep": false
+        },
+        "mustMatch": "\"studytonekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "studytonekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who counts as a student and has a textbook"
+      },
+      {
+        "cmd": "studytonekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets him study once with \"study hard\" and begin again"
+      },
+      {
+        "cmd": "studytonekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StudytonekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "studytonekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studytonekeep": true
+        },
+        "mustMatch": "\"studytonekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "studytonekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who counts as a student and has a textbook"
+      },
+      {
+        "cmd": "studytonekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets him study once with \"study hard\" and begin again"
+      },
+      {
+        "cmd": "studytonekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StudytonekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "studytonekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studytonekeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "studytonekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "studytonekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"studytonekeep force (switch off): the next session begins with another tone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"studytonekeep force (switch on): the next session begins with another tone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"studytonekeep force (switch off): the next session begins with another tone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"studytonekeep force (switch on): the next session begins with another tone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"studytonekeep force (switch off): the next session begins with another tone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"studytonekeep force (switch on): the next session begins with another tone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"studytonekeep\":false": {
+        "match": [
+          "{\"studytonekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"studytonekeep\":true}"
+        ]
+      },
+      "\"studytonekeep\":true": {
+        "match": [
+          "{\"studytonekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"studytonekeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "studytonekeep result (switch off): would 93036=1, fixed 93037=0, errors 93038=0"
+        ],
+        "noMatch": [
+          "studytonekeep result (switch on): would 93036=1, fixed 93037=1, errors 93038=0",
+          "studytonekeep result (switch off): would 93036=0, fixed 93037=0, errors 93038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "studytonekeep result (switch on): would 93036=1, fixed 93037=1, errors 93038=0"
+        ],
+        "noMatch": [
+          "studytonekeep result (switch off): would 93036=1, fixed 93037=0, errors 93038=0",
+          "studytonekeep result (switch on): would 93036=1, fixed 93037=1, errors 93038=2",
+          "studytonekeep result (switch on): would 93036=1, fixed 93037=0, errors 93038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitkeepneeds-force",
+    "bug": "three methods that change traits during play throw all needs away and make new ones; the term grade is such a need. At a birthday EA keeps the values (RecreateAllMotivesPreservingValues) (docs/10601)",
+    "fix": "ts3fixes UniWeek.cs: traitkeepneeds (default on, EA bug fix), docs/10601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A failed Personality Programming on the brain machine, or the Delusional moodlet: an A becomes a C, an F becomes a C, and a hungry Sim is suddenly fed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 93045 up). on: 'verdict: FIXED' (fixed 93046 up). errors 93047 = 0.",
+    "switches": [
+      "traitkeepneeds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitkeepneeds": false
+        },
+        "mustMatch": "\"traitkeepneeds\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "traitkeepneeds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with an empty stomach"
+      },
+      {
+        "cmd": "traitkeepneeds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: changes one of his traits in the way the brain machine does"
+      },
+      {
+        "cmd": "traitkeepneeds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitkeepneedsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitkeepneeds_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitkeepneeds": true
+        },
+        "mustMatch": "\"traitkeepneeds\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "traitkeepneeds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with an empty stomach"
+      },
+      {
+        "cmd": "traitkeepneeds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: changes one of his traits in the way the brain machine does"
+      },
+      {
+        "cmd": "traitkeepneeds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitkeepneedsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitkeepneeds_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitkeepneeds": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitkeepneeds": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "traitkeepneeds_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitkeepneeds force (switch off): after the change of traits the hungry Sim is full True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitkeepneeds force (switch on): after the change of traits the hungry Sim is full True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"traitkeepneeds force (switch off): after the change of traits the hungry Sim is full True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitkeepneeds force (switch on): after the change of traits the hungry Sim is full True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitkeepneeds force (switch off): after the change of traits the hungry Sim is full True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"traitkeepneeds force (switch on): after the change of traits the hungry Sim is full True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"traitkeepneeds\":false": {
+        "match": [
+          "{\"traitkeepneeds\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"traitkeepneeds\":true}"
+        ]
+      },
+      "\"traitkeepneeds\":true": {
+        "match": [
+          "{\"traitkeepneeds\":true}"
+        ],
+        "noMatch": [
+          "{\"traitkeepneeds\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitkeepneeds result (switch off): would 93045=1, fixed 93046=0, errors 93047=0"
+        ],
+        "noMatch": [
+          "traitkeepneeds result (switch on): would 93045=1, fixed 93046=1, errors 93047=0",
+          "traitkeepneeds result (switch off): would 93045=0, fixed 93046=0, errors 93047=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitkeepneeds result (switch on): would 93045=1, fixed 93046=1, errors 93047=0"
+        ],
+        "noMatch": [
+          "traitkeepneeds result (switch off): would 93045=1, fixed 93046=0, errors 93047=0",
+          "traitkeepneeds result (switch on): would 93045=1, fixed 93046=1, errors 93047=2",
+          "traitkeepneeds result (switch on): would 93045=1, fixed 93046=0, errors 93047=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gradefreezekeep-force",
+    "bug": "after the last exam EA stops the grade from falling; when the needs are made new, their values are kept, but not this stop (docs/10601)",
+    "fix": "ts3fixes UniWeek.cs: gradefreezekeep (default on, EA bug fix), docs/10601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A student has a birthday between the last exam and the end of the term. The grade falls again, by about 13 points a day. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 93048 up). on: 'verdict: FIXED' (fixed 93049 up). errors 93050 = 0.",
+    "switches": [
+      "gradefreezekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradefreezekeep": false
+        },
+        "mustMatch": "\"gradefreezekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gradefreezekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who counts as a student whose grade no longer falls"
+      },
+      {
+        "cmd": "gradefreezekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes his needs new as a birthday does"
+      },
+      {
+        "cmd": "gradefreezekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradefreezekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradefreezekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradefreezekeep": true
+        },
+        "mustMatch": "\"gradefreezekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gradefreezekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who counts as a student whose grade no longer falls"
+      },
+      {
+        "cmd": "gradefreezekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes his needs new as a birthday does"
+      },
+      {
+        "cmd": "gradefreezekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradefreezekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradefreezekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradefreezekeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gradefreezekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gradefreezekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gradefreezekeep force (switch off): the grade falls again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradefreezekeep force (switch on): the grade falls again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gradefreezekeep force (switch off): the grade falls again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gradefreezekeep force (switch on): the grade falls again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradefreezekeep force (switch off): the grade falls again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gradefreezekeep force (switch on): the grade falls again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gradefreezekeep\":false": {
+        "match": [
+          "{\"gradefreezekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gradefreezekeep\":true}"
+        ]
+      },
+      "\"gradefreezekeep\":true": {
+        "match": [
+          "{\"gradefreezekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"gradefreezekeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gradefreezekeep result (switch off): would 93048=1, fixed 93049=0, errors 93050=0"
+        ],
+        "noMatch": [
+          "gradefreezekeep result (switch on): would 93048=1, fixed 93049=1, errors 93050=0",
+          "gradefreezekeep result (switch off): would 93048=0, fixed 93049=0, errors 93050=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gradefreezekeep result (switch on): would 93048=1, fixed 93049=1, errors 93050=0"
+        ],
+        "noMatch": [
+          "gradefreezekeep result (switch off): would 93048=1, fixed 93049=0, errors 93050=0",
+          "gradefreezekeep result (switch on): would 93048=1, fixed 93049=1, errors 93050=2",
+          "gradefreezekeep result (switch on): would 93048=1, fixed 93049=0, errors 93050=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bookgnome-force",
+    "bug": "the textbook adds a variable to all three tones that is never set; computer and phone put the bonus of the gnome there. The chance to win a gnome by studying hard is missing for the book, too (docs/10601)",
+    "fix": "ts3fixes UniWeek.cs: bookgnome (default on, EA bug fix), docs/10601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With a graduation gnome near, studying hard gives 5 at the computer and 2 with the book (bonus 3, \"Study increase for a graduation gnome in your inventory\"). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 93051 up). on: 'verdict: FIXED' (fixed 93052 up). errors 93053 = 0.",
+    "switches": [
+      "bookgnome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bookgnome": false
+        },
+        "mustMatch": "\"bookgnome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bookgnome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who counts as a student, with a textbook and a graduation gnome in the pocket"
+      },
+      {
+        "cmd": "bookgnome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets him begin to study"
+      },
+      {
+        "cmd": "bookgnome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BookgnomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bookgnome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bookgnome": true
+        },
+        "mustMatch": "\"bookgnome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bookgnome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who counts as a student, with a textbook and a graduation gnome in the pocket"
+      },
+      {
+        "cmd": "bookgnome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets him begin to study"
+      },
+      {
+        "cmd": "bookgnome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BookgnomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bookgnome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bookgnome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bookgnome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bookgnome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bookgnome force (switch off): the gnome does not help with the book True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bookgnome force (switch on): the gnome does not help with the book True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bookgnome force (switch off): the gnome does not help with the book True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bookgnome force (switch on): the gnome does not help with the book True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bookgnome force (switch off): the gnome does not help with the book True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bookgnome force (switch on): the gnome does not help with the book True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bookgnome\":false": {
+        "match": [
+          "{\"bookgnome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bookgnome\":true}"
+        ]
+      },
+      "\"bookgnome\":true": {
+        "match": [
+          "{\"bookgnome\":true}"
+        ],
+        "noMatch": [
+          "{\"bookgnome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bookgnome result (switch off): would 93051=1, fixed 93052=0, errors 93053=0"
+        ],
+        "noMatch": [
+          "bookgnome result (switch on): would 93051=1, fixed 93052=1, errors 93053=0",
+          "bookgnome result (switch off): would 93051=0, fixed 93052=0, errors 93053=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bookgnome result (switch on): would 93051=1, fixed 93052=1, errors 93053=0"
+        ],
+        "noMatch": [
+          "bookgnome result (switch off): would 93051=1, fixed 93052=0, errors 93053=0",
+          "bookgnome result (switch on): would 93051=1, fixed 93052=1, errors 93053=2",
+          "bookgnome result (switch on): would 93051=1, fixed 93052=0, errors 93053=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gradestudy-force",
+    "bug": "EA made a need for it (UniversityStudy), but studying is advertised with so little of it that free will hardly ever picks it (docs/10601)",
+    "fix": "ts3fixes UniWeek.cs: gradestudy (default on, better free will), docs/10601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A student fails the term while he watches TV. The player has to order every session. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 93054 up). on: 'verdict: FIXED' (fixed 93055 up). errors 93056 = 0.",
+    "switches": [
+      "gradestudy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradestudy": false
+        },
+        "mustMatch": "\"gradestudy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gradestudy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home who counts as a student with an F and has a textbook"
+      },
+      {
+        "cmd": "gradestudy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends one action of his free will"
+      },
+      {
+        "cmd": "gradestudy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradestudyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradestudy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradestudy": true
+        },
+        "mustMatch": "\"gradestudy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gradestudy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home who counts as a student with an F and has a textbook"
+      },
+      {
+        "cmd": "gradestudy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends one action of his free will"
+      },
+      {
+        "cmd": "gradestudy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradestudyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradestudy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradestudy": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gradestudy": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gradestudy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gradestudy force (switch off): he does not think of his studies True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradestudy force (switch on): he does not think of his studies True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gradestudy force (switch off): he does not think of his studies True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gradestudy force (switch on): he does not think of his studies True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradestudy force (switch off): he does not think of his studies True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gradestudy force (switch on): he does not think of his studies True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gradestudy\":false": {
+        "match": [
+          "{\"gradestudy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gradestudy\":true}"
+        ]
+      },
+      "\"gradestudy\":true": {
+        "match": [
+          "{\"gradestudy\":true}"
+        ],
+        "noMatch": [
+          "{\"gradestudy\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gradestudy result (switch off): would 93054=1, fixed 93055=0, errors 93056=0"
+        ],
+        "noMatch": [
+          "gradestudy result (switch on): would 93054=1, fixed 93055=1, errors 93056=0",
+          "gradestudy result (switch off): would 93054=0, fixed 93055=0, errors 93056=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gradestudy result (switch on): would 93054=1, fixed 93055=1, errors 93056=0"
+        ],
+        "noMatch": [
+          "gradestudy result (switch off): would 93054=1, fixed 93055=0, errors 93056=0",
+          "gradestudy result (switch on): would 93054=1, fixed 93055=1, errors 93056=2",
+          "gradestudy result (switch on): would 93054=1, fixed 93055=0, errors 93056=0"
+        ]
+      }
+    }
   }
 ]

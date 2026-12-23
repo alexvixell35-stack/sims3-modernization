@@ -778,3 +778,9 @@ emptypickend_force,ForceLeadfixHandlers,Live,none: test step of the docs/929 rep
 elevgone_force,ForceElevHandlers,Live,none: test step of the docs/996 repro; it sets up the case and makes EA's own call,stress,,handler,live
 elevcancelkeep_force,ForceElevHandlers,Live,none: test step of the docs/996 repro; it sets up the case and makes EA's own call,stress,,handler,live
 holidayseasonlen_force,ForceHolidaySeasonLenHandlers,Live,"none (forced repro, test set-up): EA's OnHolidayDone on the holiday manager (this season's holiday ran), mCurrentSeason = current season",stress,,handler,none
+groupstudyseats_force,ForceUniWeekHandlers,Live,"none (forced repro, test set-up): two NPCs and a dining table without chairs",stress,,handler,none
+studytonekeep_force,ForceUniWeekHandlers,Live,"none (forced repro, test set-up): an NPC who counts as a student and has a textbook",stress,,handler,none
+traitkeepneeds_force,ForceUniWeekHandlers,Live,"none (forced repro, test set-up): an NPC with an empty stomach",stress,,handler,none
+gradefreezekeep_force,ForceUniWeekHandlers,Live,"none (forced repro, test set-up): an NPC who counts as a student whose grade no longer falls",stress,,handler,none
+bookgnome_force,ForceUniWeekHandlers,Live,"none (forced repro, test set-up): an NPC who counts as a student, with a textbook and a graduation gnome in the pocket",stress,,handler,none
+gradestudy_force,ForceUniWeekHandlers,Live,"none (forced repro, test set-up): an NPC at home who counts as a student with an F and has a textbook",stress,,handler,none
