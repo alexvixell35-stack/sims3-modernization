@@ -308257,8 +308257,12 @@
     ],
     "regexCases": {
       "\"played\":true": {
-        "match": ["{\"undone\":true,\"played\":true}"],
-        "noMatch": ["{\"undone\":true,\"played\":false}"]
+        "match": [
+          "{\"undone\":true,\"played\":true}"
+        ],
+        "noMatch": [
+          "{\"undone\":true,\"played\":false}"
+        ]
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
@@ -389054,7 +389058,7 @@
     "id": "cavecancel-force",
     "bug": "UnderwaterCave: the partner clicked away in the act swims off while the act goes on (docs/12299)",
     "fix": "ts3fixes WoohooEnd.cs: cavecancel (default on, EA bug fix), docs/12299",
-    "save": "menu",
+    "save": "any world (new game of its own world, loaded by the job)",
     "note": "Setup: a new Isla Paradiso game (Island Paradise). The cave must already be in that world, on a dive lot; without one the setup step stops with \"no free underwater cave on a dive lot\" and there is no result. Nothing stands in for the cave. Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116466 up). on: 'verdict: FIXED' (fixed 116467 up). errors 116468 = 0.",
     "switches": [
@@ -389137,23 +389141,6 @@
     },
     "steps": [
       {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "auto_dialog",
-          "args": {
-            "accept": true
-          },
-          "all": [
-            {
-              "path": "title"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 330
-        },
-        "note": "accept Mod Scripts Found at the main menu"
-      },
-      {
         "cmd": "dialog_expect",
         "args": {
           "seconds": 1800,
@@ -389161,51 +389148,6 @@
           "all_seconds": 1800
         },
         "note": "the autopilot accepts new-game dialogs"
-      },
-      {
-        "cmd": "load_world",
-        "timeoutS": 900,
-        "args": {
-          "file": "IslaParadiso.world",
-          "state": "PlayFlow"
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "controller",
-              "equals": true
-            },
-            {
-              "path": "model_ready",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "new Isla Paradiso game: the two need a dive lot with a cave"
-      },
-      {
-        "cmd": "picker_play",
-        "args": {},
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            },
-            {
-              "path": "target_active",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
       },
       {
         "cmd": "patches",
@@ -389371,7 +389313,7 @@
     "id": "cavebusy-force",
     "bug": "UnderwaterCave: the asking Sim's own use of the cave throws out the waiting order of his partner (docs/12299)",
     "fix": "ts3fixes WoohooEnd.cs: cavebusy (default on, EA bug fix), docs/12299",
-    "save": "menu",
+    "save": "any world (new game of its own world, loaded by the job)",
     "note": "Setup: a new Isla Paradiso game (Island Paradise). The cave must already be in that world, on a dive lot; without one the setup step stops with \"no free underwater cave on a dive lot\" and there is no result. Nothing stands in for the cave. 25 m of swimming as the partner's first order is our own number. Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116469 up). on: 'verdict: FIXED' (fixed 116470 up). errors 116471 = 0.",
     "switches": [
@@ -389454,23 +389396,6 @@
     },
     "steps": [
       {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "auto_dialog",
-          "args": {
-            "accept": true
-          },
-          "all": [
-            {
-              "path": "title"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 330
-        },
-        "note": "accept Mod Scripts Found at the main menu"
-      },
-      {
         "cmd": "dialog_expect",
         "args": {
           "seconds": 1800,
@@ -389478,51 +389403,6 @@
           "all_seconds": 1800
         },
         "note": "the autopilot accepts new-game dialogs"
-      },
-      {
-        "cmd": "load_world",
-        "timeoutS": 900,
-        "args": {
-          "file": "IslaParadiso.world",
-          "state": "PlayFlow"
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "controller",
-              "equals": true
-            },
-            {
-              "path": "model_ready",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "new Isla Paradiso game: the two need a dive lot with a cave"
-      },
-      {
-        "cmd": "picker_play",
-        "args": {},
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            },
-            {
-              "path": "target_active",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
       },
       {
         "cmd": "patches",
@@ -420823,7 +420703,7 @@
     "id": "classtoolate-force",
     "bug": "A Sim still on the way when his class or exam ends goes on to an empty building, and the class counts as attended (docs/8500)",
     "fix": "ts3fixes TermFixes.cs: classtoolate (default on, EA bug fix), docs/8500",
-    "save": "menu",
+    "save": "any world (new game of its own world, loaded by the job)",
     "note": "Forced: the term is EA's own enrolment, but made in the home world; the class and the exam are EA's own orders for the rabbit hole farthest away, and the day of the exams is set for each case and put back. The end hour is called by hand while the Sim is on his way, so nobody waits hours for it; then the watcher looks for 5 sim minutes. The switch examskipped stays at its default (on) in both arms. No result if the Sim is inside before the end hour or never sets out. Needs University Life. A new Sunset Valley game, first family; a test Sim of our own joins it for the test and leaves afterwards. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116630 up). on: 'verdict: FIXED' (fixed 116631 up). errors 116632 = 0.",
     "switches": [
@@ -420906,23 +420786,6 @@
     },
     "steps": [
       {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "auto_dialog",
-          "args": {
-            "accept": true
-          },
-          "all": [
-            {
-              "path": "title"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 330
-        },
-        "note": "accept Mod Scripts Found at the main menu"
-      },
-      {
         "cmd": "dialog_expect",
         "args": {
           "seconds": 1800,
@@ -420930,51 +420793,6 @@
           "all_seconds": 1800
         },
         "note": "the autopilot accepts new-game dialogs"
-      },
-      {
-        "cmd": "load_world",
-        "timeoutS": 900,
-        "args": {
-          "file": "Sunset Valley.world",
-          "state": "PlayFlow"
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "controller",
-              "equals": true
-            },
-            {
-              "path": "model_ready",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "new Sunset Valley game"
-      },
-      {
-        "cmd": "picker_play",
-        "args": {},
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            },
-            {
-              "path": "target_active",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
       },
       {
         "cmd": "patches",
@@ -445494,7 +445312,7 @@
     "id": "examcheatfreeze-force",
     "bug": "A Sim caught cheating in his last exam of the term still loses grade afterwards; after any other last exam the grade stands still (docs/12307)",
     "fix": "ts3fixes UniEnd.cs: examcheatfreeze (default on, EA bug fix), docs/12307",
-    "save": "menu",
+    "save": "any world (new game of its own world, loaded by the job)",
     "note": "Forced: the term is EA's own enrolment, but made in the home world, not in the university town. The hour of the exam, the day of the exams and the days of the course are set for the one call and put back at once. Then the course is ended the way EA ends it when a cheat is caught. Two controls must stay as EA has them: another exam still to come today, and a day without exams. Needs University Life. A new Sunset Valley game, first family; a test Sim of our own joins it for the test and leaves afterwards. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116603 up). on: 'verdict: FIXED' (fixed 116604 up). errors 116605 = 0.",
     "switches": [
@@ -445575,23 +445393,6 @@
     },
     "steps": [
       {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "auto_dialog",
-          "args": {
-            "accept": true
-          },
-          "all": [
-            {
-              "path": "title"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 330
-        },
-        "note": "accept Mod Scripts Found at the main menu"
-      },
-      {
         "cmd": "dialog_expect",
         "args": {
           "seconds": 1800,
@@ -445599,51 +445400,6 @@
           "all_seconds": 1800
         },
         "note": "the autopilot accepts new-game dialogs"
-      },
-      {
-        "cmd": "load_world",
-        "timeoutS": 900,
-        "args": {
-          "file": "Sunset Valley.world",
-          "state": "PlayFlow"
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "controller",
-              "equals": true
-            },
-            {
-              "path": "model_ready",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "new Sunset Valley game"
-      },
-      {
-        "cmd": "picker_play",
-        "args": {},
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            },
-            {
-              "path": "target_active",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
       },
       {
         "cmd": "patches",
@@ -445766,7 +445522,7 @@
     "id": "termdonefee-force",
     "bug": "A Sim who leaves university after his term was already counted has to pay his scholarship back (docs/12307)",
     "fix": "ts3fixes UniEnd.cs: termdonefee (default on, EA bug fix), docs/12307",
-    "save": "menu",
+    "save": "any world (new game of its own world, loaded by the job)",
     "note": "Forced: the term is EA's own enrolment, but made in the home world, not in the university town. The full scholarship is set for the one call and put back at once, and so is the household's money. The Sim is sent away by EA's own drop-out call, first in a running term (control: EA takes the money back, that must stay) and then without a term. Needs University Life. A new Sunset Valley game, first family; a test Sim of our own joins it for the test and leaves afterwards. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116606 up). on: 'verdict: FIXED' (fixed 116607 up). errors 116608 = 0.",
     "switches": [
@@ -445847,23 +445603,6 @@
     },
     "steps": [
       {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "auto_dialog",
-          "args": {
-            "accept": true
-          },
-          "all": [
-            {
-              "path": "title"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 330
-        },
-        "note": "accept Mod Scripts Found at the main menu"
-      },
-      {
         "cmd": "dialog_expect",
         "args": {
           "seconds": 1800,
@@ -445871,51 +445610,6 @@
           "all_seconds": 1800
         },
         "note": "the autopilot accepts new-game dialogs"
-      },
-      {
-        "cmd": "load_world",
-        "timeoutS": 900,
-        "args": {
-          "file": "Sunset Valley.world",
-          "state": "PlayFlow"
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "controller",
-              "equals": true
-            },
-            {
-              "path": "model_ready",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "new Sunset Valley game"
-      },
-      {
-        "cmd": "picker_play",
-        "args": {},
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            },
-            {
-              "path": "target_active",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
       },
       {
         "cmd": "patches",
@@ -446038,7 +445732,7 @@
     "id": "dropoutfail-force",
     "bug": "A Sim who drops out of university stays in the university town for good when the way to the moving van fails (docs/12307)",
     "fix": "ts3fixes UniEnd.cs: dropoutfail (default on, EA bug fix), docs/12307",
-    "save": "menu",
+    "save": "any world (new game of its own world, loaded by the job)",
     "note": "Real trip to the university town, made without the moving van. Two test Sims of our own join the first family of a new Sunset Valley game and enrol. One drops out while the term of the other runs, so only she leaves and the game stays in the town. Forced: EA's order to walk to the moving van is made by hand with a meeting point outside the world, so the way must fail. The game is saved as Repro-h1223-dropoutfail before the trip and the trip starts only when that file is the current one, because a trip writes into the current file; the scratch save is deleted at the end and after a failure. The off arm has to be first: after the on arm she is gone. Needs University Life. Not tried yet: that EA's order comes back as failed for this meeting point, that a single early departure works for a test Sim, and that both arrive with bodies. Not covered: going home without the walk, the wait for a player's order or a death, a loaded save. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116609 up). on: 'verdict: FIXED' (fixed 116610 up). errors 116611 = 0.",
     "switches": [
@@ -446150,23 +445844,6 @@
     },
     "steps": [
       {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "auto_dialog",
-          "args": {
-            "accept": true
-          },
-          "all": [
-            {
-              "path": "title"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 330
-        },
-        "note": "accept Mod Scripts Found at the main menu"
-      },
-      {
         "cmd": "dialog_expect",
         "args": {
           "seconds": 1800,
@@ -446174,51 +445851,6 @@
           "all_seconds": 1800
         },
         "note": "the autopilot accepts new-game dialogs"
-      },
-      {
-        "cmd": "load_world",
-        "timeoutS": 900,
-        "args": {
-          "file": "Sunset Valley.world",
-          "state": "PlayFlow"
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "controller",
-              "equals": true
-            },
-            {
-              "path": "model_ready",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "new Sunset Valley game"
-      },
-      {
-        "cmd": "picker_play",
-        "args": {},
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            },
-            {
-              "path": "target_active",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
       },
       {
         "cmd": "delete_scratch",
