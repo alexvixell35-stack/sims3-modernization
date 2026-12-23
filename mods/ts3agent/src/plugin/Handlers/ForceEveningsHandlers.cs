@@ -118,7 +118,7 @@ namespace Ts3Agent
 
         static void FevnBath()
         {
-            sFevnSim.Motives.SetValue(CommodityKind.Fun, -80f);
+            sFevnSim.Motives.SetValue(CommodityKind.Fun, -95f);
             sFevnSim.Motives.SetValue(CommodityKind.Hygiene, 90f);
             sFevnSim.Motives.SetMax(CommodityKind.Energy); sFevnSim.Motives.SetMax(CommodityKind.Bladder); sFevnSim.Motives.SetMax(CommodityKind.Hunger);
             sFevnBath = Bathtub.TakeBath.Singleton.CreateInstance(sFevnTub, sFevnSim, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);

@@ -270887,7 +270887,7 @@
     "bug": "Bathtub.TakeBath.Run gives an own-choice bath the rank of a player order and lets it last until Fun is back at 0; a clean Sim stays in the tub while work or an order waits (docs/12272)",
     "fix": "ts3fixes Evenings.cs: bathwaiting (default on, better choice), docs/12272",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a bored Sim takes a bath by himself, then the player clicks something. An NPC with Fun -80 and Hygiene 90 at a tub placed near the player's Sim; the order is a second bath. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a bored Sim takes a bath by himself, then the player clicks something. An NPC with Fun -95 and Hygiene 90 at a tub placed near the player's Sim; the order is a second bath. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115796 up). on: 'verdict: FIXED' (fixed 115797 up). errors 115798 = 0.",
     "switches": [
       "bathwaiting"
@@ -270924,7 +270924,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 50,
+        "waitS": 30,
         "note": "off arm: he takes a bath by himself, clean after a few minutes, Fun low"
       },
       {
@@ -270932,7 +270932,7 @@
         "args": {
           "op": "order"
         },
-        "waitS": 20,
+        "waitS": 30,
         "note": "off arm: he is clean and gets an order"
       },
       {
@@ -270984,7 +270984,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 50,
+        "waitS": 30,
         "note": "on arm: he takes a bath by himself, clean after a few minutes, Fun low"
       },
       {
@@ -270992,7 +270992,7 @@
         "args": {
           "op": "order"
         },
-        "waitS": 20,
+        "waitS": 30,
         "note": "on arm: he is clean and gets an order"
       },
       {
