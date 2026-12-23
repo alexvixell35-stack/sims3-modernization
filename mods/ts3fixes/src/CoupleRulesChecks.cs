@@ -5,14 +5,14 @@ namespace Ts3Fixes
     {
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
         // (also to ts3native.log for the queue's logRequire)
-        public static object LonerspouseCheck(string what) { return CprCheck("lonerspouse", what, kCprLoner); }
-        public static object SpousetopicCheck(string what) { return CprCheck("spousetopic", what, kCprTopic); }
-        public static object CouplesarefriendsCheck(string what) { return CprCheck("couplesarefriends", what, kCprFriend); }
-        public static object BetrayedchaseCheck(string what) { return CprCheck("betrayedchase", what, kCprChase); }
-        public static object JealouswallsCheck(string what) { return CprCheck("jealouswalls", what, kCprWalls); }
+        public static object LonerspouseCheck(string what) { return CprqCheck("lonerspouse", what, kCprqLoner); }
+        public static object SpousetopicCheck(string what) { return CprqCheck("spousetopic", what, kCprqTopic); }
+        public static object CouplesarefriendsCheck(string what) { return CprqCheck("couplesarefriends", what, kCprqFriend); }
+        public static object BetrayedchaseCheck(string what) { return CprqCheck("betrayedchase", what, kCprqChase); }
+        public static object JealouswallsCheck(string what) { return CprqCheck("jealouswalls", what, kCprqWalls); }
 
         // would / fixed / errors are three slots in a row
-        static object CprCheck(string sw, string what, int would)
+        static object CprqCheck(string sw, string what, int would)
         {
             int[] c = PatchCounters();
             bool on = ShortcutOn(sw);
@@ -24,7 +24,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = CprNotice(true, false) && CprNotice(false, true) && !CprNotice(false, false) && CprSwitch(kCprLoner) == "lonerspouse" && CprSwitch(kCprTopic) == "spousetopic" && CprSwitch(kCprFriend) == "couplesarefriends";
+            bool rows = CprqNotice(true, false) && CprqNotice(false, true) && !CprqNotice(false, false) && CprqSwitch(kCprqLoner) == "lonerspouse" && CprqSwitch(kCprqTopic) == "spousetopic" && CprqSwitch(kCprqFriend) == "couplesarefriends";
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
