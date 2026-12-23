@@ -141,7 +141,12 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 sFtntBase = (int[])c.Clone(); sFtntWhat = null;
-                if (part == 0) FtntGive(FtntWayOut.Singleton, FtntEmptyLot(), sFtntSims[0], InteractionPriorityLevel.UserDirected);
+                if (part == 0)
+                {
+                    FtntGive(FtntWayOut.Singleton, FtntEmptyLot(), sFtntSims[0], InteractionPriorityLevel.UserDirected);
+                    // it must already run when the adult comes: the queue clears the exit reasons before it starts an order
+                    sFtntOrder = FtntGive(FtntStay.Singleton, sFtntSims[0], sFtntSims[0], InteractionPriorityLevel.UserDirected);
+                }
                 else if (part == 1) FtntWalk();
                 else if (part == 2) FtntCurfew();
                 else FtntCar();
@@ -221,7 +226,9 @@ namespace Ts3Agent
             Sim teen = sFtntSims[0], adult = sFtntSims[1];
             if (teen.LotCurrent != teen.LotHome) throw new McpException("setup: the teen has left the home lot");
             if (teen.InteractionQueue.GetCurrentInteraction() is FtntWayOut) throw new McpException("setup: the way out is not over yet");
-            sFtntOrder = FtntGive(FtntStay.Singleton, teen, teen, InteractionPriorityLevel.UserDirected);
+            bool watched = FtntField(teen, "mSneakOutBroadcaster") != null;
+            if (!watched && ModOn("sneakcaughtlate") != true) throw new McpException("setup: the watch is over before the adult comes: another adult of the household has caught the teen");
+            if (sFtntOrder == null || teen.InteractionQueue.RunningInteraction != sFtntOrder) throw new McpException("setup: the teen's other order does not run yet");
             FtntTo(adult, teen.Position);
             if (!Punishment.IsSimValidPunisher(adult)) throw new McpException("setup: the adult cannot scold (asleep or not of the household)");
         }
@@ -249,7 +256,10 @@ namespace Ts3Agent
             teen.Punishment = null;
             bool afterSwitch = teen.SimRoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.Sneak);
             teen.SimRoutingComponent.ClearWalkStyle(Sim.WalkStyle.Sneak);
+            // Cleanup has also taken the Grounded moodlet away
+            teen.BuffManager.AddElement(BuffNames.Grounded, Origin.FromBeingGrounded);
             Punishment.PunishmentPreRun(teen, way);
+            if (!teen.SimRoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.Sneak)) throw new McpException("setup: the teen does not sneak a second time");
             Punishment.PunishmentPreRun(teen, way);
             Punishment.PunishmentPostRun(teen);
             Punishment.PunishmentPostRun(teen);

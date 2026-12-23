@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 5,
-        "note": "off arm: the teen is ordered off the lot and the way fails"
+        "note": "off arm: the teen is ordered off the lot, the way fails, and the next order starts"
       },
       {
         "cmd": "sneakcaughtlate_force",
@@ -270729,7 +270729,7 @@
           "op": "meet"
         },
         "waitS": 25,
-        "note": "off arm: the teen gets another order and the adult comes by"
+        "note": "off arm: the adult comes by while the next order runs"
       },
       {
         "cmd": "sneakcaughtlate_force",
@@ -270781,7 +270781,7 @@
           "op": "trigger"
         },
         "waitS": 5,
-        "note": "on arm: the teen is ordered off the lot and the way fails"
+        "note": "on arm: the teen is ordered off the lot, the way fails, and the next order starts"
       },
       {
         "cmd": "sneakcaughtlate_force",
@@ -270789,7 +270789,7 @@
           "op": "meet"
         },
         "waitS": 25,
-        "note": "on arm: the teen gets another order and the adult comes by"
+        "note": "on arm: the adult comes by while the next order runs"
       },
       {
         "cmd": "sneakcaughtlate_force",
