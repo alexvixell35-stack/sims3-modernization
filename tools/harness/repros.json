@@ -270679,6 +270679,658 @@
     ]
   },
   {
+    "id": "move-applyfail-bp",
+    "bug": "PR #1090 review: when GameplayMovingModel.Apply throws, moveapplyguard closes the dialogs but the move is half done (household moved in on paper, funds changed, nobody sent there); the player or autosave could save that state for good",
+    "fix": "ts3fixes moveapplyguard save block (MoveApplyGuard.cs, docs/2022 §7): a caught exception sets a not-saved flag; Gameflow.IsSaveDisabled refuses every save, EA's four trip tests refuse every trip, the player is told once, the world unload clears it",
+    "save": "Baseline-BP",
+    "switches": [
+      "moveapplyguard",
+      "moveoutfitskip"
+    ],
+    "note": "Forced failure: MoveApplyGuardArmThrow swaps a test hook onto MovingSituation.MoveAllActiveSimsToActiveLot that throws once; in a sell-home move (kind house moves every Sim) that is Apply's last step. The scratch save name Verify-Scratch never overwrites the Baseline save.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "before: no block, trips allowed; note home= and funds for the reload check",
+        "mustMatch": "failed=False .*savetext=\\("
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardArmThrow"
+        },
+        "note": "test only: the next MoveAllActiveSimsToActiveLot throws once",
+        "mustMatch": "test throw armed"
+      },
+      {
+        "cmd": "move_active_household",
+        "args": {
+          "kind": "house"
+        },
+        "waitS": 1,
+        "note": "sell-home move with the throw armed; done once Apply returned",
+        "until": {
+          "cmd": "move_active_household_status",
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "move_active_household_status",
+        "note": "records the driver's view only: its read of the guard's catch (state threw) saw it in mag-1219a but not in mag-1219b to d, cause not found; step 8 (MoveApplyGuardCheck) decides"
+      },
+      {
+        "cmd": "pending_dialogs",
+        "note": "records the modal window, if any, with its text (the status answer is cut before its modal field in the log)"
+      },
+      {
+        "cmd": "game_state",
+        "note": "no modal window left open: the guard closed the dialogs (a few frames allowed)",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "modal",
+              "equals": false
+            }
+          ],
+          "everyS": 1,
+          "maxS": 30
+        }
+      },
+      {
+        "cmd": "pending_dialogs",
+        "note": "no modal window after the wait",
+        "mustMatch": "\"open\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "the guard caught the test throw and set the flag. caught=0 here means the late test swap did not take (once in 5 runs, mag-1219e): rerun",
+        "mustMatch": "caught=1 .*failed=True .*last=.*one-time throw"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "trip greyed out with the notice",
+        "mustMatch": "vacation=False \\(The move failed part way"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Verify-Scratch"
+        },
+        "waitS": 20,
+        "note": "a save attempt (EA's OptionsModel.SaveGame, the path of the save button, autosave and save-and-quit)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "the save was refused by IsSaveDisabled",
+        "mustMatch": "saves-refused=1 "
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Baseline-BP.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Baseline-BP.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "reload the last save (EA's in-game load path): the world unload must clear the block"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "after the reload: block cleared, trips allowed; home= and funds must equal the first check",
+        "mustMatch": "failed=False"
+      },
+      {
+        "cmd": "move_active_household",
+        "args": {
+          "kind": "house"
+        },
+        "waitS": 1,
+        "note": "a normal sell-home move after the reload (the test hook is swapped in but unarmed: EA's method runs)",
+        "until": {
+          "cmd": "move_active_household_status",
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "move_active_household_status",
+        "note": "the normal move applied",
+        "mustMatch": "\"state\":\"applied\""
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Verify-Scratch"
+        },
+        "waitS": 30,
+        "note": "saving works after a normal move"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "no further refusal: the save went through",
+        "mustMatch": "saves-refused=1 "
+      },
+      {
+        "cmd": "game_state",
+        "note": "the scratch save is the loaded file now",
+        "mustMatch": "Verify-Scratch"
+      }
+    ],
+    "expect": "step 2 test throw armed; steps 5-7 no modal window open after the move; step 8 caught=1 failed=True with the one-time throw as last; step 9 vacation=False with the notice as tooltip; step 11 saves-refused=1; step 13 after the reload failed=False, home and funds as in step 1; the normal move applies and its save goes through (step 17 saves-refused still 1, step 18 game_state load_file Verify-Scratch)"
+  },
+  {
+    "id": "move-reload-bp",
+    "bug": "control for move-applyfail-bp: script errors seen after its in-session reload + normal move (mag-1219c: Lot.CanSimTreatAsHome NRE during the move, PlumbBob.ParentTo NRE in an NRaas reset during the save); not seen in a fresh-session move (move-apartment-bp)",
+    "fix": "none (control): the same reload + normal move + save with no forced failure before it",
+    "save": "Baseline-BP",
+    "switches": [],
+    "note": "Forced failure: MoveApplyGuardArmThrow swaps a test hook onto MovingSituation.MoveAllActiveSimsToActiveLot that throws once; in a sell-home move (kind house moves every Sim) that is Apply's last step. The scratch save name Verify-Scratch never overwrites the Baseline save.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "before: nothing caught",
+        "mustMatch": "caught=0 .*failed=False"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Baseline-BP.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Baseline-BP.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "reload the last save (EA's in-game load path): the world unload must clear the block"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "after the reload: block cleared, trips allowed; home= and funds must equal the first check",
+        "mustMatch": "failed=False"
+      },
+      {
+        "cmd": "move_active_household",
+        "args": {
+          "kind": "house"
+        },
+        "waitS": 1,
+        "note": "a normal sell-home move after the reload (the test hook is swapped in but unarmed: EA's method runs)",
+        "until": {
+          "cmd": "move_active_household_status",
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "move_active_household_status",
+        "note": "the normal move applied",
+        "mustMatch": "\"state\":\"applied\""
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Verify-Scratch"
+        },
+        "waitS": 30,
+        "note": "saving works after a normal move"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "no further refusal: the save went through",
+        "mustMatch": "saves-refused=0 "
+      },
+      {
+        "cmd": "game_state",
+        "note": "the scratch save is the loaded file now",
+        "mustMatch": "Verify-Scratch"
+      }
+    ],
+    "expect": "same as move-applyfail-bp after its reload: failed=False, the normal move applies and its save goes through; compare the job ScriptError files with move-applyfail-bp's"
+  },
+  {
+    "id": "moveapplyguard-force",
+    "bug": "docs/2022: MoveDialog.DialogTask calls GameplayMovingModel.Apply with no try, OneShotFunctionTask.Simulate swallows every exception, and Apply closes its ProgressDialog only in its last statement: one exception inside Apply leaves 'Processing' modal for good (the 'freeze after moving' report)",
+    "fix": "ts3fixes MoveApplyGuard.cs: moveapplyguard (default on, no household variant: a guard), docs/2022",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim of an NPC household)",
+    "note": "Case trace: GameplayMovingModel.Apply opens ProgressDialog.Show(Processing) as its second statement and calls ProgressDialog.Close only as its last; there is no try/finally in Apply, in MoveDialog.DialogTask, or anywhere up to OneShotFunctionTask.Simulate, which catches and drops the exception, so nothing else closes the dialog. The force step makes EA's GameplayMovingModel for an NPC Sim, clears its mSourceHousehold by reflection and runs EA's Apply in a task: it throws at mSourceHousehold.LotHome right after Show and before any change to the world. Off: the exception leaves Apply and ProgressDialog stays open (would 22000); on: the guard catches it, logs it and closes the dialog (fixed 22001). The read step closes the dialog, clears the guard's save block and drops the model. The guard writes one EA script error file for the caught throw (scriptErrorsMax 1). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22000 up; on fixed 22001 up; errors 22002 = 0.",
+    "switches": [
+      "moveapplyguard"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveapplyguard": false
+        },
+        "mustMatch": "\"moveapplyguard\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moveapplyguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "moveapplyguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "moveapplyguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveapplyguard": true
+        },
+        "mustMatch": "\"moveapplyguard\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moveapplyguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "moveapplyguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "moveapplyguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveapplyguard": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moveapplyguard": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"moveapplyguard force (switch off): EA's GameplayMovingModel.Apply for Ann Lee's household model with no source household: threw NullReferenceException to its caller, ProgressDialog still open; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22000\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"moveapplyguard force (switch on): EA's GameplayMovingModel.Apply for Ann Lee's household model with no source household: returned, ProgressDialog closed; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22000\":0}",
+          "{\"line\":\"moveapplyguard force (switch off): EA's GameplayMovingModel.Apply for Ann Lee's household model with no source household: returned, ProgressDialog still open; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_22000\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"moveapplyguard force (switch on): EA's GameplayMovingModel.Apply for Ann Lee's household model with no source household: returned, ProgressDialog closed; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22000\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"moveapplyguard force (switch off): EA's GameplayMovingModel.Apply for Ann Lee's household model with no source household: threw NullReferenceException to its caller, ProgressDialog still open; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22000\":1}",
+          "{\"line\":\"moveapplyguard force (switch on): EA's GameplayMovingModel.Apply for Ann Lee's household model with no source household: returned, ProgressDialog still open; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_22000\":0}"
+        ]
+      },
+      "\"moveapplyguard\":false": {
+        "match": [
+          "{\"moveapplyguard\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moveapplyguard\":true}"
+        ]
+      },
+      "\"moveapplyguard\":true": {
+        "match": [
+          "{\"moveapplyguard\":true}"
+        ],
+        "noMatch": [
+          "{\"moveapplyguard\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moveapplyguard result (switch off): would 22000=1, fixed 22001=0, errors 22002=0, saves refused 22003=0, trips refused 22004=0"
+        ],
+        "noMatch": [
+          "moveapplyguard result (switch on): would 22000=1, fixed 22001=1, errors 22002=0, saves refused 22003=0, trips refused 22004=0",
+          "moveapplyguard result (switch off): would 22000=0, fixed 22001=0, errors 22002=0, saves refused 22003=0, trips refused 22004=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moveapplyguard result (switch on): would 22000=1, fixed 22001=1, errors 22002=0, saves refused 22003=0, trips refused 22004=0"
+        ],
+        "noMatch": [
+          "moveapplyguard result (switch off): would 22000=1, fixed 22001=0, errors 22002=0, saves refused 22003=0, trips refused 22004=0",
+          "moveapplyguard result (switch on): would 22000=1, fixed 22001=1, errors 22002=2, saves refused 22003=0, trips refused 22004=0",
+          "moveapplyguard result (switch on): would 22000=1, fixed 22001=0, errors 22002=0, saves refused 22003=0, trips refused 22004=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moveoutfitskip-force",
+    "bug": "docs/2022 3a: during GameplayMovingModel.Apply, Household.AddSims calls Sim.PushSwitchToOutfitInteraction for each moving Sim; for a Sim with no InteractionQueue EA's InteractionInstance.Hidden setter throws in FireQueueChanged and AddSims stops half way (fall-1213a)",
+    "fix": "ts3fixes MoveApplyGuard.cs: moveoutfitskip (default on, no household variant: a guard), docs/2022",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim of an NPC household)",
+    "note": "Case trace: Sim.PushSwitchToOutfitInteraction(Force, Everyday) creates SwitchToOutfit and sets Hidden = true; the Hidden setter calls InstanceActor?.InteractionQueue.FireQueueChanged() (null-conditional on the actor only), so a Sim with no queue throws NullReferenceException; EA's push has no other path and AddSims no try. The force step, for one synchronous call, sets an NPC's mInteractionQueue to null (the moving Sim seen in fall-1213a) and the guard's 'Apply runs' depth to 1, then calls EA's push as AddSims does; both are put back at once. Off: EA's push throws (would 22005); on: the hook skips the push, no throw (fixed 22006). Built 2026-12-21 from code, not yet run in game. 12-21d: the NPC is taken on its own home lot first, and the trigger picks another one when the setup's Sim left the world or lost its queue since (p1221h on arm: Big Hartley had no queue 1 s after setup, a walker leaving).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22005 up; on fixed 22006 up; errors 22007 = 0.",
+    "switches": [
+      "moveoutfitskip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveoutfitskip": false
+        },
+        "mustMatch": "\"moveoutfitskip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moveoutfitskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "moveoutfitskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "moveoutfitskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck",
+          "args": [
+            "result-outfitskip"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveoutfitskip": true
+        },
+        "mustMatch": "\"moveoutfitskip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moveoutfitskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "moveoutfitskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "moveoutfitskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck",
+          "args": [
+            "result-outfitskip"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveoutfitskip": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moveoutfitskip": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"moveoutfitskip force (switch off): EA's Sim.PushSwitchToOutfitInteraction for Ann Lee with no InteractionQueue during a move's Apply: threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22005\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"moveoutfitskip force (switch on): EA's Sim.PushSwitchToOutfitInteraction for Ann Lee with no InteractionQueue during a move's Apply: returned; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22005\":0}",
+          "{\"line\":\"moveoutfitskip force (switch off): EA's Sim.PushSwitchToOutfitInteraction for Ann Lee with no InteractionQueue during a move's Apply: returned; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_22005\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"moveoutfitskip force (switch on): EA's Sim.PushSwitchToOutfitInteraction for Ann Lee with no InteractionQueue during a move's Apply: returned; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22005\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"moveoutfitskip force (switch off): EA's Sim.PushSwitchToOutfitInteraction for Ann Lee with no InteractionQueue during a move's Apply: threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22005\":1}",
+          "{\"line\":\"moveoutfitskip force (switch on): EA's Sim.PushSwitchToOutfitInteraction for Ann Lee with no InteractionQueue during a move's Apply: returned; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_22005\":0}"
+        ]
+      },
+      "\"moveoutfitskip\":false": {
+        "match": [
+          "{\"moveoutfitskip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moveoutfitskip\":true}"
+        ]
+      },
+      "\"moveoutfitskip\":true": {
+        "match": [
+          "{\"moveoutfitskip\":true}"
+        ],
+        "noMatch": [
+          "{\"moveoutfitskip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moveoutfitskip result (switch off): would 22005=1, fixed 22006=0, errors 22007=0"
+        ],
+        "noMatch": [
+          "moveoutfitskip result (switch on): would 22005=1, fixed 22006=1, errors 22007=0",
+          "moveoutfitskip result (switch off): would 22005=0, fixed 22006=0, errors 22007=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moveoutfitskip result (switch on): would 22005=1, fixed 22006=1, errors 22007=0"
+        ],
+        "noMatch": [
+          "moveoutfitskip result (switch off): would 22005=1, fixed 22006=0, errors 22007=0",
+          "moveoutfitskip result (switch on): would 22005=1, fixed 22006=1, errors 22007=2",
+          "moveoutfitskip result (switch on): would 22005=1, fixed 22006=0, errors 22007=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,657 +274515,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "move-applyfail-bp",
-    "bug": "PR #1090 review: when GameplayMovingModel.Apply throws, moveapplyguard closes the dialogs but the move is half done (household moved in on paper, funds changed, nobody sent there); the player or autosave could save that state for good",
-    "fix": "ts3fixes moveapplyguard save block (MoveApplyGuard.cs, docs/2022 §7): a caught exception sets a not-saved flag; Gameflow.IsSaveDisabled refuses every save, EA's four trip tests refuse every trip, the player is told once, the world unload clears it",
-    "save": "Baseline-BP",
-    "switches": [
-      "moveapplyguard",
-      "moveoutfitskip"
-    ],
-    "note": "Forced failure: MoveApplyGuardArmThrow swaps a test hook onto MovingSituation.MoveAllActiveSimsToActiveLot that throws once; in a sell-home move (kind house moves every Sim) that is Apply's last step. The scratch save name Verify-Scratch never overwrites the Baseline save.",
-    "steps": [
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
-        },
-        "note": "before: no block, trips allowed; note home= and funds for the reload check",
-        "mustMatch": "failed=False .*savetext=\\("
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardArmThrow"
-        },
-        "note": "test only: the next MoveAllActiveSimsToActiveLot throws once",
-        "mustMatch": "test throw armed"
-      },
-      {
-        "cmd": "move_active_household",
-        "args": {
-          "kind": "house"
-        },
-        "waitS": 1,
-        "note": "sell-home move with the throw armed; done once Apply returned",
-        "until": {
-          "cmd": "move_active_household_status",
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "move_active_household_status",
-        "note": "records the driver's view only: its read of the guard's catch (state threw) saw it in mag-1219a but not in mag-1219b to d, cause not found; step 8 (MoveApplyGuardCheck) decides"
-      },
-      {
-        "cmd": "pending_dialogs",
-        "note": "records the modal window, if any, with its text (the status answer is cut before its modal field in the log)"
-      },
-      {
-        "cmd": "game_state",
-        "note": "no modal window left open: the guard closed the dialogs (a few frames allowed)",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "modal",
-              "equals": false
-            }
-          ],
-          "everyS": 1,
-          "maxS": 30
-        }
-      },
-      {
-        "cmd": "pending_dialogs",
-        "note": "no modal window after the wait",
-        "mustMatch": "\"open\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
-        },
-        "note": "the guard caught the test throw and set the flag. caught=0 here means the late test swap did not take (once in 5 runs, mag-1219e): rerun",
-        "mustMatch": "caught=1 .*failed=True .*last=.*one-time throw"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
-        },
-        "note": "trip greyed out with the notice",
-        "mustMatch": "vacation=False \\(The move failed part way"
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "Verify-Scratch"
-        },
-        "waitS": 20,
-        "note": "a save attempt (EA's OptionsModel.SaveGame, the path of the save button, autosave and save-and-quit)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
-        },
-        "note": "the save was refused by IsSaveDisabled",
-        "mustMatch": "saves-refused=1 "
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "Baseline-BP.sims3",
-          "reload": true
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": true
-            },
-            {
-              "path": "load_file",
-              "equals": "Baseline-BP.sims3"
-            },
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "reload the last save (EA's in-game load path): the world unload must clear the block"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
-        },
-        "note": "after the reload: block cleared, trips allowed; home= and funds must equal the first check",
-        "mustMatch": "failed=False"
-      },
-      {
-        "cmd": "move_active_household",
-        "args": {
-          "kind": "house"
-        },
-        "waitS": 1,
-        "note": "a normal sell-home move after the reload (the test hook is swapped in but unarmed: EA's method runs)",
-        "until": {
-          "cmd": "move_active_household_status",
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "move_active_household_status",
-        "note": "the normal move applied",
-        "mustMatch": "\"state\":\"applied\""
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "Verify-Scratch"
-        },
-        "waitS": 30,
-        "note": "saving works after a normal move"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
-        },
-        "note": "no further refusal: the save went through",
-        "mustMatch": "saves-refused=1 "
-      },
-      {
-        "cmd": "game_state",
-        "note": "the scratch save is the loaded file now",
-        "mustMatch": "Verify-Scratch"
-      }
-    ],
-    "expect": "step 2 test throw armed; steps 5-7 no modal window open after the move; step 8 caught=1 failed=True with the one-time throw as last; step 9 vacation=False with the notice as tooltip; step 11 saves-refused=1; step 13 after the reload failed=False, home and funds as in step 1; the normal move applies and its save goes through (step 17 saves-refused still 1, step 18 game_state load_file Verify-Scratch)"
-  },
-  {
-    "id": "move-reload-bp",
-    "bug": "control for move-applyfail-bp: script errors seen after its in-session reload + normal move (mag-1219c: Lot.CanSimTreatAsHome NRE during the move, PlumbBob.ParentTo NRE in an NRaas reset during the save); not seen in a fresh-session move (move-apartment-bp)",
-    "fix": "none (control): the same reload + normal move + save with no forced failure before it",
-    "save": "Baseline-BP",
-    "switches": [],
-    "note": "Forced failure: MoveApplyGuardArmThrow swaps a test hook onto MovingSituation.MoveAllActiveSimsToActiveLot that throws once; in a sell-home move (kind house moves every Sim) that is Apply's last step. The scratch save name Verify-Scratch never overwrites the Baseline save.",
-    "steps": [
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
-        },
-        "note": "before: nothing caught",
-        "mustMatch": "caught=0 .*failed=False"
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "Baseline-BP.sims3",
-          "reload": true
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": true
-            },
-            {
-              "path": "load_file",
-              "equals": "Baseline-BP.sims3"
-            },
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "reload the last save (EA's in-game load path): the world unload must clear the block"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
-        },
-        "note": "after the reload: block cleared, trips allowed; home= and funds must equal the first check",
-        "mustMatch": "failed=False"
-      },
-      {
-        "cmd": "move_active_household",
-        "args": {
-          "kind": "house"
-        },
-        "waitS": 1,
-        "note": "a normal sell-home move after the reload (the test hook is swapped in but unarmed: EA's method runs)",
-        "until": {
-          "cmd": "move_active_household_status",
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "move_active_household_status",
-        "note": "the normal move applied",
-        "mustMatch": "\"state\":\"applied\""
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "Verify-Scratch"
-        },
-        "waitS": 30,
-        "note": "saving works after a normal move"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
-        },
-        "note": "no further refusal: the save went through",
-        "mustMatch": "saves-refused=0 "
-      },
-      {
-        "cmd": "game_state",
-        "note": "the scratch save is the loaded file now",
-        "mustMatch": "Verify-Scratch"
-      }
-    ],
-    "expect": "same as move-applyfail-bp after its reload: failed=False, the normal move applies and its save goes through; compare the job ScriptError files with move-applyfail-bp's"
-  },
-  {
-    "id": "moveapplyguard-force",
-    "bug": "docs/2022: MoveDialog.DialogTask calls GameplayMovingModel.Apply with no try, OneShotFunctionTask.Simulate swallows every exception, and Apply closes its ProgressDialog only in its last statement: one exception inside Apply leaves 'Processing' modal for good (the 'freeze after moving' report)",
-    "fix": "ts3fixes MoveApplyGuard.cs: moveapplyguard (default on, no household variant: a guard), docs/2022",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim of an NPC household)",
-    "note": "Case trace: GameplayMovingModel.Apply opens ProgressDialog.Show(Processing) as its second statement and calls ProgressDialog.Close only as its last; there is no try/finally in Apply, in MoveDialog.DialogTask, or anywhere up to OneShotFunctionTask.Simulate, which catches and drops the exception, so nothing else closes the dialog. The force step makes EA's GameplayMovingModel for an NPC Sim, clears its mSourceHousehold by reflection and runs EA's Apply in a task: it throws at mSourceHousehold.LotHome right after Show and before any change to the world. Off: the exception leaves Apply and ProgressDialog stays open (would 22000); on: the guard catches it, logs it and closes the dialog (fixed 22001). The read step closes the dialog, clears the guard's save block and drops the model. The guard writes one EA script error file for the caught throw (scriptErrorsMax 1). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22000 up; on fixed 22001 up; errors 22002 = 0.",
-    "switches": [
-      "moveapplyguard"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moveapplyguard": false
-        },
-        "mustMatch": "\"moveapplyguard\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "moveapplyguard_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: setup"
-      },
-      {
-        "cmd": "moveapplyguard_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "off arm: trigger"
-      },
-      {
-        "cmd": "moveapplyguard_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moveapplyguard": true
-        },
-        "mustMatch": "\"moveapplyguard\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "moveapplyguard_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: setup"
-      },
-      {
-        "cmd": "moveapplyguard_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "on arm: trigger"
-      },
-      {
-        "cmd": "moveapplyguard_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moveapplyguard": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "moveapplyguard": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"moveapplyguard force (switch off): EA's GameplayMovingModel.Apply for Ann Lee's household model with no source household: threw NullReferenceException to its caller, ProgressDialog still open; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22000\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"moveapplyguard force (switch on): EA's GameplayMovingModel.Apply for Ann Lee's household model with no source household: returned, ProgressDialog closed; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22000\":0}",
-          "{\"line\":\"moveapplyguard force (switch off): EA's GameplayMovingModel.Apply for Ann Lee's household model with no source household: returned, ProgressDialog still open; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_22000\":0}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"moveapplyguard force (switch on): EA's GameplayMovingModel.Apply for Ann Lee's household model with no source household: returned, ProgressDialog closed; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22000\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"moveapplyguard force (switch off): EA's GameplayMovingModel.Apply for Ann Lee's household model with no source household: threw NullReferenceException to its caller, ProgressDialog still open; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22000\":1}",
-          "{\"line\":\"moveapplyguard force (switch on): EA's GameplayMovingModel.Apply for Ann Lee's household model with no source household: returned, ProgressDialog still open; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_22000\":0}"
-        ]
-      },
-      "\"moveapplyguard\":false": {
-        "match": [
-          "{\"moveapplyguard\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"moveapplyguard\":true}"
-        ]
-      },
-      "\"moveapplyguard\":true": {
-        "match": [
-          "{\"moveapplyguard\":true}"
-        ],
-        "noMatch": [
-          "{\"moveapplyguard\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "moveapplyguard result (switch off): would 22000=1, fixed 22001=0, errors 22002=0, saves refused 22003=0, trips refused 22004=0"
-        ],
-        "noMatch": [
-          "moveapplyguard result (switch on): would 22000=1, fixed 22001=1, errors 22002=0, saves refused 22003=0, trips refused 22004=0",
-          "moveapplyguard result (switch off): would 22000=0, fixed 22001=0, errors 22002=0, saves refused 22003=0, trips refused 22004=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "moveapplyguard result (switch on): would 22000=1, fixed 22001=1, errors 22002=0, saves refused 22003=0, trips refused 22004=0"
-        ],
-        "noMatch": [
-          "moveapplyguard result (switch off): would 22000=1, fixed 22001=0, errors 22002=0, saves refused 22003=0, trips refused 22004=0",
-          "moveapplyguard result (switch on): would 22000=1, fixed 22001=1, errors 22002=2, saves refused 22003=0, trips refused 22004=0",
-          "moveapplyguard result (switch on): would 22000=1, fixed 22001=0, errors 22002=0, saves refused 22003=0, trips refused 22004=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "moveoutfitskip-force",
-    "bug": "docs/2022 3a: during GameplayMovingModel.Apply, Household.AddSims calls Sim.PushSwitchToOutfitInteraction for each moving Sim; for a Sim with no InteractionQueue EA's InteractionInstance.Hidden setter throws in FireQueueChanged and AddSims stops half way (fall-1213a)",
-    "fix": "ts3fixes MoveApplyGuard.cs: moveoutfitskip (default on, no household variant: a guard), docs/2022",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim of an NPC household)",
-    "note": "Case trace: Sim.PushSwitchToOutfitInteraction(Force, Everyday) creates SwitchToOutfit and sets Hidden = true; the Hidden setter calls InstanceActor?.InteractionQueue.FireQueueChanged() (null-conditional on the actor only), so a Sim with no queue throws NullReferenceException; EA's push has no other path and AddSims no try. The force step, for one synchronous call, sets an NPC's mInteractionQueue to null (the moving Sim seen in fall-1213a) and the guard's 'Apply runs' depth to 1, then calls EA's push as AddSims does; both are put back at once. Off: EA's push throws (would 22005); on: the hook skips the push, no throw (fixed 22006). Built 2026-12-21 from code, not yet run in game. 12-21d: the NPC is taken on its own home lot first, and the trigger picks another one when the setup's Sim left the world or lost its queue since (p1221h on arm: Big Hartley had no queue 1 s after setup, a walker leaving).",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22005 up; on fixed 22006 up; errors 22007 = 0.",
-    "switches": [
-      "moveoutfitskip"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moveoutfitskip": false
-        },
-        "mustMatch": "\"moveoutfitskip\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "moveoutfitskip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: setup"
-      },
-      {
-        "cmd": "moveoutfitskip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: trigger"
-      },
-      {
-        "cmd": "moveoutfitskip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck",
-          "args": [
-            "result-outfitskip"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moveoutfitskip": true
-        },
-        "mustMatch": "\"moveoutfitskip\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "moveoutfitskip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: setup"
-      },
-      {
-        "cmd": "moveoutfitskip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: trigger"
-      },
-      {
-        "cmd": "moveoutfitskip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck",
-          "args": [
-            "result-outfitskip"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moveoutfitskip": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "moveoutfitskip": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"moveoutfitskip force (switch off): EA's Sim.PushSwitchToOutfitInteraction for Ann Lee with no InteractionQueue during a move's Apply: threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22005\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"moveoutfitskip force (switch on): EA's Sim.PushSwitchToOutfitInteraction for Ann Lee with no InteractionQueue during a move's Apply: returned; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22005\":0}",
-          "{\"line\":\"moveoutfitskip force (switch off): EA's Sim.PushSwitchToOutfitInteraction for Ann Lee with no InteractionQueue during a move's Apply: returned; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_22005\":0}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"moveoutfitskip force (switch on): EA's Sim.PushSwitchToOutfitInteraction for Ann Lee with no InteractionQueue during a move's Apply: returned; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22005\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"moveoutfitskip force (switch off): EA's Sim.PushSwitchToOutfitInteraction for Ann Lee with no InteractionQueue during a move's Apply: threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22005\":1}",
-          "{\"line\":\"moveoutfitskip force (switch on): EA's Sim.PushSwitchToOutfitInteraction for Ann Lee with no InteractionQueue during a move's Apply: returned; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_22005\":0}"
-        ]
-      },
-      "\"moveoutfitskip\":false": {
-        "match": [
-          "{\"moveoutfitskip\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"moveoutfitskip\":true}"
-        ]
-      },
-      "\"moveoutfitskip\":true": {
-        "match": [
-          "{\"moveoutfitskip\":true}"
-        ],
-        "noMatch": [
-          "{\"moveoutfitskip\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "moveoutfitskip result (switch off): would 22005=1, fixed 22006=0, errors 22007=0"
-        ],
-        "noMatch": [
-          "moveoutfitskip result (switch on): would 22005=1, fixed 22006=1, errors 22007=0",
-          "moveoutfitskip result (switch off): would 22005=0, fixed 22006=0, errors 22007=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "moveoutfitskip result (switch on): would 22005=1, fixed 22006=1, errors 22007=0"
-        ],
-        "noMatch": [
-          "moveoutfitskip result (switch off): would 22005=1, fixed 22006=0, errors 22007=0",
-          "moveoutfitskip result (switch on): would 22005=1, fixed 22006=1, errors 22007=2",
-          "moveoutfitskip result (switch on): would 22005=1, fixed 22006=0, errors 22007=0"
-        ]
-      }
-    }
   }
 ]
