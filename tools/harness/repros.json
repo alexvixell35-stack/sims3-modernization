@@ -271293,9 +271293,9 @@
   {
     "id": "stolenputback-force",
     "bug": "the goods only go to the family inventory, up to ten pieces, and the player has to put each one back by hand (docs/12190)",
-    "fix": "ts3fixes HomeEmergency.cs: stolenputback (default off), docs/12190",
+    "fix": "ts3fixes HomeEmergency.cs: stolenputback (default on, proven in game (r22-new3e: off BROKEN, on FIXED)), docs/12190",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The burglar is caught after he took something. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The burglar is caught after he took something. Built 2026-12-22 from code, proven in game (r22-new3e: off BROKEN, on FIXED).",
     "expect": "off: 'verdict: BROKEN' (would 112209 up). on: 'verdict: FIXED' (fixed 112210 up). errors 112211 = 0.",
     "switches": [
       "stolenputback"
@@ -271417,7 +271417,7 @@
       {
         "cmd": "patches",
         "args": {
-          "stolenputback": false
+          "stolenputback": true
         },
         "note": "switch back to the default"
       }
@@ -271426,7 +271426,7 @@
       {
         "cmd": "patches",
         "args": {
-          "stolenputback": false
+          "stolenputback": true
         },
         "note": "switch back to the default"
       },

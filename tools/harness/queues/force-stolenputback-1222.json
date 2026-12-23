@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro stolenputback-force (2026-12-22): stolenputback off then on (runtime switch, default off, turned on at load for the job): both are taken the way the burglar does it and returned; then once more with the place on the table taken; off = BROKEN (would 112209), on = FIXED (fixed 112210). Built from code, not yet run in game.",
+  "note": "Forced repro stolenputback-force (2026-12-22): stolenputback off then on (runtime switch, default on): both are taken the way the burglar does it and returned; then once more with the place on the table taken; off = BROKEN (would 112209), on = FIXED (fixed 112210). Built from code, proven in game (r22-new3e: off BROKEN, on FIXED).",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-stolenputback",
-      "note": "[est 8 min] stolenputback off then on (runtime switch, default off, turned on at load for the job): both are taken the way the burglar does it and returned; then once more with the place on the table taken; off = BROKEN (would 112209), on = FIXED (fixed 112210).",
+      "note": "[est 8 min] stolenputback off then on (runtime switch, default on): both are taken the way the burglar does it and returned; then once more with the place on the table taken; off = BROKEN (would 112209), on = FIXED (fixed 112210).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -75,9 +75,7 @@
             "SKIP uaf check: x"
           ]
         }
-      },
-      "fixesPackage": "game-copy/ts3fixes.package.stolenputback",
-      "pinReason": "stolenputback is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kStolenputback"
+      }
     }
   ]
 }

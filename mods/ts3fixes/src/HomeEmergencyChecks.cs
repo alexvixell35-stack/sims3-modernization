@@ -24,7 +24,8 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = HemPartyChance(5f, 3f, 40f, true, 1f) == 40f && HemPartyChance(5f, 3f, 40f, false, 1f) == 15f && HemPartyChance(20f, 3f, 40f, true, 1f) == 60f;
+            bool rows = HemPartyChance(5f, 3f, 40f, true, 1f) == 40f && HemPartyChance(5f, 3f, 40f, false, 1f) == 15f && HemPartyChance(20f, 3f, 40f, true, 1f) == 60f
+                && HemInAir(1.45f, 1f) && !HemInAir(1f, 1f) && !HemInAir(1.19f, 1f) && !HemInAir(0.9f, 1f);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

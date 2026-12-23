@@ -2778,7 +2778,7 @@ namespace Ts3Fixes
                 case "partybreak": return Instantiator.kPartybreak;  // HomeEmergency.cs (docs/12190): at a juice kegger each object gets EA's 40 percent once, at its first use, ON (EA bug fix)
                 case "malepregsafe": return Instantiator.kMalepregsafe;  // HomeEmergency.cs (docs/12190): a man who carries an alien baby cannot be killed, like every other pregnant Sim, ON (EA bug fix)
                 case "stuffback": return Instantiator.kStuffback;  // HomeEmergency.cs (docs/12190): "Stuff Taken" goes when everything the burglar took is back, ON (EA bug fix)
-                case "stolenputback": return Instantiator.kStolenputback;  // HomeEmergency.cs (docs/12190): returned goods stand where they stood, when the place is still free, off
+                case "stolenputback": return Instantiator.kStolenputback;  // HomeEmergency.cs (docs/12190): returned goods stand where they stood, when the place is still free, on
                 case "puddlestep": return Instantiator.kPuddlestep;  // HomeEmergency.cs (docs/12190): a leak on a blocked tile tries each tile beside it from the right place, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)

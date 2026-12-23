@@ -1,12 +1,12 @@
 # 12190. When things go wrong at home (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/HomeEmergency.cs`, checks in `HomeEmergencyChecks.cs`. A swap is installed, with an
+Status: built from code, runs in game see Repros. Source `mods/ts3fixes/src/HomeEmergency.cs`, checks in `HomeEmergencyChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
 **What the 40 percent mean.** EA's comment says "% chance that each object may break while party is on". It does not say how often. "Once per party for each object, at its first use" is our reading of it. The other reading, 40 percent at every use, would still break nearly everything.
 
-**Numbers.** From the shipped tuning: 40 for the kegger, 3.0 for a wild party, 0.15 for a dormitory. Lucky and unlucky moodlets and the dormitory change the chance as before. The hunger value a pregnant Sim is put back to is EA's own. The only number of ours is 5 cm, for "the same spot" on a table.
+**Numbers.** From the shipped tuning: 40 for the kegger, 3.0 for a wild party, 0.15 for a dormitory. Lucky and unlucky moodlets and the dormitory change the chance as before. The hunger value a pregnant Sim is put back to is EA's own. Two numbers are ours: 5 cm, for "the same spot" on a table, and 20 cm, for "not on the floor" (`stolenputback`).
 
 **Two methods we already hook.** `RepairableComponent.UpdateBreakage` and `Motive.MotiveDistress` have a hook of ours from earlier releases. The new code is asked first there. Both hooks are installed whatever the switches say, so the new switches work with the default settings. The old bodies stay as `BreakHook_v036` and `DistressHook_v036`.
 
@@ -15,7 +15,7 @@ otherwise.
 | `partybreak` | on | 112200 / 112201 / 112202 | at a juice kegger each object gets EA's 40 percent once, at its first use |
 | `malepregsafe` | on | 112203 / 112204 / 112205 | a man who carries an alien baby cannot be killed, like every other pregnant Sim |
 | `stuffback` | on | 112206 / 112207 / 112208 | "Stuff Taken" goes when everything the burglar took is back |
-| `stolenputback` | off | 112209 / 112210 / 112211 | returned goods stand where they stood, when the place is still free |
+| `stolenputback` | on | 112209 / 112210 / 112211 | returned goods stand where they stood, when the place is still free |
 | `puddlestep` | on | 112212 / 112213 / 112214 | a leak on a blocked tile tries each tile beside it from the right place |
 
 112215-112229 are spare.
@@ -42,7 +42,7 @@ otherwise.
 
 - Cause: the goods only go to the family inventory, up to ten pieces, and the player has to put each one back by hand.
 - When: The burglar is caught after he took something.
-- Fix: a stolen object is only hidden and keeps its position. If the slot at that spot, or the floor, is free, it is shown there again; otherwise it goes to the family inventory as before. Off by default: whether the game's placement test refuses a table object whose table has gone is not proven, and it is a matter of taste.
+- Fix: a stolen object is only hidden and keeps its position. If the slot at that spot, or the floor, is free, it is shown there again; otherwise it goes to the family inventory as before. An object that stood on a table that is gone or has moved goes there too: without a free furniture place at its spot, nothing that hangs more than 20 cm above the floor is put back. The user of this fork decided on 2026-12-23 that the game should work this way, so it is ON by default. The player loses nothing: what finds no place is in the family inventory. The step for a missing table is newer than the run below and not tested in game.
 
 ## puddlestep
 
@@ -66,5 +66,7 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`stolenputback-force`: Run r22-new3e (2026-12-23) with the old default: off BROKEN, on FIXED.
 
 First run in game (2026-12-23): `stuffback-force` stopped with the switch on, because the moodlet went although one thing was missing. That was the test: it destroyed the thing in the same call, and `Destroy` drops the object only after the call, so the thing still counted as there and went into the family inventory. It is now destroyed in the setup. `stuffback` has no result with the switch on yet. `puddlestep-force`: the 23 fixed leaks shown with the switch off are from before it was switched off; the counters run from the load. The verdict counts from the trigger (fixed 0 off, 40 on).

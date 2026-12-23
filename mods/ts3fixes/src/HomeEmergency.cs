@@ -27,7 +27,7 @@ namespace Ts3Fixes
     //   partybreak     [112200-112202] ON   at a juice kegger EA's 40 percent is a chance, not a factor of 40
     //   malepregsafe   [112203-112205] ON   a man who carries an alien baby cannot be killed, like every other pregnant Sim
     //   stuffback      [112206-112208] ON   "Stuff Taken" goes when everything the burglar took is back
-    //   stolenputback  [112209-112211] OFF  returned goods stand where they stood when the place is still free
+    //   stolenputback  [112209-112211] ON   returned goods stand where they stood when the place is still free
     //   puddlestep     [112212-112214] ON   a leak beside a wall looks at each next tile from the right place
     public static partial class Fixes
     {
@@ -180,6 +180,10 @@ namespace Ts3Fixes
         // Harvested fruit goes without the moodlet and has no place of its own.
         static bool HemFruit(GameObject g) { return g is IHarvestable; }
 
+        // Too high to have stood on the floor: it stood on furniture that is gone or has moved, so it goes to the family inventory. 20 cm is our
+        // own number: over EA's platforms (19 cm), under any table.
+        internal static bool HemInAir(float y, float floor) { return y - floor > 0.2f; }
+
         // A hidden stolen object keeps its position (EA's "come and see" marks use it too). On furniture: the free slot at that spot.
         static bool HemPutBack(GameObject g, Lot lot)
         {
@@ -202,6 +206,7 @@ namespace Ts3Fixes
             }
             if (!there)
             {
+                if (HemInAir(pos.y, World.SnapToFloor(pos).y)) return false;
                 if (!World.TestObjectPlacement(g.ObjectId, TestObjectPlacementBooleans.None, pos, fwd)) return false;
                 g.SetPosition(pos);
                 g.SetForward(fwd);
