@@ -270679,6 +270679,198 @@
     ]
   },
   {
+    "id": "dishbcastend-forced",
+    "bug": "ServingContainer.Dispose never disposes mDirtyBroadcaster / mDirtyPetBroadcaster (only RemoveDirtyReactionBroadcaster does, via Unspoil), so a washed or thrown-away dirty dish leaves both broadcasters on the lot's mReactions with a destroyed object (docs/2450)",
+    "fix": "ts3fixes DishBcastEnd.cs dishbcastend: before EA's ServingContainer.Dispose, a dish with either broadcaster gets EA's RemoveDirtyReactionBroadcaster. Counters [13020] ended, [13021] would (left running, switch off), [13022] errors",
+    "save": "Baseline-BP (home lot of the active household, base game)",
+    "note": "Case trace [decompiled ServingContainer]: CreateDirtyReactionBroadcaster (public, the spoil-to-dirty path) sets mDirtyBroadcaster and mDirtyPetBroadcaster; ServingContainer.Dispose removes the dirty alarm and the food prop but not these; only RemoveDirtyReactionBroadcaster (from PreparedFood.Unspoil) disposes them. The repro makes a finished group meal next to the active Sim with the existing add_platter step (EA's Recipe.CreateFinishedFood, Group, AddToWorld), turns it dirty with EA's own CreateDirtyReactionBroadcaster, then destroys it with EA's GameObject.Destroy (what throwing away or washing ends with); the engine delete runs ServingContainer.Dispose, where the hook (DbeHook.DisposeHook) sits. The hook is installed at load (no load gate); OFF arm: [13021] +1 and EA's leak kept; ON arm: a fresh platter, RemoveDirtyReactionBroadcaster, [13020] +1.",
+    "expect": "OFF: dishbcastend_would >= 1 with EA's behaviour; ON: dishbcastend_ended >= 1; dishbcastend_errors 0; 0 script errors",
+    "fixesRequire": "dishbcastend_would>=1,dishbcastend_ended>=1,dishbcastend_errors<1",
+    "regexCases": {
+      "\"dishbcastend\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"dishbcastend\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"dishbcastend\":true}"
+        ]
+      },
+      "\"dishbcastend_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"dishbcastend\":false,\"dishbcastend_would\":1,\"dishbcastend_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"dishbcastend\":false,\"dishbcastend_would\":0,\"dishbcastend_errors\":0}"
+        ]
+      },
+      "\"dishbcastend\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"dishbcastend\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"dishbcastend\":false}"
+        ]
+      },
+      "\"dishbcastend_ended\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"dishbcastend\":true,\"dishbcastend_ended\":2,\"dishbcastend_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"dishbcastend\":true,\"dishbcastend_ended\":0,\"dishbcastend_errors\":0}"
+        ]
+      },
+      "\"dishbcastend_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"dishbcastend\":true,\"dishbcastend_errors\":0}",
+          "{\"applied\":\"ok\",\"dishbcastend_errors\":0,\"dishbcastend\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"dishbcastend\":true,\"dishbcastend_errors\":1}",
+          "{\"applied\":\"ok\",\"dishbcastend\":true,\"dishbcastend_errors\":10}"
+        ]
+      },
+      "ReactionBroadcaster> ": {
+        "match": [
+          "\"<ReactionBroadcaster> Sims3.Gameplay.ActorSystems.ReactionBroadcaster\""
+        ],
+        "noMatch": [
+          "null"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dishbcastend": false
+        },
+        "mustMatch": "\"dishbcastend\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "near": "self",
+          "forward": 1.0
+        },
+        "waitS": 2,
+        "note": "a finished group meal (EA's Recipe.CreateFinishedFood) in front of the active Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@type:ServingContainerGroup.CreateDirtyReactionBroadcaster",
+          "args": []
+        },
+        "waitS": 1,
+        "note": "EA's dirty-dish broadcasters on (the spoiled / eaten dish state)"
+      },
+      {
+        "cmd": "reflect_get",
+        "args": {
+          "path": "@type:ServingContainerGroup.mDirtyBroadcaster",
+          "depth": 0
+        },
+        "mustMatch": "ReactionBroadcaster> ",
+        "waitS": 1,
+        "note": "precondition: the dirty broadcaster is set"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@type:ServingContainerGroup.Destroy",
+          "args": []
+        },
+        "waitS": 3,
+        "note": "EA's object delete: the engine runs ServingContainer.Dispose"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"dishbcastend_would\":[1-9]",
+        "note": "OFF: would-fix counted (EA behaviour unchanged)",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dishbcastend": true
+        },
+        "mustMatch": "\"dishbcastend\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "near": "self",
+          "forward": 1.0
+        },
+        "waitS": 2,
+        "note": "a finished group meal (EA's Recipe.CreateFinishedFood) in front of the active Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@type:ServingContainerGroup.CreateDirtyReactionBroadcaster",
+          "args": []
+        },
+        "waitS": 1,
+        "note": "EA's dirty-dish broadcasters on (the spoiled / eaten dish state)"
+      },
+      {
+        "cmd": "reflect_get",
+        "args": {
+          "path": "@type:ServingContainerGroup.mDirtyBroadcaster",
+          "depth": 0
+        },
+        "mustMatch": "ReactionBroadcaster> ",
+        "waitS": 1,
+        "note": "precondition: the dirty broadcaster is set"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@type:ServingContainerGroup.Destroy",
+          "args": []
+        },
+        "waitS": 3,
+        "note": "EA's object delete: the engine runs ServingContainer.Dispose"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"dishbcastend_ended\":[1-9]",
+        "note": "ON: fixed counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"dishbcastend_errors\":0[,}]",
+        "note": "ON: errors 0",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "remove_objects",
+        "args": {},
+        "waitS": 2,
+        "note": "anything left of the platters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dishbcastend": true
+        },
+        "note": "back to the branch default (Instantiator.cs)",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,197 +274055,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "dishbcastend-forced",
-    "bug": "ServingContainer.Dispose never disposes mDirtyBroadcaster / mDirtyPetBroadcaster (only RemoveDirtyReactionBroadcaster does, via Unspoil), so a washed or thrown-away dirty dish leaves both broadcasters on the lot's mReactions with a destroyed object (docs/2450)",
-    "fix": "ts3fixes DishBcastEnd.cs dishbcastend: before EA's ServingContainer.Dispose, a dish with either broadcaster gets EA's RemoveDirtyReactionBroadcaster. Counters [13020] ended, [13021] would (left running, switch off), [13022] errors",
-    "save": "Baseline-BP (home lot of the active household, base game)",
-    "note": "Case trace [decompiled ServingContainer]: CreateDirtyReactionBroadcaster (public, the spoil-to-dirty path) sets mDirtyBroadcaster and mDirtyPetBroadcaster; ServingContainer.Dispose removes the dirty alarm and the food prop but not these; only RemoveDirtyReactionBroadcaster (from PreparedFood.Unspoil) disposes them. The repro makes a finished group meal next to the active Sim with the existing add_platter step (EA's Recipe.CreateFinishedFood, Group, AddToWorld), turns it dirty with EA's own CreateDirtyReactionBroadcaster, then destroys it with EA's GameObject.Destroy (what throwing away or washing ends with); the engine delete runs ServingContainer.Dispose, where the hook (DbeHook.DisposeHook) sits. The hook is installed at load (no load gate); OFF arm: [13021] +1 and EA's leak kept; ON arm: a fresh platter, RemoveDirtyReactionBroadcaster, [13020] +1.",
-    "expect": "OFF: dishbcastend_would >= 1 with EA's behaviour; ON: dishbcastend_ended >= 1; dishbcastend_errors 0; 0 script errors",
-    "fixesRequire": "dishbcastend_would>=1,dishbcastend_ended>=1,dishbcastend_errors<1",
-    "regexCases": {
-      "\"dishbcastend\":false": {
-        "match": [
-          "{\"applied\":\"ok\",\"dishbcastend\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"dishbcastend\":true}"
-        ]
-      },
-      "\"dishbcastend_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"dishbcastend\":false,\"dishbcastend_would\":1,\"dishbcastend_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"dishbcastend\":false,\"dishbcastend_would\":0,\"dishbcastend_errors\":0}"
-        ]
-      },
-      "\"dishbcastend\":true": {
-        "match": [
-          "{\"applied\":\"ok\",\"dishbcastend\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"dishbcastend\":false}"
-        ]
-      },
-      "\"dishbcastend_ended\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"dishbcastend\":true,\"dishbcastend_ended\":2,\"dishbcastend_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"dishbcastend\":true,\"dishbcastend_ended\":0,\"dishbcastend_errors\":0}"
-        ]
-      },
-      "\"dishbcastend_errors\":0[,}]": {
-        "match": [
-          "{\"applied\":\"ok\",\"dishbcastend\":true,\"dishbcastend_errors\":0}",
-          "{\"applied\":\"ok\",\"dishbcastend_errors\":0,\"dishbcastend\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"dishbcastend\":true,\"dishbcastend_errors\":1}",
-          "{\"applied\":\"ok\",\"dishbcastend\":true,\"dishbcastend_errors\":10}"
-        ]
-      },
-      "ReactionBroadcaster> ": {
-        "match": [
-          "\"<ReactionBroadcaster> Sims3.Gameplay.ActorSystems.ReactionBroadcaster\""
-        ],
-        "noMatch": [
-          "null"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "dishbcastend": false
-        },
-        "mustMatch": "\"dishbcastend\":false",
-        "note": "OFF arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "add_platter",
-        "args": {
-          "near": "self",
-          "forward": 1.0
-        },
-        "waitS": 2,
-        "note": "a finished group meal (EA's Recipe.CreateFinishedFood) in front of the active Sim"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "@type:ServingContainerGroup.CreateDirtyReactionBroadcaster",
-          "args": []
-        },
-        "waitS": 1,
-        "note": "EA's dirty-dish broadcasters on (the spoiled / eaten dish state)"
-      },
-      {
-        "cmd": "reflect_get",
-        "args": {
-          "path": "@type:ServingContainerGroup.mDirtyBroadcaster",
-          "depth": 0
-        },
-        "mustMatch": "ReactionBroadcaster> ",
-        "waitS": 1,
-        "note": "precondition: the dirty broadcaster is set"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "@type:ServingContainerGroup.Destroy",
-          "args": []
-        },
-        "waitS": 3,
-        "note": "EA's object delete: the engine runs ServingContainer.Dispose"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"dishbcastend_would\":[1-9]",
-        "note": "OFF: would-fix counted (EA behaviour unchanged)",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dishbcastend": true
-        },
-        "mustMatch": "\"dishbcastend\":true",
-        "note": "ON arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "add_platter",
-        "args": {
-          "near": "self",
-          "forward": 1.0
-        },
-        "waitS": 2,
-        "note": "a finished group meal (EA's Recipe.CreateFinishedFood) in front of the active Sim"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "@type:ServingContainerGroup.CreateDirtyReactionBroadcaster",
-          "args": []
-        },
-        "waitS": 1,
-        "note": "EA's dirty-dish broadcasters on (the spoiled / eaten dish state)"
-      },
-      {
-        "cmd": "reflect_get",
-        "args": {
-          "path": "@type:ServingContainerGroup.mDirtyBroadcaster",
-          "depth": 0
-        },
-        "mustMatch": "ReactionBroadcaster> ",
-        "waitS": 1,
-        "note": "precondition: the dirty broadcaster is set"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "@type:ServingContainerGroup.Destroy",
-          "args": []
-        },
-        "waitS": 3,
-        "note": "EA's object delete: the engine runs ServingContainer.Dispose"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"dishbcastend_ended\":[1-9]",
-        "note": "ON: fixed counted",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"dishbcastend_errors\":0[,}]",
-        "note": "ON: errors 0",
-        "waitS": 1
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "remove_objects",
-        "args": {},
-        "waitS": 2,
-        "note": "anything left of the platters"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dishbcastend": true
-        },
-        "note": "back to the branch default (Instantiator.cs)",
-        "waitS": 1
-      }
-    ]
   }
 ]
