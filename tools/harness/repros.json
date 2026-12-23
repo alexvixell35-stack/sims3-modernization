@@ -271128,8 +271128,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 40,
-        "note": "off arm: starts EA's Tutoring, keeps its jig and ends the first half by script once the other half is queued"
+        "note": "off arm: starts EA's Tutoring, keeps its jig and ends the first half by script once the other half is queued",
+        "until": {
+          "cmd": "tutorjigleak_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
       },
       {
         "cmd": "tutorjigleak_force",
@@ -271180,8 +271193,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 40,
-        "note": "on arm: starts EA's Tutoring, keeps its jig and ends the first half by script once the other half is queued"
+        "note": "on arm: starts EA's Tutoring, keeps its jig and ends the first half by script once the other half is queued",
+        "until": {
+          "cmd": "tutorjigleak_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
       },
       {
         "cmd": "tutorjigleak_force",

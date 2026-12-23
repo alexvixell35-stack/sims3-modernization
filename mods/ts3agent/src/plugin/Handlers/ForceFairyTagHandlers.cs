@@ -18,7 +18,9 @@ namespace Ts3Agent
     //                        BROKEN = the second NPC still has its half with nobody to end it; FIXED = both halves are gone. The
     //                        second NPC needs no werewolf occult: the interaction never asks for one.
     //   tagjigleak_force:    the same run. BROKEN = both halves gone, the jig still in the world; FIXED = the jig is destroyed.
-    //   tutorjigleak_force:  the same with EA's Sim.Tutoring and two plain NPCs.
+    //   tutorjigleak_force:  the same with EA's Sim.Tutoring and two plain NPCs. The jig is made before the student's walk, so a lesson
+    //                        that ends at the spot search or the walk (job r22-rt3a) leaves it too: any end of the lesson counts. op over:
+    //                        no half is left. Both arms take the same pair, put back where it stood.
     //   tutorjigspot_force:  the same Tutoring run; the counters tell which object EA's spot search was given.
     // undo destroys a left jig, cancels both queues and takes the occult back.
     public static partial class Handlers
@@ -30,6 +32,9 @@ namespace Ts3Agent
         static bool sFtfFairy, sFtfHit;
         static SocialJigTwoPerson sFtfJig;
         static int[] sFtfBase;
+        static Sim.Tutoring sFtfLesson;             // the first half that was queued: it keeps its jig after it ended
+        static ulong sFtfKeepA, sFtfKeepB;          // the pair of the last lesson and where it stood
+        static Vector3 sFtfAtA, sFtfAtB;
 
         static void RegisterForceFairyTag()
         {
@@ -64,7 +69,14 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 FtfUndo();
-                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                List<Sim> all = new List<Sim>(Sims3.Gameplay.Queries.GetObjects<Sim>());
+                if (part == 2)  // the pair of the other arm first; an id that is not in this world is just not found
+                {
+                    Sim a0 = all.Find(delegate (Sim s) { return s != null && s.SimDescription != null && s.SimDescription.SimDescriptionId == sFtfKeepA; });
+                    Sim b0 = all.Find(delegate (Sim s) { return s != null && s.SimDescription != null && s.SimDescription.SimDescriptionId == sFtfKeepB; });
+                    if (a0 != null && b0 != null) { all.Remove(a0); all.Remove(b0); all.Insert(0, b0); all.Insert(0, a0); }
+                }
+                foreach (Sim s in all)
                 {
                     if (s == null || s.HasBeenDestroyed || !s.InWorld || s.SimDescription == null || !s.IsHuman || !s.SimDescription.YoungAdultOrAbove || s.IsSelectable
                         || s.SimDescription.IsPregnant || s.SimDescription.IsGhost || s.Service != null || s.OccultManager == null || s.OccultManager.CurrentOccultTypes != OccultTypes.None
@@ -74,6 +86,12 @@ namespace Ts3Agent
                 }
                 if (sFtfB == null) { sFtfA = null; throw new McpException(sw + "_force: needs two standing adult NPCs without an occult on lots"); }
                 foreach (Sim s in new Sim[] { sFtfA, sFtfB }) { s.InteractionQueue.CancelAllInteractions(); s.Autonomy.IncrementAutonomyDisabled(); }
+                if (part == 2)
+                {
+                    ulong idA = sFtfA.SimDescription.SimDescriptionId, idB = sFtfB.SimDescription.SimDescriptionId;
+                    if (idA == sFtfKeepA && idB == sFtfKeepB) { ForceHelp.PutNear(sFtfA, sFtfAtA); ForceHelp.PutNear(sFtfB, sFtfAtB); }
+                    else { sFtfKeepA = idA; sFtfKeepB = idB; sFtfAtA = sFtfA.Position; sFtfAtB = sFtfB.Position; }
+                }
                 if (part < 2)
                 {
                     sFtfFairy = sFtfA.OccultManager.AddOccultType(OccultTypes.Fairy, true, false, false);
@@ -90,15 +108,20 @@ namespace Ts3Agent
                 sFtfBase = (int[])FtfCounters().Clone();
                 if (!(sFtfB.CurrentInteraction is ForceHelp.Held)) throw new McpException(sw + "_force: " + sFtfB.FullName + " is not held (" + sFtfB.CurrentInteraction + ")");
                 InteractionDefinition def = part < 2 ? Sim.FairyWerewolfPlayTag.Singleton : Sim.Tutoring.SingletonA;
-                ForceHelp.Push(sw, sFtfA, def.CreateInstance(sFtfB, sFtfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                InteractionInstance half = def.CreateInstance(sFtfB, sFtfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                sFtfLesson = half as Sim.Tutoring;
+                ForceHelp.Push(sw, sFtfA, half);
                 r["queued"] = true;
                 Simulator.AddObject(new OneShotFunctionTask(FtfEndFirst));
                 return r;
             }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFtfBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            if (sFtfBase == null) throw new McpException(sw + "_force: run op trigger before " + op);
+            if (sFtfJig == null && sFtfLesson != null) sFtfJig = sFtfTutorJig.GetValue(sFtfLesson) as SocialJigTwoPerson;
+            if (op == "over") { r["over"] = (part != 2 || sFtfJig != null) && FtfHalf(sFtfA) == null && FtfHalf(sFtfB) == null; return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|over|read|undo");
             bool first = FtfHalf(sFtfA) != null, second = FtfHalf(sFtfB) != null, jigLeft = sFtfJig != null && !sFtfJig.HasBeenDestroyed, broken, ok;
             if (part == 0) { broken = sFtfHit && !first && second; ok = sFtfHit && !first && !second; }
+            else if (part == 2) { bool ended = sFtfJig != null && !first && !second; broken = ended && jigLeft; ok = ended && !jigLeft; }
             else if (part < 3) { broken = sFtfHit && !first && !second && jigLeft; ok = sFtfHit && !first && !second && !jigLeft; }
             else broken = ok = true;  // the counters alone tell which object the search got; at a bad spot the lesson ends before its second half
             int[] c = FtfCounters();
@@ -136,7 +159,7 @@ namespace Ts3Agent
                 if (s != null && !s.HasBeenDestroyed) { s.InteractionQueue.CancelAllInteractions(); s.Autonomy.DecrementAutonomyDisabled(); }
             if (sFtfJig != null && !sFtfJig.HasBeenDestroyed) sFtfJig.Destroy();
             if (sFtfFairy && sFtfA != null && !sFtfA.HasBeenDestroyed) sFtfA.OccultManager.RemoveOccultType(OccultTypes.Fairy);
-            sFtfA = sFtfB = null; sFtfJig = null; sFtfFairy = sFtfHit = false; sFtfBase = null;
+            sFtfA = sFtfB = null; sFtfJig = null; sFtfLesson = null; sFtfFairy = sFtfHit = false; sFtfBase = null;
         }
     }
 }
