@@ -270679,6 +270679,192 @@
     ]
   },
   {
+    "id": "moonzombie-forced",
+    "bug": "The full-moon spawner (LunarCycleManager.PossiblySpawnZombie) picks townies with IsZombifiable, which does not skip existing zombies; Sim.BeReanimatedSolo on a Sim that already has the Zombie buff hides it (opacity 0) and its AddTransformationElement is a re-addition with no outfit callback, so the CriticalNPCBehavior outfit wait never ends; a refused add leaves the Sim invisible (docs/2087)",
+    "fix": "ts3fixes MoonZombie.cs: moonzombie, docs/2087",
+    "save": "Baseline-BP (any world with a selected Sim; Supernatural EP7 for the Zombie buff)",
+    "note": "Case trace (ilspycmd): BuffZombie.OnAddition sets SimDescription.IsZombie = true, so after EA's AddElement(Zombie, FromFullMoon) the step's Sim is a zombie. LunarCycleManager.IsZombifiable (private static) has no IsZombie test; the ts3fixes PickHook runs first: off Would (moonzombie_would 9988 +1, EA's answer kept), on Act (picks_refused 9985 +1, false). BeReanimatedSolo.Run sets Actor opacity 0, then AddTransformationElement(Zombie) on a Sim with the buff is a re-addition (no OutfitIsReadyDelegate call) and DoLoop(IdleUntilOutfitIsReady) never ends; the RunHook runs first: off Would (9988 +1, EA's Run then hangs; the end phase reads stuck and destroys the Sim), on Act (rises_skipped 9986 +1, Run returns false, the Sim never hidden). Fresh NPC (not household); no hh variant. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: moonzombie_would >= 1, EA's behaviour kept; ON arm: moonzombie_rises_skipped >= 1; moonzombie_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "moonzombie_would>=1,moonzombie_rises_skipped>=1,moonzombie_errors<1",
+    "regexCases": {
+      "\"moonzombie\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"moonzombie\":false,\"moonzombie_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"moonzombie\":true,\"moonzombie_errors\":0}"
+        ]
+      },
+      "\"is_zombie\":true": {
+        "match": [
+          "{\"phase\":\"make\",\"buff\":true,\"is_zombie\":true}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"make\",\"buff\":false,\"is_zombie\":false}"
+        ]
+      },
+      "\"queued\":true": {
+        "match": [
+          "{\"phase\":\"rise\",\"has_buff\":true,\"zombifiable\":true,\"queued\":true}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"rise\",\"has_buff\":true,\"zombifiable\":true,\"queued\":false}"
+        ]
+      },
+      "\"moonzombie_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"moonzombie_would\":1,\"moonzombie_errors\":0}",
+          "{\"moonzombie_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"moonzombie_would\":0,\"moonzombie_errors\":0}"
+        ]
+      },
+      "\"moonzombie\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"moonzombie\":true,\"moonzombie_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"moonzombie\":false,\"moonzombie_errors\":0}"
+        ]
+      },
+      "\"moonzombie_rises_skipped\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"moonzombie_rises_skipped\":1,\"moonzombie_errors\":0}",
+          "{\"moonzombie_rises_skipped\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"moonzombie_rises_skipped\":0,\"moonzombie_errors\":0}"
+        ]
+      },
+      "\"moonzombie_errors\":0[,}]": {
+        "match": [
+          "{\"moonzombie_rises_skipped\":1,\"moonzombie_errors\":0,\"x\":1}",
+          "{\"moonzombie_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"moonzombie_rises_skipped\":1,\"moonzombie_errors\":3}",
+          "{\"moonzombie_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moonzombie": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"moonzombie\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "make"
+        },
+        "note": "OFF arm: fresh NPC gets EA's Zombie buff (FromFullMoon)",
+        "mustMatch": "\"is_zombie\":true",
+        "waitS": 8,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "rise"
+        },
+        "note": "OFF arm: EA's IsZombifiable on that zombie, then EA's BeReanimatedSolo pushed at CriticalNPCBehavior",
+        "mustMatch": "\"queued\":true",
+        "waitS": 10,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "end"
+        },
+        "note": "OFF arm: stuck read, then the Sim is cancelled and destroyed (test cleanup)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"moonzombie_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonzombie": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"moonzombie\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "make"
+        },
+        "note": "ON arm: fresh NPC gets EA's Zombie buff (FromFullMoon) (fresh state)",
+        "mustMatch": "\"is_zombie\":true",
+        "waitS": 8,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "rise"
+        },
+        "note": "ON arm: EA's IsZombifiable on that zombie, then EA's BeReanimatedSolo pushed at CriticalNPCBehavior (fresh state)",
+        "mustMatch": "\"queued\":true",
+        "waitS": 10,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "end"
+        },
+        "note": "ON arm: stuck read, then the Sim is cancelled and destroyed (test cleanup) (fresh state)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"moonzombie_rises_skipped\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"moonzombie_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moonzombie": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,191 +274049,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "moonzombie-forced",
-    "bug": "The full-moon spawner (LunarCycleManager.PossiblySpawnZombie) picks townies with IsZombifiable, which does not skip existing zombies; Sim.BeReanimatedSolo on a Sim that already has the Zombie buff hides it (opacity 0) and its AddTransformationElement is a re-addition with no outfit callback, so the CriticalNPCBehavior outfit wait never ends; a refused add leaves the Sim invisible (docs/2087)",
-    "fix": "ts3fixes MoonZombie.cs: moonzombie, docs/2087",
-    "save": "Baseline-BP (any world with a selected Sim; Supernatural EP7 for the Zombie buff)",
-    "note": "Case trace (ilspycmd): BuffZombie.OnAddition sets SimDescription.IsZombie = true, so after EA's AddElement(Zombie, FromFullMoon) the step's Sim is a zombie. LunarCycleManager.IsZombifiable (private static) has no IsZombie test; the ts3fixes PickHook runs first: off Would (moonzombie_would 9988 +1, EA's answer kept), on Act (picks_refused 9985 +1, false). BeReanimatedSolo.Run sets Actor opacity 0, then AddTransformationElement(Zombie) on a Sim with the buff is a re-addition (no OutfitIsReadyDelegate call) and DoLoop(IdleUntilOutfitIsReady) never ends; the RunHook runs first: off Would (9988 +1, EA's Run then hangs; the end phase reads stuck and destroys the Sim), on Act (rises_skipped 9986 +1, Run returns false, the Sim never hidden). Fresh NPC (not household); no hh variant. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "OFF arm: moonzombie_would >= 1, EA's behaviour kept; ON arm: moonzombie_rises_skipped >= 1; moonzombie_errors 0. Built from code (repro-1221), not yet run in game.",
-    "fixesRequire": "moonzombie_would>=1,moonzombie_rises_skipped>=1,moonzombie_errors<1",
-    "regexCases": {
-      "\"moonzombie\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"moonzombie\":false,\"moonzombie_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"moonzombie\":true,\"moonzombie_errors\":0}"
-        ]
-      },
-      "\"is_zombie\":true": {
-        "match": [
-          "{\"phase\":\"make\",\"buff\":true,\"is_zombie\":true}"
-        ],
-        "noMatch": [
-          "{\"phase\":\"make\",\"buff\":false,\"is_zombie\":false}"
-        ]
-      },
-      "\"queued\":true": {
-        "match": [
-          "{\"phase\":\"rise\",\"has_buff\":true,\"zombifiable\":true,\"queued\":true}"
-        ],
-        "noMatch": [
-          "{\"phase\":\"rise\",\"has_buff\":true,\"zombifiable\":true,\"queued\":false}"
-        ]
-      },
-      "\"moonzombie_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"moonzombie_would\":1,\"moonzombie_errors\":0}",
-          "{\"moonzombie_would\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"moonzombie_would\":0,\"moonzombie_errors\":0}"
-        ]
-      },
-      "\"moonzombie\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"moonzombie\":true,\"moonzombie_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"moonzombie\":false,\"moonzombie_errors\":0}"
-        ]
-      },
-      "\"moonzombie_rises_skipped\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"moonzombie_rises_skipped\":1,\"moonzombie_errors\":0}",
-          "{\"moonzombie_rises_skipped\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"moonzombie_rises_skipped\":0,\"moonzombie_errors\":0}"
-        ]
-      },
-      "\"moonzombie_errors\":0[,}]": {
-        "match": [
-          "{\"moonzombie_rises_skipped\":1,\"moonzombie_errors\":0,\"x\":1}",
-          "{\"moonzombie_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"moonzombie_rises_skipped\":1,\"moonzombie_errors\":3}",
-          "{\"moonzombie_errors\":10}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "moonzombie": false
-        },
-        "note": "OFF arm: switch read-back",
-        "mustMatch": "\"moonzombie\":false",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moonzombie",
-        "args": {
-          "phase": "make"
-        },
-        "note": "OFF arm: fresh NPC gets EA's Zombie buff (FromFullMoon)",
-        "mustMatch": "\"is_zombie\":true",
-        "waitS": 8,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moonzombie",
-        "args": {
-          "phase": "rise"
-        },
-        "note": "OFF arm: EA's IsZombifiable on that zombie, then EA's BeReanimatedSolo pushed at CriticalNPCBehavior",
-        "mustMatch": "\"queued\":true",
-        "waitS": 10,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moonzombie",
-        "args": {
-          "phase": "end"
-        },
-        "note": "OFF arm: stuck read, then the Sim is cancelled and destroyed (test cleanup)",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "OFF: would-fix counted, EA's behaviour kept",
-        "mustMatch": "\"moonzombie_would\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moonzombie": true
-        },
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"moonzombie\":true",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moonzombie",
-        "args": {
-          "phase": "make"
-        },
-        "note": "ON arm: fresh NPC gets EA's Zombie buff (FromFullMoon) (fresh state)",
-        "mustMatch": "\"is_zombie\":true",
-        "waitS": 8,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moonzombie",
-        "args": {
-          "phase": "rise"
-        },
-        "note": "ON arm: EA's IsZombifiable on that zombie, then EA's BeReanimatedSolo pushed at CriticalNPCBehavior (fresh state)",
-        "mustMatch": "\"queued\":true",
-        "waitS": 10,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moonzombie",
-        "args": {
-          "phase": "end"
-        },
-        "note": "ON arm: stuck read, then the Sim is cancelled and destroyed (test cleanup) (fresh state)",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: fixed counted",
-        "mustMatch": "\"moonzombie_rises_skipped\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: errors 0",
-        "mustMatch": "\"moonzombie_errors\":0[,}]",
-        "waitS": 1,
-        "max": 300
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "moonzombie": true
-        },
-        "note": "back to the branch defaults (Instantiator.cs)",
-        "waitS": 1,
-        "max": 300
-      }
-    ]
   }
 ]
