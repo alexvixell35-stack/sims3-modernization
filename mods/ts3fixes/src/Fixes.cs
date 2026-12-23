@@ -552,6 +552,7 @@ namespace Ts3Fixes
             ApplyBuffFix();  // docs/2041: fulfilledaxis, zeromoodbuffs, meditatementalcat, singedreact, travelbuffsideeffects (+ hh), EA buff and moodlet bugs
             ApplySocialRel();  // docs/2026: ltrgainloss, kissmakeupliking, petbffactor, stcdecayoffender, contextswitchfun, petbonushuman, dislikeschildrenvisit (+ hh), EA social and relationship bugs
             ApplyLocKeyRemap();  // docs/2202 (LocKeyRemap.cs): lockeyremap, on by default; the private LocalizeString of LongTermRelationship and VideoGameSystemBase.PlayVideoGameSystem; early, the switch is read per call
+            ApplyTubWooHoo();  // TubWooHoo.cs (docs/12306): tubboombox, woohoopartnernext, both ON, read per call
             ApplyMathScan();  // docs/2028: consignfeedbackscale, hecklefailscale, ufogemweights, horsethoughtballoon (+ hh), EA chance-scale and weight-list bugs
             ApplyReactions();  // docs/2029: vampiredangeronenter (off), shycountfilter (off), evilfirelaugh, dancetargetexit, interviewanims, mournguard, heartbrokentravel (+ hh), EA reaction and behaviour bugs
             ApplySocialAvail();  // docs/2032: saaallgroups, akttfix, juicedromance, frankentopicbot (+ hh), EA social availability bugs
@@ -2349,6 +2350,7 @@ namespace Ts3Fixes
         // [116663-116668] eggcancelkeep / egghuntlate (EggHunt1223.cs, docs/12311; block 116663-116682): would / fixed / errors each
         // [116713-116716] petadoptteen (PetAdoptTeen.cs, docs/12313; block 116713-116732): would / fixed / errors / fixed with nobody named.
         // [116683-116694] minifridgeline / deskline / (116689-116691 unused) / facepainttrip (FestLines.cs, docs/12312; block 116683-116712): would / fixed / errors each, in that order.
+        // [116573-116602] docs/12306: used: 116587-116591 tubboombox, 116597-116601 woohoopartnernext (TubWooHoo.cs); reserved for the sauna switches: 116573-116586, 116592-116596 and 116602
         const int kCounterSlots = 116753;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -4721,6 +4723,8 @@ namespace Ts3Fixes
                 case "favfoodrange": return Instantiator.kFavFoodRange;  // EA bug fix, ON, Sims generated outside a player household (FoodFix.cs, docs/2044)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "tubboombox": return Instantiator.kTubBoomBox;  // TubWooHoo.cs (docs/12306): the last Sim out of a hot tub only takes a boom box of his own household, ON
+                case "woohoopartnernext": return Instantiator.kWoohooPartnerNext;  // TubWooHoo.cs (docs/12306): the partner's half of a WooHoo in the all-in-one bathroom, leaf pile, hay stack and pet house comes next in the queue, ON
                 case "vampcuretrait": return Instantiator.kVampCureTrait;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (OccultFix.cs, docs/2036)
                 case "vampcuretraithh": return Instantiator.kVampCureTraitHh;  // the same for household and selected Sims, on (EA bug, EA's own call)
                 case "curebite": return Instantiator.kCureBite;  // EA bug fix, OFF (design call), never household Sims (OccultFix.cs, docs/2036)

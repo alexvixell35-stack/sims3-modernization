@@ -1499,6 +1499,7 @@ namespace Ts3Fixes
                 case "tubaskfull": return EpJoin(EpLive(typeof(HtsAskHook), 0), EpLive(typeof(HtsSplashHook), 1));
                 case "tubbrokenfx": return EpJoin(EpLive(typeof(Rp3GraniteHook), 0), EpLive(typeof(Rp3RimHook), 0));
                 case "tubteenlot": return EpJoin(EpLive(typeof(HtsLotHook), 0), EpLive(typeof(HtsSplashHook), 1));
+                case "tubboombox": return EpJoin(EpLive(typeof(TwhAddHook), 0), EpLive(typeof(TwhOutHook), 0));
                 case "turnjigskip": return EpLive(typeof(FpYieldHook), 3);
                 case "turnqueued": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(QclBoneHook), 0), EpLive(typeof(QclBotHook), 0)), EpLive(typeof(QclCakeForHook), 0)), EpLive(typeof(QclCakeOwnHook), 0)), EpLive(typeof(QclFountainHook), 0)), EpLive(typeof(QclHorseHook), 0)), EpLive(typeof(QclJetsHook), 0)), EpLive(typeof(QclMassageHook), 0)), EpLive(typeof(QclPodNapHook), 0)), EpLive(typeof(QclPodSleepHook), 0)), EpLive(typeof(QclRepairHook), 0)), EpLive(typeof(QclSphereHook), 0)), EpLive(typeof(QclTestHook), 0)), EpLive(typeof(QclTinkerHook), 0)), EpLive(typeof(QclUnbreakHook), 0)), EpLive(typeof(QclViolinHook), 0));
                 case "turnrealwalk": return EpLive(typeof(SfCuTurnReal), 1);
@@ -1659,6 +1660,7 @@ namespace Ts3Fixes
                 case "woohoosleepowner": return EpJoin(EpJoin(EpLive(typeof(BtoMultiHook), 1), EpLive(typeof(BtoSingleHook), 1)), EpLive(typeof(BtoWooHooHook), 1));
                 case "woohootyout": return EpLive(typeof(TxsdOutHook), 0);
                 case "woohootysent": return EpLive(typeof(TxsdSentHook), 0);
+                case "woohoopartnernext": return EpLive(typeof(TwhAddHook), 0);
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);
                 case "workleadclamp": return EpLive(typeof(WlcHook), 1);
                 case "workouttonekeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(UwkCardHook), 0), EpLive(typeof(UwkComputerHook), 0)), EpLive(typeof(UwkGymHook), 0)), EpLive(typeof(UwkLetterHook), 0)), EpLive(typeof(UwkNeedsHook), 0)), EpLive(typeof(UwkPhoneHook), 0)), EpLive(typeof(UwkPickHook), 0, "sUwkTones", sUwkTones, null)), EpLive(typeof(UwkRaceHook), 0)), EpLive(typeof(UwkSeatsHook), 0)), EpLive(typeof(UwkTraitHook), 0));

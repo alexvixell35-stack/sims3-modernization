@@ -2757,3 +2757,5 @@ FsqCheckInHook.CleanupHook,sFsqCheckIn,Cleanup,FestLines.cs,CleanupOrig,no,not r
 FsqTalkHook.CleanupHook,sFsqTalk,Cleanup,FestLines.cs,CleanupOrig,no,not recomputed (no call graph here),deskline: a guest called off gives back the place in line at the front desk (docs/12312),keep
 FsqLeaveHook.LeaveHook,Bin,ExportHouseholdForTravel,FestLines.cs,LeaveOrig,no,not recomputed (no call graph here),facepainttrip: notes the hours left on the face paint timers before the family leaves (docs/12312),keep
 FsqArriveHook.ArriveHook,GameStates,ImportTravellingHousehold,FestLines.cs,ArriveOrig,no,not recomputed (no call graph here),facepainttrip: sets the face paint timers again after the family arrived (docs/12312),keep
+TwhOutHook.Hook,HotTubBase.GetOut,Cleanup,TubWooHoo.cs,Orig,yes,HotTubBase+GetOut::Cleanup > InteractionInstance::Cleanup > .. 2 .. > StateMachineClient::RequestState,TubWooHoo,"keep, stub remap (SavedStacks.cs)"
+TwhAddHook.Hook,InteractionQueue,Add,TubWooHoo.cs,Orig,yes,InteractionQueue::Add > InteractionQueue::AddInteraction > .. 5 .. > StateMachineClient::RequestState,TubWooHoo,"keep, stub remap (SavedStacks.cs)"

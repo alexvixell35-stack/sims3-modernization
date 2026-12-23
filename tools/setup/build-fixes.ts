@@ -1303,6 +1303,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFavFoodRange value="True" />
     <kVoodooBindWait value="True" />
     <kSaunaWooHooPreg value="True" />
+    <kTubBoomBox value="True" />
+    <kWoohooPartnerNext value="True" />
     <kVampCureTrait value="False" />
     <kVampCureTraitHh value="False" />
     <kCureBite value="False" />
