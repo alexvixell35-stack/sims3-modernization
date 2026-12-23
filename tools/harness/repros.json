@@ -270679,6 +270679,760 @@
     ]
   },
   {
+    "id": "simbroadcastreset-force",
+    "bug": "fourteen actions put a reaction trigger on the Sim (or on the doll house, trailer or business planner) and end it only on the normal way out; a reset does not touch it, and the lot keeps it, also in the save (docs/12400)",
+    "fix": "ts3fixes BroadcastReset.cs: simbroadcastreset (default on, EA bug fix), docs/12400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim is reset while throwing up, howling, streaking, eating a bug, in a romantic social and so on. From then on everybody near him plays the reaction again and again, on every lot he visits, also after a load. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 111000 up). on: 'verdict: FIXED' (fixed 111001 up). errors 111002 = 0.",
+    "switches": [
+      "simbroadcastreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbroadcastreset": false
+        },
+        "mustMatch": "\"simbroadcastreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "simbroadcastreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a smelly moodlet"
+      },
+      {
+        "cmd": "simbroadcastreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "off arm: leaves the triggers of a broken-off vomit and streak on him and resets him"
+      },
+      {
+        "cmd": "simbroadcastreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbroadcastresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbroadcastreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbroadcastreset": true
+        },
+        "mustMatch": "\"simbroadcastreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "simbroadcastreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a smelly moodlet"
+      },
+      {
+        "cmd": "simbroadcastreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "on arm: leaves the triggers of a broken-off vomit and streak on him and resets him"
+      },
+      {
+        "cmd": "simbroadcastreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbroadcastresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbroadcastreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbroadcastreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simbroadcastreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "simbroadcastreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"simbroadcastreset force (switch off): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbroadcastreset force (switch on): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"simbroadcastreset force (switch off): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"simbroadcastreset force (switch on): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbroadcastreset force (switch off): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"simbroadcastreset force (switch on): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"simbroadcastreset\":false": {
+        "match": [
+          "{\"simbroadcastreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"simbroadcastreset\":true}"
+        ]
+      },
+      "\"simbroadcastreset\":true": {
+        "match": [
+          "{\"simbroadcastreset\":true}"
+        ],
+        "noMatch": [
+          "{\"simbroadcastreset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simbroadcastreset result (switch off): would 111000=1, fixed 111001=0, errors 111002=0"
+        ],
+        "noMatch": [
+          "simbroadcastreset result (switch on): would 111000=1, fixed 111001=1, errors 111002=0",
+          "simbroadcastreset result (switch off): would 111000=0, fixed 111001=0, errors 111002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simbroadcastreset result (switch on): would 111000=1, fixed 111001=1, errors 111002=0"
+        ],
+        "noMatch": [
+          "simbroadcastreset result (switch off): would 111000=1, fixed 111001=0, errors 111002=0",
+          "simbroadcastreset result (switch on): would 111000=1, fixed 111001=1, errors 111002=2",
+          "simbroadcastreset result (switch on): would 111000=1, fixed 111001=0, errors 111002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "simbroadcastold-force",
+    "bug": "a save made before the fix keeps the trigger of every such reset for good (docs/12400)",
+    "fix": "ts3fixes BroadcastReset.cs: simbroadcastold (default off), docs/12400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: An old save in which the Sims near one Sim keep playing repelled, terrified or shocked although nothing happens. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 111003 up). on: 'verdict: FIXED' (fixed 111004 up). errors 111005 = 0.",
+    "switches": [
+      "simbroadcastold"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbroadcastold": false
+        },
+        "mustMatch": "\"simbroadcastold\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a smelly moodlet"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: leaves the triggers of a broken-off vomit and streak on him"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SbrSweepSave",
+          "args": [
+            "test"
+          ]
+        },
+        "waitS": 1,
+        "note": "the look that runs once after a load"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbroadcastoldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbroadcastold": true
+        },
+        "mustMatch": "\"simbroadcastold\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a smelly moodlet"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: leaves the triggers of a broken-off vomit and streak on him"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SbrSweepSave",
+          "args": [
+            "test"
+          ]
+        },
+        "waitS": 1,
+        "note": "the look that runs once after a load"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbroadcastoldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbroadcastold": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simbroadcastold": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"simbroadcastold force (switch off): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbroadcastold force (switch on): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"simbroadcastold force (switch off): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"simbroadcastold force (switch on): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbroadcastold force (switch off): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"simbroadcastold force (switch on): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"simbroadcastold\":false": {
+        "match": [
+          "{\"simbroadcastold\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"simbroadcastold\":true}"
+        ]
+      },
+      "\"simbroadcastold\":true": {
+        "match": [
+          "{\"simbroadcastold\":true}"
+        ],
+        "noMatch": [
+          "{\"simbroadcastold\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simbroadcastold result (switch off): would 111003=1, fixed 111004=0, errors 111005=0"
+        ],
+        "noMatch": [
+          "simbroadcastold result (switch on): would 111003=1, fixed 111004=1, errors 111005=0",
+          "simbroadcastold result (switch off): would 111003=0, fixed 111004=0, errors 111005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simbroadcastold result (switch on): would 111003=1, fixed 111004=1, errors 111005=0"
+        ],
+        "noMatch": [
+          "simbroadcastold result (switch off): would 111003=1, fixed 111004=0, errors 111005=0",
+          "simbroadcastold result (switch on): would 111003=1, fixed 111004=1, errors 111005=2",
+          "simbroadcastold result (switch on): would 111003=1, fixed 111004=0, errors 111005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "simbroadcastold-save",
+    "bug": "save test of simbroadcastold: a leftover trigger in a save goes, a Sim saved in the middle of the action keeps his (docs/12400)",
+    "fix": "ts3fixes BroadcastReset.cs: simbroadcastold (default off), docs/12400",
+    "save": "Baseline-BP-Spring",
+    "note": "A save with one leftover and one Sim who really throws up, loaded with the switch off and on. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: leftover true, on: leftover false; running true both times; errors 0",
+    "switches": [
+      "simbroadcastold"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbroadcastold": false
+        },
+        "waitS": 1,
+        "note": "off while the save is made"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "do",
+          "what": "leave"
+        },
+        "waitS": 1,
+        "note": "an old leftover on one NPC"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "do",
+          "what": "vomit"
+        },
+        "waitS": 1,
+        "note": "another NPC really throws up"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "do",
+          "what": "vomits"
+        },
+        "until": {
+          "cmd": "simbroadcastold_force",
+          "args": {
+            "op": "do",
+            "what": "vomits"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "his trigger is on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "saved in the middle of it"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "SimBroadcast-Test"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "SimBroadcast-Test.sims3"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "load, switch off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbroadcastold": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SbrSweepSave",
+          "args": [
+            "test"
+          ]
+        },
+        "waitS": 1,
+        "note": "finds the leftover and the running action",
+        "mustMatch": "left behind [1-9]\\d*, action runs [1-9]"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "mustMatch": "\"leftover\":\\s*true",
+        "note": "leftover still there"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "mustMatch": "\"running\":\\s*true",
+        "note": "the Sim who is at it keeps his"
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "SimBroadcast-Test.sims3"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "load, switch on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbroadcastold": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SbrSweepSave",
+          "args": [
+            "test"
+          ]
+        },
+        "waitS": 1,
+        "note": "finds the leftover and the running action",
+        "mustMatch": "left behind [1-9]\\d*, action runs [1-9]"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "mustMatch": "\"leftover\":\\s*false",
+        "note": "leftover gone"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "mustMatch": "\"running\":\\s*true",
+        "note": "the Sim who is at it keeps his"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbroadcastoldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simbroadcastold": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "simbroadcastold_force",
+        "args": {
+          "op": "do",
+          "what": "clean"
+        },
+        "note": "the leftover goes"
+      }
+    ],
+    "regexCases": {
+      "left behind [1-9]\\d*, action runs [1-9]": {
+        "match": [
+          "simbroadcastold sweep (switch off, test): left behind 2, action runs 1"
+        ],
+        "noMatch": [
+          "simbroadcastold sweep (switch off, test): left behind 2, action runs 0"
+        ]
+      },
+      "\"leftover\":\\s*true": {
+        "match": [
+          "{\"leftover\": true}"
+        ],
+        "noMatch": [
+          "{\"leftover\": false}"
+        ]
+      },
+      "\"leftover\":\\s*false": {
+        "match": [
+          "{\"leftover\": false}"
+        ],
+        "noMatch": [
+          "{\"leftover\": true}"
+        ]
+      },
+      "\"running\":\\s*true": {
+        "match": [
+          "{\"running\": true}"
+        ],
+        "noMatch": [
+          "{\"running\": false}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simbroadcastold result (switch on): would 111003=1, fixed 111004=1, errors 111005=0"
+        ],
+        "noMatch": [
+          "simbroadcastold result (switch off): would 111003=1, fixed 111004=0, errors 111005=0",
+          "simbroadcastold result (switch on): would 111003=1, fixed 111004=1, errors 111005=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,759 +274617,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "simbroadcastreset-force",
-    "bug": "fourteen actions put a reaction trigger on the Sim (or on the doll house, trailer or business planner) and end it only on the normal way out; a reset does not touch it, and the lot keeps it, also in the save (docs/12400)",
-    "fix": "ts3fixes BroadcastReset.cs: simbroadcastreset (default on, EA bug fix), docs/12400",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim is reset while throwing up, howling, streaking, eating a bug, in a romantic social and so on. From then on everybody near him plays the reaction again and again, on every lot he visits, also after a load. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 111000 up). on: 'verdict: FIXED' (fixed 111001 up). errors 111002 = 0.",
-    "switches": [
-      "simbroadcastreset"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbroadcastreset": false
-        },
-        "mustMatch": "\"simbroadcastreset\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "simbroadcastreset_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a smelly moodlet"
-      },
-      {
-        "cmd": "simbroadcastreset_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 6,
-        "note": "off arm: leaves the triggers of a broken-off vomit and streak on him and resets him"
-      },
-      {
-        "cmd": "simbroadcastreset_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimbroadcastresetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbroadcastreset_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbroadcastreset": true
-        },
-        "mustMatch": "\"simbroadcastreset\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "simbroadcastreset_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a smelly moodlet"
-      },
-      {
-        "cmd": "simbroadcastreset_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 6,
-        "note": "on arm: leaves the triggers of a broken-off vomit and streak on him and resets him"
-      },
-      {
-        "cmd": "simbroadcastreset_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimbroadcastresetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbroadcastreset_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbroadcastreset": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "simbroadcastreset": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "simbroadcastreset_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"simbroadcastreset force (switch off): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbroadcastreset force (switch on): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"simbroadcastreset force (switch off): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"simbroadcastreset force (switch on): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbroadcastreset force (switch off): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"simbroadcastreset force (switch on): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"simbroadcastreset\":false": {
-        "match": [
-          "{\"simbroadcastreset\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"simbroadcastreset\":true}"
-        ]
-      },
-      "\"simbroadcastreset\":true": {
-        "match": [
-          "{\"simbroadcastreset\":true}"
-        ],
-        "noMatch": [
-          "{\"simbroadcastreset\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "simbroadcastreset result (switch off): would 111000=1, fixed 111001=0, errors 111002=0"
-        ],
-        "noMatch": [
-          "simbroadcastreset result (switch on): would 111000=1, fixed 111001=1, errors 111002=0",
-          "simbroadcastreset result (switch off): would 111000=0, fixed 111001=0, errors 111002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "simbroadcastreset result (switch on): would 111000=1, fixed 111001=1, errors 111002=0"
-        ],
-        "noMatch": [
-          "simbroadcastreset result (switch off): would 111000=1, fixed 111001=0, errors 111002=0",
-          "simbroadcastreset result (switch on): would 111000=1, fixed 111001=1, errors 111002=2",
-          "simbroadcastreset result (switch on): would 111000=1, fixed 111001=0, errors 111002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "simbroadcastold-force",
-    "bug": "a save made before the fix keeps the trigger of every such reset for good (docs/12400)",
-    "fix": "ts3fixes BroadcastReset.cs: simbroadcastold (default off), docs/12400",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: An old save in which the Sims near one Sim keep playing repelled, terrified or shocked although nothing happens. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 111003 up). on: 'verdict: FIXED' (fixed 111004 up). errors 111005 = 0.",
-    "switches": [
-      "simbroadcastold"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbroadcastold": false
-        },
-        "mustMatch": "\"simbroadcastold\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a smelly moodlet"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: leaves the triggers of a broken-off vomit and streak on him"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SbrSweepSave",
-          "args": [
-            "test"
-          ]
-        },
-        "waitS": 1,
-        "note": "the look that runs once after a load"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimbroadcastoldCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbroadcastold": true
-        },
-        "mustMatch": "\"simbroadcastold\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a smelly moodlet"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: leaves the triggers of a broken-off vomit and streak on him"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SbrSweepSave",
-          "args": [
-            "test"
-          ]
-        },
-        "waitS": 1,
-        "note": "the look that runs once after a load"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimbroadcastoldCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbroadcastold": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "simbroadcastold": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"simbroadcastold force (switch off): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbroadcastold force (switch on): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"simbroadcastold force (switch off): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"simbroadcastold force (switch on): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbroadcastold force (switch off): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"simbroadcastold force (switch on): the action is over, the Sims near him still react to it True, the smell of a moodlet stays; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"simbroadcastold\":false": {
-        "match": [
-          "{\"simbroadcastold\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"simbroadcastold\":true}"
-        ]
-      },
-      "\"simbroadcastold\":true": {
-        "match": [
-          "{\"simbroadcastold\":true}"
-        ],
-        "noMatch": [
-          "{\"simbroadcastold\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "simbroadcastold result (switch off): would 111003=1, fixed 111004=0, errors 111005=0"
-        ],
-        "noMatch": [
-          "simbroadcastold result (switch on): would 111003=1, fixed 111004=1, errors 111005=0",
-          "simbroadcastold result (switch off): would 111003=0, fixed 111004=0, errors 111005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "simbroadcastold result (switch on): would 111003=1, fixed 111004=1, errors 111005=0"
-        ],
-        "noMatch": [
-          "simbroadcastold result (switch off): would 111003=1, fixed 111004=0, errors 111005=0",
-          "simbroadcastold result (switch on): would 111003=1, fixed 111004=1, errors 111005=2",
-          "simbroadcastold result (switch on): would 111003=1, fixed 111004=0, errors 111005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "simbroadcastold-save",
-    "bug": "save test of simbroadcastold: a leftover trigger in a save goes, a Sim saved in the middle of the action keeps his (docs/12400)",
-    "fix": "ts3fixes BroadcastReset.cs: simbroadcastold (default off), docs/12400",
-    "save": "Baseline-BP-Spring",
-    "note": "A save with one leftover and one Sim who really throws up, loaded with the switch off and on. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: leftover true, on: leftover false; running true both times; errors 0",
-    "switches": [
-      "simbroadcastold"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbroadcastold": false
-        },
-        "waitS": 1,
-        "note": "off while the save is made"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "do",
-          "what": "leave"
-        },
-        "waitS": 1,
-        "note": "an old leftover on one NPC"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "do",
-          "what": "vomit"
-        },
-        "waitS": 1,
-        "note": "another NPC really throws up"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "do",
-          "what": "vomits"
-        },
-        "until": {
-          "cmd": "simbroadcastold_force",
-          "args": {
-            "op": "do",
-            "what": "vomits"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60
-        },
-        "note": "his trigger is on"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "paused"
-        },
-        "waitS": 1,
-        "note": "saved in the middle of it"
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "SimBroadcast-Test"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "save_in_progress",
-              "equals": false
-            }
-          ],
-          "everyS": 3,
-          "maxS": 600
-        }
-      },
-      {
-        "cmd": "main_menu",
-        "waitS": 5,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": false
-            }
-          ],
-          "everyS": 3,
-          "maxS": 600
-        }
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "SimBroadcast-Test.sims3"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 900
-        },
-        "note": "load, switch off"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "paused"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbroadcastold": false
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SbrSweepSave",
-          "args": [
-            "test"
-          ]
-        },
-        "waitS": 1,
-        "note": "finds the leftover and the running action",
-        "mustMatch": "left behind [1-9]\\d*, action runs [1-9]"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "do",
-          "what": "after"
-        },
-        "mustMatch": "\"leftover\":\\s*true",
-        "note": "leftover still there"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "do",
-          "what": "after"
-        },
-        "mustMatch": "\"running\":\\s*true",
-        "note": "the Sim who is at it keeps his"
-      },
-      {
-        "cmd": "main_menu",
-        "waitS": 5,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": false
-            }
-          ],
-          "everyS": 3,
-          "maxS": 600
-        }
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "SimBroadcast-Test.sims3"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 900
-        },
-        "note": "load, switch on"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "paused"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbroadcastold": true
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SbrSweepSave",
-          "args": [
-            "test"
-          ]
-        },
-        "waitS": 1,
-        "note": "finds the leftover and the running action",
-        "mustMatch": "left behind [1-9]\\d*, action runs [1-9]"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "do",
-          "what": "after"
-        },
-        "mustMatch": "\"leftover\":\\s*false",
-        "note": "leftover gone"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "do",
-          "what": "after"
-        },
-        "mustMatch": "\"running\":\\s*true",
-        "note": "the Sim who is at it keeps his"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimbroadcastoldCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "counters"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "simbroadcastold": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "simbroadcastold_force",
-        "args": {
-          "op": "do",
-          "what": "clean"
-        },
-        "note": "the leftover goes"
-      }
-    ],
-    "regexCases": {
-      "left behind [1-9]\\d*, action runs [1-9]": {
-        "match": [
-          "simbroadcastold sweep (switch off, test): left behind 2, action runs 1"
-        ],
-        "noMatch": [
-          "simbroadcastold sweep (switch off, test): left behind 2, action runs 0"
-        ]
-      },
-      "\"leftover\":\\s*true": {
-        "match": [
-          "{\"leftover\": true}"
-        ],
-        "noMatch": [
-          "{\"leftover\": false}"
-        ]
-      },
-      "\"leftover\":\\s*false": {
-        "match": [
-          "{\"leftover\": false}"
-        ],
-        "noMatch": [
-          "{\"leftover\": true}"
-        ]
-      },
-      "\"running\":\\s*true": {
-        "match": [
-          "{\"running\": true}"
-        ],
-        "noMatch": [
-          "{\"running\": false}"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "simbroadcastold result (switch on): would 111003=1, fixed 111004=1, errors 111005=0"
-        ],
-        "noMatch": [
-          "simbroadcastold result (switch off): would 111003=1, fixed 111004=0, errors 111005=0",
-          "simbroadcastold result (switch on): would 111003=1, fixed 111004=1, errors 111005=2"
-        ]
-      }
-    }
   }
 ]
