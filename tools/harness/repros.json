@@ -270679,6 +270679,201 @@
     ]
   },
   {
+    "id": "highchairbowl-force",
+    "bug": "HighChairBase.DoReset nulls FoodBowl before the toddler's queue reset runs ToddlerEatFood.Cleanup, whose DestroyBowlCallback dereferences the bowl unchecked (NullReferenceException in the reset); a bowl placed by GiveBabyFood / ServeHeldFood is orphaned when the eat interaction never gets queued; both Runs check 'bowl already there' only after the walk (docs/4103)",
+    "fix": "ts3fixes HighChairBowl.cs: highchairbowl (null bowl skipped at cleanup, an orphan bowl released by EA's own Destroy + FoodBowl = null) and highchairbowlfirst (the bowl check moves before the route), both default on, docs/4103",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: HighChairBase.DoReset destroys the bowl and sets FoodBowl = null before base.DoReset resets the chair's users; the toddler's InteractionQueue.OnReset runs ToddlerEatFood.Cleanup -> DestroyBowlCallback -> Target.FoodBowl.IsActorUsingMe (null). The force step calls EA's DestroyBowlCallback through reflection on a fresh ToddlerEatFood instance for an empty bought high chair (the state the reset leaves), then (first on only, as EA's Run would route) GiveBabyFood.Run with a bowl already on the chair. The orphan-bowl release has no forced path (it needs the feeder reset between FoodBowl = bowl and the AddNext); its decision rows are in HighChairBowlCheck run. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (callback throws NullReferenceException, would 38233 up). on: 'verdict: FIXED' (no throw, fixed 38230 and 38232 up). errors 38235 = 0.",
+    "switches": [
+      "highchairbowl",
+      "highchairbowlfirst"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "HighChair",
+          "free": true
+        },
+        "waitS": 5,
+        "setup": true,
+        "note": "an empty high chair next to the active Sim (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "highchairbowl": false,
+          "highchairbowlfirst": false
+        },
+        "mustMatch": "\"highchairbowl\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "highchairbowl_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "highchairbowl_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "highchairbowl_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(bowl off, first off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HighChairBowlCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(bowl off, first off\\): would bowl \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "highchairbowl": true,
+          "highchairbowlfirst": true
+        },
+        "mustMatch": "\"highchairbowl\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "highchairbowl_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "highchairbowl_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "highchairbowl_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(bowl on, first on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HighChairBowlCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(bowl on, first on\\): .*fixed null \\d+=[1-9], fixed orphan \\d+=\\d+, fixed first \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "highchairbowl": true,
+          "highchairbowlfirst": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "highchairbowl": true,
+          "highchairbowlfirst": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(bowl off, first off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"highchairbowl force (bowl off, first off): Bo Lee; null bowl callback: NullReferenceException; bowl already there: skipped (first off: EA's Run would route); would bowl 1, would first 0, fixed null 0, fixed orphan 0, fixed first 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"highchairbowl force (bowl on, first on): Bo Lee; null bowl callback: no throw; bowl already there: Run returned False; would bowl 0, would first 0, fixed null 1, fixed orphan 0, fixed first 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"highchairbowl force (bowl off, first off): Bo Lee; null bowl callback: no throw; bowl already there: skipped (first off: EA's Run would route); would bowl 1, would first 0, fixed null 0, fixed orphan 0, fixed first 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(bowl on, first on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"highchairbowl force (bowl on, first on): Bo Lee; null bowl callback: no throw; bowl already there: Run returned False; would bowl 0, would first 0, fixed null 1, fixed orphan 0, fixed first 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"highchairbowl force (bowl off, first off): Bo Lee; null bowl callback: NullReferenceException; bowl already there: skipped (first off: EA's Run would route); would bowl 1, would first 0, fixed null 0, fixed orphan 0, fixed first 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"highchairbowl force (bowl on, first on): Bo Lee; null bowl callback: no throw; bowl already there: Run returned False; would bowl 0, would first 0, fixed null 1, fixed orphan 0, fixed first 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"highchairbowl\":false": {
+        "match": [
+          "{\"highchairbowl\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"highchairbowl\":true}"
+        ]
+      },
+      "\"highchairbowl\":true": {
+        "match": [
+          "{\"highchairbowl\":true}"
+        ],
+        "noMatch": [
+          "{\"highchairbowl\":false}"
+        ]
+      },
+      "\\(bowl off, first off\\): would bowl \\d+=[1-9]": {
+        "match": [
+          "highchairbowl result (bowl off, first off): would bowl 38233=1, would first 38234=0, fixed null 38230=0, fixed orphan 38231=0, fixed first 38232=0, errors 38235=0"
+        ],
+        "noMatch": [
+          "highchairbowl result (bowl off, first off): would bowl 38233=0, would first 38234=0, fixed null 38230=0, fixed orphan 38231=0, fixed first 38232=0, errors 38235=0",
+          "highchairbowl result (bowl on, first on): would bowl 38233=1, would first 38234=0, fixed null 38230=1, fixed orphan 38231=0, fixed first 38232=1, errors 38235=0"
+        ]
+      },
+      "\\(bowl on, first on\\): .*fixed null \\d+=[1-9], fixed orphan \\d+=\\d+, fixed first \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "highchairbowl result (bowl on, first on): would bowl 38233=1, would first 38234=0, fixed null 38230=1, fixed orphan 38231=0, fixed first 38232=1, errors 38235=0"
+        ],
+        "noMatch": [
+          "highchairbowl result (bowl off, first off): would bowl 38233=1, would first 38234=0, fixed null 38230=1, fixed orphan 38231=0, fixed first 38232=1, errors 38235=0",
+          "highchairbowl result (bowl on, first on): would bowl 38233=1, would first 38234=0, fixed null 38230=0, fixed orphan 38231=0, fixed first 38232=1, errors 38235=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,200 +274058,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "highchairbowl-force",
-    "bug": "HighChairBase.DoReset nulls FoodBowl before the toddler's queue reset runs ToddlerEatFood.Cleanup, whose DestroyBowlCallback dereferences the bowl unchecked (NullReferenceException in the reset); a bowl placed by GiveBabyFood / ServeHeldFood is orphaned when the eat interaction never gets queued; both Runs check 'bowl already there' only after the walk (docs/4103)",
-    "fix": "ts3fixes HighChairBowl.cs: highchairbowl (null bowl skipped at cleanup, an orphan bowl released by EA's own Destroy + FoodBowl = null) and highchairbowlfirst (the bowl check moves before the route), both default on, docs/4103",
-    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: HighChairBase.DoReset destroys the bowl and sets FoodBowl = null before base.DoReset resets the chair's users; the toddler's InteractionQueue.OnReset runs ToddlerEatFood.Cleanup -> DestroyBowlCallback -> Target.FoodBowl.IsActorUsingMe (null). The force step calls EA's DestroyBowlCallback through reflection on a fresh ToddlerEatFood instance for an empty bought high chair (the state the reset leaves), then (first on only, as EA's Run would route) GiveBabyFood.Run with a bowl already on the chair. The orphan-bowl release has no forced path (it needs the feeder reset between FoodBowl = bowl and the AddNext); its decision rows are in HighChairBowlCheck run. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (callback throws NullReferenceException, would 38233 up). on: 'verdict: FIXED' (no throw, fixed 38230 and 38232 up). errors 38235 = 0.",
-    "switches": [
-      "highchairbowl",
-      "highchairbowlfirst"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "HighChair",
-          "free": true
-        },
-        "waitS": 5,
-        "setup": true,
-        "note": "an empty high chair next to the active Sim (class match, docs/267)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "highchairbowl": false,
-          "highchairbowlfirst": false
-        },
-        "mustMatch": "\"highchairbowl\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "highchairbowl_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: setup"
-      },
-      {
-        "cmd": "highchairbowl_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: trigger"
-      },
-      {
-        "cmd": "highchairbowl_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(bowl off, first off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HighChairBowlCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(bowl off, first off\\): would bowl \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "highchairbowl": true,
-          "highchairbowlfirst": true
-        },
-        "mustMatch": "\"highchairbowl\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "highchairbowl_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: setup"
-      },
-      {
-        "cmd": "highchairbowl_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: trigger"
-      },
-      {
-        "cmd": "highchairbowl_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(bowl on, first on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HighChairBowlCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(bowl on, first on\\): .*fixed null \\d+=[1-9], fixed orphan \\d+=\\d+, fixed first \\d+=[1-9], errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "highchairbowl": true,
-          "highchairbowlfirst": true
-        },
-        "note": "switches back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "highchairbowl": true,
-          "highchairbowlfirst": true
-        },
-        "note": "switches back to the default (on)"
-      }
-    ],
-    "regexCases": {
-      "\\(bowl off, first off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"highchairbowl force (bowl off, first off): Bo Lee; null bowl callback: NullReferenceException; bowl already there: skipped (first off: EA's Run would route); would bowl 1, would first 0, fixed null 0, fixed orphan 0, fixed first 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"highchairbowl force (bowl on, first on): Bo Lee; null bowl callback: no throw; bowl already there: Run returned False; would bowl 0, would first 0, fixed null 1, fixed orphan 0, fixed first 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"highchairbowl force (bowl off, first off): Bo Lee; null bowl callback: no throw; bowl already there: skipped (first off: EA's Run would route); would bowl 1, would first 0, fixed null 0, fixed orphan 0, fixed first 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(bowl on, first on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"highchairbowl force (bowl on, first on): Bo Lee; null bowl callback: no throw; bowl already there: Run returned False; would bowl 0, would first 0, fixed null 1, fixed orphan 0, fixed first 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"highchairbowl force (bowl off, first off): Bo Lee; null bowl callback: NullReferenceException; bowl already there: skipped (first off: EA's Run would route); would bowl 1, would first 0, fixed null 0, fixed orphan 0, fixed first 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"highchairbowl force (bowl on, first on): Bo Lee; null bowl callback: no throw; bowl already there: Run returned False; would bowl 0, would first 0, fixed null 1, fixed orphan 0, fixed first 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"highchairbowl\":false": {
-        "match": [
-          "{\"highchairbowl\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"highchairbowl\":true}"
-        ]
-      },
-      "\"highchairbowl\":true": {
-        "match": [
-          "{\"highchairbowl\":true}"
-        ],
-        "noMatch": [
-          "{\"highchairbowl\":false}"
-        ]
-      },
-      "\\(bowl off, first off\\): would bowl \\d+=[1-9]": {
-        "match": [
-          "highchairbowl result (bowl off, first off): would bowl 38233=1, would first 38234=0, fixed null 38230=0, fixed orphan 38231=0, fixed first 38232=0, errors 38235=0"
-        ],
-        "noMatch": [
-          "highchairbowl result (bowl off, first off): would bowl 38233=0, would first 38234=0, fixed null 38230=0, fixed orphan 38231=0, fixed first 38232=0, errors 38235=0",
-          "highchairbowl result (bowl on, first on): would bowl 38233=1, would first 38234=0, fixed null 38230=1, fixed orphan 38231=0, fixed first 38232=1, errors 38235=0"
-        ]
-      },
-      "\\(bowl on, first on\\): .*fixed null \\d+=[1-9], fixed orphan \\d+=\\d+, fixed first \\d+=[1-9], errors \\d+=0\\b": {
-        "match": [
-          "highchairbowl result (bowl on, first on): would bowl 38233=1, would first 38234=0, fixed null 38230=1, fixed orphan 38231=0, fixed first 38232=1, errors 38235=0"
-        ],
-        "noMatch": [
-          "highchairbowl result (bowl off, first off): would bowl 38233=1, would first 38234=0, fixed null 38230=1, fixed orphan 38231=0, fixed first 38232=1, errors 38235=0",
-          "highchairbowl result (bowl on, first on): would bowl 38233=1, would first 38234=0, fixed null 38230=0, fixed orphan 38231=0, fixed first 38232=1, errors 38235=0"
-        ]
-      }
-    }
   }
 ]
