@@ -251,6 +251,11 @@ footprint_ghost_op,FootprintGhostHandlers,Any,none (a [Discourage] GhostTest op)
 footprint_ghost_verdict,FootprintGhostHandlers,Any,none (reads the tally),harness,after footprint_ghost_run,handler,none
 footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the slot; EA region sequence with a route job held by a test op; RemovalFirst off and on),cheat,after stove_wall_setup,handler,live
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
+clubchoice_force,ForceClubNightsHandlers,Live,"none (forced repro, test set-up): a park with velvet ropes for level 5 and one townie who fits; asks whether a townie of a lower level may choose this place",stress,,handler,none
+stayout_force,ForceClubNightsHandlers,Live,"none (forced repro, test set-up): two NPCs in a group; asks whether the one without orders may go home",stress,,handler,none
+groupglasses_force,ForceClubNightsHandlers,Live,"none (forced repro, test set-up): two NPCs and a tray; lets the buyer call a member to a tray without a glass for him",stress,,handler,none
+brawlstaff_force,ForceClubNightsHandlers,Live,"none (forced repro, test set-up): an NPC marked as staff at work, and a fight; lets the fight be noticed by him",stress,,handler,none
+jampicker_force,ForceClubNightsHandlers,Live,"none (forced repro, test set-up): an NPC and an instrument; opens the list of 'Invite to jam",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none
 dance_together_floor,DanceFloorHandlers,Live,"none: NPC pairs of a pool of up to 6 put on a club dance floor by setup_sims, then Dance Together pushed on them (one pair or every pair at once) (an NPC chooses it by autonomy in play); short-term context set Friendly when EA would refuse",cheat,"a lot with a dance floor and a dance object (Waylon's Haunt, BP); NPCs only: never the active household, a selectable Sim or a Sim with no household",handler,live
 career_ladder,CareerLadderHandlers,Live,none for townies (promote / demote cheat; joins a job first when the townie has none),cheat,townies only: active household skipped (issue #40 leak stress),handler,live

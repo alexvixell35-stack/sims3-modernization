@@ -270679,6 +270679,1026 @@
     ]
   },
   {
+    "id": "clubchoice-force",
+    "bug": "nothing in the choice of a place looks at the velvet ropes, although the way into a club always leads through them (docs/10902)",
+    "fix": "ts3fixes ClubNights.cs: clubchoice (default on, logic, clubs get guests who can enter), docs/10902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every townie below the level of the club crosses the town, asks the bouncer, is refused and goes home. While he is on his way he counts as a guest, so nobody better comes. The club stays empty and the bouncer is always busy. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 96060 up). on: 'verdict: FIXED' (fixed 96061 up). errors 96062 = 0.",
+    "switches": [
+      "clubchoice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clubchoice": false
+        },
+        "mustMatch": "\"clubchoice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "clubchoice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a park with velvet ropes for level 5 and one townie who fits"
+      },
+      {
+        "cmd": "clubchoice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether a townie of a lower level may choose this place"
+      },
+      {
+        "cmd": "clubchoice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClubchoiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clubchoice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clubchoice": true
+        },
+        "mustMatch": "\"clubchoice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "clubchoice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a park with velvet ropes for level 5 and one townie who fits"
+      },
+      {
+        "cmd": "clubchoice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether a townie of a lower level may choose this place"
+      },
+      {
+        "cmd": "clubchoice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClubchoiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clubchoice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clubchoice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "clubchoice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "clubchoice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"clubchoice force (switch off): a club for stars of level 5, a townie of level 0 may choose it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clubchoice force (switch on): a club for stars of level 5, a townie of level 0 may choose it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"clubchoice force (switch off): a club for stars of level 5, a townie of level 0 may choose it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"clubchoice force (switch on): a club for stars of level 5, a townie of level 0 may choose it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clubchoice force (switch off): a club for stars of level 5, a townie of level 0 may choose it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"clubchoice force (switch on): a club for stars of level 5, a townie of level 0 may choose it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"clubchoice\":false": {
+        "match": [
+          "{\"clubchoice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"clubchoice\":true}"
+        ]
+      },
+      "\"clubchoice\":true": {
+        "match": [
+          "{\"clubchoice\":true}"
+        ],
+        "noMatch": [
+          "{\"clubchoice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "clubchoice result (switch off): would 96060=1, fixed 96061=0, errors 96062=0"
+        ],
+        "noMatch": [
+          "clubchoice result (switch on): would 96060=1, fixed 96061=1, errors 96062=0",
+          "clubchoice result (switch off): would 96060=0, fixed 96061=0, errors 96062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "clubchoice result (switch on): would 96060=1, fixed 96061=1, errors 96062=0"
+        ],
+        "noMatch": [
+          "clubchoice result (switch off): would 96060=1, fixed 96061=0, errors 96062=0",
+          "clubchoice result (switch on): would 96060=1, fixed 96061=1, errors 96062=2",
+          "clubchoice result (switch on): would 96060=1, fixed 96061=0, errors 96062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stayout-force",
+    "bug": "EA counts two hours for each Sim alone since his own last order, and the members of a group get none (docs/10902)",
+    "fix": "ts3fixes ClubNights.cs: stayout (default on, logic), docs/10902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: On a night out the player directs the leader. After two hours the others leave one by one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 96063 up). on: 'verdict: FIXED' (fixed 96064 up). errors 96065 = 0.",
+    "switches": [
+      "stayout"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stayout": false
+        },
+        "mustMatch": "\"stayout\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stayout_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs in a group"
+      },
+      {
+        "cmd": "stayout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether the one without orders may go home"
+      },
+      {
+        "cmd": "stayout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StayoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stayout_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stayout": true
+        },
+        "mustMatch": "\"stayout\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stayout_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs in a group"
+      },
+      {
+        "cmd": "stayout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether the one without orders may go home"
+      },
+      {
+        "cmd": "stayout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StayoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stayout_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stayout": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stayout": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stayout_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stayout force (switch off): the leader of the group has just had an order, his friend may go home by himself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stayout force (switch on): the leader of the group has just had an order, his friend may go home by himself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stayout force (switch off): the leader of the group has just had an order, his friend may go home by himself True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stayout force (switch on): the leader of the group has just had an order, his friend may go home by himself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stayout force (switch off): the leader of the group has just had an order, his friend may go home by himself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stayout force (switch on): the leader of the group has just had an order, his friend may go home by himself True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stayout\":false": {
+        "match": [
+          "{\"stayout\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stayout\":true}"
+        ]
+      },
+      "\"stayout\":true": {
+        "match": [
+          "{\"stayout\":true}"
+        ],
+        "noMatch": [
+          "{\"stayout\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stayout result (switch off): would 96063=1, fixed 96064=0, errors 96065=0"
+        ],
+        "noMatch": [
+          "stayout result (switch on): would 96063=1, fixed 96064=1, errors 96065=0",
+          "stayout result (switch off): would 96063=0, fixed 96064=0, errors 96065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stayout result (switch on): would 96063=1, fixed 96064=1, errors 96065=0"
+        ],
+        "noMatch": [
+          "stayout result (switch off): would 96063=1, fixed 96064=0, errors 96065=0",
+          "stayout result (switch on): would 96063=1, fixed 96064=1, errors 96065=2",
+          "stayout result (switch on): would 96063=1, fixed 96064=0, errors 96065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "groupglasses-force",
+    "bug": "the tray has four places (EA: Math.Min(group, 4)), but every member of the group is called to it (docs/10902)",
+    "fix": "ts3fixes ClubNights.cs: groupglasses (default on, EA bug fix), docs/10902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: In a group of five to eight up to four Sims leave what they are doing, run over, and stand there without a drink. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 96069 up). on: 'verdict: FIXED' (fixed 96070 up). errors 96071 = 0.",
+    "switches": [
+      "groupglasses"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupglasses": false
+        },
+        "mustMatch": "\"groupglasses\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "groupglasses_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs and a tray"
+      },
+      {
+        "cmd": "groupglasses_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the buyer call a member to a tray without a glass for him"
+      },
+      {
+        "cmd": "groupglasses_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupglassesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "groupglasses_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupglasses": true
+        },
+        "mustMatch": "\"groupglasses\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "groupglasses_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs and a tray"
+      },
+      {
+        "cmd": "groupglasses_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the buyer call a member to a tray without a glass for him"
+      },
+      {
+        "cmd": "groupglasses_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupglassesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "groupglasses_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupglasses": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupglasses": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "groupglasses_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"groupglasses force (switch off): a tray without a glass for him, the member of the group is called True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"groupglasses force (switch on): a tray without a glass for him, the member of the group is called True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"groupglasses force (switch off): a tray without a glass for him, the member of the group is called True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"groupglasses force (switch on): a tray without a glass for him, the member of the group is called True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"groupglasses force (switch off): a tray without a glass for him, the member of the group is called True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"groupglasses force (switch on): a tray without a glass for him, the member of the group is called True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"groupglasses\":false": {
+        "match": [
+          "{\"groupglasses\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"groupglasses\":true}"
+        ]
+      },
+      "\"groupglasses\":true": {
+        "match": [
+          "{\"groupglasses\":true}"
+        ],
+        "noMatch": [
+          "{\"groupglasses\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "groupglasses result (switch off): would 96069=1, fixed 96070=0, errors 96071=0"
+        ],
+        "noMatch": [
+          "groupglasses result (switch on): would 96069=1, fixed 96070=1, errors 96071=0",
+          "groupglasses result (switch off): would 96069=0, fixed 96070=0, errors 96071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "groupglasses result (switch on): would 96069=1, fixed 96070=1, errors 96071=0"
+        ],
+        "noMatch": [
+          "groupglasses result (switch off): would 96069=1, fixed 96070=0, errors 96071=0",
+          "groupglasses result (switch on): would 96069=1, fixed 96070=1, errors 96071=2",
+          "groupglasses result (switch on): would 96069=1, fixed 96070=0, errors 96071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "brawlstaff-force",
+    "bug": "EA marks the barkeeper and the bouncer as \"does not react\" while they work, but the bar fight does not ask for the mark (docs/10902)",
+    "fix": "ts3fixes ClubNights.cs: brawlstaff (default on, EA bug fix), docs/10902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A fight breaks out while the barkeeper mixes a drink: he runs over to watch, and the orders of the guests fail. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 96072 up). on: 'verdict: FIXED' (fixed 96073 up). errors 96074 = 0.",
+    "switches": [
+      "brawlstaff"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brawlstaff": false
+        },
+        "mustMatch": "\"brawlstaff\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "brawlstaff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC marked as staff at work, and a fight"
+      },
+      {
+        "cmd": "brawlstaff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the fight be noticed by him"
+      },
+      {
+        "cmd": "brawlstaff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrawlstaffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "brawlstaff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brawlstaff": true
+        },
+        "mustMatch": "\"brawlstaff\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "brawlstaff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC marked as staff at work, and a fight"
+      },
+      {
+        "cmd": "brawlstaff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the fight be noticed by him"
+      },
+      {
+        "cmd": "brawlstaff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrawlstaffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "brawlstaff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brawlstaff": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "brawlstaff": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "brawlstaff_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"brawlstaff force (switch off): a fight breaks out, the barkeeper leaves the bar to watch True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"brawlstaff force (switch on): a fight breaks out, the barkeeper leaves the bar to watch True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"brawlstaff force (switch off): a fight breaks out, the barkeeper leaves the bar to watch True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"brawlstaff force (switch on): a fight breaks out, the barkeeper leaves the bar to watch True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"brawlstaff force (switch off): a fight breaks out, the barkeeper leaves the bar to watch True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"brawlstaff force (switch on): a fight breaks out, the barkeeper leaves the bar to watch True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"brawlstaff\":false": {
+        "match": [
+          "{\"brawlstaff\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"brawlstaff\":true}"
+        ]
+      },
+      "\"brawlstaff\":true": {
+        "match": [
+          "{\"brawlstaff\":true}"
+        ],
+        "noMatch": [
+          "{\"brawlstaff\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "brawlstaff result (switch off): would 96072=1, fixed 96073=0, errors 96074=0"
+        ],
+        "noMatch": [
+          "brawlstaff result (switch on): would 96072=1, fixed 96073=1, errors 96074=0",
+          "brawlstaff result (switch off): would 96072=0, fixed 96073=0, errors 96074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "brawlstaff result (switch on): would 96072=1, fixed 96073=1, errors 96074=0"
+        ],
+        "noMatch": [
+          "brawlstaff result (switch off): would 96072=1, fixed 96073=0, errors 96074=0",
+          "brawlstaff result (switch on): would 96072=1, fixed 96073=1, errors 96074=2",
+          "brawlstaff result (switch on): would 96072=1, fixed 96073=0, errors 96074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jampicker-force",
+    "bug": "the list lets the player tick one Sim, although up to eight can play (docs/10902)",
+    "fix": "ts3fixes ClubNights.cs: jampicker (default on, fewer clicks), docs/10902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A band of four: menu, row, OK, three times over. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 96075 up). on: 'verdict: FIXED' (fixed 96076 up). errors 96077 = 0.",
+    "switches": [
+      "jampicker"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jampicker": false
+        },
+        "mustMatch": "\"jampicker\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jampicker_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and an instrument"
+      },
+      {
+        "cmd": "jampicker_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: opens the list of \"Invite to jam\""
+      },
+      {
+        "cmd": "jampicker_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JampickerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jampicker_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jampicker": true
+        },
+        "mustMatch": "\"jampicker\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jampicker_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and an instrument"
+      },
+      {
+        "cmd": "jampicker_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: opens the list of \"Invite to jam\""
+      },
+      {
+        "cmd": "jampicker_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JampickerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jampicker_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jampicker": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jampicker": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jampicker_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jampicker force (switch off): invite to jam, so many Sims can be ticked at once: 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jampicker force (switch on): invite to jam, so many Sims can be ticked at once: 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jampicker force (switch off): invite to jam, so many Sims can be ticked at once: 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jampicker force (switch on): invite to jam, so many Sims can be ticked at once: 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jampicker force (switch off): invite to jam, so many Sims can be ticked at once: 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jampicker force (switch on): invite to jam, so many Sims can be ticked at once: 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jampicker\":false": {
+        "match": [
+          "{\"jampicker\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jampicker\":true}"
+        ]
+      },
+      "\"jampicker\":true": {
+        "match": [
+          "{\"jampicker\":true}"
+        ],
+        "noMatch": [
+          "{\"jampicker\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jampicker result (switch off): would 96075=1, fixed 96076=0, errors 96077=0"
+        ],
+        "noMatch": [
+          "jampicker result (switch on): would 96075=1, fixed 96076=1, errors 96077=0",
+          "jampicker result (switch off): would 96075=0, fixed 96076=0, errors 96077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jampicker result (switch on): would 96075=1, fixed 96076=1, errors 96077=0"
+        ],
+        "noMatch": [
+          "jampicker result (switch off): would 96075=1, fixed 96076=0, errors 96077=0",
+          "jampicker result (switch on): would 96075=1, fixed 96076=1, errors 96077=2",
+          "jampicker result (switch on): would 96075=1, fixed 96076=0, errors 96077=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1025 +274883,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "clubchoice-force",
-    "bug": "nothing in the choice of a place looks at the velvet ropes, although the way into a club always leads through them (docs/10902)",
-    "fix": "ts3fixes ClubNights.cs: clubchoice (default on, logic, clubs get guests who can enter), docs/10902",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every townie below the level of the club crosses the town, asks the bouncer, is refused and goes home. While he is on his way he counts as a guest, so nobody better comes. The club stays empty and the bouncer is always busy. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 96060 up). on: 'verdict: FIXED' (fixed 96061 up). errors 96062 = 0.",
-    "switches": [
-      "clubchoice"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "clubchoice": false
-        },
-        "mustMatch": "\"clubchoice\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "clubchoice_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a park with velvet ropes for level 5 and one townie who fits"
-      },
-      {
-        "cmd": "clubchoice_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks whether a townie of a lower level may choose this place"
-      },
-      {
-        "cmd": "clubchoice_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ClubchoiceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "clubchoice_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "clubchoice": true
-        },
-        "mustMatch": "\"clubchoice\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "clubchoice_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a park with velvet ropes for level 5 and one townie who fits"
-      },
-      {
-        "cmd": "clubchoice_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks whether a townie of a lower level may choose this place"
-      },
-      {
-        "cmd": "clubchoice_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ClubchoiceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "clubchoice_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "clubchoice": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "clubchoice": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "clubchoice_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"clubchoice force (switch off): a club for stars of level 5, a townie of level 0 may choose it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"clubchoice force (switch on): a club for stars of level 5, a townie of level 0 may choose it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"clubchoice force (switch off): a club for stars of level 5, a townie of level 0 may choose it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"clubchoice force (switch on): a club for stars of level 5, a townie of level 0 may choose it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"clubchoice force (switch off): a club for stars of level 5, a townie of level 0 may choose it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"clubchoice force (switch on): a club for stars of level 5, a townie of level 0 may choose it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"clubchoice\":false": {
-        "match": [
-          "{\"clubchoice\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"clubchoice\":true}"
-        ]
-      },
-      "\"clubchoice\":true": {
-        "match": [
-          "{\"clubchoice\":true}"
-        ],
-        "noMatch": [
-          "{\"clubchoice\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "clubchoice result (switch off): would 96060=1, fixed 96061=0, errors 96062=0"
-        ],
-        "noMatch": [
-          "clubchoice result (switch on): would 96060=1, fixed 96061=1, errors 96062=0",
-          "clubchoice result (switch off): would 96060=0, fixed 96061=0, errors 96062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "clubchoice result (switch on): would 96060=1, fixed 96061=1, errors 96062=0"
-        ],
-        "noMatch": [
-          "clubchoice result (switch off): would 96060=1, fixed 96061=0, errors 96062=0",
-          "clubchoice result (switch on): would 96060=1, fixed 96061=1, errors 96062=2",
-          "clubchoice result (switch on): would 96060=1, fixed 96061=0, errors 96062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "stayout-force",
-    "bug": "EA counts two hours for each Sim alone since his own last order, and the members of a group get none (docs/10902)",
-    "fix": "ts3fixes ClubNights.cs: stayout (default on, logic), docs/10902",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: On a night out the player directs the leader. After two hours the others leave one by one. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 96063 up). on: 'verdict: FIXED' (fixed 96064 up). errors 96065 = 0.",
-    "switches": [
-      "stayout"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stayout": false
-        },
-        "mustMatch": "\"stayout\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "stayout_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs in a group"
-      },
-      {
-        "cmd": "stayout_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks whether the one without orders may go home"
-      },
-      {
-        "cmd": "stayout_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StayoutCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stayout_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stayout": true
-        },
-        "mustMatch": "\"stayout\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "stayout_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs in a group"
-      },
-      {
-        "cmd": "stayout_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks whether the one without orders may go home"
-      },
-      {
-        "cmd": "stayout_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StayoutCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stayout_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stayout": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "stayout": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "stayout_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"stayout force (switch off): the leader of the group has just had an order, his friend may go home by himself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stayout force (switch on): the leader of the group has just had an order, his friend may go home by himself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"stayout force (switch off): the leader of the group has just had an order, his friend may go home by himself True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"stayout force (switch on): the leader of the group has just had an order, his friend may go home by himself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stayout force (switch off): the leader of the group has just had an order, his friend may go home by himself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"stayout force (switch on): the leader of the group has just had an order, his friend may go home by himself True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"stayout\":false": {
-        "match": [
-          "{\"stayout\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"stayout\":true}"
-        ]
-      },
-      "\"stayout\":true": {
-        "match": [
-          "{\"stayout\":true}"
-        ],
-        "noMatch": [
-          "{\"stayout\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "stayout result (switch off): would 96063=1, fixed 96064=0, errors 96065=0"
-        ],
-        "noMatch": [
-          "stayout result (switch on): would 96063=1, fixed 96064=1, errors 96065=0",
-          "stayout result (switch off): would 96063=0, fixed 96064=0, errors 96065=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "stayout result (switch on): would 96063=1, fixed 96064=1, errors 96065=0"
-        ],
-        "noMatch": [
-          "stayout result (switch off): would 96063=1, fixed 96064=0, errors 96065=0",
-          "stayout result (switch on): would 96063=1, fixed 96064=1, errors 96065=2",
-          "stayout result (switch on): would 96063=1, fixed 96064=0, errors 96065=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "groupglasses-force",
-    "bug": "the tray has four places (EA: Math.Min(group, 4)), but every member of the group is called to it (docs/10902)",
-    "fix": "ts3fixes ClubNights.cs: groupglasses (default on, EA bug fix), docs/10902",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: In a group of five to eight up to four Sims leave what they are doing, run over, and stand there without a drink. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 96069 up). on: 'verdict: FIXED' (fixed 96070 up). errors 96071 = 0.",
-    "switches": [
-      "groupglasses"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupglasses": false
-        },
-        "mustMatch": "\"groupglasses\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "groupglasses_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs and a tray"
-      },
-      {
-        "cmd": "groupglasses_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the buyer call a member to a tray without a glass for him"
-      },
-      {
-        "cmd": "groupglasses_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupglassesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "groupglasses_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupglasses": true
-        },
-        "mustMatch": "\"groupglasses\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "groupglasses_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs and a tray"
-      },
-      {
-        "cmd": "groupglasses_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the buyer call a member to a tray without a glass for him"
-      },
-      {
-        "cmd": "groupglasses_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupglassesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "groupglasses_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupglasses": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "groupglasses": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "groupglasses_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"groupglasses force (switch off): a tray without a glass for him, the member of the group is called True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"groupglasses force (switch on): a tray without a glass for him, the member of the group is called True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"groupglasses force (switch off): a tray without a glass for him, the member of the group is called True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"groupglasses force (switch on): a tray without a glass for him, the member of the group is called True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"groupglasses force (switch off): a tray without a glass for him, the member of the group is called True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"groupglasses force (switch on): a tray without a glass for him, the member of the group is called True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"groupglasses\":false": {
-        "match": [
-          "{\"groupglasses\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"groupglasses\":true}"
-        ]
-      },
-      "\"groupglasses\":true": {
-        "match": [
-          "{\"groupglasses\":true}"
-        ],
-        "noMatch": [
-          "{\"groupglasses\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "groupglasses result (switch off): would 96069=1, fixed 96070=0, errors 96071=0"
-        ],
-        "noMatch": [
-          "groupglasses result (switch on): would 96069=1, fixed 96070=1, errors 96071=0",
-          "groupglasses result (switch off): would 96069=0, fixed 96070=0, errors 96071=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "groupglasses result (switch on): would 96069=1, fixed 96070=1, errors 96071=0"
-        ],
-        "noMatch": [
-          "groupglasses result (switch off): would 96069=1, fixed 96070=0, errors 96071=0",
-          "groupglasses result (switch on): would 96069=1, fixed 96070=1, errors 96071=2",
-          "groupglasses result (switch on): would 96069=1, fixed 96070=0, errors 96071=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "brawlstaff-force",
-    "bug": "EA marks the barkeeper and the bouncer as \"does not react\" while they work, but the bar fight does not ask for the mark (docs/10902)",
-    "fix": "ts3fixes ClubNights.cs: brawlstaff (default on, EA bug fix), docs/10902",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A fight breaks out while the barkeeper mixes a drink: he runs over to watch, and the orders of the guests fail. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 96072 up). on: 'verdict: FIXED' (fixed 96073 up). errors 96074 = 0.",
-    "switches": [
-      "brawlstaff"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "brawlstaff": false
-        },
-        "mustMatch": "\"brawlstaff\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "brawlstaff_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC marked as staff at work, and a fight"
-      },
-      {
-        "cmd": "brawlstaff_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the fight be noticed by him"
-      },
-      {
-        "cmd": "brawlstaff_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BrawlstaffCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "brawlstaff_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "brawlstaff": true
-        },
-        "mustMatch": "\"brawlstaff\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "brawlstaff_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC marked as staff at work, and a fight"
-      },
-      {
-        "cmd": "brawlstaff_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the fight be noticed by him"
-      },
-      {
-        "cmd": "brawlstaff_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BrawlstaffCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "brawlstaff_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "brawlstaff": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "brawlstaff": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "brawlstaff_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"brawlstaff force (switch off): a fight breaks out, the barkeeper leaves the bar to watch True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"brawlstaff force (switch on): a fight breaks out, the barkeeper leaves the bar to watch True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"brawlstaff force (switch off): a fight breaks out, the barkeeper leaves the bar to watch True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"brawlstaff force (switch on): a fight breaks out, the barkeeper leaves the bar to watch True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"brawlstaff force (switch off): a fight breaks out, the barkeeper leaves the bar to watch True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"brawlstaff force (switch on): a fight breaks out, the barkeeper leaves the bar to watch True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"brawlstaff\":false": {
-        "match": [
-          "{\"brawlstaff\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"brawlstaff\":true}"
-        ]
-      },
-      "\"brawlstaff\":true": {
-        "match": [
-          "{\"brawlstaff\":true}"
-        ],
-        "noMatch": [
-          "{\"brawlstaff\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "brawlstaff result (switch off): would 96072=1, fixed 96073=0, errors 96074=0"
-        ],
-        "noMatch": [
-          "brawlstaff result (switch on): would 96072=1, fixed 96073=1, errors 96074=0",
-          "brawlstaff result (switch off): would 96072=0, fixed 96073=0, errors 96074=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "brawlstaff result (switch on): would 96072=1, fixed 96073=1, errors 96074=0"
-        ],
-        "noMatch": [
-          "brawlstaff result (switch off): would 96072=1, fixed 96073=0, errors 96074=0",
-          "brawlstaff result (switch on): would 96072=1, fixed 96073=1, errors 96074=2",
-          "brawlstaff result (switch on): would 96072=1, fixed 96073=0, errors 96074=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jampicker-force",
-    "bug": "the list lets the player tick one Sim, although up to eight can play (docs/10902)",
-    "fix": "ts3fixes ClubNights.cs: jampicker (default on, fewer clicks), docs/10902",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A band of four: menu, row, OK, three times over. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 96075 up). on: 'verdict: FIXED' (fixed 96076 up). errors 96077 = 0.",
-    "switches": [
-      "jampicker"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jampicker": false
-        },
-        "mustMatch": "\"jampicker\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jampicker_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC and an instrument"
-      },
-      {
-        "cmd": "jampicker_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: opens the list of \"Invite to jam\""
-      },
-      {
-        "cmd": "jampicker_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JampickerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jampicker_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jampicker": true
-        },
-        "mustMatch": "\"jampicker\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jampicker_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC and an instrument"
-      },
-      {
-        "cmd": "jampicker_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: opens the list of \"Invite to jam\""
-      },
-      {
-        "cmd": "jampicker_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JampickerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jampicker_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jampicker": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jampicker": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jampicker_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jampicker force (switch off): invite to jam, so many Sims can be ticked at once: 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jampicker force (switch on): invite to jam, so many Sims can be ticked at once: 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jampicker force (switch off): invite to jam, so many Sims can be ticked at once: 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jampicker force (switch on): invite to jam, so many Sims can be ticked at once: 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jampicker force (switch off): invite to jam, so many Sims can be ticked at once: 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jampicker force (switch on): invite to jam, so many Sims can be ticked at once: 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jampicker\":false": {
-        "match": [
-          "{\"jampicker\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jampicker\":true}"
-        ]
-      },
-      "\"jampicker\":true": {
-        "match": [
-          "{\"jampicker\":true}"
-        ],
-        "noMatch": [
-          "{\"jampicker\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jampicker result (switch off): would 96075=1, fixed 96076=0, errors 96077=0"
-        ],
-        "noMatch": [
-          "jampicker result (switch on): would 96075=1, fixed 96076=1, errors 96077=0",
-          "jampicker result (switch off): would 96075=0, fixed 96076=0, errors 96077=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jampicker result (switch on): would 96075=1, fixed 96076=1, errors 96077=0"
-        ],
-        "noMatch": [
-          "jampicker result (switch off): would 96075=1, fixed 96076=0, errors 96077=0",
-          "jampicker result (switch on): would 96075=1, fixed 96076=1, errors 96077=2",
-          "jampicker result (switch on): would 96075=1, fixed 96076=0, errors 96077=0"
-        ]
-      }
-    }
   }
 ]
