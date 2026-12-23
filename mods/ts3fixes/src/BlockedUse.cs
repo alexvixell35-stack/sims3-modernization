@@ -85,7 +85,7 @@ namespace Ts3Fixes
         }
         // a Sim that was let onto a slot
         // Obj: the object whose slot it is (0 = none). Owner: 0 blockeduse, 1 woohoosnap, 2 pairsnap (WooHooSnap.cs)
-        sealed class BuExit { public Vector3 Origin, Slot; public WeakReference Ia; public long At; public bool Snap; public ulong Obj; public int Owner; }
+        sealed class BuExit { public Vector3 Origin, Slot; public WeakReference Ia; public long At; public bool Snap, Up; public ulong Obj; public int Owner; }
 
         static readonly Dictionary<uint, BuRec> sBuRecs = new Dictionary<uint, BuRec>();
         static readonly Dictionary<ulong, BuExit> sBuExits = new Dictionary<ulong, BuExit>();  // by Sim object id
@@ -180,12 +180,17 @@ namespace Ts3Fixes
             public Vector3[] Pos = new Vector3[16]; public float[] Dist = new float[16], Dy = new float[16]; public bool[] Usable = new bool[16];
         }
 
-        static bool BuSimAt(Vector3 pos, Sim self, Lot lot)
+        static bool BuSimAt(Vector3 pos, Sim self, Lot lot) { return BuSimOn(pos, self, lot) != null; }
+
+        // The Sim that holds a slot's place. Babies and toddlers hold none: one lies in the crib next to the crib's
+        // routing slot (run all-ipbig-33701: every plan to the Collins crib was kept, "a Sim on it") or is carried by the Sim itself.
+        static Sim BuSimOn(Vector3 pos, Sim self, Lot lot)
         {
-            if (lot == null) return false;
+            if (lot == null) return null;
             foreach (Sim o in lot.GetAllActors())
-                if (o != null && o != self && !o.HasBeenDestroyed && BuFlat(o.Position, pos) < kBuSimRadius && Math.Abs(o.Position.y - pos.y) < kBuSnapMaxDy) return true;
-            return false;
+                if (o != null && o != self && !o.HasBeenDestroyed && BuFlat(o.Position, pos) < kBuSimRadius && Math.Abs(o.Position.y - pos.y) < kBuSnapMaxDy
+                    && !(o.SimDescription != null && o.SimDescription.ToddlerOrBelow)) return o;
+            return null;
         }
 
         static BuSlots BuReadSlots(Sim sim, BuRec rec, bool checkSims)
@@ -313,10 +318,21 @@ namespace Ts3Fixes
                 x.Origin = k.Origin;  // a Sim let on twice keeps the first spot: that one it walked to
                 sBuExits[id] = x;
             }
-            x.Slot = k.Goal; x.Snap = snap; x.At = SimClock.CurrentTicks; x.Owner = 0;
+            x.Slot = k.Goal; x.Snap = snap; x.Up = false; x.At = SimClock.CurrentTicks; x.Owner = 0;
             x.Obj = k.Obj != null ? k.Obj.ObjectId.Value : 0UL;
             InteractionInstance ia = sim.CurrentInteraction;
             x.Ia = ia != null ? new WeakReference(ia) : null;
+        }
+
+        // The game waits for a Sim's new outfit (sleepwear: EnterSleeping.Run, Sim.SwitchOutfitHelper.Wait) after the route,
+        // on the slot. A Sim that is about to be snapped onto a slot behind a wall waits here instead, on real ground, so
+        // it is not seen standing behind the wall (user test 2026-11-23). The game's own Wait then returns at once.
+        static System.Reflection.FieldInfo fBuOutfit;
+        static void BuOutfitWait(Sim sim)
+        {
+            if (fBuOutfit == null) fBuOutfit = typeof(Sim).GetField("mActiveSwitchOutfitHelper", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            Sim.SwitchOutfitHelper h = fBuOutfit != null && sim != null ? fBuOutfit.GetValue(sim) as Sim.SwitchOutfitHelper : null;
+            if (h != null) h.Wait(true);
         }
 
         // After the walk up. kClip: r holds a plan through objects, options still relaxed (the caller walks it and puts
@@ -470,6 +486,9 @@ namespace Ts3Fixes
                 return step;
             }
             BuRestoreOptions(r, k);
+            // no snap behind a wall just to make the bed: the Sim would be seen standing in the wall for a chore
+            bool chore = step == BlockedUseCore.kSnap && sim.CurrentInteraction is Sims3.Gameplay.Objects.Beds.BedMakeBed;
+            if (chore) step = BlockedUseCore.kKeep;
             if (step == BlockedUseCore.kSnap && k.Seat && !ShortcutOn("seatsnap")) step = BlockedUseCore.kKeep;  // seatreach without seatsnap: clip only
             // Every snap ends in the Sim's own room and level within 2 m; the player's door lock and EA's privacy are asked for
             // the slot's room all the same (HhShared.cs HhSnapEnd, docs/686 §41; review 1211 r2-clip #2, #3).
@@ -489,8 +508,22 @@ namespace Ts3Fixes
             c[kBuNoSlot]++;
             BuCoolSet(sim, obj);
             if (k.Assist != null) RaSlotStep(sim, obj, k.Assist, BlockedUseCore.kKeep, false);
-            BuLine(head + ": kept, " + (end != HhSharedCore.kEndOk ? "no snap: " + kHhEndWhy[end] : here ? "no slot within " + kBuSnapMax + " m (" + s.N + " wanted)" : "the Sim is not on the object's level"));
+            BuLine(head + ": kept, " + (chore ? "no snap for making the bed" : end != HhSharedCore.kEndOk ? "no snap: " + kHhEndWhy[end] : here ? "no slot within " + kBuSnapMax + " m (" + s.N + " wanted)" + BuWhyNoSlot(sim, obj, s) : "the Sim is not on the object's level"));
             return step;
+        }
+
+        // Why no slot (user 2026-11-23: cribs are never snapped to): each wanted slot's distance, height, weights, a Sim on it.
+        static string BuWhyNoSlot(Sim sim, GameObject obj, BuSlots s)
+        {
+            string why = "";
+            for (int i = 0; i < s.N && i < 3; i++)
+            {
+                Vector3 sp = s.Pos[i];
+                Sim on = BuValid(sp) ? BuSimOn(sp, sim, obj.LotCurrent) : null;
+                why += "; slot 0x" + ((uint)s.Name[i]).ToString("X") + (BuValid(sp) ? " " + BuFlat(sp, sim.Position).ToString("0.0") + " m dy " + (sp.y - sim.Position.y).ToString("0.0") : " no place")
+                    + (s.Dist[i] == float.MaxValue ? " weight 0 or off the object" : "") + (on != null ? " " + on.FullName + " on it" : "");
+            }
+            return why;
         }
 
         // `this` is the game's SimRoutingComponent. The only DoRoute hook (issue #92, docs/130 §11): petrelax's step runs
@@ -759,6 +792,35 @@ namespace Ts3Fixes
                 return arrived ? kStYes : kStStuck;
             }
             int BuNear(Sim sim, Route r, long h, bool ok)
+            {
+                bool keep = false;
+                try
+                {
+                    if (SaveHold.Get<BuCase>(h) == null) return kStEa;
+                    if (!ok)
+                    {
+                        PatchCounters()[kBuNearStopped]++;  // cancelled or stopped on the way: the game's answer for the failed plan
+                        return kStStuck;
+                    }
+                    BuOutfitWait(sim);
+                    int step = BlockedUseCore.kKeep;
+                    try { step = BuApproach(sim, r, h); }
+                    catch (ResetException) { throw; }
+                    catch (Exception e)
+                    {
+                        BuError(1, e);
+                        BuFailRestore(r, h);
+                    }
+                    if (step == BlockedUseCore.kSnap) return kStYes;
+                    if (step != BlockedUseCore.kClip) return kStStuck;
+                    keep = true;
+                    return kStWalk;
+                }
+                finally { if (!keep) SaveHold.Drop(h); }
+            }
+
+            // BuNear as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            int BuNear_v036(Sim sim, Route r, long h, bool ok)
             {
                 bool keep = false;
                 try
@@ -1332,7 +1394,15 @@ namespace Ts3Fixes
             int look = BlockedUseCore.ExitLook(ia != null && ReferenceEquals(ia, sim.CurrentInteraction), inPosture, BuFlat(sim.Position, x.Slot), kBuLeftDist,
                 SimClock.CurrentTicks - x.At, SimClock.ConvertToTicks(kBuExitMaxHours, TimeUnit.Hours));
             if (look == BlockedUseCore.kExitWait) return false;
-            if (look == BlockedUseCore.kExitGone || r.Succeeded()) { sBuExits.Remove(id); c[kBuWalkedOut]++; return false; }
+            // A Sim that got up on the slot it was snapped onto goes back even when its plan succeeded, without the walk test: from a
+            // half-played get-up that test answered "can walk" and left the Sim behind the wall (run prtb-apt-33603).
+            bool up = x.Up && !inPosture;
+            if (up && BuFlat(sim.Position, x.Slot) > kBuLeftDist)
+            {
+                if (BuFlat(sim.Position, x.Slot) > 2f || r.Succeeded()) { sBuExits.Remove(id); c[kBuWalkedOut]++; }  // else: still getting up next to the slot
+                return false;
+            }
+            if (!up && (look == BlockedUseCore.kExitGone || r.Succeeded())) { sBuExits.Remove(id); c[kBuWalkedOut]++; return false; }
             if (kind > 1) return false;  // a plan from a point the caller named says nothing about where the Sim stands
             // Only on the Sim's own task: the snap out fades (a yield inside Plan) and moves the Sim. A plan made for it from
             // another task leaves the entry for the Sim's own next plan (review 1211 r2-clip #8).
@@ -1340,16 +1410,10 @@ namespace Ts3Fixes
             sBuBusy = true;
             Route probe = sim.CreateRoute();
             probe.DoRouteFail = false;
-            bool probeOk = BuValid(x.Origin) && probe.PlanToPoint(x.Origin).Succeeded();
+            bool probeOk = !up && BuValid(x.Origin) && probe.PlanToPoint(x.Origin).Succeeded();
             sBuExits.Remove(id);
             if (!BlockedUseCore.ExitSnap(false, true, probeOk)) { c[kBuWalkedOut]++; return false; }  // it can walk: the plan failed for its own reasons
-            to = x.Origin; fwd = sim.ForwardVector;
-            if (!BuValid(to) || !probe.IsPointRoutable(to))
-            {
-                Vector3 fp, ff;
-                if (Sims3.Gameplay.GlobalFunctions.FindGoodLocation(sim, new World.FindGoodLocationParams(BuValid(to) ? to : sim.Position), out fp, out ff)) { to = fp; fwd = ff; found = true; }
-            }
-            if (!BuValid(to)) return false;
+            if (!BuOutSpot(sim, x, probe, out to, out fwd, out found)) return false;
             // the way out is a snap like any other: no Sim or crib there, the Sim's room and level, no lock, no privacy,
             // 2 m at most (the spot can be 6 m away after a clip walk). Else the game's answer (review 1211 r2-clip #6).
             int end = HhSnapEnd(sim, to, kBuSnapMax);
@@ -1364,7 +1428,69 @@ namespace Ts3Fixes
             owner = x.Owner;
             fade = owner == 0 && HhSnapSeen(sim, to);
             snapIn = x.Snap;
+            if (snapIn && x.Obj != 0UL) MbFollow(sim, GameObject.GetObject(new ObjectGuid(x.Obj)) as GameObject, x.Slot);  // MakeBedBoth.cs
             return true;
+        }
+
+        // Where a let-on Sim goes back to: the spot it came from, or one near it when that is closed or another Sim stands on it.
+        static bool BuOutSpot(Sim sim, BuExit x, Route probe, out Vector3 to, out Vector3 fwd, out bool found)
+        {
+            to = x.Origin; fwd = sim.ForwardVector; found = false;
+            if (!BuValid(to) || !probe.IsPointRoutable(to) || BuSimAt(to, sim, sim.LotCurrent))
+            {
+                Vector3 fp, ff;
+                if (Sims3.Gameplay.GlobalFunctions.FindGoodLocation(sim, new World.FindGoodLocationParams(BuValid(to) ? to : sim.Position), out fp, out ff)) { to = fp; fwd = ff; found = true; }
+            }
+            return BuValid(to);
+        }
+
+        // Called from the Sim.set_Posture hook (PosturePop.cs) while a Sim is remembered. A Sim that was snapped onto a
+        // slot and now leaves the object (gets up) is put back at once: it does not stand behind the wall until its
+        // next plan. Never sleeps (the game's setter runs on any task): a move that can be seen fades in at the new spot,
+        // without the fade out of HhSnap. The entry stays: the next plan forgets it (BuOutPre).
+        internal static void BuPostureSet(Sim sim, Posture was)
+        {
+            if (sBuBusy) return;
+            try
+            {
+                BuExit x;
+                if (!sBuExits.TryGetValue(sim.ObjectId.Value, out x) || !x.Snap) return;
+                Posture p = sim.Posture;
+                bool wasIn = was != null && was.Container != null && !ReferenceEquals(was.Container, sim);
+                bool inNow = p != null && p.Container != null && !ReferenceEquals(p.Container, sim);
+                if (!wasIn || inNow) return;
+                // snapped 0 m (it stood on the slot already, runs prtb-ipbig-33605: dining chairs): nothing to go back to
+                if (BuFlat(x.Origin, x.Slot) < 0.3f) { sBuExits.Remove(sim.ObjectId.Value); return; }
+                x.Up = true;
+                float d = BuFlat(sim.Position, x.Slot);
+                BuLine(BuWho(sim) + " " + sim.FullName + ": got up " + d.ToString("0.00") + " m from its snap slot, at " + BuAt(sim.Position) + " room " + sim.RoomId);
+                if (d > kBuLeftDist) return;  // the next plan looks again (BuOutPre)
+                sBuBusy = true;
+                try
+                {
+                    Route probe = sim.CreateRoute();
+                    probe.DoRouteFail = false;
+                    Vector3 to, fwd, from = sim.Position;
+                    bool found;
+                    if (!BuOutSpot(sim, x, probe, out to, out fwd, out found)) return;
+                    // same end rules as BuOutPre; refused: the entry stays, the next plan asks again
+                    int end = HhSnapEnd(sim, to, kBuSnapMax);
+                    if (!HhSharedCore.SnapOutOk(end, x.Owner == 0))
+                    {
+                        BuLine(BuWho(sim) + " " + sim.FullName + ": no snap out to " + BuAt(to) + " (" + kHhEndWhy[end] + "), got up where it is");
+                        return;
+                    }
+                    bool fade = x.Owner == 0 && HhSnapSeen(sim, to);
+                    if (x.Obj != 0UL) MbFollow(sim, GameObject.GetObject(new ObjectGuid(x.Obj)) as GameObject, x.Slot);  // MakeBedBoth.cs
+                    if (fade) sim.SetOpacity(0f, 0f);
+                    HhSnap(sim, to, fwd, found && BuValid(fwd), false);
+                    if (fade) sim.FadeIn();
+                    BuOutTail(sim, x.Owner, from, to, found, true);
+                }
+                finally { sBuBusy = false; }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { BuError(2, e); }
         }
 
         static void BuOutTail(Sim sim, int owner, Vector3 from, Vector3 to, bool found, bool snapIn)
@@ -1399,9 +1525,19 @@ namespace Ts3Fixes
         // beds and seats of the selected Sim's lot whose routing slots the selected Sim cannot plan to now (read-only plans).
         public static object BlockedUseCheck(string what)
         {
-            if (what == "result") return BuCounters();
+            if (what == "result")
+            {
+                int[] k = PatchCounters();
+                string line = "blockeduse result (switch " + (ShortcutOn("blockeduse") ? "on" : "off") + "): would " + kBuWould + "=" + k[kBuWould]
+                    + ", fixed " + kBuSnapOut + "=" + k[kBuSnapOut] + ", fixed " + kBuSnapIn + "=" + k[kBuSnapIn] + ", fixed " + kBuClip + "=" + k[kBuClip]
+                    + ", fixed " + kBuNear + "=" + k[kBuNear] + ", errors " + kBuErrors + "=" + k[kBuErrors] + ", found spot " + kBuOutFound + "=" + k[kBuOutFound]
+                    + ", no slot " + kBuNoSlot + "=" + k[kBuNoSlot];
+                DiagLine(line);
+                return line + "; " + BuCounters();
+            }
             if (what == "lot") return BuLot();
-            if (what != "run") return "blockeduse <run|result|lot>";
+            if (what == "getup" || what == "cribprep" || what == "crib") return BuForce(what);  // BlockedUseForce.cs
+            if (what != "run") return "blockeduse <run|result|lot|getup|cribprep|crib>";
             bool on = ShortcutOn("blockeduse"), hh = ShortcutOn("blockedusehh");
             const int G = BlockedUseCore.kGo;
             bool kind = BlockedUseCore.Kind(BlockedUseCore.kNoPath, false) && BlockedUseCore.Kind(BlockedUseCore.kNoDestination, false);

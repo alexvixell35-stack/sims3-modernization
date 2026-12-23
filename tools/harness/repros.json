@@ -381819,5 +381819,90 @@
         ]
       }
     }
+  },
+  {
+    "id": "blockeduse-getup-force",
+    "bug": "PR #706 follow-ups of blockeduse: a Sim snapped onto a bed slot behind a wall stayed there after getting up (player test 2026-11-23: 'got up 0.03 m from its snap slot'); a baby or toddler in a crib counted as 'a Sim on it', so the crib slot was never snapped to (run all-ipbig-33701: 15 refusals)",
+    "fix": "ts3fixes BlockedUse.cs BuPostureSet / BuOutPre (put back at get-up, no walk test) and BuSimOn (ToddlerOrBelow hold no slot), PosturePop.cs calls BuPostureSet; switch blockeduse (default on)",
+    "save": "Baseline-IP-Spring (Island Paradise: BoatTaxiBoat for the sit posture)",
+    "note": "Case trace: BuApproach writes a BuExit (Origin, Slot, Snap) when it snaps a Sim; the Sim.set_Posture hook (PosturePop.cs) calls BuPostureSet when a posture with an object container is left; before the PR nothing ran there, the Sim stood on the slot until its next plan failed and the walk test from a half-played get-up could answer 'can walk'. getup writes that record for a world NPC (slot 1.5 m away), puts it on the slot, sets a SittingInBoat posture on an out-of-world taxi boat and leaves it (null -> Standing) through the game's setter; controls: a clip record and a 0 m snap must not move it. crib: BuSimOn for a made toddler's spot next to an adult NPC on its lot (nobody holds it) and for the adult's spot (the adult). Switch on only: off never snaps, so it has no case. A real walled bed/crib layout is not built (needs a layout step this branch lacks). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "on: getup 'verdict: FIXED' (snap out +1, controls ok), crib 'verdict: FIXED'; result fixed 4420 >= 1, errors 4426 = 0",
+    "switches": [
+      "blockeduse"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "note": "daytime: NPCs on lots",
+        "waitS": 10
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blockeduse": true
+        },
+        "note": "on (the default)",
+        "waitS": 1,
+        "mustMatch": "\"blockeduse\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "getup"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): getup: .*controls .* ok=True.*verdict: FIXED",
+        "note": "snapped NPC gets up: put back at once",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "cribprep"
+          ]
+        },
+        "mustMatch": "cribprep: a toddler next to",
+        "note": "a toddler next to an adult NPC",
+        "waitS": 5
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "crib"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): crib: .*verdict: FIXED",
+        "note": "the toddler holds no slot; toddler deleted"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed 4420=[1-9].*errors 4426=0\\b"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "blockeduse": true
+        },
+        "note": "default"
+      }
+    ]
   }
 ]

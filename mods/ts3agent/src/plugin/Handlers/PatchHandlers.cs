@@ -199,6 +199,8 @@ namespace Ts3Agent
             if (c.Length > 45) { r["overwatch_checks"] = c[44]; r["overwatch_yields"] = c[45]; } // NRaas Stuck Check plans seen / spread to their own tick
             if (c.Length > 51) { r["watchdog_idle_unroutable"] = c[46]; r["watchdog_idle_hidden_room"] = c[47]; r["watchdog_idle_stationary"] = c[48]; r["watchdog_route_fails"] = c[49]; r["watchdog_idle_verdicts"] = c[50]; r["watchdog_route_fail_sims"] = c[51]; } // watchdog idle cases (switch watchdogidle): resets per case, routability verdicts asked, Sims with failing plans tracked
             if (c.Length > 4039) { r["watchdog_ocean_skipped"] = c[4036]; r["watchdog_ocean_seen_off"] = c[4037]; r["watchdog_failcap_refused"] = c[4038]; r["watchdog_failcap_seen_off"] = c[4039]; } // watchdogocean / watchdogfailcap (RouteFixes.cs)
+            if (c.Length > 4429) { r["blockeduse_would"] = c[4415]; r["blockeduse_fixed_near"] = c[4417]; r["blockeduse_fixed_clip"] = c[4418]; r["blockeduse_fixed_snapin"] = c[4419];
+                r["blockeduse_fixed_snapout"] = c[4420]; r["blockeduse_snapout_found"] = c[4428]; r["blockeduse_no_slot"] = c[4424]; r["blockeduse_errors"] = c[4426]; } // BlockedUse.cs
             if (c.Length > 52) r["savecleanup_lifeevent_lists"] = c[52]; // empty life-event lists trimmed (docs/14 7a)
             if (c.Length > 53) r["savecleanup_snapshots"] = c[53]; // old memory pictures removed by the snapshot cap (docs/14 7b)
             if (c.Length > 55) { r["portaladaptor_unsubscribes"] = c[54]; r["savecleanup_route_callbacks"] = c[55]; } // route adaptor leak on ocean/houseboat portals (docs/09 section 5)

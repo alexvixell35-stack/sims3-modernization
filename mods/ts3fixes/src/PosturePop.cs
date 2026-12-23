@@ -40,6 +40,30 @@ namespace Ts3Fixes
                 if (!UnseenFallbackCore.IsPop(cur, cur != null ? cur.PreviousPosture : null, value) || !ShortcutOn("posturepopcycle") || !value.Compatible(cur))
                 {
                     SetOrig(value);
+                    if (sBuExits.Count != 0) BuPostureSet(s, cur);  // blockeduse (BlockedUse.cs): a snapped-in Sim that gets up goes back at once
+                    return;
+                }
+                PatchCounters()[372]++;
+                if (cur.CommodityInteractionMap != null) cur.CommodityInteractionMap.RemovePosture(cur);
+                cur.OnExitPosture();
+                bool named = (cur.Name != string.Empty && !cur.Implicit) || (value.Name != string.Empty && !value.Implicit);
+                fPosPosture.SetValue(s, value);
+                fPosIdling.SetValue(s, false);
+                Sim.PostureChangedCallback cb = named ? fPosChanged.GetValue(s) as Sim.PostureChangedCallback : null;
+                if (cb != null) cb();
+                s.QueueIdleLogic();
+                if (sBuExits.Count != 0) BuPostureSet(s, cur);
+            }
+
+            // SetHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void SetHook_v036(Posture value)
+            {
+                Sim s = (Sim)(object)this;
+                Posture cur = s.Posture;
+                if (sBgo.N != 0) BgoNote(s, cur, value);  // boatgetoutdiag (BoatGetOutDiag.cs): one compare while no GetOut is watched
+                if (!UnseenFallbackCore.IsPop(cur, cur != null ? cur.PreviousPosture : null, value) || !ShortcutOn("posturepopcycle") || !value.Compatible(cur))
+                {
+                    SetOrig(value);
                     return;
                 }
                 PatchCounters()[372]++;
