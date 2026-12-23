@@ -24,22 +24,22 @@ namespace Ts3Agent
     //                   The situation is then ended (Exit).
     public static partial class Handlers
     {
-        delegate Phone.Call.ConversationBehavior FvfConnFn();
+        delegate Phone.Call.ConversationBehavior FvfqConnFn();
         static void RegisterForceForeignVisitTime() { Dispatcher.Register("foreignvisittime_force", ForceForeignVisitTime); }
 
-        static Sim sFvfSim;
-        static InteractionInstance sFvfCall;
-        static int[] sFvfBase;
-        static List<Situation> sFvfBefore;
-        static bool sFvfDone;
-        static string sFvfErr;
-        const int kFvfWould = 35230, kFvfFixed = 35231, kFvfErr = 35232;
-        const BindingFlags kFvfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static Sim sFvfqSim;
+        static InteractionInstance sFvfqCall;
+        static int[] sFvfqBase;
+        static List<Situation> sFvfqBefore;
+        static bool sFvfqDone;
+        static string sFvfqErr;
+        const int kFvfqWould = 35230, kFvfqFixed = 35231, kFvfqErr = 35232;
+        const BindingFlags kFvfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
-        static int[] FvfCounters()
+        static int[] FvfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kFvfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kFvfqErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
@@ -54,47 +54,47 @@ namespace Ts3Agent
                 Phone phone = s.Inventory == null ? null : s.Inventory.Find<Phone>();
                 if (phone == null) foreach (Phone p in s.LotHome.GetObjects<Phone>()) { phone = p; break; }
                 if (phone == null) throw new McpException("foreignvisittime_force: no phone in the inventory or on the home lot");
-                Type t = typeof(Phone).GetNestedType("CallInviteOverForeignVisitors", kFvfAll);
-                InteractionDefinition def = t == null ? null : t.GetField("Singleton", kFvfAll).GetValue(null) as InteractionDefinition;
+                Type t = typeof(Phone).GetNestedType("CallInviteOverForeignVisitors", kFvfqAll);
+                InteractionDefinition def = t == null ? null : t.GetField("Singleton", kFvfqAll).GetValue(null) as InteractionDefinition;
                 if (def == null) throw new McpException("foreignvisittime_force: CallInviteOverForeignVisitors.Singleton not found");
-                sFvfCall = def.CreateInstance(phone, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                t.GetField("mSimsToCall", kFvfAll).SetValue(sFvfCall, new List<MiniSimDescription>());
-                sFvfSim = s; sFvfBase = null;
+                sFvfqCall = def.CreateInstance(phone, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                t.GetField("mSimsToCall", kFvfqAll).SetValue(sFvfqCall, new List<MiniSimDescription>());
+                sFvfqSim = s; sFvfqBase = null;
                 Dictionary<string, object> r = Util.Obj();
                 r["sim"] = s.FullName; r["phone"] = phone.GetType().Name; r["hour"] = SimClock.HoursPassedOfDay;
                 return r;
             }
-            if (sFvfCall == null) throw new McpException("foreignvisittime_force: run op setup first");
+            if (sFvfqCall == null) throw new McpException("foreignvisittime_force: run op setup first");
             if (op == "trigger")
             {
-                MethodInfo m = sFvfCall.GetType().GetMethod("OnCallConnected", kFvfAll);
+                MethodInfo m = sFvfqCall.GetType().GetMethod("OnCallConnected", kFvfqAll);
                 if (m == null) throw new McpException("foreignvisittime_force: OnCallConnected not found");
-                sFvfBefore = new List<Situation>(Situation.GetSituations<ForeignVisitorsSituation>().ConvertAll<Situation>(delegate(ForeignVisitorsSituation x) { return x; }));
-                sFvfBase = (int[])FvfCounters().Clone();
-                sFvfDone = false; sFvfErr = null;
-                InteractionInstance call = sFvfCall;
+                sFvfqBefore = new List<Situation>(Situation.GetSituations<ForeignVisitorsSituation>().ConvertAll<Situation>(delegate(ForeignVisitorsSituation x) { return x; }));
+                sFvfqBase = (int[])FvfqCounters().Clone();
+                sFvfqDone = false; sFvfqErr = null;
+                InteractionInstance call = sFvfqCall;
                 Simulator.AddObject(new OneShotFunctionTask(delegate
                 {
-                    try { ((FvfConnFn)Delegate.CreateDelegate(typeof(FvfConnFn), call, m))(); } catch (Exception e) { sFvfErr = (e.InnerException ?? e).GetType().Name; }  // bind-ok: EA's concrete OnCallConnected; Invoke on the hooked method threw TargetException (12-22 load)
-                    sFvfDone = true;
+                    try { ((FvfqConnFn)Delegate.CreateDelegate(typeof(FvfqConnFn), call, m))(); } catch (Exception e) { sFvfqErr = (e.InnerException ?? e).GetType().Name; }  // bind-ok: EA's concrete OnCallConnected; Invoke on the hooked method threw TargetException (12-22 load)
+                    sFvfqDone = true;
                 }));
                 Dictionary<string, object> t = Util.Obj(); t["started"] = true; t["hour"] = SimClock.HoursPassedOfDay; return t;
             }
             if (op != "read") throw new McpException("foreignvisittime_force: op setup|trigger|read");
-            if (sFvfBase == null) throw new McpException("foreignvisittime_force: run op trigger before read");
-            if (!sFvfDone) throw new McpException("foreignvisittime_force: OnCallConnected has not returned yet (its dialog still open?)");
+            if (sFvfqBase == null) throw new McpException("foreignvisittime_force: run op trigger before read");
+            if (!sFvfqDone) throw new McpException("foreignvisittime_force: OnCallConnected has not returned yet (its dialog still open?)");
             ForeignVisitorsSituation made = null;
             foreach (ForeignVisitorsSituation x in Situation.GetSituations<ForeignVisitorsSituation>())
-                if (!sFvfBefore.Contains(x) && x.Lot == sFvfSim.LotHome) made = x;
+                if (!sFvfqBefore.Contains(x) && x.Lot == sFvfqSim.LotHome) made = x;
             float hours = made == null ? -1f : SimClock.ElapsedTime(TimeUnit.Hours, SimClock.CurrentTime(), made.StartTime);
-            int[] c = FvfCounters();
-            int would = c[kFvfWould] - sFvfBase[kFvfWould], fix = c[kFvfFixed] - sFvfBase[kFvfFixed], err = c[kFvfErr] - sFvfBase[kFvfErr];
+            int[] c = FvfqCounters();
+            int would = c[kFvfqWould] - sFvfqBase[kFvfqWould], fix = c[kFvfqFixed] - sFvfqBase[kFvfqFixed], err = c[kFvfqErr] - sFvfqBase[kFvfqErr];
             bool? on = ModOn("foreignvisittime");
             string verdict = err > 0 || made == null ? "NOBUG" : hours > 24f && would > 0 ? "BROKEN" : hours <= 24f && fix > 0 ? "FIXED" : "NOBUG";
             try { if (made != null) made.Exit(); } catch (Exception) { }
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "foreignvisittime force (switch " + (on == true ? "on" : "off") + "): " + sFvfSim.FullName + " called at " + SimClock.HoursPassedOfDay.ToString("0.0")
-                + " h; visitors due in " + hours.ToString("0.0") + " h" + (sFvfErr != null ? " (" + sFvfErr + ")" : "") + "; would " + would + ", set to today " + fix
+            res["line"] = "foreignvisittime force (switch " + (on == true ? "on" : "off") + "): " + sFvfqSim.FullName + " called at " + SimClock.HoursPassedOfDay.ToString("0.0")
+                + " h; visitors due in " + hours.ToString("0.0") + " h" + (sFvfqErr != null ? " (" + sFvfqErr + ")" : "") + "; would " + would + ", set to today " + fix
                 + ", errors " + err + "; verdict: " + verdict;
             res["would_35230"] = would; res["fixed_35231"] = fix; res["errors_35232"] = err; res["hours"] = hours;
             return res;
