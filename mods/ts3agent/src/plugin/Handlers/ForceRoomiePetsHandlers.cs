@@ -46,7 +46,8 @@ namespace Ts3Agent
         static int[] sFrmpBase;
         static bool sFrmpSet, sFrmpBad;
         static string sFrmpLine;
-        static readonly List<Sim> sFrmpHome = new List<Sim>(), sFrmpTraited = new List<Sim>();
+        static readonly List<Sim> sFrmpHome = new List<Sim>();
+        static readonly List<Sims3.Gameplay.Function> sFrmpTraited = new List<Sims3.Gameplay.Function>();  // each takes a lent trait back
         static Sim sFrmpKitten, sFrmpStranger;
         static readonly List<GameObject> sFrmpMade = new List<GameObject>();
         static ulong[] sFrmpIds;  // roommate who leaves, his housemate, roommate who stays, his housemate: ids, so they may outlive a load
@@ -108,6 +109,27 @@ namespace Ts3Agent
 
         // ---- petadoptcaller ---------------------------------------------------------------------------------------------------
 
+        // A visible trait goes in the open way only (EA's AddHiddenElement refuses it), and one that bars it, or one of a full set, steps aside
+        // until the returned undo runs. Null: refused (pack missing), and everything is as before.
+        static Sims3.Gameplay.Function FrmpTrait(TraitManager m, TraitNames t)
+        {
+            List<TraitNames> own = new List<TraitNames>();
+            Sims3.Gameplay.Function back = delegate
+            {
+                if (m.HasElement(t)) m.RemoveElement(t);
+                foreach (TraitNames o in own) if (!m.HasElement(o) && !m.AddElement(o)) m.AddHiddenElement(o);
+            };
+            while (!m.AddElement(t))
+            {
+                Trait other;
+                if (!m.IsConflictingTrait(t, out other)) foreach (Trait x in m.List) if (x.IsVisible) other = x;
+                if (other == null || own.Count == 3) { back(); return null; }
+                own.Add(other.Guid);
+                m.RemoveElement(other.Guid);
+            }
+            return back;
+        }
+
         static void FrmpPetSetup()
         {
             Household h = null;
@@ -120,7 +142,10 @@ namespace Ts3Agent
                 if (!FrmpTeen(d) || d.CreatedSim.Parent != null) continue;
                 Sim s = d.CreatedSim;
                 sFrmpHome.Add(s);
-                if (!s.TraitManager.HasElement(TraitNames.AnimalLover) && s.TraitManager.AddHiddenElement(TraitNames.AnimalLover)) sFrmpTraited.Add(s);
+                if (s.TraitManager.HasElement(TraitNames.AnimalLover)) continue;
+                Sims3.Gameplay.Function lent = FrmpTrait(s.TraitManager, TraitNames.AnimalLover);
+                if (lent == null) throw new McpException("setup: the trait was refused");
+                sFrmpTraited.Add(lent);
             }
             SimDescription cat = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Child, CASAgeGenderFlags.Female, CASAgeGenderFlags.Cat);
             if (cat == null) throw new McpException("setup: the game made no kitten (Pets not installed?)");
@@ -373,7 +398,7 @@ namespace Ts3Agent
                     sd.Dispose(true, false, true);
                 }
             }
-            foreach (Sim s in sFrmpTraited) if (s != null && !s.HasBeenDestroyed) s.TraitManager.RemoveElement(TraitNames.AnimalLover);
+            foreach (Sims3.Gameplay.Function lent in sFrmpTraited) lent();
             FrspBack();
             foreach (GameObject o in sFrmpMade)
             {
