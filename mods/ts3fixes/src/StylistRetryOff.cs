@@ -89,7 +89,7 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { c[kSroErrors]++; TryOrig(); return; }
                 c[kSroRuns]++;
-                sSroStart.Invoke(pick, null);  // EA's own handler on the pick, as EA's retry calls it
+                ((Sims3.Gameplay.Function)Bind(typeof(Sims3.Gameplay.Function), pick, sSroStart))();  // EA's own handler on the pick, as EA's retry calls it
             }
             public static void TryOrig() { } // the original
         }
