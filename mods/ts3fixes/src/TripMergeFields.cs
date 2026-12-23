@@ -161,7 +161,8 @@ namespace Ts3Fixes
 
         // TripMergeFieldsCheck (harness, docs/2751).
         //   force   forced repro, any world: EA's own MergeTravelData on two pairs of throw-away skill objects that no Sim owns.
-        //           Shape A: a SculptingSkill travel copy with mTotalMoneyEarned 123 merged into a fresh one. Shape B: a fresh
+        //           Shape A: a Jumping travel copy with mLowSuccesses 123 merged into a fresh one (not sculpting:
+        //           simler90's core copies those two fields itself, so its off side shows nothing). Shape B: a fresh
         //           StreetArtSkill travel copy merged into one with mPreventGettingCaught set. One line "tripmergefields force
         //           (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG".
         //   result  one line "tripmergefields result (switch on|off): would 28752=, fixed 28753=, errors 28754=" (also to
@@ -185,23 +186,23 @@ namespace Ts3Fixes
             foreach (KeyValuePair<Type, FieldInfo[]> kv in sTmfCopy) total += kv.Value.Length;
             foreach (KeyValuePair<Type, FieldInfo[]> kv in sTmfKeep) total += kv.Value.Length;
             total += sTmfRacing.Length;
-            missing = 27 - total;  // 8 + 2 + 1 + 6 + 4 + 1 + 2 + 2 copied, 2 kept, 3 read
-            FieldInfo money = typeof(SculptingSkill).GetField("mTotalMoneyEarned", kTmfInst), caught = typeof(StreetArtSkill).GetField("mPreventGettingCaught", kTmfInst);
-            if (money == null || caught == null) return "tripmergefields force " + sw + ": fields not found; verdict: NOBUG";
+            missing = 31 - total;  // 8 + 2 + 1 + 6 + 4 + 1 + 2 + 2 copied, 2 kept, 3 read
+            FieldInfo low = typeof(Jumping).GetField("mLowSuccesses", kTmfInst), caught = typeof(StreetArtSkill).GetField("mPreventGettingCaught", kTmfInst);
+            if (low == null || caught == null) return "tripmergefields force " + sw + ": fields not found; verdict: NOBUG";
             int w0 = c[kTmfWould], f0 = c[kTmfFixed], e0 = c[kTmfErrors];
-            SculptingSkill homeA = new SculptingSkill(SkillNames.Sculpting), travelA = new SculptingSkill(SkillNames.Sculpting);
-            money.SetValue(travelA, 123f);
+            Jumping homeA = new Jumping(SkillNames.Jumping), travelA = new Jumping(SkillNames.Jumping);
+            low.SetValue(travelA, 123u);
             homeA.MergeTravelData(travelA);
-            float gotA = (float)money.GetValue(homeA);
+            uint gotA = (uint)low.GetValue(homeA);
             StreetArtSkill homeB = new StreetArtSkill(), travelB = new StreetArtSkill();
             caught.SetValue(homeB, true);
             homeB.MergeTravelData(travelB);
             bool gotB = (bool)caught.GetValue(homeB);
             int would = c[kTmfWould] - w0, fixd = c[kTmfFixed] - f0, err = c[kTmfErrors] - e0;
             string verdict = !rows || missing != 0 || err > 0 ? "NOBUG"
-                : would == 2 && fixd == 0 && gotA == 0f && !gotB ? "BROKEN"
-                : fixd == 2 && would == 0 && gotA == 123f && gotB ? "FIXED" : "NOBUG";
-            return "tripmergefields force " + sw + ": rows=" + rows + ", fields missing " + missing + "; sculpting money earned on the trip 123 -> home " + gotA
+                : would == 2 && fixd == 0 && gotA == 0u && !gotB ? "BROKEN"
+                : fixd == 2 && would == 0 && gotA == 123u && gotB ? "FIXED" : "NOBUG";
+            return "tripmergefields force " + sw + ": rows=" + rows + ", fields missing " + missing + "; low jumps cleared on the trip 123 -> home " + gotA
                 + ", street art commission flag at home True -> " + gotB + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
         }
     }

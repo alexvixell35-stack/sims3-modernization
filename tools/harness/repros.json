@@ -273869,7 +273869,7 @@
     "bug": "EA's trip merge drops fields it exports and imports (celebrity-journal counts, skill-journal fields) and overwrites never-exported flags (StreetArtSkill.mPreventGettingCaught, Collecting.mAmateurRockCollectorIsNew) with the constructor default on every return (docs/2751)",
     "fix": "ts3fixes TripMergeFields.cs: tripmergefields (default on), docs/2751",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the only copy from the imported travel description to the resident one is SimDescription.MergeTravelInformation -> CelebrityManager.MergeTravelData / SkillManager -> Skill.MergeTravelData (virtual; every override starts with base.MergeTravelData). The overrides list their fields one by one and nothing copies the rest later, so there is no fallback. The harness cannot travel, so the force step calls EA's own public MergeTravelData on two pairs of throw-away skill objects no Sim owns: a SculptingSkill travel copy with mTotalMoneyEarned 123 into a fresh one (shape A, dropped) and a fresh StreetArtSkill travel copy into one with mPreventGettingCaught set (shape B, overwritten). CelebrityManager (its constructor registers event listeners) and Racing.ImportContent (needs a property stream) are not forced; they run the same carry routine, and the field table is checked complete in the same step. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: the only copy from the imported travel description to the resident one is SimDescription.MergeTravelInformation -> CelebrityManager.MergeTravelData / SkillManager -> Skill.MergeTravelData (virtual; every override starts with base.MergeTravelData). The overrides list their fields one by one and nothing copies the rest later, so there is no fallback. The harness cannot travel, so the force step calls EA's own public MergeTravelData on two pairs of throw-away skill objects no Sim owns: a Jumping travel copy with mLowSuccesses 123 into a fresh one (shape A, dropped) and a fresh StreetArtSkill travel copy into one with mPreventGettingCaught set (shape B, overwritten). CelebrityManager (its constructor registers event listeners) and Racing.ImportContent (needs a property stream) are not forced; they run the same carry routine, and the field table is checked complete in the same step. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28752 up; on fixed 28753 up; errors 28754 = 0.",
     "switches": [
       "tripmergefields"
@@ -273970,20 +273970,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"result\": \"tripmergefields force (switch off): rows=True, fields missing 0; sculpting money earned on the trip 123 -> home 0, street art commission flag at home True -> False; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"result\": \"tripmergefields force (switch off): rows=True, fields missing 0; low jumps cleared on the trip 123 -> home 0, street art commission flag at home True -> False; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"result\": \"tripmergefields force (switch on): rows=True, fields missing 0; sculpting money earned on the trip 123 -> home 123, street art commission flag at home True -> True; would 0, fixed 2, errors 0; verdict: FIXED\"}",
-          "{\"result\": \"tripmergefields force (switch off): rows=True, fields missing 0; sculpting money earned on the trip 123 -> home 0, street art commission flag at home True -> False; would 2, fixed 0, errors 0; verdict: NOBUG\"}"
+          "{\"result\": \"tripmergefields force (switch on): rows=True, fields missing 0; low jumps cleared on the trip 123 -> home 123, street art commission flag at home True -> True; would 0, fixed 2, errors 0; verdict: FIXED\"}",
+          "{\"result\": \"tripmergefields force (switch off): rows=True, fields missing 0; low jumps cleared on the trip 123 -> home 0, street art commission flag at home True -> False; would 2, fixed 0, errors 0; verdict: NOBUG\"}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"result\": \"tripmergefields force (switch on): rows=True, fields missing 0; sculpting money earned on the trip 123 -> home 123, street art commission flag at home True -> True; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+          "{\"result\": \"tripmergefields force (switch on): rows=True, fields missing 0; low jumps cleared on the trip 123 -> home 123, street art commission flag at home True -> True; would 0, fixed 2, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"result\": \"tripmergefields force (switch off): rows=True, fields missing 0; sculpting money earned on the trip 123 -> home 0, street art commission flag at home True -> False; would 2, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"result\": \"tripmergefields force (switch on): rows=True, fields missing 0; sculpting money earned on the trip 123 -> home 123, street art commission flag at home True -> True; would 0, fixed 2, errors 0; verdict: NOBUG\"}"
+          "{\"result\": \"tripmergefields force (switch off): rows=True, fields missing 0; low jumps cleared on the trip 123 -> home 0, street art commission flag at home True -> False; would 2, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"result\": \"tripmergefields force (switch on): rows=True, fields missing 0; low jumps cleared on the trip 123 -> home 123, street art commission flag at home True -> True; would 0, fixed 2, errors 0; verdict: NOBUG\"}"
         ]
       },
       "\"tripmergefields\":false": {

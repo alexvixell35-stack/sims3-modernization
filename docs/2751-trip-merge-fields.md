@@ -43,7 +43,7 @@ Every skill override calls `base.MergeTravelData` first, so one hook on `Skill.M
 
 Not run in game yet. Forced repro `tripmergefields-force` (queue `tools/harness/queues/force-tripmergefields-1222.json`) is built but not yet run.
 
-The harness cannot travel, so the repro calls EA's own `MergeTravelData` on two pairs of throw-away skill objects no Sim owns: a `SculptingSkill` travel copy with 123 earned merged into a fresh one (shape A) and a fresh `StreetArtSkill` travel copy merged into one with the commission flag set (shape B). Off: 0 and `False` at home (would 28752 +2). On: 123 and `True` (fixed 28753 +2). `CelebrityManager` and `Racing.ImportContent` are not forced (event listeners, property stream); they use the same carry routine, and the step checks that all 27 fields of the table were found.
+The harness cannot travel, so the repro calls EA's own `MergeTravelData` on two pairs of throw-away skill objects no Sim owns: a `Jumping` travel copy with 123 low jumps cleared merged into a fresh one (shape A) and a fresh `StreetArtSkill` travel copy merged into one with the commission flag set (shape B). Off: 0 and `False` at home (would 28752 +2). On: 123 and `True` (fixed 28753 +2). `CelebrityManager` and `Racing.ImportContent` are not forced (event listeners, property stream); they use the same carry routine, and the step checks that all 27 fields of the table were found.
 
 ## Siblings checked
 
