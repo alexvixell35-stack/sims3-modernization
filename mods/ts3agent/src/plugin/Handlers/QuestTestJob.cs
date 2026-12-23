@@ -45,7 +45,12 @@ namespace Ts3Agent
                 try { j.Line = work(); }
                 catch (ResetException) { if (!j.Done) j.Failed = "the task was reset at step \"" + j.Step + "\""; throw; }
                 catch (Exception e) { if (!j.Done) j.Failed = e is McpException ? e.Message : "error at step \"" + j.Step + "\": " + DescribeError(e); }
-                finally { if (!j.Done) { j.Done = true; DiagLine(label + ": " + (j.Failed ?? j.Line ?? "ended without a result")); } }
+                finally
+                {
+                    // seen 2026-12-23: neither a result nor an exception reached this task; that is a FAIL, not "done"
+                    if (!j.Done && j.Failed == null && j.Line == null) j.Failed = "ended without a result at step \"" + j.Step + "\"";
+                    if (!j.Done) { j.Done = true; DiagLine(label + ": " + (j.Failed ?? j.Line)); }
+                }
             }));
             Dictionary<string, object> r = Util.Obj(); r["done"] = false; r["line"] = label + ": started";
             return r;
