@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kWishswitchkeep = true;  // ON by default (EA bug fix); wishswitchkeep (docs/12214): the lifetime wish keeps its count when another household is played
+        [Tunable] public static bool kWishswitchpromises = false;  // off by default; wishswitchpromises (docs/12214): the other promised wishes come back too
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
