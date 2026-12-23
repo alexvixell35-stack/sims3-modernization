@@ -270679,6 +270679,199 @@
     ]
   },
   {
+    "id": "kegleftover-force",
+    "bug": "An NPC party that ends early (every guest left, or every host left) never runs OnOver, so an NPC juice kegger party's keg (or a bonfire party's bonfire) stays on the host lot for good (docs/2540)",
+    "fix": "ts3fixes KegLeftover.cs (kegleftover) docs/2540",
+    "save": "Baseline-BP-Spring (any world: EA's OnHappening creates the EP9 juice keg next to the selected Sim on its home lot)",
+    "note": "Case trace: NpcParty.Pulse sets AllGuestsHaveLeft or AllHostsHaveLeft once SomeGuestsHaveArrived and all guests or hosts left; both Init methods call only the private OnStartedPartyFinishes (ActiveTopic + kPartyOver event) and Exit, and NpcParty.CleanUp does not touch mKeg, so no later path removes the keg (NpcJuiceKeggerParty.OnOver is the only remover; the end-time path that calls OnOver is not reached). The force step builds the party with EA's private constructor (Host = selected Sim, not registered as the scheduled party), runs EA's OnHappening (keg placed), then calls OnStartedPartyFinishes as both end states do; read undoes the keg and the party. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off kegleftover would 14150 >= 1; on fixed 13400 >= 1, errors 13403 = 0",
+    "switches": [
+      "kegleftover"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "note": "selected Sim on its home lot, queue empty, autonomy off",
+        "waitS": 3,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegleftover": false
+        },
+        "note": "off arm",
+        "waitS": 1,
+        "mustMatch": "\"kegleftover\":false"
+      },
+      {
+        "cmd": "kegleftover_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "kegger party hosted by the selected Sim, EA's OnHappening places the keg",
+        "waitS": 2
+      },
+      {
+        "cmd": "kegleftover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "OnStartedPartyFinishes, the early end states' call",
+        "waitS": 3
+      },
+      {
+        "cmd": "kegleftover_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off: the keg is still there",
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegLeftoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off counters (also written to ts3native.log)",
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegleftover": true
+        },
+        "note": "on arm",
+        "waitS": 1,
+        "mustMatch": "\"kegleftover\":true"
+      },
+      {
+        "cmd": "kegleftover_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "a fresh kegger party and keg",
+        "waitS": 2
+      },
+      {
+        "cmd": "kegleftover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "OnStartedPartyFinishes: the fix runs OnOver once",
+        "waitS": 3
+      },
+      {
+        "cmd": "kegleftover_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on: the keg is gone",
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegLeftoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on counters",
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegleftover": true
+        },
+        "note": "back to the default (on)",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kegleftover": true
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"kegleftover\":false": {
+        "match": [
+          "{\"applied\":null,\"kegleftover\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"kegleftover\":true}"
+        ]
+      },
+      "\"kegleftover\":true": {
+        "match": [
+          "{\"kegleftover\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"kegleftover\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "kegleftover force (switch off): early end ran, keg still on the lot; verdict: BROKEN; deltas: fixed 13400+0, props_removed 13401+0, repeats_skipped 13402+0, errors 13403+0, would 14150+1, would_prop 14151+0, would_repeat 14152+0"
+        ],
+        "noMatch": [
+          "kegleftover force (switch on): early end ran, keg removed; verdict: FIXED; deltas: fixed 13400+1",
+          "kegleftover force (switch off): early end ran, keg removed; verdict: FIXED; deltas: would 14150+1"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "kegleftover result (switch off): would 14150=1, fixed 13400=0, errors 13403=0, would prop 14151=0, would repeat 14152=0, props removed 13401=0, repeats skipped 13402=0"
+        ],
+        "noMatch": [
+          "kegleftover result (switch off): would 14150=0, fixed 13400=0, errors 13403=0",
+          "kegleftover result (switch on): would 14150=1, fixed 13400=1, errors 13403=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "kegleftover force (switch on): early end ran, keg removed; verdict: FIXED; deltas: fixed 13400+1, props_removed 13401+0"
+        ],
+        "noMatch": [
+          "kegleftover force (switch off): early end ran, keg still on the lot; verdict: BROKEN",
+          "kegleftover force (switch on): early end ran, keg still on the lot; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kegleftover result (switch on): would 14150=1, fixed 13400=1, errors 13403=0, would prop 14151=0, would repeat 14152=0, props removed 13401=0, repeats skipped 13402=0"
+        ],
+        "noMatch": [
+          "kegleftover result (switch on): would 14150=1, fixed 13400=0, errors 13403=0",
+          "kegleftover result (switch on): would 14150=1, fixed 13400=1, errors 13403=2",
+          "kegleftover result (switch off): would 14150=1, fixed 13400=1, errors 13403=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,198 +274056,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "kegleftover-force",
-    "bug": "An NPC party that ends early (every guest left, or every host left) never runs OnOver, so an NPC juice kegger party's keg (or a bonfire party's bonfire) stays on the host lot for good (docs/2540)",
-    "fix": "ts3fixes KegLeftover.cs (kegleftover) docs/2540",
-    "save": "Baseline-BP-Spring (any world: EA's OnHappening creates the EP9 juice keg next to the selected Sim on its home lot)",
-    "note": "Case trace: NpcParty.Pulse sets AllGuestsHaveLeft or AllHostsHaveLeft once SomeGuestsHaveArrived and all guests or hosts left; both Init methods call only the private OnStartedPartyFinishes (ActiveTopic + kPartyOver event) and Exit, and NpcParty.CleanUp does not touch mKeg, so no later path removes the keg (NpcJuiceKeggerParty.OnOver is the only remover; the end-time path that calls OnOver is not reached). The force step builds the party with EA's private constructor (Host = selected Sim, not registered as the scheduled party), runs EA's OnHappening (keg placed), then calls OnStartedPartyFinishes as both end states do; read undoes the keg and the party. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off kegleftover would 14150 >= 1; on fixed 13400 >= 1, errors 13403 = 0",
-    "switches": [
-      "kegleftover"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": false,
-          "sim": "household"
-        },
-        "note": "selected Sim on its home lot, queue empty, autonomy off",
-        "waitS": 3,
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "kegleftover": false
-        },
-        "note": "off arm",
-        "waitS": 1,
-        "mustMatch": "\"kegleftover\":false"
-      },
-      {
-        "cmd": "kegleftover_force",
-        "args": {
-          "op": "setup"
-        },
-        "note": "kegger party hosted by the selected Sim, EA's OnHappening places the keg",
-        "waitS": 2
-      },
-      {
-        "cmd": "kegleftover_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "OnStartedPartyFinishes, the early end states' call",
-        "waitS": 3
-      },
-      {
-        "cmd": "kegleftover_force",
-        "args": {
-          "op": "read"
-        },
-        "note": "off: the keg is still there",
-        "waitS": 1,
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.KegLeftoverCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "off counters (also written to ts3native.log)",
-        "waitS": 1,
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "kegleftover": true
-        },
-        "note": "on arm",
-        "waitS": 1,
-        "mustMatch": "\"kegleftover\":true"
-      },
-      {
-        "cmd": "kegleftover_force",
-        "args": {
-          "op": "setup"
-        },
-        "note": "a fresh kegger party and keg",
-        "waitS": 2
-      },
-      {
-        "cmd": "kegleftover_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "OnStartedPartyFinishes: the fix runs OnOver once",
-        "waitS": 3
-      },
-      {
-        "cmd": "kegleftover_force",
-        "args": {
-          "op": "read"
-        },
-        "note": "on: the keg is gone",
-        "waitS": 1,
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.KegLeftoverCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "on counters",
-        "waitS": 1,
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "kegleftover": true
-        },
-        "note": "back to the default (on)",
-        "waitS": 1
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "kegleftover": true
-        }
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "household",
-          "enabled": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"kegleftover\":false": {
-        "match": [
-          "{\"applied\":null,\"kegleftover\":false,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"kegleftover\":true}"
-        ]
-      },
-      "\"kegleftover\":true": {
-        "match": [
-          "{\"kegleftover\":true,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"kegleftover\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "kegleftover force (switch off): early end ran, keg still on the lot; verdict: BROKEN; deltas: fixed 13400+0, props_removed 13401+0, repeats_skipped 13402+0, errors 13403+0, would 14150+1, would_prop 14151+0, would_repeat 14152+0"
-        ],
-        "noMatch": [
-          "kegleftover force (switch on): early end ran, keg removed; verdict: FIXED; deltas: fixed 13400+1",
-          "kegleftover force (switch off): early end ran, keg removed; verdict: FIXED; deltas: would 14150+1"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "kegleftover result (switch off): would 14150=1, fixed 13400=0, errors 13403=0, would prop 14151=0, would repeat 14152=0, props removed 13401=0, repeats skipped 13402=0"
-        ],
-        "noMatch": [
-          "kegleftover result (switch off): would 14150=0, fixed 13400=0, errors 13403=0",
-          "kegleftover result (switch on): would 14150=1, fixed 13400=1, errors 13403=0"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "kegleftover force (switch on): early end ran, keg removed; verdict: FIXED; deltas: fixed 13400+1, props_removed 13401+0"
-        ],
-        "noMatch": [
-          "kegleftover force (switch off): early end ran, keg still on the lot; verdict: BROKEN",
-          "kegleftover force (switch on): early end ran, keg still on the lot; verdict: BROKEN"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "kegleftover result (switch on): would 14150=1, fixed 13400=1, errors 13403=0, would prop 14151=0, would repeat 14152=0, props removed 13401=0, repeats skipped 13402=0"
-        ],
-        "noMatch": [
-          "kegleftover result (switch on): would 14150=1, fixed 13400=0, errors 13403=0",
-          "kegleftover result (switch on): would 14150=1, fixed 13400=1, errors 13403=2",
-          "kegleftover result (switch off): would 14150=1, fixed 13400=1, errors 13403=0"
-        ]
-      }
-    }
   }
 ]
