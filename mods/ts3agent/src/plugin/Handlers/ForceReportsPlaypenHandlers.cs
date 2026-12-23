@@ -140,6 +140,7 @@ namespace Ts3Agent
                 foreach (PlaypenClassic p in home.GetObjects<PlaypenClassic>()) if (p.InWorld && !p.HasBeenDestroyed && p.ActorsUsingMe.Count == 0) { sRpwfPen = p; break; }
                 if (sRpwfPen == null) throw new McpException("setup: no free playpen on the home lot (the repro's buy_object step buys one)");
                 if (part == 3) return;
+                if (!Household.ActiveHousehold.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human, 4, true)) throw new McpException("setup: the household has no room for four more Sims");
                 RpwfTune(typeof(PlaypenClassic).GetNestedType("PlayWithOutsideSim", kRpwfAll), "kPlayDuration", 300f);  // long enough for the test to be in the middle of it
                 for (int k = 0; k < 2; k++)
                 {
