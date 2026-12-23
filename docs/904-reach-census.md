@@ -98,7 +98,7 @@ What it does: for every `Route.Plan` / `Replan` of a Sim on the sim thread (the 
 ReachCache.cs `RcBefore` / `RcAfter`), ask the §3 key before the plan and compare with EA's result after it, per caller
 (`RflIa`: interaction and target type) and scope. Target rooms: the route's point / slot destination rooms; when those are
 unknown, the interaction target's room ("target room" fallback). Flood: every portal object through
-`Lot.OnPortalPathPlan` plus `IsAllowedThrough` (DoorRestriction bit). Nothing is changed; counters 5440-5459;
+`Lot.OnPortalPathPlan` plus `IsAllowedThrough` (DoorRestriction bit). Nothing is changed; counters 97910-97929;
 `reflect_call Ts3Fixes.Fixes.ReachCensusCheck result` prints the caller table.
 
 ### 4.1 Run [measured]
@@ -242,7 +242,7 @@ Counters 5700-5704: skipped / skipped household / refused but a player order (pl
 column). Repro: `reachskip-force` (queue `force-pr889-1221`).
 Forced proof (2026-12-21): repro `reachskip-force`, queue `tools/harness/queues/force-pr889-1221.json`. The toilet-room doors
 are locked, and household autonomy runs with low Bladder, once with the skip off and once with it on. Off logs
-`reachskip result (switch off): would 5704=N`; on logs `fixed 5700=N (household 5701=N)` and `errors 5451=0`.
+`reachskip result (switch off): would 5704=N`; on logs `fixed 5700=N (household 5701=N)` and `errors 97921=0`.
 Built from code, not yet run in game.
 
 ### 7.1 Off / on [measured]

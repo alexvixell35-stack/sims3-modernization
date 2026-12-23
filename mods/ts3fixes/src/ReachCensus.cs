@@ -37,10 +37,10 @@ namespace Ts3Fixes
     // no path), right (predicted and failed; with DestinationPortalLocked), WRONG (predicted and the plan succeeded: one
     // capped line each), EA locked fails missed (key unknown / key said reachable: re-asked after the plan, one capped line
     // with the Sim's interactions then), player orders among the predicted.
-    // Counters [5440] plans / [5441] key answers / [5442] predicted / [5443] fails / [5444] locked fails / [5445] right /
-    // [5446] right locked / [5447] WRONG / [5448] WRONG household / [5449] missed locked / [5450] answers with a radial /
-    // [5451] errors / [5452] floods / [5453] flood cache hits / [5454] caller rows overflow / [5455] answers with a lot
-    // destination (unknown) / [5456] answers with the route-memo interaction / [5457] missed-reach re-asked after = refuse / [5458] right plans' wall time (us) / [5459] right plans timed.
+    // Counters [97910] plans / [97911] key answers / [97912] predicted / [97913] fails / [97914] locked fails / [97915] right /
+    // [97916] right locked / [97917] WRONG / [97918] WRONG household / [97919] missed locked / [97920] answers with a radial /
+    // [97921] errors / [97922] floods / [97923] flood cache hits / [97924] caller rows overflow / [97925] answers with a lot
+    // destination (unknown) / [97926] answers with the route-memo interaction / [97927] missed-reach re-asked after = refuse / [97928] right plans' wall time (us) / [97929] right plans timed.
     // A plan reachcache itself refused (FailFast) is not seen here: run the census with reachcache off.
     // Check: reflect_call Ts3Fixes.Fixes.ReachCensusCheck result | reset.
     public static partial class Fixes
@@ -96,10 +96,10 @@ namespace Ts3Fixes
             if (sRccFloods.TryGetValue(sim.ObjectId.Value, out f) && f.Lot == lot.LotId && f.Start == start && f.Version == version
                 && f.Ia == iaHash && NoStartCore.Within(now, f.Tick, 5000))
             {
-                c[5453]++;
+                c[97923]++;
                 return f.Reached;
             }
-            c[5452]++;
+            c[97922]++;
             List<Door> locked = sim.SimRoutingComponent != null ? sim.SimRoutingComponent.LockedDoorsDuringPlan : null;
             int keep = locked != null ? locked.Count : 0;
             Dictionary<int, bool> reached;
@@ -212,7 +212,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             int now0 = System.Environment.TickCount;
-            if (sRccOn && !NoStartCore.Within(now0, sRccSumTick, 600000)) { sRccSumTick = now0; if (c[5440] > 0) DiagLine(RccTotals()); }  // a totals line every 10 min
+            if (sRccOn && !NoStartCore.Within(now0, sRccSumTick, 600000)) { sRccSumTick = now0; if (c[97910] > 0) DiagLine(RccTotals()); }  // a totals line every 10 min
             try
             {
                 IScriptProxy fp = r.Follower;
@@ -263,7 +263,7 @@ namespace Ts3Fixes
                 if (sRccPend.Count >= 64) sRccPend.Clear();
                 sRccPend[r.Handle] = p;
             }
-            catch (Exception e) { c[5451]++; if (sRccCap.Take(System.Environment.TickCount)) DiagLine("reachcensus: error " + e.GetType().Name + ": " + e.Message); }
+            catch (Exception e) { c[97921]++; if (sRccCap.Take(System.Environment.TickCount)) DiagLine("reachcensus: error " + e.GetType().Name + ": " + e.Message); }
             return false;
         }
 
@@ -288,7 +288,7 @@ namespace Ts3Fixes
             {
                 RccRow row = RccRowFor(p);
                 row.Plans++; row.Known++; row.Pred++; row.Skipped++;
-                c[5440]++; c[5441]++; c[5442]++;
+                c[97910]++; c[97911]++; c[97912]++;
             }
             // the pair memo (docs/904 §8): an instant refusal must not make autonomy pick the same doomed pair sooner than
             // after EA's real failed plan. The (Sim, target, interaction kind) pair is left out of autonomy (ReachCache.cs
@@ -344,7 +344,7 @@ namespace Ts3Fixes
             RccRow row;
             if (!sRccRows.TryGetValue(key, out row))
             {
-                if (sRccRows.Count >= kRccMaxRows) { c[5454]++; key = p.Hh ? "hh (other)" : "npc (other)"; }
+                if (sRccRows.Count >= kRccMaxRows) { c[97924]++; key = p.Hh ? "hh (other)" : "npc (other)"; }
                 if (!sRccRows.TryGetValue(key, out row)) { row = new RccRow(); sRccRows[key] = row; }
             }
             return row;
@@ -363,33 +363,33 @@ namespace Ts3Fixes
                 bool ok = res.mType == RoutePlanResultType.Succeeded;
                 bool locked = res.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked;
                 bool pred = p.Verdict == ReachCacheCore.kRefuse;
-                row.Plans++; c[5440]++;
-                if ((p.Kind & 2) != 0) { row.LotD++; c[5455]++; }  // lot destinations (always unknown)
+                row.Plans++; c[97910]++;
+                if ((p.Kind & 2) != 0) { row.LotD++; c[97925]++; }  // lot destinations (always unknown)
                 if (p.Verdict != ReachCacheCore.kUnknown)
                 {
-                    row.Known++; c[5441]++;
-                    if ((p.Kind & 1) != 0) { row.Radial++; c[5450]++; }
-                    if (p.IaMemo) { row.IaMemo++; c[5456]++; }
+                    row.Known++; c[97911]++;
+                    if ((p.Kind & 1) != 0) { row.Radial++; c[97920]++; }
+                    if (p.IaMemo) { row.IaMemo++; c[97926]++; }
                 }
-                if (pred) { row.Pred++; c[5442]++; if (p.Order) row.Orders++; }
-                if (!ok) { row.Fail++; c[5443]++; }
-                if (locked) { row.Locked++; c[5444]++; }
+                if (pred) { row.Pred++; c[97912]++; if (p.Order) row.Orders++; }
+                if (!ok) { row.Fail++; c[97913]++; }
+                if (locked) { row.Locked++; c[97914]++; }
                 if (res.mType == RoutePlanResultType.FailedBecauseNoPathToDestination) row.NoPath++;
                 if (pred && !ok)
                 {
-                    row.Right++; c[5445]++; if (locked) { row.RightLocked++; c[5446]++; }
+                    row.Right++; c[97915]++; if (locked) { row.RightLocked++; c[97916]++; }
                     long us = unchecked(SrcNowUs() - p.T0);  // RouteSources.cs clock (us, wraps after ~71 min)
-                    c[5458] += (int)Math.Min(us, 10000000L); c[5459]++;  // what a skip would save: the plan's wall time
+                    c[97928] += (int)Math.Min(us, 10000000L); c[97929]++;  // what a skip would save: the plan's wall time
                 }
                 if (pred && ok)
                 {
-                    row.Wrong++; c[5447]++;
-                    if (p.Hh) c[5448]++;
+                    row.Wrong++; c[97917]++;
+                    if (p.Hh) c[97918]++;
                     if (sRccCap.Take(System.Environment.TickCount)) DiagLine("reachcensus: WRONG (plan succeeded) " + p.Text);
                 }
                 if (locked && !pred)
                 {
-                    c[5449]++;
+                    c[97919]++;
                     if (p.Verdict == ReachCacheCore.kUnknown) row.MissUnknown++;
                     else
                     {
@@ -399,7 +399,7 @@ namespace Ts3Fixes
                         {
                             sRccFloods.Remove(p.Sim.ObjectId.Value);
                             int again = ReachCacheCore.Verdict(RccReached(p.Sim, p.Lot, p.Start, -1, c), p.Rooms, p.N, true);
-                            if (again == ReachCacheCore.kRefuse) c[5457]++;
+                            if (again == ReachCacheCore.kRefuse) c[97927]++;
                             sRccFloods.Remove(p.Sim.ObjectId.Value);
                             Sims3.Gameplay.ActorSystems.InteractionQueue q = p.Sim.InteractionQueue;
                             if (sRccCap.Take(System.Environment.TickCount))
@@ -411,16 +411,16 @@ namespace Ts3Fixes
                     }
                 }
             }
-            catch (Exception e) { c[5451]++; if (sRccCap.Take(System.Environment.TickCount)) DiagLine("reachcensus: error after " + e.GetType().Name); }
+            catch (Exception e) { c[97921]++; if (sRccCap.Take(System.Environment.TickCount)) DiagLine("reachcensus: error after " + e.GetType().Name); }
         }
 
         static string RccTotals()
         {
             int[] c = PatchCounters();
-            return "reachcensus: plans " + c[5440] + ", key answers " + c[5441] + " (radial " + c[5450] + ", route ia " + c[5456] + "), lot destinations (unknown) " + c[5455] + ", predicted " + c[5442]
-                + ", fails " + c[5443] + " (locked " + c[5444] + "), right " + c[5445] + " (locked " + c[5446] + "), WRONG " + c[5447]
-                + " (household " + c[5448] + "), missed locked " + c[5449] + ", floods " + c[5452] + " (hits " + c[5453] + "), errors " + c[5451]
-                + ", rows " + sRccRows.Count + " (overflow " + c[5454] + "), right plans' time " + c[5458] / 1000 + " ms in " + c[5459]
+            return "reachcensus: plans " + c[97910] + ", key answers " + c[97911] + " (radial " + c[97920] + ", route ia " + c[97926] + "), lot destinations (unknown) " + c[97925] + ", predicted " + c[97912]
+                + ", fails " + c[97913] + " (locked " + c[97914] + "), right " + c[97915] + " (locked " + c[97916] + "), WRONG " + c[97917]
+                + " (household " + c[97918] + "), missed locked " + c[97919] + ", floods " + c[97922] + " (hits " + c[97923] + "), errors " + c[97921]
+                + ", rows " + sRccRows.Count + " (overflow " + c[97924] + "), right plans' time " + c[97928] / 1000 + " ms in " + c[97929]
                 + "; reachskip: skipped " + c[5700] + " (household " + c[5701] + "), refused but planned: order " + c[5702] + ", no live interaction " + c[5703] + ", scope off " + c[5704]
                 + ", doors " + c[5708] + " (none " + c[5709] + "), pair memo " + c[5705] + ", autonomy pairs left out " + c[5706] + " (household " + c[5707] + ")";
         }
@@ -452,7 +452,7 @@ namespace Ts3Fixes
             {
                 sRccRows.Clear(); sRccPend.Clear(); sRccFloods.Clear(); sRccIa.Clear();
                 int[] c = PatchCounters();
-                for (int i = 5440; i <= 5459; i++) c[i] = 0;
+                for (int i = 97910; i <= 97929; i++) c[i] = 0;
                 for (int i = 5700; i <= 5709; i++) c[i] = 0;
                 return "reachcensus: reset";
             }
@@ -465,12 +465,12 @@ namespace Ts3Fixes
         static string RskSwitch() { return ShortcutOn("reachskip") || ShortcutOn("reachskiphh") ? "on" : "off"; }
 
         // the result line (queue logRequire reads it from ts3native.log): would = refusals planned anyway with the skip's
-        // scope off [5704], fixed = skipped [5700] (household [5701]), errors [5451]
+        // scope off [5704], fixed = skipped [5700] (household [5701]), errors [97921]
         static string RskResult()
         {
             int[] c = PatchCounters();
             return "reachskip result (switch " + RskSwitch() + "): would 5704=" + c[5704] + ", fixed 5700=" + c[5700] + " (household 5701=" + c[5701]
-                + "), errors 5451=" + c[5451] + ", predicted 5442=" + c[5442] + ", right locked 5446=" + c[5446] + ", WRONG 5447=" + c[5447]
+                + "), errors 97921=" + c[97921] + ", predicted 97912=" + c[97912] + ", right locked 97916=" + c[97916] + ", WRONG 97917=" + c[97917]
                 + ", doors 5708=" + c[5708] + ", pairs left out 5706=" + c[5706];
         }
 
@@ -479,9 +479,9 @@ namespace Ts3Fixes
         static string RskVerdict()
         {
             int[] c = PatchCounters();
-            string v = c[5700] > 0 && c[5447] == 0 ? "FIXED" : c[5704] > 0 && c[5446] > 0 ? "BROKEN" : "NOBUG";
-            return "reachskip force (switch " + RskSwitch() + "): refused " + c[5442] + ", planned anyway " + c[5704] + ", EA's plan failed locked "
-                + c[5446] + ", skipped " + c[5700] + " (household " + c[5701] + "), WRONG " + c[5447] + "; verdict: " + v;
+            string v = c[5700] > 0 && c[97917] == 0 ? "FIXED" : c[5704] > 0 && c[97916] > 0 ? "BROKEN" : "NOBUG";
+            return "reachskip force (switch " + RskSwitch() + "): refused " + c[97912] + ", planned anyway " + c[5704] + ", EA's plan failed locked "
+                + c[97916] + ", skipped " + c[5700] + " (household " + c[5701] + "), WRONG " + c[97917] + "; verdict: " + v;
         }
     }
 }

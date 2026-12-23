@@ -28,30 +28,30 @@
       "regexCases": {
         "^ts3fixes: reachskip result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: reachskip result (switch off): would 5704=6, fixed 5700=0 (household 5701=0), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40"
+            "ts3fixes: reachskip result (switch off): would 5704=6, fixed 5700=0 (household 5701=0), errors 97921=0, predicted 97912=6, right locked 97916=6, WRONG 97917=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40"
           ],
           "noMatch": [
-            "ts3fixes: reachskip result (switch off): would 5704=0, fixed 5700=0 (household 5701=0), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40",
-            "ts3fixes: reachskip result (switch on): would 5704=6, fixed 5700=0 (household 5701=0), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40",
-            "reachskip result (switch off): would 5704=6, fixed 5700=0 (household 5701=0), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40"
+            "ts3fixes: reachskip result (switch off): would 5704=0, fixed 5700=0 (household 5701=0), errors 97921=0, predicted 97912=6, right locked 97916=6, WRONG 97917=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40",
+            "ts3fixes: reachskip result (switch on): would 5704=6, fixed 5700=0 (household 5701=0), errors 97921=0, predicted 97912=6, right locked 97916=6, WRONG 97917=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40",
+            "reachskip result (switch off): would 5704=6, fixed 5700=0 (household 5701=0), errors 97921=0, predicted 97912=6, right locked 97916=6, WRONG 97917=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40"
           ]
         },
         "^ts3fixes: reachskip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: reachskip result (switch on): would 5704=0, fixed 5700=5 (household 5701=5), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=5, pairs left out 5706=0 | reachcensus: plans 40"
+            "ts3fixes: reachskip result (switch on): would 5704=0, fixed 5700=5 (household 5701=5), errors 97921=0, predicted 97912=6, right locked 97916=6, WRONG 97917=0, doors 5708=5, pairs left out 5706=0 | reachcensus: plans 40"
           ],
           "noMatch": [
-            "ts3fixes: reachskip result (switch on): would 5704=0, fixed 5700=0 (household 5701=0), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40",
-            "ts3fixes: reachskip result (switch off): would 5704=6, fixed 5700=0 (household 5701=0), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40"
+            "ts3fixes: reachskip result (switch on): would 5704=0, fixed 5700=0 (household 5701=0), errors 97921=0, predicted 97912=6, right locked 97916=6, WRONG 97917=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40",
+            "ts3fixes: reachskip result (switch off): would 5704=6, fixed 5700=0 (household 5701=0), errors 97921=0, predicted 97912=6, right locked 97916=6, WRONG 97917=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40"
           ]
         },
         "^ts3fixes: reachskip result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: reachskip result (switch on): would 5704=0, fixed 5700=5 (household 5701=5), errors 5451=2, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=5, pairs left out 5706=0 | reachcensus: plans 40"
+            "ts3fixes: reachskip result (switch on): would 5704=0, fixed 5700=5 (household 5701=5), errors 97921=2, predicted 97912=6, right locked 97916=6, WRONG 97917=0, doors 5708=5, pairs left out 5706=0 | reachcensus: plans 40"
           ],
           "noMatch": [
-            "ts3fixes: reachskip result (switch on): would 5704=0, fixed 5700=5 (household 5701=5), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=5, pairs left out 5706=0 | reachcensus: plans 40",
-            "ts3fixes: reachskip result (switch off): would 5704=6, fixed 5700=0 (household 5701=0), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40"
+            "ts3fixes: reachskip result (switch on): would 5704=0, fixed 5700=5 (household 5701=5), errors 97921=0, predicted 97912=6, right locked 97916=6, WRONG 97917=0, doors 5708=5, pairs left out 5706=0 | reachcensus: plans 40",
+            "ts3fixes: reachskip result (switch off): would 5704=6, fixed 5700=0 (household 5701=0), errors 97921=0, predicted 97912=6, right locked 97916=6, WRONG 97917=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40"
           ]
         },
         "^FAIL\\b": {
