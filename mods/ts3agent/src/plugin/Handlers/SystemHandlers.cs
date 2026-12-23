@@ -48,6 +48,7 @@ namespace Ts3Agent
             RegisterPetRepro(); // PetReproHandlers.cs, docs/656 §6
             RegisterTriggerBattery(); // TriggerBatteryHandlers.cs, docs/653
             RegisterHangStack(); // HangStackHandlers.cs, TEST-ONLY [HangStack] freeze triggers (docs/885)
+            RegisterForceSmallFinds4(); // ForceSmallFinds4Handlers.cs, docs/12336
             RegisterMoveHousehold(); // MoveHouseholdHandlers.cs, repro move-apartment-bp
         }
 

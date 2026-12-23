@@ -1693,6 +1693,10 @@ namespace Ts3Fixes
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
+        [Tunable] public static bool kSleepFlagReset = true;  // ON by default; sleepflagreset (docs/12336): a Sim whose sleep was ended by a reset no longer counts as asleep, also in old saves
+        [Tunable] public static bool kMassageTowel = true;  // ON by default; massagetowel (docs/12336): the guest of a massage that did not happen gets his everyday clothes back (Store massage table)
+        [Tunable] public static bool kStylist7 = true;  // ON by default; stylist7 (docs/12336): a makeover between two NPCs by a stylist of skill 7 fails in 15 of 100 cases, not always (the lost point in EA's table)
+
         public const string Version = "0.1.1";
 
         // True once the tuning loader has written the fields (every ts3fixes tuning sets kInstantiator True). The static
