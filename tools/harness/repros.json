@@ -270679,6 +270679,226 @@
     ]
   },
   {
+    "id": "getinrelax-force",
+    "bug": "Vehicle.PrePutIn gives a Sim that is indoors or more than kPrePutInDistance from the car ONE route to a 2 m .. kVehicleGetInRadius (3.5 m) ring around the car centre (CreateGetInRoute); when the ring has no free point the route fails, RouteToAndGetIn returns false and nothing retries, although EA itself boards an outdoor Sim within kPrePutInDistance (10 m) without any route (docs/2743)",
+    "fix": "ts3fixes GetInRelax.cs: getinrelax / getinrelaxhh (default ON), docs/2743",
+    "save": "Baseline-BP (needs a spot near the active Sim where the world blocks the ring: shore, cliff or world edge; the setup step refuses otherwise)",
+    "note": "Case trace: RouteToAndGetIn -> PrePutIn -> CreateGetInRoute (RadialRangeDestination 2 .. 3.5 m, one Plan) -> Sim.DoRoute; a failed plan or a short walk returns false and RouteToAndGetIn only fades the Sim back in. There is no second ring, no slot route and no other fallback to block. Instead of placing blockers, the setup step searches a car centre whose 2 / 2.75 / 3.5 m rings are not Sim-routable in the world's own routing data, and takes it only when EA's own car.CreateGetInRoute(sim) does not plan from the Sim's spot while the same route with kPrePutInDistance as outer radius plans to an outdoor point; so the off arm's failure and the on arm's route are both checked before the arms run. The Sim is set down 14 .. 20 m away (outside the no-route distance). The trigger is EA's GetInCarPassenger as a player order. Built from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (Sim not in the taxi, would hh 29933 up). on: 'verdict: FIXED' (Sim seated, fixed hh 29931 up). errors 29934 = 0.",
+    "switches": [
+      "getinrelax",
+      "getinrelaxhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "getinrelax": false,
+          "getinrelaxhh": false
+        },
+        "mustMatch": "\"getinrelaxhh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "getinrelax_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "getinrelax_force",
+          "args": {
+            "op": "status"
+          },
+          "all": [
+            {
+              "path": "state",
+              "equals": "ready"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240
+        },
+        "note": "the search runs as its own task (Route.Plan yields; on the mailbox task the first run never answered), polled with op status until ready; a driverless taxi where the world blocks the 2-3.5 m ring, the active Sim 14-20 m away; both plans checked"
+      },
+      {
+        "cmd": "getinrelax_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: EA's GetInCarPassenger as a player order"
+      },
+      {
+        "cmd": "getinrelax_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict: the Sim is not in the taxi",
+        "mustMatch": "\\(getinrelaxhh off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GetInRelaxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "getinrelaxhh off\\): .*would hh \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "getinrelax": true,
+          "getinrelaxhh": true
+        },
+        "mustMatch": "\"getinrelaxhh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "getinrelax_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: the same order again"
+      },
+      {
+        "cmd": "getinrelax_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict: the Sim walked to the wider ring and was seated by EA's fade",
+        "mustMatch": "\\(getinrelaxhh on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GetInRelaxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "getinrelaxhh on\\): .*fixed hh \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "getinrelax_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "seated Sim reset (EA's reset takes it out)"
+      },
+      {
+        "cmd": "getinrelax_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "taxi destroyed, Sim back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "getinrelax": true,
+          "getinrelaxhh": true
+        },
+        "note": "switches back to the default (on)"
+      },
+      {
+        "cmd": "getinrelax_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "undo what setup added (reset first when seated)"
+      },
+      {
+        "cmd": "getinrelax_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "taxi destroyed, Sim back"
+      }
+    ],
+    "regexCases": {
+      "\\(getinrelaxhh off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"getinrelax force (getinrelaxhh off): Ann Lee, taxi at 512.0,300.5 (ring not routable), Sim set down 15.2 m away, EA ring route does not plan, 10 m ring plans, Sim in the taxi False, now 15.2 m from it; ring failures seen 1, would 1, fixed 0, walk short 0, errors 0; verdict: BROKEN\",\"would_29933\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"getinrelax force (getinrelaxhh on): Ann Lee, taxi at 512.0,300.5 (ring not routable), Sim set down 15.2 m away, EA ring route does not plan, 10 m ring plans, Sim in the taxi True, now 0.4 m from it; ring failures seen 1, would 0, fixed 1, walk short 0, errors 0; verdict: FIXED\",\"would_29933\":1}",
+          "{\"line\":\"getinrelax force (getinrelaxhh off): Ann Lee, taxi at 512.0,300.5 (ring not routable), Sim set down 15.2 m away, EA ring route does not plan, 10 m ring plans, Sim in the taxi True, now 0.4 m from it; ring failures seen 0, would 0, fixed 0, walk short 0, errors 0; verdict: NOBUG\",\"would_29933\":1}"
+        ]
+      },
+      "\\(getinrelaxhh on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"getinrelax force (getinrelaxhh on): Ann Lee, taxi at 512.0,300.5 (ring not routable), Sim set down 15.2 m away, EA ring route does not plan, 10 m ring plans, Sim in the taxi True, now 0.4 m from it; ring failures seen 1, would 0, fixed 1, walk short 0, errors 0; verdict: FIXED\",\"would_29933\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"getinrelax force (getinrelaxhh off): Ann Lee, taxi at 512.0,300.5 (ring not routable), Sim set down 15.2 m away, EA ring route does not plan, 10 m ring plans, Sim in the taxi False, now 15.2 m from it; ring failures seen 1, would 1, fixed 0, walk short 0, errors 0; verdict: BROKEN\",\"would_29933\":1}",
+          "{\"line\":\"getinrelax force (getinrelaxhh on): Ann Lee, taxi at 512.0,300.5 (ring not routable), Sim set down 15.2 m away, EA ring route does not plan, 10 m ring plans, Sim in the taxi False, now 9.1 m from it; ring failures seen 1, would 0, fixed 0, walk short 1, errors 0; verdict: NOBUG\",\"would_29933\":1}"
+        ]
+      },
+      "getinrelaxhh off\\): .*would hh \\d+=[1-9]": {
+        "match": [
+          "getinrelax result (getinrelax off, getinrelaxhh off): would 29932=0, would hh 29933=1, fixed 29930=0, fixed hh 29931=0, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=0"
+        ],
+        "noMatch": [
+          "getinrelax result (getinrelax off, getinrelaxhh off): would 29932=0, would hh 29933=0, fixed 29930=0, fixed hh 29931=0, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=0",
+          "getinrelax result (getinrelax on, getinrelaxhh on): would 29932=0, would hh 29933=1, fixed 29930=0, fixed hh 29931=1, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=0"
+        ]
+      },
+      "getinrelaxhh on\\): .*fixed hh \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "getinrelax result (getinrelax on, getinrelaxhh on): would 29932=0, would hh 29933=1, fixed 29930=0, fixed hh 29931=1, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=0"
+        ],
+        "noMatch": [
+          "getinrelax result (getinrelax on, getinrelaxhh on): would 29932=0, would hh 29933=1, fixed 29930=0, fixed hh 29931=0, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=0",
+          "getinrelax result (getinrelax on, getinrelaxhh on): would 29932=0, would hh 29933=1, fixed 29930=0, fixed hh 29931=1, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=2",
+          "getinrelax result (getinrelax off, getinrelaxhh off): would 29932=0, would hh 29933=1, fixed 29930=0, fixed hh 29931=0, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=0"
+        ]
+      },
+      "\"getinrelaxhh\":false": {
+        "match": [
+          "{\"getinrelax\":false,\"getinrelaxhh\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"getinrelaxhh\":true}",
+          "{\"getinrelax\":false}"
+        ]
+      },
+      "\"getinrelaxhh\":true": {
+        "match": [
+          "{\"getinrelax\":true,\"getinrelaxhh\":true}"
+        ],
+        "noMatch": [
+          "{\"getinrelaxhh\":false}",
+          "{\"getinrelax\":true}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,225 +274083,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "getinrelax-force",
-    "bug": "Vehicle.PrePutIn gives a Sim that is indoors or more than kPrePutInDistance from the car ONE route to a 2 m .. kVehicleGetInRadius (3.5 m) ring around the car centre (CreateGetInRoute); when the ring has no free point the route fails, RouteToAndGetIn returns false and nothing retries, although EA itself boards an outdoor Sim within kPrePutInDistance (10 m) without any route (docs/2743)",
-    "fix": "ts3fixes GetInRelax.cs: getinrelax / getinrelaxhh (default ON), docs/2743",
-    "save": "Baseline-BP (needs a spot near the active Sim where the world blocks the ring: shore, cliff or world edge; the setup step refuses otherwise)",
-    "note": "Case trace: RouteToAndGetIn -> PrePutIn -> CreateGetInRoute (RadialRangeDestination 2 .. 3.5 m, one Plan) -> Sim.DoRoute; a failed plan or a short walk returns false and RouteToAndGetIn only fades the Sim back in. There is no second ring, no slot route and no other fallback to block. Instead of placing blockers, the setup step searches a car centre whose 2 / 2.75 / 3.5 m rings are not Sim-routable in the world's own routing data, and takes it only when EA's own car.CreateGetInRoute(sim) does not plan from the Sim's spot while the same route with kPrePutInDistance as outer radius plans to an outdoor point; so the off arm's failure and the on arm's route are both checked before the arms run. The Sim is set down 14 .. 20 m away (outside the no-route distance). The trigger is EA's GetInCarPassenger as a player order. Built from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (Sim not in the taxi, would hh 29933 up). on: 'verdict: FIXED' (Sim seated, fixed hh 29931 up). errors 29934 = 0.",
-    "switches": [
-      "getinrelax",
-      "getinrelaxhh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "getinrelax": false,
-          "getinrelaxhh": false
-        },
-        "mustMatch": "\"getinrelaxhh\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "getinrelax_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "getinrelax_force",
-          "args": {
-            "op": "status"
-          },
-          "all": [
-            {
-              "path": "state",
-              "equals": "ready"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 240
-        },
-        "note": "the search runs as its own task (Route.Plan yields; on the mailbox task the first run never answered), polled with op status until ready; a driverless taxi where the world blocks the 2-3.5 m ring, the active Sim 14-20 m away; both plans checked"
-      },
-      {
-        "cmd": "getinrelax_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 20,
-        "note": "off arm: EA's GetInCarPassenger as a player order"
-      },
-      {
-        "cmd": "getinrelax_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "off arm verdict: the Sim is not in the taxi",
-        "mustMatch": "\\(getinrelaxhh off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GetInRelaxCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "getinrelaxhh off\\): .*would hh \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "getinrelax": true,
-          "getinrelaxhh": true
-        },
-        "mustMatch": "\"getinrelaxhh\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "getinrelax_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 40,
-        "note": "on arm: the same order again"
-      },
-      {
-        "cmd": "getinrelax_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "on arm verdict: the Sim walked to the wider ring and was seated by EA's fade",
-        "mustMatch": "\\(getinrelaxhh on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GetInRelaxCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "getinrelaxhh on\\): .*fixed hh \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "getinrelax_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "seated Sim reset (EA's reset takes it out)"
-      },
-      {
-        "cmd": "getinrelax_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "taxi destroyed, Sim back"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "getinrelax": true,
-          "getinrelaxhh": true
-        },
-        "note": "switches back to the default (on)"
-      },
-      {
-        "cmd": "getinrelax_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "undo what setup added (reset first when seated)"
-      },
-      {
-        "cmd": "getinrelax_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "taxi destroyed, Sim back"
-      }
-    ],
-    "regexCases": {
-      "\\(getinrelaxhh off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"getinrelax force (getinrelaxhh off): Ann Lee, taxi at 512.0,300.5 (ring not routable), Sim set down 15.2 m away, EA ring route does not plan, 10 m ring plans, Sim in the taxi False, now 15.2 m from it; ring failures seen 1, would 1, fixed 0, walk short 0, errors 0; verdict: BROKEN\",\"would_29933\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"getinrelax force (getinrelaxhh on): Ann Lee, taxi at 512.0,300.5 (ring not routable), Sim set down 15.2 m away, EA ring route does not plan, 10 m ring plans, Sim in the taxi True, now 0.4 m from it; ring failures seen 1, would 0, fixed 1, walk short 0, errors 0; verdict: FIXED\",\"would_29933\":1}",
-          "{\"line\":\"getinrelax force (getinrelaxhh off): Ann Lee, taxi at 512.0,300.5 (ring not routable), Sim set down 15.2 m away, EA ring route does not plan, 10 m ring plans, Sim in the taxi True, now 0.4 m from it; ring failures seen 0, would 0, fixed 0, walk short 0, errors 0; verdict: NOBUG\",\"would_29933\":1}"
-        ]
-      },
-      "\\(getinrelaxhh on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"getinrelax force (getinrelaxhh on): Ann Lee, taxi at 512.0,300.5 (ring not routable), Sim set down 15.2 m away, EA ring route does not plan, 10 m ring plans, Sim in the taxi True, now 0.4 m from it; ring failures seen 1, would 0, fixed 1, walk short 0, errors 0; verdict: FIXED\",\"would_29933\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"getinrelax force (getinrelaxhh off): Ann Lee, taxi at 512.0,300.5 (ring not routable), Sim set down 15.2 m away, EA ring route does not plan, 10 m ring plans, Sim in the taxi False, now 15.2 m from it; ring failures seen 1, would 1, fixed 0, walk short 0, errors 0; verdict: BROKEN\",\"would_29933\":1}",
-          "{\"line\":\"getinrelax force (getinrelaxhh on): Ann Lee, taxi at 512.0,300.5 (ring not routable), Sim set down 15.2 m away, EA ring route does not plan, 10 m ring plans, Sim in the taxi False, now 9.1 m from it; ring failures seen 1, would 0, fixed 0, walk short 1, errors 0; verdict: NOBUG\",\"would_29933\":1}"
-        ]
-      },
-      "getinrelaxhh off\\): .*would hh \\d+=[1-9]": {
-        "match": [
-          "getinrelax result (getinrelax off, getinrelaxhh off): would 29932=0, would hh 29933=1, fixed 29930=0, fixed hh 29931=0, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=0"
-        ],
-        "noMatch": [
-          "getinrelax result (getinrelax off, getinrelaxhh off): would 29932=0, would hh 29933=0, fixed 29930=0, fixed hh 29931=0, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=0",
-          "getinrelax result (getinrelax on, getinrelaxhh on): would 29932=0, would hh 29933=1, fixed 29930=0, fixed hh 29931=1, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=0"
-        ]
-      },
-      "getinrelaxhh on\\): .*fixed hh \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "getinrelax result (getinrelax on, getinrelaxhh on): would 29932=0, would hh 29933=1, fixed 29930=0, fixed hh 29931=1, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=0"
-        ],
-        "noMatch": [
-          "getinrelax result (getinrelax on, getinrelaxhh on): would 29932=0, would hh 29933=1, fixed 29930=0, fixed hh 29931=0, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=0",
-          "getinrelax result (getinrelax on, getinrelaxhh on): would 29932=0, would hh 29933=1, fixed 29930=0, fixed hh 29931=1, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=2",
-          "getinrelax result (getinrelax off, getinrelaxhh off): would 29932=0, would hh 29933=1, fixed 29930=0, fixed hh 29931=0, seen 29935=2, no plan 29936=0, indoor 29937=0, short 29938=0, errors 29934=0"
-        ]
-      },
-      "\"getinrelaxhh\":false": {
-        "match": [
-          "{\"getinrelax\":false,\"getinrelaxhh\":false,\"other\":true}"
-        ],
-        "noMatch": [
-          "{\"getinrelaxhh\":true}",
-          "{\"getinrelax\":false}"
-        ]
-      },
-      "\"getinrelaxhh\":true": {
-        "match": [
-          "{\"getinrelax\":true,\"getinrelaxhh\":true}"
-        ],
-        "noMatch": [
-          "{\"getinrelaxhh\":false}",
-          "{\"getinrelax\":true}"
-        ]
-      }
-    }
   }
 ]
