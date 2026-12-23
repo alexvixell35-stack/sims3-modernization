@@ -349,7 +349,7 @@ namespace Ts3Fixes
                 case "fulfilledaxishh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "funexittest": return EpJoin(EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxFunHook), 3)), EpLive(typeof(AfxPickHook), 1));
                 case "funexittesthh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
-                case "gathererrocks": return EpJoin(EpJoin(EpLive(typeof(EshBotHook), 0), EpLive(typeof(EshPotionHook), 0)), EpLive(typeof(EshRockHook), 0, "sEshCost", sEshCost, null, "sEshCost", sEshCost, typeof(int)));
+                case "gathererrocks": return EpJoin(EpJoin(EpJoin(EpLive(typeof(EshBotHook), 0), EpLive(typeof(EshPotionHook), 0)), EpLive(typeof(EshRockHook), 0)), EpLive(typeof(EshTypeHook), 0));
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
                 case "ghostspawnargs": return EpLive(typeof(GsHook), 1);
@@ -670,7 +670,7 @@ namespace Ts3Fixes
                 case "posturecastguard": return EpJoin(EpJoin(EpLive(typeof(PcgHook), 0), EpLive(typeof(PcgPaperHook), 0)), EpLive(typeof(PcgWatchHook), 0));
                 case "posturecastguardhh": return EpJoin(EpJoin(EpLive(typeof(PcgHook), 0), EpLive(typeof(PcgPaperHook), 0)), EpLive(typeof(PcgWatchHook), 0));
                 case "posturepopcycle": return EpLive(typeof(PosturePopHook), 1);
-                case "potionfeecut": return EpJoin(EpJoin(EpJoin(EpLive(typeof(EshBotHook), 0), EpLive(typeof(EshFeeHook), 0, "sEshMade", sEshMade, typeof(int), "sEshBonus", sEshBonus, typeof(float), "sEshBonus", sEshBonus, "static", "sEshBonus", sEshBonus, null)), EpLive(typeof(EshPotionHook), 0)), EpLive(typeof(EshRockHook), 0, "sEshCost", sEshCost, null, "sEshCost", sEshCost, typeof(int)));
+                case "potionfeecut": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(EshBotHook), 0), EpLive(typeof(EshFeeHook), 0, "sEshMade", sEshMade, typeof(int), "sEshBonus", sEshBonus, typeof(float), "sEshBonus", sEshBonus, "static", "sEshBonus", sEshBonus, null)), EpLive(typeof(EshPotionHook), 0)), EpLive(typeof(EshRockHook), 0)), EpLive(typeof(EshTypeHook), 0));
                 case "prankditchempty": return EpLive(typeof(BPdHook), 1, "sPdDoor", sPdDoor, null);
                 case "preferredservice": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatParkGoneHook), 1), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(PreferredServiceHook), 1, "sPrefNpc", sPrefNpc, null)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));
                 case "preplancb": return EpLive(typeof(RouteBackoffHook), 4);
@@ -798,7 +798,7 @@ namespace Ts3Fixes
                 case "shoodef": return EpLive(typeof(B12SdHook), 1);
                 case "shoostrayroute": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "shoostrayroutehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
-                case "shopstockorphan": return EpJoin(EpJoin(EpLive(typeof(EshBotHook), 0), EpLive(typeof(EshPotionHook), 0)), EpLive(typeof(EshRockHook), 0, "sEshCost", sEshCost, null, "sEshCost", sEshCost, typeof(int)));
+                case "shopstockorphan": return EpJoin(EpJoin(EpJoin(EpLive(typeof(EshBotHook), 0), EpLive(typeof(EshPotionHook), 0)), EpLive(typeof(EshRockHook), 0)), EpLive(typeof(EshTypeHook), 0));
                 case "shorememo": return EpLive(typeof(ShoreMemoHook), 0);
                 case "shorememoverify": return EpLive(typeof(ShoreMemoHook), 0);
                 case "showstagerelease": return EpJoin(EpLive(typeof(SsrDjHook), 0), EpLive(typeof(SsrShowHook), 0));

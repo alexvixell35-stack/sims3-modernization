@@ -30,8 +30,8 @@ namespace Ts3Fixes
     //     living stock, the leftover stock objects of earlier sessions are destroyed first.
     //   potionfeecut    [57063-57065] ON. The consignment money challenge cuts the shop's fee to 85%, but the elixir shop multiplies it by
     //     another 1.2 in the same place, so the reward raises the fee by 2%. The second factor is not applied.
-    //   gathererrocks   [57066-57068] OFF. GathererTraitSpaceRocksAnalyzeBetter (10) only picks the text of the notice. With the switch
-    //     on it multiplies the rock's value. OFF because EA's factor makes the rocks ten times as valuable.
+    //   gathererrocks   [57066-57068] ON. GathererTraitSpaceRocksAnalyzeBetter (10) only picks the text of the notice. It now multiplies
+    //     the rock's value too, before EA writes the notice, so a Gatherer's rock is worth ten times as much and the notice says so.
     public static partial class Fixes
     {
         const int kEshStock = 57060, kEshFee = 57063, kEshRock = 57066;
@@ -45,7 +45,6 @@ namespace Ts3Fixes
             typeof(BotShopRegister).GetField("sConsignedObjects", kEshAll) };
         static readonly FieldInfo sEshBonus = typeof(PotionShopConsignmentRegister).GetField("kBonusForPotionsEtcMultiplier", kEshAll);
         static readonly FieldInfo sEshMade = typeof(Consignment).GetField("mTotalAmountOfMoneyMade", kEshAll);
-        static readonly FieldInfo sEshCost = typeof(RockGemMetalBase).GetField("mStoredCost", kEshAll);
 
         // One would / fixed count; true when the switch is on.
         static bool EshOn(string sw, int would)
@@ -73,8 +72,8 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("gathererrocks"))
             {
-                if (sEshCost == null) AppliedLog().Add("gathererrocks: not found: RockGemMetalBase.mStoredCost");
-                else Patch(typeof(Rock), "AnalyzeMe", new Type[] { typeof(Sim) }, typeof(EshRockHook), "AnalyzeHook", "AnalyzeOrig");
+                Patch(typeof(Rock), "AnalyzeMe", new Type[] { typeof(Sim) }, typeof(EshRockHook), "AnalyzeHook", "AnalyzeOrig");
+                Patch(typeof(Collecting), "RockAnalyzed", new Type[] { typeof(string) }, typeof(EshTypeHook), "AnalyzedHook", "AnalyzedOrig");
             }
         }
 
@@ -193,25 +192,42 @@ namespace Ts3Fixes
         }
 
         // ---- gathererrocks ----
+        // SimDescriptionId -> the rock that Sim analyzes right now. An entry ends in the same analysis; one left by a reset is overwritten
+        // by that Sim's next rock, and all go at world load.
+        static readonly Dictionary<ulong, Rock> sEshAnalyzing = new Dictionary<ulong, Rock>();
+
+        static void ElixirShopWorldLoad() { sEshAnalyzing.Clear(); }
+
         public class EshRockHook
         {
             public bool AnalyzeHook(Sim analyzer)
             {
-                bool r = AnalyzeOrig(analyzer);
+                if (analyzer != null && analyzer.SimDescription != null) sEshAnalyzing[analyzer.SimDescription.SimDescriptionId] = (Rock)(object)this;
+                return AnalyzeOrig(analyzer);
+            }
+            public bool AnalyzeOrig(Sim analyzer) { return false; } // Rock.AnalyzeMe
+        }
+
+        // The one call EA makes between the choice of the rock's type and its value (only AnalyzeMe calls it, and nothing waits after it).
+        // The factor goes on here, so EA itself computes the value, writes it into the notice and restacks the inventory.
+        public class EshTypeHook
+        {
+            public void AnalyzedHook(string rockName)
+            {
+                AnalyzedOrig(rockName);
                 try
                 {
-                    if (r && analyzer != null && analyzer.TraitManager != null && analyzer.TraitManager.HasElement(TraitNames.GathererTrait) && EshOn("gathererrocks", kEshRock))
-                    {
-                        Rock k = (Rock)(object)this;
-                        sEshCost.SetValue(k, (int)((int)sEshCost.GetValue(k) * TraitTuning.GathererTraitSpaceRocksAnalyzeBetter));  // EA just stored cost * rock type
-                        if (k.InInventory && analyzer.Inventory != null) analyzer.Inventory.StackStateChanged(k);
-                    }
+                    SimDescription d = ((Collecting)(object)this).SkillOwner;
+                    Rock k;
+                    if (d == null || !sEshAnalyzing.TryGetValue(d.SimDescriptionId, out k)) return;
+                    sEshAnalyzing.Remove(d.SimDescriptionId);
+                    if (d.TraitManager != null && d.TraitManager.HasElement(TraitNames.GathererTrait) && EshOn("gathererrocks", kEshRock))
+                        k.StoredCost = (int)(k.Cost * TraitTuning.GathererTraitSpaceRocksAnalyzeBetter);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kEshRock + 2]++; }
-                return r;
             }
-            public bool AnalyzeOrig(Sim analyzer) { return false; } // Rock.AnalyzeMe
+            public void AnalyzedOrig(string rockName) { } // Collecting.RockAnalyzed
         }
     }
 }

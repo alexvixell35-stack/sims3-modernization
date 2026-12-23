@@ -271088,11 +271088,11 @@
   },
   {
     "id": "gathererrocks-force",
-    "bug": "Rock.AnalyzeMe stores the value first and then multiplies a local by GathererTraitSpaceRocksAnalyzeBetter, which only picks the notice (docs/6803)",
-    "fix": "ts3fixes ElixirShop.cs: gathererrocks (default off), docs/6803",
+    "bug": "Rock.AnalyzeMe stores the value first and then multiplies a local by GathererTraitSpaceRocksAnalyzeBetter, which only picks the notice; the notice and the rock both lack the factor (docs/6803)",
+    "fix": "ts3fixes ElixirShop.cs: gathererrocks (default on), docs/6803",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: mStoredCost is written once, before the trait test; RockGemMetalBase.Cost and Value read that field. Built 2026-12-22 from code, run in the game 2026-12-23: off BROKEN, on FIXED.",
-    "expect": "off: 'verdict: BROKEN' (would 57066 up). on: 'verdict: FIXED' (fixed 57067 up). errors 57068 = 0.",
+    "note": "Case trace: mStoredCost is written once, before the trait test; RockGemMetalBase.Cost and Value read that field. The value alone ran in the game 2026-12-23: off BROKEN, on FIXED. The step that reads the notice and the control without the trait are newer and have not run yet.",
+    "expect": "off: notice and value both without the factor, 'verdict: BROKEN' (would 57066 up). on: notice and value both ten times as much, 'verdict: FIXED' (fixed 57067 up). Both arms: 'controls ok' (a Sim without Gatherer: EA's value, EA's notice, nothing counted). errors 57068 = 0.",
     "switches": [
       "gathererrocks"
     ],
@@ -271121,22 +271121,22 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an adult NPC gets Gatherer and a space rock"
+        "note": "off arm: a household Sim gets two space rocks"
       },
       {
         "cmd": "gathererrocks_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 20,
-        "note": "off arm: the NPC analyzes the rock with EA's Analyze"
+        "waitS": 45,
+        "note": "off arm: the Sim analyzes one rock without Gatherer (control) and one with it, with EA's own method"
       },
       {
         "cmd": "gathererrocks_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "mustMatch": "\\(switch off\\).*controls ok.*verdict: BROKEN",
         "note": "off arm verdict"
       },
       {
@@ -271173,22 +271173,22 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an adult NPC gets Gatherer and a space rock"
+        "note": "on arm: a household Sim gets two space rocks"
       },
       {
         "cmd": "gathererrocks_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 20,
-        "note": "on arm: the NPC analyzes the rock with EA's Analyze"
+        "waitS": 45,
+        "note": "on arm: the Sim analyzes one rock without Gatherer (control) and one with it, with EA's own method"
       },
       {
         "cmd": "gathererrocks_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "mustMatch": "\\(switch on\\).*controls ok.*verdict: FIXED",
         "note": "on arm verdict"
       },
       {
@@ -271213,7 +271213,7 @@
       {
         "cmd": "patches",
         "args": {
-          "gathererrocks": false
+          "gathererrocks": true
         },
         "note": "switch back to the default"
       }
@@ -271222,7 +271222,7 @@
       {
         "cmd": "patches",
         "args": {
-          "gathererrocks": false
+          "gathererrocks": true
         },
         "note": "switch back to the default"
       },
@@ -271235,22 +271235,22 @@
       }
     ],
     "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
+      "\\(switch off\\).*controls ok.*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"gathererrocks force (switch off): rock analyzed by a Gatherer, value 40, cost times rock type 40; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"gathererrocks force (switch off): Gatherer: notice says 23 in EA's text TNSRare, value 23, EA's value without the factor 23, with it 230; no trait: notice says 23 in EA's text TNS, value 23, EA's value without the factor 23, counted 0; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"gathererrocks force (switch on): rock analyzed by a Gatherer, value 40, cost times rock type 40; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"gathererrocks force (switch off): rock analyzed by a Gatherer, value 40, cost times rock type 40; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"gathererrocks force (switch on): Gatherer: notice says 230 in EA's text TNSRare, value 230, EA's value without the factor 23, with it 230; no trait: notice says 23 in EA's text TNS, value 23, EA's value without the factor 23, counted 0; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gathererrocks force (switch off): Gatherer: notice says 23 in EA's text TNSRare, value 23, EA's value without the factor 23, with it 230; no trait: notice says 23 in EA's text TNS, value 23, EA's value without the factor 23, counted 0; control failed; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
-      "\\(switch on\\).*verdict: FIXED": {
+      "\\(switch on\\).*controls ok.*verdict: FIXED": {
         "match": [
-          "{\"line\": \"gathererrocks force (switch on): rock analyzed by a Gatherer, value 40, cost times rock type 40; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"gathererrocks force (switch on): Gatherer: notice says 230 in EA's text TNSRare, value 230, EA's value without the factor 23, with it 230; no trait: notice says 23 in EA's text TNS, value 23, EA's value without the factor 23, counted 0; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"gathererrocks force (switch off): rock analyzed by a Gatherer, value 40, cost times rock type 40; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"gathererrocks force (switch on): rock analyzed by a Gatherer, value 40, cost times rock type 40; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"gathererrocks force (switch off): Gatherer: notice says 23 in EA's text TNSRare, value 23, EA's value without the factor 23, with it 230; no trait: notice says 23 in EA's text TNS, value 23, EA's value without the factor 23, counted 0; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gathererrocks force (switch on): Gatherer: notice says 230 in EA's text TNSRare, value 230, EA's value without the factor 23, with it 230; no trait: notice says 23 in EA's text TNS, value 23, EA's value without the factor 23, counted 0; control failed; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"gathererrocks\":false": {

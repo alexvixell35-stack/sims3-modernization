@@ -15,6 +15,7 @@ using Sims3.Gameplay.Objects.Spawners;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.TuningValues;
 using Sims3.SimIFace;
+using Sims3.UI;
 using Sims3.UI.Hud;
 
 namespace Ts3Agent
@@ -25,8 +26,9 @@ namespace Ts3Agent
     //                          BROKEN = the first stock's objects are still there.
     //   potionfeecut_force:    ten elixirs of the active Sim, who has done the money challenge, in EA's daily sale. BROKEN = the fee is
     //                          nearer to 102% of the plain fee than to 85%.
-    //   gathererrocks_force:   an NPC with Gatherer analyzes a space rock. BROKEN = its value is cost times rock type only.
-    // undo takes the skill numbers, the money, the trait and the objects back.
+    //   gathererrocks_force:   a household Sim analyzes one space rock without Gatherer (control: value and notice as EA has them, nothing
+    //                          counted) and one with it. BROKEN = value and notice both lack EA's factor; FIXED = both have it.
+    // undo takes the skill numbers, the money, the trait and the objects back and closes the notices of the repro.
     public static partial class Handlers
     {
         static readonly string[] kEsfSwitch = { "shopstockorphan", "potionfeecut", "gathererrocks" };
@@ -47,8 +49,12 @@ namespace Ts3Agent
         static object sEsfConsigned;
         static Dictionary<FieldInfo, object> sEsfSkill;
         static bool sEsfNewSkill, sEsfBroken, sEsfOk;
-        static int sEsfFunds, sEsfPlain;
-        static Rock sEsfRock;
+        static int sEsfFunds, sEsfAnalyzed, sEsfControlCounted;
+        static Rock sEsfRock, sEsfControl;
+        static EsfReading sEsfRockRead, sEsfControlRead;
+        static Dictionary<object, int> sEsfTypes;
+        static List<StyledNotification> sEsfSeen;
+        static string sEsfFail;
         delegate bool EsfAnalyzeFn(Sim s);
         static Trait sEsfGiven, sEsfRemoved;
         static string sEsfDetail;
@@ -114,11 +120,36 @@ namespace Ts3Agent
                 }
                 return;
             }
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.IsSelectable && !s.IsSleeping
-                    && !s.SimDescription.IsGhost && !s.SimDescription.IsEP11Bot && s.Service == null && s.SimDescription.AssignedRole == null && s.Inventory != null
-                    && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.TraitManager != null && !s.TraitManager.HasElement(TraitNames.GathererTrait)) { sEsfSim = s; break; }
-            if (sEsfSim == null) throw new McpException("gathererrocks_force: no free adult NPC on a lot");
+            // EA shows the notice only for a Sim of the played household
+            if (Household.ActiveHousehold != null)
+                foreach (Sim s in Household.ActiveHousehold.AllActors)
+                    if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.IsSleeping && s.Inventory != null
+                        && s.Posture == s.Standing && s.SkillManager != null && s.TraitManager != null && !s.TraitManager.HasElement(TraitNames.GathererTrait)) { sEsfSim = s; break; }
+            if (sEsfSim == null) throw new McpException("gathererrocks_force: no standing adult without Gatherer in the household");
+            Collecting col = sEsfSim.SkillManager.GetElement(SkillNames.Collecting) as Collecting;
+            if (col != null)
+            {
+                sEsfAnalyzed = (int)EsfField(typeof(Collecting), "mAnalyzeSpaceRocks").GetValue(col);
+                sEsfTypes = new Dictionary<object, int>();
+                foreach (DictionaryEntry e in (IDictionary)EsfField(typeof(Collecting), "mRockData").GetValue(col)) sEsfTypes[e.Key] = (int)EsfField(e.Value.GetType(), "count").GetValue(e.Value);
+            }
+            sEsfNewSkill = col == null;
+            sEsfControl = EsfNewRock();
+            sEsfRock = EsfNewRock();
+        }
+
+        static Rock EsfNewRock()
+        {
+            string name = null;
+            foreach (Rock.RockName n in Rock.RockNames) if (n.Multiplier >= 1f) { name = n.Name; break; }
+            Rock k = GlobalFunctions.CreateObjectOutOfWorld("MeteorMedium", ProductVersion.BaseGame, null, new Rock.RockInitParameters(name, RockGemMetal.SpaceRockSmall)) as Rock;
+            if (k == null) throw new McpException("gathererrocks_force: EA made no space rock");
+            if (!sEsfSim.Inventory.TryToAdd(k)) { if (!k.HasBeenDestroyed) k.Destroy(); throw new McpException("gathererrocks_force: no space rock in the inventory"); }
+            return k;
+        }
+
+        static void EsfGiveGatherer()
+        {
             SimDescription d = sEsfSim.SimDescription;
             Trait t = TraitManager.GetTraitFromDictionary(TraitNames.GathererTrait);
             if (!d.TraitManager.CanAddTrait((ulong)TraitNames.GathererTrait))
@@ -129,13 +160,79 @@ namespace Ts3Agent
                     if (d.TraitManager.CanAddTrait((ulong)TraitNames.GathererTrait)) { sEsfRemoved = x; break; }
                     d.AddTrait(x);
                 }
-            if (t == null || !d.AddTrait(t)) throw new McpException("gathererrocks_force: " + d.FullName + " cannot take Gatherer");
+            if (t == null || !d.AddTrait(t)) throw new McpException("the Sim cannot take Gatherer");
             sEsfGiven = t;
-            string name = null;
-            foreach (Rock.RockName n in Rock.RockNames) if (n.Multiplier >= 1f) { name = n.Name; break; }
-            sEsfRock = GlobalFunctions.CreateObjectOutOfWorld("MeteorMedium", ProductVersion.BaseGame, null, new Rock.RockInitParameters(name, RockGemMetal.SpaceRockSmall)) as Rock;
-            if (sEsfRock == null || !sEsfSim.Inventory.TryToAdd(sEsfRock)) throw new McpException("gathererrocks_force: no space rock in the inventory");
-            sEsfPlain = sEsfRock.Cost;
+        }
+
+        // The notices in the corner, by EA's own lists
+        static List<StyledNotification> EsfNotices()
+        {
+            List<StyledNotification> r = new List<StyledNotification>();
+            if (NotificationManager.Instance == null) return r;
+            IDictionary all = (IDictionary)EsfField(typeof(NotificationManager), "mNotifications").GetValue(NotificationManager.Instance);
+            foreach (object list in all.Values) foreach (object n in (IEnumerable)list) if (n is StyledNotification) r.Add((StyledNotification)n);
+            return r;
+        }
+
+        static StyledNotification.Format EsfFormat(StyledNotification n) { return (StyledNotification.Format)EsfField(typeof(StyledNotification), "mFormat").GetValue(n); }
+
+        // What one analysis left: the rock's value and the number in EA's notice (-1: no notice with EA's text for this rarity)
+        class EsfReading { public int Plain, Times, Value, Notice = -1; public string Word, Text; }
+
+        static string EsfText(string word, string type, int number)
+        {
+            return Sims3.Gameplay.Utilities.Localization.LocalizeString("Gameplay/Objects/Spawners/Rock/Analyze:" + word, Sims3.Gameplay.Utilities.Localization.LocalizeString(type), number);
+        }
+
+        // EA's own body: animation, type, value and notice; then the notice is read back in the same step
+        static EsfReading EsfAnalyze(Sim by, Rock k, bool gatherer)
+        {
+            MethodInfo m = typeof(Rock).GetMethod("AnalyzeMe", kEsfAll, null, new Type[] { typeof(Sim) }, null);
+            if (m == null) throw new McpException("Rock.AnalyzeMe not found");
+            EsfAnalyzeFn analyze = (EsfAnalyzeFn)Delegate.CreateDelegate(typeof(EsfAnalyzeFn), k, m);  // bind-ok: EA's concrete, non-generic method on an instance of its own class
+            List<StyledNotification> before = EsfNotices();
+            int cost = k.Cost;
+            analyze(by);
+            EsfReading r = new EsfReading();
+            float factor = TraitTuning.GathererTraitSpaceRocksAnalyzeBetter, type = Rock.RockNames[(int)EsfField(typeof(Rock), "mRockIndex").GetValue(k)].Multiplier;
+            r.Plain = (int)(cost * type);
+            r.Times = (int)((int)(cost * factor) * type);
+            r.Value = k.Value;  // what the tooltip and every later text read
+            float rarity = gatherer ? type * factor : type;  // EA picks the text by this
+            r.Word = rarity < (float)EsfField(typeof(Rock), "kCommonThreshold").GetValue(null) ? "TNSCommon" : rarity < (float)EsfField(typeof(Rock), "kUncommonThreshold").GetValue(null) ? "TNS"
+                : rarity < (float)EsfField(typeof(Rock), "kRareThreshold").GetValue(null) ? "TNSUncommon" : "TNSRare";
+            string plain = EsfText(r.Word, k.KeyName, r.Plain), times = EsfText(r.Word, k.KeyName, r.Times);
+            foreach (StyledNotification n in EsfNotices())
+            {
+                if (before.Contains(n)) continue;
+                string text = EsfFormat(n).mText;
+                if (EsfFormat(n).mStyle == StyledNotification.NotificationStyle.kSimTalking) r.Text = text;
+                if (text == plain) r.Notice = r.Plain; else if (text == times) r.Notice = r.Times;
+            }
+            return r;
+        }
+
+        // In a task, because the analysis plays an animation. First without the trait (control), then with it.
+        static void EsfRocks(Sim by)
+        {
+            try
+            {
+                EsfReading r = EsfAnalyze(by, sEsfControl, false);
+                if (sEsfSim != by) return;  // undone meanwhile
+                sEsfControlRead = r;
+                int[] c = EsfCounters();
+                sEsfControlCounted = c[57066] - sEsfBase[57066] + c[57067] - sEsfBase[57067] + c[57068] - sEsfBase[57068];
+                EsfGiveGatherer();
+                r = EsfAnalyze(by, sEsfRock, true);
+                if (sEsfSim == by) sEsfRockRead = r;
+            }
+            catch (ResetException) { if (sEsfSim == by) sEsfFail = "the Sim was reset"; throw; }
+            catch (Exception e) { if (sEsfSim == by) sEsfFail = e.GetType().Name + ": " + e.Message; }
+        }
+
+        static string EsfSay(EsfReading r)
+        {
+            return "notice says " + (r.Notice < 0 ? "no known number (" + (r.Text ?? "no notice") + ")" : r.Notice.ToString()) + " in EA's text " + r.Word + ", value " + r.Value + ", EA's value without the factor " + r.Plain;
         }
 
         static void EsfTrigger(int part)
@@ -176,12 +273,10 @@ namespace Ts3Agent
                 }
                 throw new McpException("potionfeecut_force: nothing sold in four sales (chance); run it again");
             }
-            // EA's own body, run in a task because it plays an animation: the ordered Analyze did not get there in a minute (runs r22-q2, r22-asn6)
-            MethodInfo m = typeof(Rock).GetMethod("AnalyzeMe", kEsfAll, null, new Type[] { typeof(Sim) }, null);
-            if (m == null) throw new McpException("gathererrocks_force: Rock.AnalyzeMe not found");
-            EsfAnalyzeFn analyze = (EsfAnalyzeFn)Delegate.CreateDelegate(typeof(EsfAnalyzeFn), sEsfRock, m);  // bind-ok: EA's concrete, non-generic method on an instance of its own class
+            // EA's own body and not the order: the ordered Analyze did not get there in a minute (runs r22-q2, r22-asn6)
+            sEsfSeen = EsfNotices();
             Sim by = sEsfSim;
-            Simulator.AddObject(new Sims3.UI.OneShotFunctionTask(delegate { analyze(by); }));
+            Simulator.AddObject(new Sims3.UI.OneShotFunctionTask(delegate { EsfRocks(by); }));
         }
 
         // shopstock_saveload {op}: the three things the save must keep and the stock it need not, for a real save and reload.
@@ -263,11 +358,13 @@ namespace Ts3Agent
             if (sEsfBase == null) throw new McpException(sw + "_force: run op trigger first");
             if (part == 2)
             {
-                if (!(bool)EsfField(typeof(Rock), "mAnalyzed").GetValue(sEsfRock)) throw new McpException(sw + "_force: the rock is not analyzed yet");
-                int value = sEsfRock.Cost;
-                int plain = (int)(sEsfPlain * Rock.RockNames[(int)EsfField(typeof(Rock), "mRockIndex").GetValue(sEsfRock)].Multiplier);
-                sEsfBroken = value == plain; sEsfOk = value == (int)(plain * TraitTuning.GathererTraitSpaceRocksAnalyzeBetter);
-                sEsfDetail = "rock analyzed by a Gatherer, value " + value + ", cost times rock type " + plain;
+                if (sEsfFail != null) throw new McpException(sw + "_force: setup: " + sEsfFail);
+                if (sEsfRockRead == null) throw new McpException(sw + "_force: setup: the rocks are not analyzed yet");
+                EsfReading k = sEsfRockRead, w = sEsfControlRead;
+                bool control = w.Plain > 0 && w.Value == w.Plain && w.Notice == w.Plain && sEsfControlCounted == 0;
+                sEsfBroken = control && k.Plain > 0 && k.Value == k.Plain && k.Notice == k.Plain;
+                sEsfOk = control && k.Times > k.Plain && k.Value == k.Times && k.Notice == k.Times;
+                sEsfDetail = "Gatherer: " + EsfSay(k) + ", with it " + k.Times + "; no trait: " + EsfSay(w) + ", counted " + sEsfControlCounted + "; " + (control ? "controls ok" : "control failed");
             }
             int[] c = EsfCounters();
             int ws = kEsfFirst + part * 3;
@@ -284,8 +381,23 @@ namespace Ts3Agent
             if (sEsfConsigned != null) EsfField(typeof(PotionShopConsignmentRegister), "sConsignedObjects").SetValue(null, sEsfConsigned);
             else if (sEsfMade != null) { EsfDestroy(EsfStock()); EsfField(typeof(PotionShopConsignmentRegister), "mObjectsForSale").SetValue(null, null); }
             EsfDestroy(sEsfMade);
+            if (sEsfSeen != null && s != null)
+                foreach (StyledNotification n in EsfNotices())
+                    if (!sEsfSeen.Contains(n) && EsfFormat(n).mObject1 == s.ObjectId) NotificationManager.Instance.Remove(n);
             if (s != null && !s.HasBeenDestroyed)
             {
+                if (sEsfControl != null)
+                {
+                    Collecting col = s.SkillManager.GetElement(SkillNames.Collecting) as Collecting;
+                    if (sEsfNewSkill) { if (col != null) s.SkillManager.RemoveElement(SkillNames.Collecting); }
+                    else if (col != null && sEsfTypes != null)
+                    {
+                        EsfField(typeof(Collecting), "mAnalyzeSpaceRocks").SetValue(col, sEsfAnalyzed);
+                        IDictionary types = (IDictionary)EsfField(typeof(Collecting), "mRockData").GetValue(col);
+                        foreach (object type in new ArrayList(types.Keys))
+                            if (sEsfTypes.ContainsKey(type)) EsfField(types[type].GetType(), "count").SetValue(types[type], sEsfTypes[type]); else types.Remove(type);
+                    }
+                }
                 if (sEsfSkill != null)
                 {
                     Skill k = s.SkillManager.GetElement(SkillNames.Consignment);
@@ -297,8 +409,9 @@ namespace Ts3Agent
                 if (sEsfRemoved != null) s.SimDescription.AddTrait(sEsfRemoved);
             }
             if (sEsfRock != null && !sEsfRock.HasBeenDestroyed) sEsfRock.Destroy();
+            if (sEsfControl != null && !sEsfControl.HasBeenDestroyed) sEsfControl.Destroy();
             sEsfSim = null; sEsfMade = null; sEsfConsigned = null; sEsfSkill = null; sEsfNewSkill = false; sEsfBroken = false; sEsfOk = false;
-            sEsfFunds = 0; sEsfPlain = 0; sEsfRock = null; sEsfGiven = null; sEsfRemoved = null; sEsfDetail = null; sEsfBase = null;
+            sEsfFunds = 0; sEsfAnalyzed = 0; sEsfControlCounted = 0; sEsfRock = null; sEsfControl = null; sEsfRockRead = null; sEsfControlRead = null; sEsfTypes = null; sEsfSeen = null; sEsfFail = null; sEsfGiven = null; sEsfRemoved = null; sEsfDetail = null; sEsfBase = null;
         }
     }
 }

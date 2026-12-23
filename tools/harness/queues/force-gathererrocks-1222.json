@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro gathererrocks-force (2026-12-22): gathererrocks off then on (runtime switch, default off, turned on at load for the job): the NPC analyzes the rock with EA's Analyze; off = BROKEN (would 57066), on = FIXED (fixed 57067). Package: build-fixes.ts --on kGathererRocks, copied to the fixesPackage path. Built from code, not yet run in game.",
+  "note": "Forced repro gathererrocks-force (2026-12-22): gathererrocks off then on (runtime switch, default on): a household Sim analyzes a rock without and one with Gatherer, the notice's number and the rock's value are read; off = BROKEN (would 57066), on = FIXED (fixed 57067). The value alone ran on 2026-12-23; the notice and the control are newer and have not run yet.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-gathererrocks",
-      "note": "[est 8 min] gathererrocks off then on (runtime switch, default off, turned on at load for the job): the NPC analyzes the rock with EA's Analyze; off = BROKEN (would 57066), on = FIXED (fixed 57067).",
+      "note": "[est 8 min] gathererrocks off then on (runtime switch, default on): a household Sim analyzes a rock without and one with Gatherer, the notice's number and the rock's value are read; off = BROKEN (would 57066), on = FIXED (fixed 57067).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -75,8 +75,7 @@
             "SKIP uaf check: x"
           ]
         }
-      },
-      "fixesPackage": "game-copy/ts3fixes.package.gathererrocks"
+      }
     }
   ]
 }
