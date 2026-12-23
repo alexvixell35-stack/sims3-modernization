@@ -700,7 +700,7 @@ static bool ApplyVerify(const wchar_t* ini) {
         if (dot) *dot = 0;
         WCat(path, L"-verify.jsonl");
         g_vfLog = CreateFileW(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-        if (g_vfLog == INVALID_HANDLE_VALUE) Log("verify: cannot create %ls (err %lu), no event log", path, GetLastError());
+        if (g_vfLog == INVALID_HANDLE_VALUE) Log("verify: cannot create %ls (err %lu), no event log", wcsrchr(path, L'\\') ? wcsrchr(path, L'\\') + 1 : path, GetLastError());
     }
     LONG ready = 0, ready2 = 0, ready3 = 0;
     int n = 0, want = 0;
