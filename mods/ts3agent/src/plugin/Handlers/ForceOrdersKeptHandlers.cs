@@ -254,7 +254,8 @@ namespace Ts3Agent
         static void FokRock(Sim a)
         {
             if (!a.InteractionQueue.IsInteractionQueueEmpty()) throw new McpException("setup: the Sim still has something to do");
-            RockingChair chair = FokMake("RockingChair") as RockingChair;
+            RockingChair chair = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98D7C2, 0x319E4F1D, 0x70000000)) as RockingChair;
+            if (chair != null) sFokMade.Add(chair);
             if (chair == null) throw new McpException("setup: no rocking chair");
             RockingChair.RockingPosture p = (RockingChair.RockingPosture)typeof(RockingChair.RockingPosture).GetConstructor(kFokAll, null, Type.EmptyTypes, null).Invoke(null);
             p.mChair = chair;
