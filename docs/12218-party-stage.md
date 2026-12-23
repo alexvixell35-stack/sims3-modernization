@@ -6,7 +6,7 @@ otherwise.
 
 **When a SimFest is ended.** Only when it can never start any more: nobody has signed up, no performer is on the way, EA's time for accepting performers is over, and EA would not announce a new SimFest today either. The last condition matters because EA's limit for announcing one is later than its limit for performers; ended in between, the same SimFest would be announced again. A performer who is on the way keeps the SimFest waiting, up to EA's own end when the venue closes.
 
-**Decision: on by default, and silent.** EA ends a SimFest that did not begin with the same method, and shows no message there. All shipped English texts were searched for a fitting cancel notice; there is none. "The magic show has been cancelled." and the text for a cancelled steady gig are about something else, and "That's it for today's SimFest! See you all next time!" belongs to the end after the awards, so none of them is shown. A Sim who asks the proprietor to join after the end still gets EA's "Sorry, there is not enough time left in today's SimFest".
+**Decision: on by default, and silent.** EA ends a SimFest that did not begin with the same method, and shows no message there. The shipped English texts were searched for every line that names the SimFest and for shows, performances and events that are cancelled or called off; no fitting cancel notice was found. "The magic show has been cancelled." and the text for a cancelled steady gig are about something else, and "That's it for today's SimFest! See you all next time!" belongs to the end after the awards, so none of them is shown.
 
 **Where the numbers come from.** The fixes add none of their own. The ten-minute step and all time limits are EA's.
 
