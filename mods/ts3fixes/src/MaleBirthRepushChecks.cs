@@ -17,7 +17,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return "malebirthrepush <run|result>";
-            bool rows = MbrAction(true, true, true, 1f, false, 0) == 2 && MbrAction(false, true, true, 1f, false, 0) == 1 && MbrAction(true, true, true, 1f, true, 0) == 0 && MbrAction(true, true, false, 1f, false, 0) == 0 && MbrAction(true, true, true, 30f, false, 0) == 0 && MbrAction(true, false, true, 1f, false, 0) == 0 && MbrAction(true, true, true, 1f, false, kMbrRetries) == 3;
+            bool rows = MbrqAction(true, true, true, 1f, false, 0) == 2 && MbrqAction(false, true, true, 1f, false, 0) == 1 && MbrqAction(true, true, true, 1f, true, 0) == 0 && MbrqAction(true, true, false, 1f, false, 0) == 0 && MbrqAction(true, true, true, 30f, false, 0) == 0 && MbrqAction(true, false, true, 1f, false, 0) == 0 && MbrqAction(true, true, true, 1f, false, kMbrqRetries) == 3;
             return "malebirthrepush check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (rows ? "OK" : "UNEXPECTED");
         }
     }
