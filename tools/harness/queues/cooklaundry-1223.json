@@ -1,0 +1,211 @@
+{
+  "note": "The three forced repros of docs/12340 in one game session (2026-12-23), each off then on (runtime switches, all default on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-wetpileowner",
+      "note": "[est 12 min] wetpileowner off then on (runtime switch, default on): a Sim takes his wet clothes out of a public washer, finds the dryer taken and puts them on the floor; then he is asked to dry them; off = BROKEN (would 117631), on = FIXED (117632).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wetpileowner-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWetPileOwner(, |$)": 1,
+        "^ts3fixes: wetpileowner result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: wetpileowner result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWetPileOwner(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWetPileOwner, kZzz",
+            "ts3fixes: settings on: kWetPileOwner"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWetPileOwnerX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wetpileowner result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: wetpileowner result (switch off): would 117631=1, fixed 117632=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wetpileowner result (switch off): would 117631=0, fixed 117632=0",
+            "ts3fixes: wetpileowner result (switch on): would 117631=1, fixed 117632=1",
+            "wetpileowner result (switch off): would 117631=1, fixed 117632=0"
+          ]
+        },
+        "^ts3fixes: wetpileowner result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: wetpileowner result (switch on): would 117631=1, fixed 117632=1"
+          ],
+          "noMatch": [
+            "ts3fixes: wetpileowner result (switch on): would 117631=1, fixed 117632=0",
+            "ts3fixes: wetpileowner result (switch off): would 117631=1, fixed 117632=1",
+            "wetpileowner result (switch on): would 117631=1, fixed 117632=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 3,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-borntocookboard",
+      "note": "[est 8 min] borntocookboard off then on (runtime switch, default on): a Sim with Born To Cook finishes a cheese plate at the cutting board; off = BROKEN (would 117634), on = FIXED (117635).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "borntocookboard-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBornToCookBoard(, |$)": 1,
+        "^ts3fixes: borntocookboard result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: borntocookboard result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBornToCookBoard(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBornToCookBoard, kZzz",
+            "ts3fixes: settings on: kBornToCookBoard"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBornToCookBoardX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: borntocookboard result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: borntocookboard result (switch off): would 117634=1, fixed 117635=0"
+          ],
+          "noMatch": [
+            "ts3fixes: borntocookboard result (switch off): would 117634=0, fixed 117635=0",
+            "ts3fixes: borntocookboard result (switch on): would 117634=1, fixed 117635=1",
+            "borntocookboard result (switch off): would 117634=1, fixed 117635=0"
+          ]
+        },
+        "^ts3fixes: borntocookboard result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: borntocookboard result (switch on): would 117634=1, fixed 117635=1"
+          ],
+          "noMatch": [
+            "ts3fixes: borntocookboard result (switch on): would 117634=1, fixed 117635=0",
+            "ts3fixes: borntocookboard result (switch off): would 117634=1, fixed 117635=1",
+            "borntocookboard result (switch on): would 117634=1, fixed 117635=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 3,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-stovetakeoff",
+      "note": "[est 12 min] stovetakeoff off then on (runtime switch, default on): a Sim without the skill is asked to take a better cook's done food off the stove; off = BROKEN (would 117637), on = FIXED (117638).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stovetakeoff-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStoveTakeOff(, |$)": 1,
+        "^ts3fixes: stovetakeoff result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: stovetakeoff result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStoveTakeOff(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStoveTakeOff, kZzz",
+            "ts3fixes: settings on: kStoveTakeOff"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStoveTakeOffX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stovetakeoff result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: stovetakeoff result (switch off): would 117637=1, fixed 117638=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stovetakeoff result (switch off): would 117637=0, fixed 117638=0",
+            "ts3fixes: stovetakeoff result (switch on): would 117637=1, fixed 117638=1",
+            "stovetakeoff result (switch off): would 117637=1, fixed 117638=0"
+          ]
+        },
+        "^ts3fixes: stovetakeoff result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: stovetakeoff result (switch on): would 117637=1, fixed 117638=1"
+          ],
+          "noMatch": [
+            "ts3fixes: stovetakeoff result (switch on): would 117637=1, fixed 117638=0",
+            "ts3fixes: stovetakeoff result (switch off): would 117637=1, fixed 117638=1",
+            "stovetakeoff result (switch on): would 117637=1, fixed 117638=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 3,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

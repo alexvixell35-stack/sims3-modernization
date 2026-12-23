@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+wetpileowner_force,ForceCookLaundryHandlers,Live,"none (forced repro, test set-up): two residents are brought to a public lot with a new washer and dryer; one tosses, one drops and dries clothes",stress,,handler,live
+borntocookboard_force,ForceCookLaundryHandlers,Live,"none (forced repro, test set-up): a resident finishes two cheese plates at a new counter, the second with the hidden trait Born To Cook",stress,,handler,live
+stovetakeoff_force,ForceCookLaundryHandlers,Live,"none (forced repro, test set-up): a resident takes done food of another one off a new stove; the cook gets the cooking skill for the test",stress,,handler,live
