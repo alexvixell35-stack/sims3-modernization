@@ -270679,6 +270679,278 @@
     ]
   },
   {
+    "id": "passportoccult-check",
+    "bug": "docs/2096: Passport.RemoveCommon re-adds the occult a returning Sim still holds; VerifyOccultList drops the old instance without OnRemoval, its alarms and listeners leak (double vampire day/night alarms, werewolf/fairy moonrise listeners) and state without MergeOccultData is lost (vampire mSimsDrunkFrom/mSimsTurned, werewolf mConvertedSims, fairy counts, PlantSim saved skin/hair)",
+    "fix": "ts3fixes PassportOccult.cs: passportoccult (default on) skips that one re-add when the type's instance is still in the list",
+    "save": "any world with Showtime (EP9); live case: an occult Sim in the active household (arm and status check)",
+    "note": "Arms the switch and reads the hooks and counters back. Live case: send an active-household werewolf on a Passport gig, force the return; then count kMoonRise listeners for that Sim and its OccultWerewolf instance identity. Off: two listeners, new instance, mConvertedSims 0. On: one listener, same instance, skipped=+1.",
+    "expect": "status line: hooks=2/2 errors=0; switch=0 then switch=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "passportoccult": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "passportoccult": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: hooks=2/2 switch=1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "passportoccult": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "passportoccult-forced",
+    "switches": [
+      "passportoccult"
+    ],
+    "bug": "docs/2096: Passport.RemoveCommon re-adds the occult a returning Sim still holds (fromRestore); VerifyOccultList drops the old instance without OnRemoval, so its alarms and listeners leak and state without MergeOccultData is lost",
+    "fix": "ts3fixes PassportOccult.cs: passportoccult (default on) skips that one re-add when the type's instance is still in the list",
+    "save": "Baseline-BP (Late Night for the vampire; Showtime's Passport code is in Sims3GameplaySystems; any world with two free adult townies)",
+    "note": "Case trace (decompiled): Passport.Remove(SimDescription, RemovalReasons, bool) with showConfirmation false calls the private static RemoveCommon (hooked: PoReturnHook marks the return). RemoveCommon takes performer.CreatedSim (the picked townie is instantiated), and since OccultManager.HasAnyOccultType() is true it calls AddOccultType(GetSimOccultInfo().OccultType = Vampire, addOutfit true, isReward false, fromRestore true) -> PoAddHook: in a return, fromRestore, Vampire still in mOccultList -> PassportOccultCore.Decide gives kWould (switch off, EA's re-add runs: 10021) or kSkip (switch on: 10020). The Removed reason skips the reward block; the rest (CancelPassport of the unused slot, PassportInfo null, MakeSimGoHome) is in EA's own try blocks. The vampire is made with the agent's make_occult (EA's AddOccultType, fromRestore false: the hook passes it through). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: passportoccult_would +1 (EA re-adds the vampire). on: passportoccult_skipped +1. passportoccult_errors 0. 0 script errors.",
+    "fixesRequire": "passportoccult_would>=1,passportoccult_skipped>=1,passportoccult_errors<1",
+    "steps": [
+      {
+        "cmd": "pick_sims",
+        "args": {
+          "age": "youngadult,adult",
+          "count": 2,
+          "townies": true
+        },
+        "setup": true,
+        "note": "two instantiated townies outside the active household"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "passportoccult": false
+        },
+        "mustMatch": "\"passportoccult\":false",
+        "waitS": 1,
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "make_occult",
+        "optional": true,
+        "args": {
+          "sim": "picked:1",
+          "type": "Vampire"
+        },
+        "waitS": 2,
+        "note": "OFF arm: townie 1 becomes a vampire (EA's AddOccultType, the DEBUG cheat path); its OccultVampire instance and alarms are live; optional: a resident vampire (Moonlight Falls, m1221a: already Vampire) is the case as it stands, and the would step below still demands the re-add"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
+          "args": [
+            "off before the return"
+          ]
+        },
+        "mustMatch": "hooks=2/2 ",
+        "waitS": 1,
+        "note": "OFF arm: both hooks are installed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.Passport.Passport.Remove",
+          "args": [
+            "@picked:1.SimDescription",
+            "Removed",
+            false
+          ]
+        },
+        "waitS": 2,
+        "note": "OFF arm: EA's public Passport.Remove(desc, Removed, showConfirmation false) -> RemoveCommon re-adds the vampire occult with fromRestore"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
+          "args": [
+            "off after the return"
+          ]
+        },
+        "waitS": 1,
+        "note": "OFF arm: the counts after the return (docs/2096 section 4 says how to read them)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"passportoccult_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "passportoccult": true
+        },
+        "mustMatch": "\"passportoccult\":true",
+        "waitS": 1,
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "make_occult",
+        "optional": true,
+        "args": {
+          "sim": "picked:2",
+          "type": "Vampire"
+        },
+        "waitS": 2,
+        "note": "ON arm: townie 2 becomes a vampire"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
+          "args": [
+            "on before the return"
+          ]
+        },
+        "mustMatch": "hooks=2/2 ",
+        "waitS": 1,
+        "note": "ON arm: both hooks are installed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.Passport.Passport.Remove",
+          "args": [
+            "@picked:2.SimDescription",
+            "Removed",
+            false
+          ]
+        },
+        "waitS": 2,
+        "note": "ON arm: the same EA return on townie 2"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
+          "args": [
+            "on after the return"
+          ]
+        },
+        "waitS": 1,
+        "note": "ON arm: the counts after the return (docs/2096 section 4 says how to read them)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"passportoccult_skipped\":[1-9]",
+        "note": "ON: fixed counted (re-add skipped)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"passportoccult_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "passportoccult": true
+        },
+        "note": "switch back to the default (Instantiator.cs kPassportOccult = true)"
+      }
+    ],
+    "regexCases": {
+      "hooks=2/2 ": {
+        "match": [
+          "passportoccult off before the return: hooks=2/2 switch=0 skipped=0 would=0 errors=0 returns=0 notheld=0"
+        ],
+        "noMatch": [
+          "passportoccult off before the return: hooks=1/2 switch=0 skipped=0 would=0 errors=0 returns=0 notheld=0"
+        ]
+      },
+      "\"passportoccult\":false": {
+        "match": [
+          "{\"applied\":\"passportoccult\",\"passportoccult\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"passportoccult\",\"passportoccult\":true,\"x\":true}"
+        ]
+      },
+      "\"passportoccult_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"passportoccult_would\":3,\"x\":0}",
+          "{\"passportoccult_would\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"passportoccult_would\":0,\"x\":1}",
+          "{\"passportoccult_would_other\":2}"
+        ]
+      },
+      "\"passportoccult\":true": {
+        "match": [
+          "{\"applied\":\"passportoccult\",\"passportoccult\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"passportoccult\",\"passportoccult\":false,\"x\":true}"
+        ]
+      },
+      "\"passportoccult_skipped\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"passportoccult_skipped\":3,\"x\":0}",
+          "{\"passportoccult_skipped\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"passportoccult_skipped\":0,\"x\":1}",
+          "{\"passportoccult_skipped_other\":2}"
+        ]
+      },
+      "\"passportoccult_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"\",\"passportoccult_errors\":0,\"x\":1}",
+          "{\"x\":1,\"passportoccult_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"passportoccult_errors\":2,\"x\":0}",
+          "{\"passportoccult_errors\":10}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,277 +274135,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "passportoccult-check",
-    "bug": "docs/2096: Passport.RemoveCommon re-adds the occult a returning Sim still holds; VerifyOccultList drops the old instance without OnRemoval, its alarms and listeners leak (double vampire day/night alarms, werewolf/fairy moonrise listeners) and state without MergeOccultData is lost (vampire mSimsDrunkFrom/mSimsTurned, werewolf mConvertedSims, fairy counts, PlantSim saved skin/hair)",
-    "fix": "ts3fixes PassportOccult.cs: passportoccult (default on) skips that one re-add when the type's instance is still in the list",
-    "save": "any world with Showtime (EP9); live case: an occult Sim in the active household (arm and status check)",
-    "note": "Arms the switch and reads the hooks and counters back. Live case: send an active-household werewolf on a Passport gig, force the return; then count kMoonRise listeners for that Sim and its OccultWerewolf instance identity. Off: two listeners, new instance, mConvertedSims 0. On: one listener, same instance, skipped=+1.",
-    "expect": "status line: hooks=2/2 errors=0; switch=0 then switch=1. 0 script errors.",
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "passportoccult": false
-        },
-        "note": "off first",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
-          "args": [
-            "off"
-          ]
-        },
-        "waitS": 1,
-        "note": "off: switch=0"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "passportoccult": true
-        },
-        "note": "on",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
-          "args": [
-            "on"
-          ]
-        },
-        "note": "on: hooks=2/2 switch=1"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "passportoccult": true
-        }
-      }
-    ]
-  },
-  {
-    "id": "passportoccult-forced",
-    "switches": [
-      "passportoccult"
-    ],
-    "bug": "docs/2096: Passport.RemoveCommon re-adds the occult a returning Sim still holds (fromRestore); VerifyOccultList drops the old instance without OnRemoval, so its alarms and listeners leak and state without MergeOccultData is lost",
-    "fix": "ts3fixes PassportOccult.cs: passportoccult (default on) skips that one re-add when the type's instance is still in the list",
-    "save": "Baseline-BP (Late Night for the vampire; Showtime's Passport code is in Sims3GameplaySystems; any world with two free adult townies)",
-    "note": "Case trace (decompiled): Passport.Remove(SimDescription, RemovalReasons, bool) with showConfirmation false calls the private static RemoveCommon (hooked: PoReturnHook marks the return). RemoveCommon takes performer.CreatedSim (the picked townie is instantiated), and since OccultManager.HasAnyOccultType() is true it calls AddOccultType(GetSimOccultInfo().OccultType = Vampire, addOutfit true, isReward false, fromRestore true) -> PoAddHook: in a return, fromRestore, Vampire still in mOccultList -> PassportOccultCore.Decide gives kWould (switch off, EA's re-add runs: 10021) or kSkip (switch on: 10020). The Removed reason skips the reward block; the rest (CancelPassport of the unused slot, PassportInfo null, MakeSimGoHome) is in EA's own try blocks. The vampire is made with the agent's make_occult (EA's AddOccultType, fromRestore false: the hook passes it through). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: passportoccult_would +1 (EA re-adds the vampire). on: passportoccult_skipped +1. passportoccult_errors 0. 0 script errors.",
-    "fixesRequire": "passportoccult_would>=1,passportoccult_skipped>=1,passportoccult_errors<1",
-    "steps": [
-      {
-        "cmd": "pick_sims",
-        "args": {
-          "age": "youngadult,adult",
-          "count": 2,
-          "townies": true
-        },
-        "setup": true,
-        "note": "two instantiated townies outside the active household"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "passportoccult": false
-        },
-        "mustMatch": "\"passportoccult\":false",
-        "waitS": 1,
-        "note": "OFF arm: switch read-back"
-      },
-      {
-        "cmd": "make_occult",
-        "optional": true,
-        "args": {
-          "sim": "picked:1",
-          "type": "Vampire"
-        },
-        "waitS": 2,
-        "note": "OFF arm: townie 1 becomes a vampire (EA's AddOccultType, the DEBUG cheat path); its OccultVampire instance and alarms are live; optional: a resident vampire (Moonlight Falls, m1221a: already Vampire) is the case as it stands, and the would step below still demands the re-add"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
-          "args": [
-            "off before the return"
-          ]
-        },
-        "mustMatch": "hooks=2/2 ",
-        "waitS": 1,
-        "note": "OFF arm: both hooks are installed"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Sims3.Gameplay.Passport.Passport.Remove",
-          "args": [
-            "@picked:1.SimDescription",
-            "Removed",
-            false
-          ]
-        },
-        "waitS": 2,
-        "note": "OFF arm: EA's public Passport.Remove(desc, Removed, showConfirmation false) -> RemoveCommon re-adds the vampire occult with fromRestore"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
-          "args": [
-            "off after the return"
-          ]
-        },
-        "waitS": 1,
-        "note": "OFF arm: the counts after the return (docs/2096 section 4 says how to read them)"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"passportoccult_would\":[1-9]",
-        "note": "OFF: would-fix counted"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "passportoccult": true
-        },
-        "mustMatch": "\"passportoccult\":true",
-        "waitS": 1,
-        "note": "ON arm: switch read-back"
-      },
-      {
-        "cmd": "make_occult",
-        "optional": true,
-        "args": {
-          "sim": "picked:2",
-          "type": "Vampire"
-        },
-        "waitS": 2,
-        "note": "ON arm: townie 2 becomes a vampire"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
-          "args": [
-            "on before the return"
-          ]
-        },
-        "mustMatch": "hooks=2/2 ",
-        "waitS": 1,
-        "note": "ON arm: both hooks are installed"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Sims3.Gameplay.Passport.Passport.Remove",
-          "args": [
-            "@picked:2.SimDescription",
-            "Removed",
-            false
-          ]
-        },
-        "waitS": 2,
-        "note": "ON arm: the same EA return on townie 2"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
-          "args": [
-            "on after the return"
-          ]
-        },
-        "waitS": 1,
-        "note": "ON arm: the counts after the return (docs/2096 section 4 says how to read them)"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"passportoccult_skipped\":[1-9]",
-        "note": "ON: fixed counted (re-add skipped)"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"passportoccult_errors\":0[,}]",
-        "note": "errors 0"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "passportoccult": true
-        },
-        "note": "switch back to the default (Instantiator.cs kPassportOccult = true)"
-      }
-    ],
-    "regexCases": {
-      "hooks=2/2 ": {
-        "match": [
-          "passportoccult off before the return: hooks=2/2 switch=0 skipped=0 would=0 errors=0 returns=0 notheld=0"
-        ],
-        "noMatch": [
-          "passportoccult off before the return: hooks=1/2 switch=0 skipped=0 would=0 errors=0 returns=0 notheld=0"
-        ]
-      },
-      "\"passportoccult\":false": {
-        "match": [
-          "{\"applied\":\"passportoccult\",\"passportoccult\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"passportoccult\",\"passportoccult\":true,\"x\":true}"
-        ]
-      },
-      "\"passportoccult_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"passportoccult_would\":3,\"x\":0}",
-          "{\"passportoccult_would\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"passportoccult_would\":0,\"x\":1}",
-          "{\"passportoccult_would_other\":2}"
-        ]
-      },
-      "\"passportoccult\":true": {
-        "match": [
-          "{\"applied\":\"passportoccult\",\"passportoccult\":true,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"passportoccult\",\"passportoccult\":false,\"x\":true}"
-        ]
-      },
-      "\"passportoccult_skipped\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"passportoccult_skipped\":3,\"x\":0}",
-          "{\"passportoccult_skipped\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"passportoccult_skipped\":0,\"x\":1}",
-          "{\"passportoccult_skipped_other\":2}"
-        ]
-      },
-      "\"passportoccult_errors\":0[,}]": {
-        "match": [
-          "{\"applied\":\"\",\"passportoccult_errors\":0,\"x\":1}",
-          "{\"x\":1,\"passportoccult_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"passportoccult_errors\":2,\"x\":0}",
-          "{\"passportoccult_errors\":10}"
-        ]
-      }
-    }
   }
 ]
