@@ -25,6 +25,7 @@ namespace Ts3Fixes
             if (what != "run") return sw + " <run|result>";
             bool rows = HtsReacts(false, false, false, true) && !HtsReacts(true, false, false, true) && !HtsReacts(false, false, false, false)
                 && HtsReacts(false, true, true, true) && !HtsReacts(false, true, false, true) && !HtsReacts(false, true, true, false)
+                && HtsAdded(true, false, false) && !HtsAdded(true, false, true) && !HtsAdded(true, true, false) && !HtsAdded(false, false, false)
                 && HtsSwitch(false) == "splashreact" && HtsSwitch(true) == "splashreactauto"
                 && HtsMissed(true, true, false) && !HtsMissed(true, true, true) && !HtsMissed(true, false, false) && !HtsMissed(false, true, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
