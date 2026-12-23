@@ -26,7 +26,7 @@ namespace Ts3Agent
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
-            RegisterForceMoodlets2(); // ForceMoodlets2Handlers.cs, repros massagebackache-force, vibrateamused-force (docs/12245)
+            RegisterForceMoodlets2(); // ForceMoodlets2Handlers.cs, repros massagebackache-force, vibrateamused-force, prankamused-force (docs/12245)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
