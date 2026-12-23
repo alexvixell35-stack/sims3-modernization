@@ -270679,6 +270679,206 @@
     ]
   },
   {
+    "id": "hydrophobicroll-force",
+    "bug": "EA's Trait.TraitValidForSimOccultType requires the Sim to have one of the occults a trait row lists; Hydrophobic lists eleven (all but Mermaid, Robot, TimeTraveler, ImaginaryDoll), so a Sim with no occult never passes and age-up picks and random trait rolls never give Hydrophobic to a normal Sim",
+    "fix": "ts3fixes HydrophobicRoll.cs: hydrophobicroll (default on, restores EA intent), docs/2909",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: the default trait row sets OccultsTypesValidForTrait to All (uint.MaxValue, passes everyone); only six rows name occults, five single-occult reward traits and Hydrophobic. EA's second test (flag & CurrentOccultTypes) == 0 -> false is the only refusal for a no-occult Sim (the first test needs flag None). Setup picks a human NPC with no occult and without Hydrophobic; trigger calls EA's own TraitValidForSimOccultType on the dictionary's Hydrophobic entry and EA's AgingManager.GetValidTraits (the age-up list) for it. Nothing in the world changes, so no undo.",
+    "expect": "off: 'verdict: BROKEN' (would 30651 up, Hydrophobic refused). on: 'verdict: FIXED' (fixed 30650 up, Hydrophobic valid). errors 30652 = 0. Pure check rows=True and the multi-occult list names Hydrophobic only.",
+    "switches": [
+      "hydrophobicroll"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hydrophobicroll": false
+        },
+        "mustMatch": "\"hydrophobicroll\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hydrophobicroll_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a human NPC with no occult and without Hydrophobic is picked (nothing changes)"
+      },
+      {
+        "cmd": "hydrophobicroll_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's TraitValidForSimOccultType on the dictionary's Hydrophobic entry and EA's AgingManager.GetValidTraits for that NPC"
+      },
+      {
+        "cmd": "hydrophobicroll_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HydrophobicRollCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hydrophobicroll": true
+        },
+        "mustMatch": "\"hydrophobicroll\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hydrophobicroll_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a human NPC with no occult and without Hydrophobic is picked (nothing changes)"
+      },
+      {
+        "cmd": "hydrophobicroll_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's TraitValidForSimOccultType on the dictionary's Hydrophobic entry and EA's AgingManager.GetValidTraits for that NPC"
+      },
+      {
+        "cmd": "hydrophobicroll_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HydrophobicRollCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HydrophobicRollCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "decision rows and the trait table's multi-occult rows (Hydrophobic expected); single-occult reward traits keep EA's answer"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hydrophobicroll": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hydrophobicroll": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hydrophobicroll force (switch off): Ann Lee, Hydrophobic valid False, in age-up list False; refused 2, accepted 0, errors 0; verdict: BROKEN\",\"would_30651\":2}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hydrophobicroll force (switch on): Ann Lee, Hydrophobic valid True, in age-up list True; refused 0, accepted 2, errors 0; verdict: FIXED\",\"would_30651\":0}",
+          "{\"line\":\"hydrophobicroll force (switch off): Ann Lee, Hydrophobic valid False, in age-up list False; refused 2, accepted 0, errors 0; verdict: NOBUG\",\"would_30651\":2}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hydrophobicroll force (switch on): Ann Lee, Hydrophobic valid True, in age-up list True; refused 0, accepted 2, errors 0; verdict: FIXED\",\"would_30651\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hydrophobicroll force (switch off): Ann Lee, Hydrophobic valid False, in age-up list False; refused 2, accepted 0, errors 0; verdict: BROKEN\",\"would_30651\":2}",
+          "{\"line\":\"hydrophobicroll force (switch on): Ann Lee, Hydrophobic valid True, in age-up list True; refused 0, accepted 2, errors 0; verdict: NOBUG\",\"would_30651\":0}"
+        ]
+      },
+      "\"hydrophobicroll\":false": {
+        "match": [
+          "{\"hydrophobicroll\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hydrophobicroll\":true}"
+        ]
+      },
+      "\"hydrophobicroll\":true": {
+        "match": [
+          "{\"hydrophobicroll\":true}"
+        ],
+        "noMatch": [
+          "{\"hydrophobicroll\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hydrophobicroll result (switch off): would 30651=2, fixed 30650=0, errors 30652=0"
+        ],
+        "noMatch": [
+          "hydrophobicroll result (switch on): would 30651=2, fixed 30650=2, errors 30652=0",
+          "hydrophobicroll result (switch off): would 30651=0, fixed 30650=0, errors 30652=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hydrophobicroll result (switch on): would 30651=2, fixed 30650=2, errors 30652=0"
+        ],
+        "noMatch": [
+          "hydrophobicroll result (switch off): would 30651=2, fixed 30650=0, errors 30652=0",
+          "hydrophobicroll result (switch on): would 30651=2, fixed 30650=2, errors 30652=1",
+          "hydrophobicroll result (switch on): would 30651=2, fixed 30650=0, errors 30652=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "hydrophobicroll check (switch on): rows=True; multi-occult traits: Hydrophobic; verdict: FIXED; would 30651=2, fixed 30650=2, errors 30652=0"
+        ],
+        "noMatch": [
+          "hydrophobicroll check (switch on): rows=False; multi-occult traits: Hydrophobic; verdict: UNEXPECTED; would 30651=2, fixed 30650=2, errors 30652=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,205 +274063,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "hydrophobicroll-force",
-    "bug": "EA's Trait.TraitValidForSimOccultType requires the Sim to have one of the occults a trait row lists; Hydrophobic lists eleven (all but Mermaid, Robot, TimeTraveler, ImaginaryDoll), so a Sim with no occult never passes and age-up picks and random trait rolls never give Hydrophobic to a normal Sim",
-    "fix": "ts3fixes HydrophobicRoll.cs: hydrophobicroll (default on, restores EA intent), docs/2909",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
-    "note": "Case trace: the default trait row sets OccultsTypesValidForTrait to All (uint.MaxValue, passes everyone); only six rows name occults, five single-occult reward traits and Hydrophobic. EA's second test (flag & CurrentOccultTypes) == 0 -> false is the only refusal for a no-occult Sim (the first test needs flag None). Setup picks a human NPC with no occult and without Hydrophobic; trigger calls EA's own TraitValidForSimOccultType on the dictionary's Hydrophobic entry and EA's AgingManager.GetValidTraits (the age-up list) for it. Nothing in the world changes, so no undo.",
-    "expect": "off: 'verdict: BROKEN' (would 30651 up, Hydrophobic refused). on: 'verdict: FIXED' (fixed 30650 up, Hydrophobic valid). errors 30652 = 0. Pure check rows=True and the multi-occult list names Hydrophobic only.",
-    "switches": [
-      "hydrophobicroll"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hydrophobicroll": false
-        },
-        "mustMatch": "\"hydrophobicroll\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "hydrophobicroll_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a human NPC with no occult and without Hydrophobic is picked (nothing changes)"
-      },
-      {
-        "cmd": "hydrophobicroll_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's TraitValidForSimOccultType on the dictionary's Hydrophobic entry and EA's AgingManager.GetValidTraits for that NPC"
-      },
-      {
-        "cmd": "hydrophobicroll_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HydrophobicRollCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hydrophobicroll": true
-        },
-        "mustMatch": "\"hydrophobicroll\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "hydrophobicroll_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a human NPC with no occult and without Hydrophobic is picked (nothing changes)"
-      },
-      {
-        "cmd": "hydrophobicroll_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's TraitValidForSimOccultType on the dictionary's Hydrophobic entry and EA's AgingManager.GetValidTraits for that NPC"
-      },
-      {
-        "cmd": "hydrophobicroll_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HydrophobicRollCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HydrophobicRollCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "rows=True",
-        "note": "decision rows and the trait table's multi-occult rows (Hydrophobic expected); single-occult reward traits keep EA's answer"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hydrophobicroll": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "hydrophobicroll": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"hydrophobicroll force (switch off): Ann Lee, Hydrophobic valid False, in age-up list False; refused 2, accepted 0, errors 0; verdict: BROKEN\",\"would_30651\":2}"
-        ],
-        "noMatch": [
-          "{\"line\":\"hydrophobicroll force (switch on): Ann Lee, Hydrophobic valid True, in age-up list True; refused 0, accepted 2, errors 0; verdict: FIXED\",\"would_30651\":0}",
-          "{\"line\":\"hydrophobicroll force (switch off): Ann Lee, Hydrophobic valid False, in age-up list False; refused 2, accepted 0, errors 0; verdict: NOBUG\",\"would_30651\":2}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"hydrophobicroll force (switch on): Ann Lee, Hydrophobic valid True, in age-up list True; refused 0, accepted 2, errors 0; verdict: FIXED\",\"would_30651\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"hydrophobicroll force (switch off): Ann Lee, Hydrophobic valid False, in age-up list False; refused 2, accepted 0, errors 0; verdict: BROKEN\",\"would_30651\":2}",
-          "{\"line\":\"hydrophobicroll force (switch on): Ann Lee, Hydrophobic valid True, in age-up list True; refused 0, accepted 2, errors 0; verdict: NOBUG\",\"would_30651\":0}"
-        ]
-      },
-      "\"hydrophobicroll\":false": {
-        "match": [
-          "{\"hydrophobicroll\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"hydrophobicroll\":true}"
-        ]
-      },
-      "\"hydrophobicroll\":true": {
-        "match": [
-          "{\"hydrophobicroll\":true}"
-        ],
-        "noMatch": [
-          "{\"hydrophobicroll\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "hydrophobicroll result (switch off): would 30651=2, fixed 30650=0, errors 30652=0"
-        ],
-        "noMatch": [
-          "hydrophobicroll result (switch on): would 30651=2, fixed 30650=2, errors 30652=0",
-          "hydrophobicroll result (switch off): would 30651=0, fixed 30650=0, errors 30652=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "hydrophobicroll result (switch on): would 30651=2, fixed 30650=2, errors 30652=0"
-        ],
-        "noMatch": [
-          "hydrophobicroll result (switch off): would 30651=2, fixed 30650=0, errors 30652=0",
-          "hydrophobicroll result (switch on): would 30651=2, fixed 30650=2, errors 30652=1",
-          "hydrophobicroll result (switch on): would 30651=2, fixed 30650=0, errors 30652=0"
-        ]
-      },
-      "rows=True": {
-        "match": [
-          "hydrophobicroll check (switch on): rows=True; multi-occult traits: Hydrophobic; verdict: FIXED; would 30651=2, fixed 30650=2, errors 30652=0"
-        ],
-        "noMatch": [
-          "hydrophobicroll check (switch on): rows=False; multi-occult traits: Hydrophobic; verdict: UNEXPECTED; would 30651=2, fixed 30650=2, errors 30652=0"
-        ]
-      }
-    }
   }
 ]
