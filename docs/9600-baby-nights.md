@@ -73,3 +73,11 @@ Soak queue `tools/harness/queues/babynight-soak-1222.json`: a family of six (two
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+## Install order of the score hook (2026-12-23)
+
+`ScoringFunctionsForBabiesAndToddlers.PutBabyOrToddlerInCrib` is a `[ScoringFunction]`. EA's `Autonomy.FindAllScoringFunctions` binds every such method to a delegate during the
+start-up event [verified, decompiled], and EA's handler for that event runs before ours. The hook used to go in from `ApplyTuned`,
+after that, and `Patch` refused it in every logged load ("already compiled", 3 of 3 on 12-22): that part of babyneedfirst did nothing.
+It now goes in from `Apply` (static constructor, before the event), as main's wish delegate hooks do; those were accepted in
+every logged load. `ApplyTuned` arms it when the switch is on. Not run in game since this change; the applied log must say `PutBabyOrToddlerInCrib: ok`.
