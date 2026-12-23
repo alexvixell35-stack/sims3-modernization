@@ -19,58 +19,58 @@ namespace Ts3Agent
     {
         static void RegisterForceStayFamily()
         {
-            Dispatcher.Register("stayfamily_force", delegate (Args a) { return FsfRun(a, 0); });
-            Dispatcher.Register("rudeasleep_force", delegate (Args a) { return FsfRun(a, 1); });
+            Dispatcher.Register("stayfamily_force", delegate (Args a) { return FsfqRun(a, 0); });
+            Dispatcher.Register("rudeasleep_force", delegate (Args a) { return FsfqRun(a, 1); });
         }
 
-        static readonly string[] kFsfSwitch = { "stayfamily", "rudeasleep" };
-        static readonly int[] kFsfWould = { 114920, 114923 };
-        static int[] sFsfBase;
-        static bool sFsfSet, sFsfBug;
-        static string sFsfWhat;
-        static Lot sFsfLot;
-        static Sim sFsfHost;
-        static readonly List<Sim> sFsfGuests = new List<Sim>();
-        static readonly List<Vector3> sFsfWas = new List<Vector3>();
-        static readonly List<VisitSituation> sFsfVisits = new List<VisitSituation>();
+        static readonly string[] kFsfqSwitch = { "stayfamily", "rudeasleep" };
+        static readonly int[] kFsfqWould = { 114920, 114923 };
+        static int[] sFsfqBase;
+        static bool sFsfqSet, sFsfqBug;
+        static string sFsfqWhat;
+        static Lot sFsfqLot;
+        static Sim sFsfqHost;
+        static readonly List<Sim> sFsfqGuests = new List<Sim>();
+        static readonly List<Vector3> sFsfqWas = new List<Vector3>();
+        static readonly List<VisitSituation> sFsfqVisits = new List<VisitSituation>();
 
-        static object FsfRun(Args a, int part)
+        static object FsfqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFsfSwitch[part], op = a.Str("op", "read");
+            string sw = kFsfqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FsfUndo(); sFsfSet = true; FsfSetup(); r["done"] = true; return r; }
-            if (op == "undo") { r["undone"] = sFsfSet; FsfUndo(); return r; }
-            if (!sFsfSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FsfqUndo(); sFsfqSet = true; FsfqSetup(); r["done"] = true; return r; }
+            if (op == "undo") { r["undone"] = sFsfqSet; FsfqUndo(); return r; }
+            if (!sFsfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 114925) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger")
             {
-                FsfVisit();
-                sFsfBase = (int[])c.Clone();
-                if (part == 0) FsfFamily(); else FsfRude();
+                FsfqVisit();
+                sFsfqBase = (int[])c.Clone();
+                if (part == 0) FsfqFamily(); else FsfqRude();
                 r["done"] = true;
                 return r;
             }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFsfBase == null || sFsfWhat == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFsfWould[part];
-            int would = c[ws] - sFsfBase[ws], fixd = c[ws + 1] - sFsfBase[ws + 1], err = c[ws + 2] - sFsfBase[ws + 2];
+            if (sFsfqBase == null || sFsfqWhat == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFsfqWould[part];
+            int would = c[ws] - sFsfqBase[ws], fixd = c[ws + 1] - sFsfqBase[ws + 1], err = c[ws + 2] - sFsfqBase[ws + 2];
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sFsfBug ? "BROKEN" : fixd > 0 && would == 0 && !sFsfBug ? "FIXED" : "NOBUG";
-            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sFsfWhat + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sFsfqBug ? "BROKEN" : fixd > 0 && would == 0 && !sFsfqBug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sFsfqWhat + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
         }
 
-        static bool FsfFree(Lot l)
+        static bool FsfqFree(Lot l)
         {
             Sim me = Sim.ActiveActor;
             return l.Household != null && !l.IsActive && l != me.LotCurrent && l.Household != me.Household && !l.IsApartmentLot && !l.IsDormitoryLot && !l.IsHouseboatLot();
         }
 
         // Teen or older, at home, human, no ghost, no service.
-        static List<Sim> FsfGrown(Lot l)
+        static List<Sim> FsfqGrown(Lot l)
         {
             List<Sim> found = new List<Sim>();
             foreach (Sim s in l.Household.Sims)
@@ -78,101 +78,101 @@ namespace Ts3Agent
             return found;
         }
 
-        static void FsfSetup()
+        static void FsfqSetup()
         {
             if (Sim.ActiveActor == null || Sim.ActiveActor.LotCurrent == null) throw new McpException("no active Sim on a lot");
             Lot from = null;
             foreach (Lot l in LotManager.AllLots)
             {
-                if (!FsfFree(l)) continue;
-                List<Sim> grown = FsfGrown(l);
-                if (from == null && grown.Count >= 2) { from = l; sFsfGuests.Add(grown[0]); sFsfGuests.Add(grown[1]); }
-                else if (sFsfLot == null && grown.Count >= 1) { sFsfLot = l; sFsfHost = grown[0]; }
+                if (!FsfqFree(l)) continue;
+                List<Sim> grown = FsfqGrown(l);
+                if (from == null && grown.Count >= 2) { from = l; sFsfqGuests.Add(grown[0]); sFsfqGuests.Add(grown[1]); }
+                else if (sFsfqLot == null && grown.Count >= 1) { sFsfqLot = l; sFsfqHost = grown[0]; }
             }
-            if (from == null || sFsfLot == null) throw new McpException("no neighbour family with two grown Sims at home, or no second house with a host");
-            foreach (Sim s in sFsfGuests)
+            if (from == null || sFsfqLot == null) throw new McpException("no neighbour family with two grown Sims at home, or no second house with a host");
+            foreach (Sim s in sFsfqGuests)
             {
-                sFsfWas.Add(s.Position);
+                sFsfqWas.Add(s.Position);
                 s.InteractionQueue.CancelAllInteractions();
                 Vector3 pos, fwd;
-                s.SetPosition(GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(sFsfLot.EntryPoint()), out pos, out fwd) ? pos : sFsfLot.EntryPoint());
+                s.SetPosition(GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(sFsfqLot.EntryPoint()), out pos, out fwd) ? pos : sFsfqLot.EntryPoint());
             }
         }
 
-        static void FsfVisit()
+        static void FsfqVisit()
         {
-            foreach (Sim s in sFsfGuests)
+            foreach (Sim s in sFsfqGuests)
             {
-                if (s.LotCurrent != sFsfLot) throw new McpException("a guest is not on the lot of the hosts");
+                if (s.LotCurrent != sFsfqLot) throw new McpException("a guest is not on the lot of the hosts");
                 s.InteractionQueue.CancelAllInteractions();
-                s.GreetSimOnLot(sFsfLot);
-                VisitSituation v = VisitSituation.FindVisitSituationInvolvingGuest(s) ?? VisitSituation.Create(s, sFsfLot);
-                if (v == null || v.Lot != sFsfLot || !v.IsHost(sFsfHost)) throw new McpException("no visit with a host at home came about");
+                s.GreetSimOnLot(sFsfqLot);
+                VisitSituation v = VisitSituation.FindVisitSituationInvolvingGuest(s) ?? VisitSituation.Create(s, sFsfqLot);
+                if (v == null || v.Lot != sFsfqLot || !v.IsHost(sFsfqHost)) throw new McpException("no visit with a host at home came about");
                 v.AllowedToStayOver = false;
-                sFsfVisits.Add(v);
+                sFsfqVisits.Add(v);
             }
         }
 
-        static bool FsfLeaves(Sim s) { return s.InteractionQueue.HasInteractionOfType(GoOutside.Singleton) || s.InteractionQueue.HasInteractionOfType(GoHome.Singleton); }
+        static bool FsfqLeaves(Sim s) { return s.InteractionQueue.HasInteractionOfType(GoOutside.Singleton) || s.InteractionQueue.HasInteractionOfType(GoHome.Singleton); }
 
         // The second guest's visit is over because of the hour, the first may stay. Then the same for bad manners.
-        static void FsfFamily()
+        static void FsfqFamily()
         {
-            Sim stays = sFsfGuests[0], goes = sFsfGuests[1];
-            sFsfVisits[0].AllowedToStayOver = true;
-            VisitSituation.MakeGuestHouseholdExitToYard(sFsfLot, sFsfHost, goes, VisitSituation.GuestLeaveReason.TooLate, false);
-            sFsfBug = FsfLeaves(stays);
-            if (!FsfLeaves(goes)) throw new McpException("the guest without permission is not sent out");
-            foreach (Sim s in sFsfGuests) s.InteractionQueue.CancelAllInteractions();
-            VisitSituation.MakeGuestHouseholdExitToYard(sFsfLot, sFsfHost, goes, VisitSituation.GuestLeaveReason.InappropriateBehavior, false);
-            bool rude = FsfLeaves(stays);
+            Sim stays = sFsfqGuests[0], goes = sFsfqGuests[1];
+            sFsfqVisits[0].AllowedToStayOver = true;
+            VisitSituation.MakeGuestHouseholdExitToYard(sFsfqLot, sFsfqHost, goes, VisitSituation.GuestLeaveReason.TooLate, false);
+            sFsfqBug = FsfqLeaves(stays);
+            if (!FsfqLeaves(goes)) throw new McpException("the guest without permission is not sent out");
+            foreach (Sim s in sFsfqGuests) s.InteractionQueue.CancelAllInteractions();
+            VisitSituation.MakeGuestHouseholdExitToYard(sFsfqLot, sFsfqHost, goes, VisitSituation.GuestLeaveReason.InappropriateBehavior, false);
+            bool rude = FsfqLeaves(stays);
             if (!rude) throw new McpException("after bad manners the guest with permission is not sent out");
-            sFsfWhat = "too late for one of two guests of a family: the one who may stay the night is sent out " + sFsfBug + ", the other True; after bad manners both True";
+            sFsfqWhat = "too late for one of two guests of a family: the one who may stay the night is sent out " + sFsfqBug + ", the other True; after bad manners both True";
         }
 
         // A guest misbehaves while the host has EA's sleeping mark; then once more with the host awake.
-        static void FsfRude()
+        static void FsfqRude()
         {
-            VisitSituation v = sFsfVisits[0];
-            bool was = sFsfHost.IsSleeping;
-            sFsfHost.InteractionQueue.CancelAllInteractions();
-            sFsfHost.BuffManager.RemoveElement(BuffNames.RudeGuest);
+            VisitSituation v = sFsfqVisits[0];
+            bool was = sFsfqHost.IsSleeping;
+            sFsfqHost.InteractionQueue.CancelAllInteractions();
+            sFsfqHost.BuffManager.RemoveElement(BuffNames.RudeGuest);
             bool mood;
             try
             {
-                sFsfHost.SetIsSleeping(true, false);
+                sFsfqHost.SetIsSleeping(true, false);
                 v.DoGuestBehavingInappropriately(null, null);
-                sFsfBug = sFsfHost.InteractionQueue.HasInteractionOfType(Sim.AskToBehave.Singleton);
-                mood = sFsfHost.BuffManager.HasElement(BuffNames.RudeGuest);
-                if (mood != sFsfBug) throw new McpException("sent " + sFsfBug + " but moodlet " + mood);
-                sFsfHost.InteractionQueue.CancelAllInteractions();
-                sFsfHost.SetIsSleeping(false, false);
+                sFsfqBug = sFsfqHost.InteractionQueue.HasInteractionOfType(Sim.AskToBehave.Singleton);
+                mood = sFsfqHost.BuffManager.HasElement(BuffNames.RudeGuest);
+                if (mood != sFsfqBug) throw new McpException("sent " + sFsfqBug + " but moodlet " + mood);
+                sFsfqHost.InteractionQueue.CancelAllInteractions();
+                sFsfqHost.SetIsSleeping(false, false);
                 v.DoGuestBehavingInappropriately(null, null);
-                if (!sFsfHost.InteractionQueue.HasInteractionOfType(Sim.AskToBehave.Singleton)) throw new McpException("a host who is awake is not sent to the guest");
-                if (!v.IsHost(sFsfHost)) throw new McpException("the host list was not put back");
+                if (!sFsfqHost.InteractionQueue.HasInteractionOfType(Sim.AskToBehave.Singleton)) throw new McpException("a host who is awake is not sent to the guest");
+                if (!v.IsHost(sFsfqHost)) throw new McpException("the host list was not put back");
             }
-            finally { sFsfHost.SetIsSleeping(was, false); }
-            sFsfWhat = "a guest misbehaves, the host sleeps: sent to him " + sFsfBug + ", moodlet " + mood + "; host awake: sent True";
+            finally { sFsfqHost.SetIsSleeping(was, false); }
+            sFsfqWhat = "a guest misbehaves, the host sleeps: sent to him " + sFsfqBug + ", moodlet " + mood + "; host awake: sent True";
         }
 
-        static void FsfUndo()
+        static void FsfqUndo()
         {
-            foreach (VisitSituation v in sFsfVisits) if (!v.SituationExited) v.Exit();
-            for (int i = 0; i < sFsfWas.Count; i++)
+            foreach (VisitSituation v in sFsfqVisits) if (!v.SituationExited) v.Exit();
+            for (int i = 0; i < sFsfqWas.Count; i++)
             {
-                Sim s = sFsfGuests[i];
+                Sim s = sFsfqGuests[i];
                 if (s.HasBeenDestroyed) continue;
                 s.InteractionQueue.CancelAllInteractions();
-                s.SetPosition(sFsfWas[i]);
-                if (sFsfLot != null) s.RemoveSimGreetedOnLot(sFsfLot);
+                s.SetPosition(sFsfqWas[i]);
+                if (sFsfqLot != null) s.RemoveSimGreetedOnLot(sFsfqLot);
             }
-            if (sFsfHost != null && !sFsfHost.HasBeenDestroyed)
+            if (sFsfqHost != null && !sFsfqHost.HasBeenDestroyed)
             {
-                sFsfHost.InteractionQueue.CancelAllInteractions();
-                sFsfHost.BuffManager.RemoveElement(BuffNames.RudeGuest);
+                sFsfqHost.InteractionQueue.CancelAllInteractions();
+                sFsfqHost.BuffManager.RemoveElement(BuffNames.RudeGuest);
             }
-            sFsfVisits.Clear(); sFsfGuests.Clear(); sFsfWas.Clear();
-            sFsfLot = null; sFsfHost = null; sFsfWhat = null; sFsfBug = false; sFsfSet = false; sFsfBase = null;
+            sFsfqVisits.Clear(); sFsfqGuests.Clear(); sFsfqWas.Clear();
+            sFsfqLot = null; sFsfqHost = null; sFsfqWhat = null; sFsfqBug = false; sFsfqSet = false; sFsfqBase = null;
         }
     }
 }
