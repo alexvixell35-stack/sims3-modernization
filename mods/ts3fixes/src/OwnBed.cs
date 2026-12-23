@@ -51,6 +51,14 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, ObjectGuid> sObsNight = new Dictionary<ulong, ObjectGuid>();
         static bool sObsWorld;
 
+        static bool sObsScoreArmed;  // otherownerbed or lastnightbed was on at load and EA's tuning fields are there
+
+        // From Apply, before EA's start-up binds every [ScoringFunction] to a delegate (Autonomy.FindAllScoringFunctions); from ApplyTuned the hook is refused as "already compiled". The tuning is not read yet: EA's score until ApplyOwnBed arms it.
+        static void ApplyOwnBedScore()
+        {
+            Patch(typeof(BedSleep), "BedSleepScoringFunction", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(ObsScoreHook), "ScoreHook", "ScoreOrig");
+        }
+
         static void ApplyOwnBed()
         {
             if (ShortcutOn("ownbedside"))
@@ -58,7 +66,7 @@ namespace Ts3Fixes
             bool night = ShortcutOn("lastnightbed");
             if ((night || ShortcutOn("otherownerbed")) && ObsHave("otherownerbed, lastnightbed", sObsBase, "BedSleep.kAutonomyScoreMultiplierBase")
                 && ObsHave("otherownerbed, lastnightbed", sObsNon, "BedSleep.kAutonomyScoreMultiplierForNonOwner") && ObsHave("lastnightbed", sObsOwn, "BedSleep.kAutonomyScoreMultiplierForBedOwner"))
-                Patch(typeof(BedSleep), "BedSleepScoringFunction", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(ObsScoreHook), "ScoreHook", "ScoreOrig");
+                sObsScoreArmed = true;
             if (night)
             {
                 Patch(typeof(Sim), "SetIsSleeping", new Type[] { typeof(bool), typeof(bool) }, typeof(ObsAsleepHook), "AsleepHook", "AsleepOrig");
@@ -174,7 +182,7 @@ namespace Ts3Fixes
             public static float ScoreHook(Sim actor, InteractionObjectPair pair)
             {
                 float score = ScoreOrig(actor, pair);
-                if (score <= 0f) return score;
+                if (score <= 0f || !sObsScoreArmed) return score;
                 try
                 {
                     Bed bed = pair.Target as Bed;
