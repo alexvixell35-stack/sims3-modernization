@@ -5,11 +5,11 @@ namespace Ts3Fixes
     {
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
         // (also to ts3native.log for the queue's logRequire)
-        public static object SerenadenoiseCheck(string what) { return SbrCheck("serenadenoise", what, kSbrNoise); }
-        public static object BarcountersCheck(string what) { return SbrCheck("barcounters", what, kSbrBar); }
+        public static object SerenadenoiseCheck(string what) { return SbrqCheck("serenadenoise", what, kSbrqNoise); }
+        public static object BarcountersCheck(string what) { return SbrqCheck("barcounters", what, kSbrqBar); }
 
         // would / fixed / errors are three slots in a row
-        static object SbrCheck(string sw, string what, int would)
+        static object SbrqCheck(string sw, string what, int would)
         {
             int[] c = PatchCounters();
             bool on = ShortcutOn(sw);
@@ -21,7 +21,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = SbrLeft(true, false, false) && !SbrLeft(false, false, false) && !SbrLeft(true, true, false) && !SbrLeft(true, false, true) && SbrAskCounters(false, true) && !SbrAskCounters(true, true) && !SbrAskCounters(false, false);
+            bool rows = SbrqLeft(true, false, false) && !SbrqLeft(false, false, false) && !SbrqLeft(true, true, false) && !SbrqLeft(true, false, true) && SbrqAskCounters(false, true) && !SbrqAskCounters(true, true) && !SbrqAskCounters(false, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
