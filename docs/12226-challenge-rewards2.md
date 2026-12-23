@@ -52,7 +52,15 @@ Second part of docs/12160. The number of a benefit has to come from EA's own tex
 
 - Cause: no code asks for the finished challenge, so the horse goes on refusing jumps.
 - When: A horse completes Frequent Flyer and is ridden over a jump.
-- Fix: EA compares its roll with the chance of a perfect jump plus the chance of a poor one; the rest is the refusal (inferred: that result sends no event for a jumped object and counts as a failure; the animation was not looked at). For a horse with the challenge complete, the jump hands out a copy of EA's numbers in which the poor jump takes that rest. Perfect jumps stay as frequent as they were, and no jump method is replaced or copied. Side effect, and a reason for OFF: at the fire jumps a poor jump sets the rider on fire, and those jumps were refused often (at level 10 EA's chances for one of them are 30 percent perfect and 5 percent poor).
+- Fix: EA compares its roll with the chance of a perfect jump plus the chance of a poor one; the rest is the refusal (inferred: that result sends no event for a jumped object and counts as a failure; the animation was not looked at). For a horse with the challenge complete, the jump hands out a copy of EA's numbers in which the poor jump takes that rest. Perfect jumps stay as frequent as they were, and the jump action itself is not touched or copied. Side effect, and a reason for OFF: at the fire jumps a poor jump sets the rider on fire, and those jumps were refused often (at level 10 EA's chances for one of them are 30 percent perfect and 5 percent poor).
+
+Where it hooks: the getter `JumpTuning` of the eight kinds of jump. Seven of the eight bodies only return a static field, and `Patch`
+refused those until 2026-12-23, because the game puts such a body into its callers (docs/293). Until then the switch worked only for the
+two jumps with a high and a low state (oxer and triple bar). The game does not do that for a virtual method reached by `callvirt` (docs/293
+section 2), and all 22 calls of this getter in EA's assemblies are `callvirt` on the abstract property. So `Patch` now lets this one getter
+through (`Fixes.CallvirtOnly`); nothing changes for any other hook. The method that does the jump, `DoJump.Run`, is no better place: it
+yields between its reads, and the numbers are one static object for all horses, so changing them for one horse would change them for the
+others too. That the seven hooks go in and are called is taken from the code, not yet seen in a load.
 
 ## Overlap
 

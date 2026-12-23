@@ -108,6 +108,8 @@ part 1 keeps new saves out of that case. Counters line: `saved frame guard: N fr
   or the guard grows an IL-offset map.
 - Shape 1 targets that are virtual are only inlined at non-virtual `call` sites (`base.X()`); they are refused all the
   same, the sites cannot be listed at patch time.
+- `Fixes.CallvirtOnly` names the getters that go in although their shape is one of the above, because EA calls them only by
+  `callvirt` (every call in the assemblies looked at): so far `HorseJump.JumpTuning` (docs/12226).
 
 ## 7. Tests
 
