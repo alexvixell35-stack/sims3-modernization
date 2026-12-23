@@ -17,7 +17,7 @@ using Sims3.Store.Objects;
 namespace Ts3Fixes
 {
     // docs/12353: traits and skill titles that later packs and Store items forget. All ON by default, read per call; the hooks always go in.
-    // [verified, IL] Counters are would (switch off) / fixed (switch on) / errors.
+    // [IL read: the wall's moodlet calls, the well's wait field, the pedestal price calls; the rest C# only] Counters are would (switch off) / fixed (switch on) / errors.
     //
     //   wellfishing      [118081-118083] a Commercial Fisherman waits less at the wishing well too (the trait Angler there: wellangler, docs/12346)
     //   climbfitnessnut  [118084-118086] a Fitness Nut is not fatigued by the climbing wall
