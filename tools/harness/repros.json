@@ -270679,6 +270679,1454 @@
     ]
   },
   {
+    "id": "fireputout-force",
+    "bug": "A Sim whose put-out stops after EA paused its OnFire / Torched timers keeps burning for good: nothing in the game unpauses them (docs/985 bug 1)",
+    "fix": "ts3fixes FirePutOut.cs / FirePutOutCore.cs: fireputout (NPC pair) / fireputouthh (either Sim in the household): a sim-minute alarm unpauses the timers once the put-out is over and nobody else puts the Sim out",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (decompiled Sim.ExtinguishSim.Run): after the route and the BeExtinguished push EA pauses OnFire and Torched, sets BeingPutOut and runs DoTimedLoop(kTimeToExtinguishSim); an exit reason ends the loop with false, EA adds CanceledByScript to the burning Sim and returns; BeExtinguished ends; no UnpauseBuff call exists for these buffs anywhere (semgrep pause-buff-no-unpause), so no fallback restarts the timer. The force step sets an NPC on fire with EA's OnFire buff (Origin.FromSpell, so EA's OnTimeout cannot kill the test Sim), pushes EA's ExtinguishSim on a non-Brave helper (EA's own body runs) and adds CanceledByScript to the helper the tick BeingPutOut is seen. Arms: NPC helper off (BROKEN, would), NPC on (FIXED), household helper with fireputouthh on (FIXED). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. fireputout_would_buff >= 1, fireputout_buffs_released >= 2 (npc + household)",
+    "switches": [
+      "fireputout",
+      "fireputouthh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "daytime, NPCs about; the force steps pick idle Sims themselves"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireputout": false,
+          "fireputouthh": false
+        },
+        "mustMatch": "\"fireputout\":false",
+        "note": "off arm: EA's path"
+      },
+      {
+        "cmd": "fireputout_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 20,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "fireputout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "fireputout_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "fireputout_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "fireputout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirePutOutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireputout": true
+        },
+        "mustMatch": "\"fireputout\":true"
+      },
+      {
+        "cmd": "fireputout_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 20,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "fireputout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "fireputout_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "fireputout_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "fireputout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirePutOutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireputouthh": true
+        },
+        "mustMatch": "\"fireputouthh\":true"
+      },
+      {
+        "cmd": "fireputout_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 20,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "fireputout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "fireputout_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "fireputout_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "fireputout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirePutOutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireputout": true,
+          "fireputouthh": true
+        },
+        "mustMatch": "\"fireputout\":true",
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireputout": true,
+          "fireputouthh": true
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"fireputout\":false": {
+        "match": [
+          "{\"applied\":1,\"fireputout\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"fireputout\":true}"
+        ]
+      },
+      "\"fireputout\":true": {
+        "match": [
+          "{\"applied\":1,\"fireputout\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"fireputout\":false}"
+        ]
+      },
+      "\"fireputouthh\":true": {
+        "match": [
+          "{\"applied\":1,\"fireputouthh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"fireputouthh\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "fireputout force (switch off): hh off, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer still paused, counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "fireputout force (switch on): hh off, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer running, counters would +1 fixed +0 errors +0; verdict: FIXED",
+          "fireputout force (switch off): hh off, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer still paused, counters would +1 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "fireputout force (switch on): hh off, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer running, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "fireputout force (switch off): hh off, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer still paused, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "fireputout force (switch on): hh off, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer still paused, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "fireputout force (switch on): hh off, Bob Helper (household) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer running, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fireputout result (switch off): would 7164=1, fixed 7161=0, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off"
+        ],
+        "noMatch": [
+          "fireputout result (switch off): would 7164=0, fixed 7161=0, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off",
+          "fireputout result (switch on): would 7164=1, fixed 7161=0, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fireputout result (switch on): would 7164=1, fixed 7161=1, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off"
+        ],
+        "noMatch": [
+          "fireputout result (switch on): would 7164=1, fixed 7161=0, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off",
+          "fireputout result (switch on): would 7164=1, fixed 7161=1, errors 7166=1, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off",
+          "fireputout result (switch off): would 7164=1, fixed 7161=1, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off"
+        ]
+      },
+      "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "fireputout force (switch on): hh on, Bob Helper (household) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer running, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "fireputout force (switch on): hh off, Bob Helper (household) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer still paused, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "fireputout force (switch on): hh on, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer running, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
+        "match": [
+          "fireputout result (switch on): would 7164=1, fixed 7161=2, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh on"
+        ],
+        "noMatch": [
+          "fireputout result (switch on): would 7164=1, fixed 7161=1, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh on",
+          "fireputout result (switch on): would 7164=1, fixed 7161=2, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off",
+          "fireputout result (switch on): would 7164=1, fixed 7161=2, errors 7166=2, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh on"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firebrave-force",
+    "bug": "A Brave or OddlyPowerful Sim puts another Sim out in EA's full time: ExtinguishSim.Run multiplies a local by kBraveSimExtinguishMultiplier and never reads it (docs/985 bug 4)",
+    "fix": "ts3fixes FirePutOut.cs: firebrave (NPC pair) / firebravehh (household): a Brave / OddlyPowerful helper runs EA's steps with the time EA computed",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (decompiled Sim.ExtinguishSim.Run): EA computes num = kTimeToExtinguishSim * kBraveSimExtinguishMultiplier for a Brave or OddlyPowerful helper and then calls DoTimedLoop(kTimeToExtinguishSim); no other path reads num, so every Brave put-out takes the unscaled time. The force step gives a non-Brave helper EA's OddlyPowerful buff (EA's own Brave test), sets an NPC on fire (OnFire, Origin.FromSpell: not lethal) and pushes EA's ExtinguishSim; it times sim-minutes from BeingPutOut to the helper's Finished exit reason on the burning Sim. At or over the midpoint of EA's time and its Brave time = BROKEN. Arms: NPC off, NPC on, household helper with firebravehh on. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. firebrave_would >= 1, firebrave_runs >= 2 (npc + household)",
+    "switches": [
+      "firebrave",
+      "firebravehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "daytime, NPCs about; the force steps pick idle Sims themselves"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firebrave": false,
+          "firebravehh": false
+        },
+        "mustMatch": "\"firebrave\":false",
+        "note": "off arm: EA's path"
+      },
+      {
+        "cmd": "firebrave_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 20,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "firebrave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firebrave_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "firebrave_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "firebrave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBraveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firebrave": true
+        },
+        "mustMatch": "\"firebrave\":true"
+      },
+      {
+        "cmd": "firebrave_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 20,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "firebrave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firebrave_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "firebrave_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "firebrave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBraveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firebravehh": true
+        },
+        "mustMatch": "\"firebravehh\":true"
+      },
+      {
+        "cmd": "firebrave_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 20,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "firebrave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firebrave_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "firebrave_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "firebrave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBraveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firebrave": true,
+          "firebravehh": true
+        },
+        "mustMatch": "\"firebrave\":true",
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firebrave": true,
+          "firebravehh": true
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"firebrave\":false": {
+        "match": [
+          "{\"applied\":1,\"firebrave\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firebrave\":true}"
+        ]
+      },
+      "\"firebrave\":true": {
+        "match": [
+          "{\"applied\":1,\"firebrave\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firebrave\":false}"
+        ]
+      },
+      "\"firebravehh\":true": {
+        "match": [
+          "{\"applied\":1,\"firebravehh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firebravehh\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "firebrave force (switch off): hh off, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 10.2 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "firebrave force (switch on): hh off, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 5.1 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED",
+          "firebrave force (switch off): hh off, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 10.2 sim-minutes, counters would +1 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "firebrave force (switch on): hh off, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 5.1 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "firebrave force (switch off): hh off, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 10.2 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "firebrave force (switch on): hh off, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 10.2 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "firebrave force (switch on): hh off, Bob Helper (household) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 5.1 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firebrave result (switch off): would 7177=1, fixed 7176=0, errors 7178=0; hh off"
+        ],
+        "noMatch": [
+          "firebrave result (switch off): would 7177=0, fixed 7176=0, errors 7178=0; hh off",
+          "firebrave result (switch on): would 7177=1, fixed 7176=0, errors 7178=0; hh off"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firebrave result (switch on): would 7177=1, fixed 7176=1, errors 7178=0; hh off"
+        ],
+        "noMatch": [
+          "firebrave result (switch on): would 7177=1, fixed 7176=0, errors 7178=0; hh off",
+          "firebrave result (switch on): would 7177=1, fixed 7176=1, errors 7178=1; hh off",
+          "firebrave result (switch off): would 7177=1, fixed 7176=1, errors 7178=0; hh off"
+        ]
+      },
+      "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "firebrave force (switch on): hh on, Bob Helper (household) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 5.1 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "firebrave force (switch on): hh off, Bob Helper (household) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 10.2 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "firebrave force (switch on): hh on, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 5.1 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
+        "match": [
+          "firebrave result (switch on): would 7177=1, fixed 7176=2, errors 7178=0; hh on"
+        ],
+        "noMatch": [
+          "firebrave result (switch on): would 7177=1, fixed 7176=1, errors 7178=0; hh on",
+          "firebrave result (switch on): would 7177=1, fixed 7176=2, errors 7178=0; hh off",
+          "firebrave result (switch on): would 7177=1, fixed 7176=2, errors 7178=2; hh on"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firefalsefail-force",
+    "bug": "The fire department counts a failure whose target is gone (a Sim already put out, a tile already gone) as a reach failure: fail walk, \"can't reach\" notice, and at 6 the firefighters leave (docs/985 bug 3)",
+    "fix": "ts3fixes FireFalseFail.cs / FireFalseFailCore.cs: firefalsefail (service NPCs): a failure whose target is gone goes on to EA's next-target state; a stale callback changes no state",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (decompiled FirefighterSituation.ExtinguishSim.FailedToExtinguish): after EA's yielding test it only moves the Sim between the fire department lists and sets HangAroundThenExtinguish(fail reaction), whose Init forces RouteCloseToFire on the worker and adds 1 to mFailedAttemptsToReachBurningObject; it never asks whether the Sim still burns, and no later step takes the count back (6 = the firefighters leave). The force step builds a FirefighterSituation with EA's persistence constructor (lot and worker set as EA's constructor sets them, no role, no fee) for an idle NPC on a lot with no fire department visit, sets EA's ExtinguishSim state for a Sim who is not on fire, and runs the private callback in a simulator task (a yielding context). Arms: off (count 1, BROKEN, would), on (count 0, FIXED). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. firefalsefail_would >= 1, firefalsefail_sim_gone >= 1",
+    "switches": [
+      "firefalsefail"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "daytime, NPCs about; the force steps pick idle Sims themselves"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefalsefail": false
+        },
+        "mustMatch": "\"firefalsefail\":false",
+        "note": "off arm: EA's path"
+      },
+      {
+        "cmd": "firefalsefail_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 6,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "firefalsefail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firefalsefail_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "firefalsefail_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "firefalsefail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFalseFailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefalsefail": true
+        },
+        "mustMatch": "\"firefalsefail\":true"
+      },
+      {
+        "cmd": "firefalsefail_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 6,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "firefalsefail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firefalsefail_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "firefalsefail_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "firefalsefail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFalseFailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefalsefail": true
+        },
+        "mustMatch": "\"firefalsefail\":true",
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firefalsefail": true
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"firefalsefail\":false": {
+        "match": [
+          "{\"applied\":1,\"firefalsefail\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firefalsefail\":true}"
+        ]
+      },
+      "\"firefalsefail\":true": {
+        "match": [
+          "{\"applied\":1,\"firefalsefail\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firefalsefail\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "firefalsefail force (switch off): Bob Worker (npc firefighter) failure callback for Ann Npc (not on fire): callback returned, failed attempts 1, state HangAroundThenExtinguish, counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "firefalsefail force (switch on): Bob Worker (npc firefighter) failure callback for Ann Npc (not on fire): callback returned, failed attempts 0, state ExtinguishSim, counters would +1 fixed +0 errors +0; verdict: FIXED",
+          "firefalsefail force (switch off): Bob Worker (npc firefighter) failure callback for Ann Npc (not on fire): callback returned, failed attempts 1, state HangAroundThenExtinguish, counters would +1 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "firefalsefail force (switch on): Bob Worker (npc firefighter) failure callback for Ann Npc (not on fire): callback returned, failed attempts 0, state ExtinguishSim, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "firefalsefail force (switch off): Bob Worker (npc firefighter) failure callback for Ann Npc (not on fire): callback returned, failed attempts 1, state HangAroundThenExtinguish, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "firefalsefail force (switch on): Bob Worker (npc firefighter) failure callback for Ann Npc (not on fire): callback returned, failed attempts 1, state HangAroundThenExtinguish, counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firefalsefail result (switch off): would 7174=1, fixed 7172=0, errors 7175=0, fire-gone 7171=0, stale 7170=0, ea-body 7173=0"
+        ],
+        "noMatch": [
+          "firefalsefail result (switch off): would 7174=0, fixed 7172=0, errors 7175=0, fire-gone 7171=0, stale 7170=0, ea-body 7173=0",
+          "firefalsefail result (switch on): would 7174=1, fixed 7172=0, errors 7175=0, fire-gone 7171=0, stale 7170=0, ea-body 7173=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firefalsefail result (switch on): would 7174=1, fixed 7172=1, errors 7175=0, fire-gone 7171=0, stale 7170=0, ea-body 7173=0"
+        ],
+        "noMatch": [
+          "firefalsefail result (switch on): would 7174=1, fixed 7172=0, errors 7175=0, fire-gone 7171=0, stale 7170=0, ea-body 7173=0",
+          "firefalsefail result (switch on): would 7174=1, fixed 7172=1, errors 7175=1, fire-gone 7171=0, stale 7170=0, ea-body 7173=0",
+          "firefalsefail result (switch off): would 7174=1, fixed 7172=1, errors 7175=0, fire-gone 7171=0, stale 7170=0, ea-body 7173=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firegonetile-force",
+    "bug": "A Sim sprays a fire tile that was destroyed during its walk for the full time: ExtinguishBase.RemoveFire tests the tile only for UseCount (docs/985 bug 5)",
+    "fix": "ts3fixes FireSmallFixes.cs: firegonetile (NPC) / firegonetilehh (household): Fire.TimeToExtinguish answers 0 for a destroyed tile",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (decompiled ExtinguishBase.RemoveFire / Fire.TimeToExtinguish): after the walk EA skips the tile only when UseCount != 0, then loops for Fire.TimeToExtinguish(actor), which reads only the actor's traits and the tile's spread alarm, never HasBeenDestroyed; no later step ends the loop early. The force step makes one of EA's FireTile objects out of world, destroys it (as a tile put out by someone else) and asks EA's TimeToExtinguish for an NPC / household Sim, the question RemoveFire asks. Arms: NPC off (spray time > 0, BROKEN), NPC on (0, FIXED), household with firegonetilehh on. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. firegonetile_would >= 1, firegonetile_skipped >= 2",
+    "switches": [
+      "firegonetile",
+      "firegonetilehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "daytime, NPCs about; the force steps pick idle Sims themselves"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firegonetile": false,
+          "firegonetilehh": false
+        },
+        "mustMatch": "\"firegonetile\":false",
+        "note": "off arm: EA's path"
+      },
+      {
+        "cmd": "firegonetile_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 20,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "firegonetile_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firegonetile_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireGoneTileCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firegonetile": true
+        },
+        "mustMatch": "\"firegonetile\":true"
+      },
+      {
+        "cmd": "firegonetile_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 20,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "firegonetile_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firegonetile_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireGoneTileCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firegonetilehh": true
+        },
+        "mustMatch": "\"firegonetilehh\":true"
+      },
+      {
+        "cmd": "firegonetile_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 20,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "firegonetile_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firegonetile_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireGoneTileCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firegonetile": true,
+          "firegonetilehh": true
+        },
+        "mustMatch": "\"firegonetile\":true",
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firegonetile": true,
+          "firegonetilehh": true
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"firegonetile\":false": {
+        "match": [
+          "{\"applied\":1,\"firegonetile\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firegonetile\":true}"
+        ]
+      },
+      "\"firegonetile\":true": {
+        "match": [
+          "{\"applied\":1,\"firegonetile\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firegonetile\":false}"
+        ]
+      },
+      "\"firegonetilehh\":true": {
+        "match": [
+          "{\"applied\":1,\"firegonetilehh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firegonetilehh\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "firegonetile force (switch off): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "firegonetile force (switch on): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED",
+          "firegonetile force (switch off): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "firegonetile force (switch on): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "firegonetile force (switch off): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "firegonetile force (switch on): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "firegonetile force (switch on): hh off, Bob Sim (household) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firegonetile result (switch off): would 7181=1, fixed 7180=0, errors 7182=0; hh off"
+        ],
+        "noMatch": [
+          "firegonetile result (switch off): would 7181=0, fixed 7180=0, errors 7182=0; hh off",
+          "firegonetile result (switch on): would 7181=1, fixed 7180=0, errors 7182=0; hh off"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firegonetile result (switch on): would 7181=1, fixed 7180=1, errors 7182=0; hh off"
+        ],
+        "noMatch": [
+          "firegonetile result (switch on): would 7181=1, fixed 7180=0, errors 7182=0; hh off",
+          "firegonetile result (switch on): would 7181=1, fixed 7180=1, errors 7182=1; hh off",
+          "firegonetile result (switch off): would 7181=1, fixed 7180=1, errors 7182=0; hh off"
+        ]
+      },
+      "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "firegonetile force (switch on): hh on, Bob Sim (household) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "firegonetile force (switch on): hh off, Bob Sim (household) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "firegonetile force (switch on): hh on, Bob Sim (npc) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
+        "match": [
+          "firegonetile result (switch on): would 7181=1, fixed 7180=2, errors 7182=0; hh on"
+        ],
+        "noMatch": [
+          "firegonetile result (switch on): would 7181=1, fixed 7180=1, errors 7182=0; hh on",
+          "firegonetile result (switch on): would 7181=1, fixed 7180=2, errors 7182=0; hh off",
+          "firegonetile result (switch on): would 7181=1, fixed 7180=2, errors 7182=2; hh on"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firewatchlist-force",
+    "bug": "A Sim whose walk to watch a fire failed stays in the fire's watcher list and never reacts to that fire again (FireSource.WatchFire.Run, docs/985 bug 6)",
+    "fix": "ts3fixes FireSmallFixes.cs: firewatchlist (NPC) / firewatchlisthh (household): a watch that returns false or throws removes its Sim from mSimsWatchingFire",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (decompiled FireSource.WatchFire.Run): EA adds the Sim to mSimsWatchingFire first; in the emergency branch it plans a route to a road spot by the lot entry and returns false when DoRoute fails, without removing the Sim (only the non-watching exit removes it); FireReaction skips listed Sims, so nothing takes the Sim out later. The force step places EA's FireSource on the active lot with the emergency type FireManager sets (WatchFire's test then lets home Sims watch), pushes WatchFire on a Sim at the lot centre and adds CanceledByScript the tick EA lists it, so DoRoute fails. Arms: NPC off (still listed, BROKEN), NPC on (removed, FIXED), household with firewatchlisthh on. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. firewatchlist_would >= 1, firewatchlist_removed >= 2",
+    "switches": [
+      "firewatchlist",
+      "firewatchlisthh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "daytime, NPCs about; the force steps pick idle Sims themselves"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firewatchlist": false,
+          "firewatchlisthh": false
+        },
+        "mustMatch": "\"firewatchlist\":false",
+        "note": "off arm: EA's path"
+      },
+      {
+        "cmd": "firewatchlist_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 6,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "firewatchlist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firewatchlist_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "firewatchlist_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "firewatchlist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireWatchListCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firewatchlist": true
+        },
+        "mustMatch": "\"firewatchlist\":true"
+      },
+      {
+        "cmd": "firewatchlist_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 6,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "firewatchlist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firewatchlist_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "firewatchlist_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "firewatchlist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireWatchListCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firewatchlisthh": true
+        },
+        "mustMatch": "\"firewatchlisthh\":true"
+      },
+      {
+        "cmd": "firewatchlist_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 6,
+        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+      },
+      {
+        "cmd": "firewatchlist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "firewatchlist_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "firewatchlist_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "firewatchlist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireWatchListCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firewatchlist": true,
+          "firewatchlisthh": true
+        },
+        "mustMatch": "\"firewatchlist\":true",
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firewatchlist": true,
+          "firewatchlisthh": true
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"firewatchlist\":false": {
+        "match": [
+          "{\"applied\":1,\"firewatchlist\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firewatchlist\":true}"
+        ]
+      },
+      "\"firewatchlist\":true": {
+        "match": [
+          "{\"applied\":1,\"firewatchlist\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firewatchlist\":false}"
+        ]
+      },
+      "\"firewatchlisthh\":true": {
+        "match": [
+          "{\"applied\":1,\"firewatchlisthh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"firewatchlisthh\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "firewatchlist force (switch off): hh off, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, still in the watcher list, counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "firewatchlist force (switch on): hh off, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, not in the watcher list, counters would +1 fixed +0 errors +0; verdict: FIXED",
+          "firewatchlist force (switch off): hh off, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, still in the watcher list, counters would +1 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "firewatchlist force (switch on): hh off, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, not in the watcher list, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "firewatchlist force (switch off): hh off, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, still in the watcher list, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "firewatchlist force (switch on): hh off, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, still in the watcher list, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "firewatchlist force (switch on): hh off, Bob Sim (household) watch cancelled on the walk after EA listed the Sim, watch ended, not in the watcher list, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firewatchlist result (switch off): would 7185=1, fixed 7184=0, errors 7186=0; hh off"
+        ],
+        "noMatch": [
+          "firewatchlist result (switch off): would 7185=0, fixed 7184=0, errors 7186=0; hh off",
+          "firewatchlist result (switch on): would 7185=1, fixed 7184=0, errors 7186=0; hh off"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firewatchlist result (switch on): would 7185=1, fixed 7184=1, errors 7186=0; hh off"
+        ],
+        "noMatch": [
+          "firewatchlist result (switch on): would 7185=1, fixed 7184=0, errors 7186=0; hh off",
+          "firewatchlist result (switch on): would 7185=1, fixed 7184=1, errors 7186=1; hh off",
+          "firewatchlist result (switch off): would 7185=1, fixed 7184=1, errors 7186=0; hh off"
+        ]
+      },
+      "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "firewatchlist force (switch on): hh on, Bob Sim (household) watch cancelled on the walk after EA listed the Sim, watch ended, not in the watcher list, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "firewatchlist force (switch on): hh off, Bob Sim (household) watch cancelled on the walk after EA listed the Sim, watch ended, still in the watcher list, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "firewatchlist force (switch on): hh on, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, not in the watcher list, counters would +1 fixed +0 errors +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
+        "match": [
+          "firewatchlist result (switch on): would 7185=1, fixed 7184=2, errors 7186=0; hh on"
+        ],
+        "noMatch": [
+          "firewatchlist result (switch on): would 7185=1, fixed 7184=1, errors 7186=0; hh on",
+          "firewatchlist result (switch on): would 7185=1, fixed 7184=2, errors 7186=0; hh off",
+          "firewatchlist result (switch on): would 7185=1, fixed 7184=2, errors 7186=2; hh on"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1453 +275311,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "fireputout-force",
-    "bug": "A Sim whose put-out stops after EA paused its OnFire / Torched timers keeps burning for good: nothing in the game unpauses them (docs/985 bug 1)",
-    "fix": "ts3fixes FirePutOut.cs / FirePutOutCore.cs: fireputout (NPC pair) / fireputouthh (either Sim in the household): a sim-minute alarm unpauses the timers once the put-out is over and nobody else puts the Sim out",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace (decompiled Sim.ExtinguishSim.Run): after the route and the BeExtinguished push EA pauses OnFire and Torched, sets BeingPutOut and runs DoTimedLoop(kTimeToExtinguishSim); an exit reason ends the loop with false, EA adds CanceledByScript to the burning Sim and returns; BeExtinguished ends; no UnpauseBuff call exists for these buffs anywhere (semgrep pause-buff-no-unpause), so no fallback restarts the timer. The force step sets an NPC on fire with EA's OnFire buff (Origin.FromSpell, so EA's OnTimeout cannot kill the test Sim), pushes EA's ExtinguishSim on a non-Brave helper (EA's own body runs) and adds CanceledByScript to the helper the tick BeingPutOut is seen. Arms: NPC helper off (BROKEN, would), NPC on (FIXED), household helper with fireputouthh on (FIXED). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. fireputout_would_buff >= 1, fireputout_buffs_released >= 2 (npc + household)",
-    "switches": [
-      "fireputout",
-      "fireputouthh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "daytime, NPCs about; the force steps pick idle Sims themselves"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireputout": false,
-          "fireputouthh": false
-        },
-        "mustMatch": "\"fireputout\":false",
-        "note": "off arm: EA's path"
-      },
-      {
-        "cmd": "fireputout_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 20,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "fireputout_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "fireputout_force",
-        "args": {
-          "op": "poll"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "fireputout_force",
-          "args": {
-            "op": "poll"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "maxS": 240
-        }
-      },
-      {
-        "cmd": "fireputout_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirePutOutCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireputout": true
-        },
-        "mustMatch": "\"fireputout\":true"
-      },
-      {
-        "cmd": "fireputout_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 20,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "fireputout_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "fireputout_force",
-        "args": {
-          "op": "poll"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "fireputout_force",
-          "args": {
-            "op": "poll"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "maxS": 240
-        }
-      },
-      {
-        "cmd": "fireputout_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirePutOutCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireputouthh": true
-        },
-        "mustMatch": "\"fireputouthh\":true"
-      },
-      {
-        "cmd": "fireputout_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 20,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "fireputout_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "fireputout_force",
-        "args": {
-          "op": "poll"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "fireputout_force",
-          "args": {
-            "op": "poll"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "maxS": 240
-        }
-      },
-      {
-        "cmd": "fireputout_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirePutOutCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireputout": true,
-          "fireputouthh": true
-        },
-        "mustMatch": "\"fireputout\":true",
-        "note": "back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fireputout": true,
-          "fireputouthh": true
-        }
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"fireputout\":false": {
-        "match": [
-          "{\"applied\":1,\"fireputout\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"fireputout\":true}"
-        ]
-      },
-      "\"fireputout\":true": {
-        "match": [
-          "{\"applied\":1,\"fireputout\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"fireputout\":false}"
-        ]
-      },
-      "\"fireputouthh\":true": {
-        "match": [
-          "{\"applied\":1,\"fireputouthh\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"fireputouthh\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "fireputout force (switch off): hh off, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer still paused, counters would +1 fixed +0 errors +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "fireputout force (switch on): hh off, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer running, counters would +1 fixed +0 errors +0; verdict: FIXED",
-          "fireputout force (switch off): hh off, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer still paused, counters would +1 fixed +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED": {
-        "match": [
-          "fireputout force (switch on): hh off, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer running, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "fireputout force (switch off): hh off, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer still paused, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "fireputout force (switch on): hh off, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer still paused, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "fireputout force (switch on): hh off, Bob Helper (household) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer running, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "fireputout result (switch off): would 7164=1, fixed 7161=0, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off"
-        ],
-        "noMatch": [
-          "fireputout result (switch off): would 7164=0, fixed 7161=0, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off",
-          "fireputout result (switch on): would 7164=1, fixed 7161=0, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "fireputout result (switch on): would 7164=1, fixed 7161=1, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off"
-        ],
-        "noMatch": [
-          "fireputout result (switch on): would 7164=1, fixed 7161=0, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off",
-          "fireputout result (switch on): would 7164=1, fixed 7161=1, errors 7166=1, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off",
-          "fireputout result (switch off): would 7164=1, fixed 7161=1, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off"
-        ]
-      },
-      "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED": {
-        "match": [
-          "fireputout force (switch on): hh on, Bob Helper (household) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer running, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "fireputout force (switch on): hh off, Bob Helper (household) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer still paused, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "fireputout force (switch on): hh on, Bob Helper (npc) putting out Ann Npc (npc): helper interrupted inside EA's loop, put-out ended, OnFire timer running, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
-        "match": [
-          "fireputout result (switch on): would 7164=1, fixed 7161=2, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh on"
-        ],
-        "noMatch": [
-          "fireputout result (switch on): would 7164=1, fixed 7161=1, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh on",
-          "fireputout result (switch on): would 7164=1, fixed 7161=2, errors 7166=0, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh off",
-          "fireputout result (switch on): would 7164=1, fixed 7161=2, errors 7166=2, would-wait 7165=0, waits 7162=0, at-load 7163=0, seen 7160=1, rows 0; hh on"
-        ]
-      }
-    }
-  },
-  {
-    "id": "firebrave-force",
-    "bug": "A Brave or OddlyPowerful Sim puts another Sim out in EA's full time: ExtinguishSim.Run multiplies a local by kBraveSimExtinguishMultiplier and never reads it (docs/985 bug 4)",
-    "fix": "ts3fixes FirePutOut.cs: firebrave (NPC pair) / firebravehh (household): a Brave / OddlyPowerful helper runs EA's steps with the time EA computed",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace (decompiled Sim.ExtinguishSim.Run): EA computes num = kTimeToExtinguishSim * kBraveSimExtinguishMultiplier for a Brave or OddlyPowerful helper and then calls DoTimedLoop(kTimeToExtinguishSim); no other path reads num, so every Brave put-out takes the unscaled time. The force step gives a non-Brave helper EA's OddlyPowerful buff (EA's own Brave test), sets an NPC on fire (OnFire, Origin.FromSpell: not lethal) and pushes EA's ExtinguishSim; it times sim-minutes from BeingPutOut to the helper's Finished exit reason on the burning Sim. At or over the midpoint of EA's time and its Brave time = BROKEN. Arms: NPC off, NPC on, household helper with firebravehh on. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. firebrave_would >= 1, firebrave_runs >= 2 (npc + household)",
-    "switches": [
-      "firebrave",
-      "firebravehh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "daytime, NPCs about; the force steps pick idle Sims themselves"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firebrave": false,
-          "firebravehh": false
-        },
-        "mustMatch": "\"firebrave\":false",
-        "note": "off arm: EA's path"
-      },
-      {
-        "cmd": "firebrave_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 20,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "firebrave_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firebrave_force",
-        "args": {
-          "op": "poll"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "firebrave_force",
-          "args": {
-            "op": "poll"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "maxS": 300
-        }
-      },
-      {
-        "cmd": "firebrave_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireBraveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firebrave": true
-        },
-        "mustMatch": "\"firebrave\":true"
-      },
-      {
-        "cmd": "firebrave_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 20,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "firebrave_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firebrave_force",
-        "args": {
-          "op": "poll"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "firebrave_force",
-          "args": {
-            "op": "poll"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "maxS": 300
-        }
-      },
-      {
-        "cmd": "firebrave_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireBraveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firebravehh": true
-        },
-        "mustMatch": "\"firebravehh\":true"
-      },
-      {
-        "cmd": "firebrave_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 20,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "firebrave_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firebrave_force",
-        "args": {
-          "op": "poll"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "firebrave_force",
-          "args": {
-            "op": "poll"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "maxS": 300
-        }
-      },
-      {
-        "cmd": "firebrave_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireBraveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firebrave": true,
-          "firebravehh": true
-        },
-        "mustMatch": "\"firebrave\":true",
-        "note": "back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "firebrave": true,
-          "firebravehh": true
-        }
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"firebrave\":false": {
-        "match": [
-          "{\"applied\":1,\"firebrave\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firebrave\":true}"
-        ]
-      },
-      "\"firebrave\":true": {
-        "match": [
-          "{\"applied\":1,\"firebrave\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firebrave\":false}"
-        ]
-      },
-      "\"firebravehh\":true": {
-        "match": [
-          "{\"applied\":1,\"firebravehh\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firebravehh\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "firebrave force (switch off): hh off, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 10.2 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "firebrave force (switch on): hh off, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 5.1 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED",
-          "firebrave force (switch off): hh off, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 10.2 sim-minutes, counters would +1 fixed +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED": {
-        "match": [
-          "firebrave force (switch on): hh off, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 5.1 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "firebrave force (switch off): hh off, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 10.2 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "firebrave force (switch on): hh off, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 10.2 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "firebrave force (switch on): hh off, Bob Helper (household) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 5.1 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "firebrave result (switch off): would 7177=1, fixed 7176=0, errors 7178=0; hh off"
-        ],
-        "noMatch": [
-          "firebrave result (switch off): would 7177=0, fixed 7176=0, errors 7178=0; hh off",
-          "firebrave result (switch on): would 7177=1, fixed 7176=0, errors 7178=0; hh off"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "firebrave result (switch on): would 7177=1, fixed 7176=1, errors 7178=0; hh off"
-        ],
-        "noMatch": [
-          "firebrave result (switch on): would 7177=1, fixed 7176=0, errors 7178=0; hh off",
-          "firebrave result (switch on): would 7177=1, fixed 7176=1, errors 7178=1; hh off",
-          "firebrave result (switch off): would 7177=1, fixed 7176=1, errors 7178=0; hh off"
-        ]
-      },
-      "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED": {
-        "match": [
-          "firebrave force (switch on): hh on, Bob Helper (household) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 5.1 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "firebrave force (switch on): hh off, Bob Helper (household) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 10.2 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "firebrave force (switch on): hh on, Bob Helper (npc) putting out Ann Npc (npc) (OddlyPowerful): EA time 10 x 0.5, loop took 5.1 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
-        "match": [
-          "firebrave result (switch on): would 7177=1, fixed 7176=2, errors 7178=0; hh on"
-        ],
-        "noMatch": [
-          "firebrave result (switch on): would 7177=1, fixed 7176=1, errors 7178=0; hh on",
-          "firebrave result (switch on): would 7177=1, fixed 7176=2, errors 7178=0; hh off",
-          "firebrave result (switch on): would 7177=1, fixed 7176=2, errors 7178=2; hh on"
-        ]
-      }
-    }
-  },
-  {
-    "id": "firefalsefail-force",
-    "bug": "The fire department counts a failure whose target is gone (a Sim already put out, a tile already gone) as a reach failure: fail walk, \"can't reach\" notice, and at 6 the firefighters leave (docs/985 bug 3)",
-    "fix": "ts3fixes FireFalseFail.cs / FireFalseFailCore.cs: firefalsefail (service NPCs): a failure whose target is gone goes on to EA's next-target state; a stale callback changes no state",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace (decompiled FirefighterSituation.ExtinguishSim.FailedToExtinguish): after EA's yielding test it only moves the Sim between the fire department lists and sets HangAroundThenExtinguish(fail reaction), whose Init forces RouteCloseToFire on the worker and adds 1 to mFailedAttemptsToReachBurningObject; it never asks whether the Sim still burns, and no later step takes the count back (6 = the firefighters leave). The force step builds a FirefighterSituation with EA's persistence constructor (lot and worker set as EA's constructor sets them, no role, no fee) for an idle NPC on a lot with no fire department visit, sets EA's ExtinguishSim state for a Sim who is not on fire, and runs the private callback in a simulator task (a yielding context). Arms: off (count 1, BROKEN, would), on (count 0, FIXED). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. firefalsefail_would >= 1, firefalsefail_sim_gone >= 1",
-    "switches": [
-      "firefalsefail"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "daytime, NPCs about; the force steps pick idle Sims themselves"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firefalsefail": false
-        },
-        "mustMatch": "\"firefalsefail\":false",
-        "note": "off arm: EA's path"
-      },
-      {
-        "cmd": "firefalsefail_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 6,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "firefalsefail_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firefalsefail_force",
-        "args": {
-          "op": "poll"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "firefalsefail_force",
-          "args": {
-            "op": "poll"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "maxS": 60
-        }
-      },
-      {
-        "cmd": "firefalsefail_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireFalseFailCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firefalsefail": true
-        },
-        "mustMatch": "\"firefalsefail\":true"
-      },
-      {
-        "cmd": "firefalsefail_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 6,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "firefalsefail_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firefalsefail_force",
-        "args": {
-          "op": "poll"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "firefalsefail_force",
-          "args": {
-            "op": "poll"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "maxS": 60
-        }
-      },
-      {
-        "cmd": "firefalsefail_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): .*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireFalseFailCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firefalsefail": true
-        },
-        "mustMatch": "\"firefalsefail\":true",
-        "note": "back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "firefalsefail": true
-        }
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"firefalsefail\":false": {
-        "match": [
-          "{\"applied\":1,\"firefalsefail\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firefalsefail\":true}"
-        ]
-      },
-      "\"firefalsefail\":true": {
-        "match": [
-          "{\"applied\":1,\"firefalsefail\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firefalsefail\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "firefalsefail force (switch off): Bob Worker (npc firefighter) failure callback for Ann Npc (not on fire): callback returned, failed attempts 1, state HangAroundThenExtinguish, counters would +1 fixed +0 errors +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "firefalsefail force (switch on): Bob Worker (npc firefighter) failure callback for Ann Npc (not on fire): callback returned, failed attempts 0, state ExtinguishSim, counters would +1 fixed +0 errors +0; verdict: FIXED",
-          "firefalsefail force (switch off): Bob Worker (npc firefighter) failure callback for Ann Npc (not on fire): callback returned, failed attempts 1, state HangAroundThenExtinguish, counters would +1 fixed +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\): .*verdict: FIXED": {
-        "match": [
-          "firefalsefail force (switch on): Bob Worker (npc firefighter) failure callback for Ann Npc (not on fire): callback returned, failed attempts 0, state ExtinguishSim, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "firefalsefail force (switch off): Bob Worker (npc firefighter) failure callback for Ann Npc (not on fire): callback returned, failed attempts 1, state HangAroundThenExtinguish, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "firefalsefail force (switch on): Bob Worker (npc firefighter) failure callback for Ann Npc (not on fire): callback returned, failed attempts 1, state HangAroundThenExtinguish, counters would +1 fixed +0 errors +0; verdict: BROKEN"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "firefalsefail result (switch off): would 7174=1, fixed 7172=0, errors 7175=0, fire-gone 7171=0, stale 7170=0, ea-body 7173=0"
-        ],
-        "noMatch": [
-          "firefalsefail result (switch off): would 7174=0, fixed 7172=0, errors 7175=0, fire-gone 7171=0, stale 7170=0, ea-body 7173=0",
-          "firefalsefail result (switch on): would 7174=1, fixed 7172=0, errors 7175=0, fire-gone 7171=0, stale 7170=0, ea-body 7173=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "firefalsefail result (switch on): would 7174=1, fixed 7172=1, errors 7175=0, fire-gone 7171=0, stale 7170=0, ea-body 7173=0"
-        ],
-        "noMatch": [
-          "firefalsefail result (switch on): would 7174=1, fixed 7172=0, errors 7175=0, fire-gone 7171=0, stale 7170=0, ea-body 7173=0",
-          "firefalsefail result (switch on): would 7174=1, fixed 7172=1, errors 7175=1, fire-gone 7171=0, stale 7170=0, ea-body 7173=0",
-          "firefalsefail result (switch off): would 7174=1, fixed 7172=1, errors 7175=0, fire-gone 7171=0, stale 7170=0, ea-body 7173=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "firegonetile-force",
-    "bug": "A Sim sprays a fire tile that was destroyed during its walk for the full time: ExtinguishBase.RemoveFire tests the tile only for UseCount (docs/985 bug 5)",
-    "fix": "ts3fixes FireSmallFixes.cs: firegonetile (NPC) / firegonetilehh (household): Fire.TimeToExtinguish answers 0 for a destroyed tile",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace (decompiled ExtinguishBase.RemoveFire / Fire.TimeToExtinguish): after the walk EA skips the tile only when UseCount != 0, then loops for Fire.TimeToExtinguish(actor), which reads only the actor's traits and the tile's spread alarm, never HasBeenDestroyed; no later step ends the loop early. The force step makes one of EA's FireTile objects out of world, destroys it (as a tile put out by someone else) and asks EA's TimeToExtinguish for an NPC / household Sim, the question RemoveFire asks. Arms: NPC off (spray time > 0, BROKEN), NPC on (0, FIXED), household with firegonetilehh on. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. firegonetile_would >= 1, firegonetile_skipped >= 2",
-    "switches": [
-      "firegonetile",
-      "firegonetilehh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "daytime, NPCs about; the force steps pick idle Sims themselves"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firegonetile": false,
-          "firegonetilehh": false
-        },
-        "mustMatch": "\"firegonetile\":false",
-        "note": "off arm: EA's path"
-      },
-      {
-        "cmd": "firegonetile_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 20,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "firegonetile_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firegonetile_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireGoneTileCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firegonetile": true
-        },
-        "mustMatch": "\"firegonetile\":true"
-      },
-      {
-        "cmd": "firegonetile_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 20,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "firegonetile_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firegonetile_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireGoneTileCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firegonetilehh": true
-        },
-        "mustMatch": "\"firegonetilehh\":true"
-      },
-      {
-        "cmd": "firegonetile_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 20,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "firegonetile_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firegonetile_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireGoneTileCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firegonetile": true,
-          "firegonetilehh": true
-        },
-        "mustMatch": "\"firegonetile\":true",
-        "note": "back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "firegonetile": true,
-          "firegonetilehh": true
-        }
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"firegonetile\":false": {
-        "match": [
-          "{\"applied\":1,\"firegonetile\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firegonetile\":true}"
-        ]
-      },
-      "\"firegonetile\":true": {
-        "match": [
-          "{\"applied\":1,\"firegonetile\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firegonetile\":false}"
-        ]
-      },
-      "\"firegonetilehh\":true": {
-        "match": [
-          "{\"applied\":1,\"firegonetilehh\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firegonetilehh\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "firegonetile force (switch off): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "firegonetile force (switch on): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED",
-          "firegonetile force (switch off): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED": {
-        "match": [
-          "firegonetile force (switch on): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "firegonetile force (switch off): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "firegonetile force (switch on): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "firegonetile force (switch on): hh off, Bob Sim (household) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "firegonetile result (switch off): would 7181=1, fixed 7180=0, errors 7182=0; hh off"
-        ],
-        "noMatch": [
-          "firegonetile result (switch off): would 7181=0, fixed 7180=0, errors 7182=0; hh off",
-          "firegonetile result (switch on): would 7181=1, fixed 7180=0, errors 7182=0; hh off"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "firegonetile result (switch on): would 7181=1, fixed 7180=1, errors 7182=0; hh off"
-        ],
-        "noMatch": [
-          "firegonetile result (switch on): would 7181=1, fixed 7180=0, errors 7182=0; hh off",
-          "firegonetile result (switch on): would 7181=1, fixed 7180=1, errors 7182=1; hh off",
-          "firegonetile result (switch off): would 7181=1, fixed 7180=1, errors 7182=0; hh off"
-        ]
-      },
-      "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED": {
-        "match": [
-          "firegonetile force (switch on): hh on, Bob Sim (household) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "firegonetile force (switch on): hh off, Bob Sim (household) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "firegonetile force (switch on): hh on, Bob Sim (npc) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
-        "match": [
-          "firegonetile result (switch on): would 7181=1, fixed 7180=2, errors 7182=0; hh on"
-        ],
-        "noMatch": [
-          "firegonetile result (switch on): would 7181=1, fixed 7180=1, errors 7182=0; hh on",
-          "firegonetile result (switch on): would 7181=1, fixed 7180=2, errors 7182=0; hh off",
-          "firegonetile result (switch on): would 7181=1, fixed 7180=2, errors 7182=2; hh on"
-        ]
-      }
-    }
-  },
-  {
-    "id": "firewatchlist-force",
-    "bug": "A Sim whose walk to watch a fire failed stays in the fire's watcher list and never reacts to that fire again (FireSource.WatchFire.Run, docs/985 bug 6)",
-    "fix": "ts3fixes FireSmallFixes.cs: firewatchlist (NPC) / firewatchlisthh (household): a watch that returns false or throws removes its Sim from mSimsWatchingFire",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace (decompiled FireSource.WatchFire.Run): EA adds the Sim to mSimsWatchingFire first; in the emergency branch it plans a route to a road spot by the lot entry and returns false when DoRoute fails, without removing the Sim (only the non-watching exit removes it); FireReaction skips listed Sims, so nothing takes the Sim out later. The force step places EA's FireSource on the active lot with the emergency type FireManager sets (WatchFire's test then lets home Sims watch), pushes WatchFire on a Sim at the lot centre and adds CanceledByScript the tick EA lists it, so DoRoute fails. Arms: NPC off (still listed, BROKEN), NPC on (removed, FIXED), household with firewatchlisthh on. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. firewatchlist_would >= 1, firewatchlist_removed >= 2",
-    "switches": [
-      "firewatchlist",
-      "firewatchlisthh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "daytime, NPCs about; the force steps pick idle Sims themselves"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firewatchlist": false,
-          "firewatchlisthh": false
-        },
-        "mustMatch": "\"firewatchlist\":false",
-        "note": "off arm: EA's path"
-      },
-      {
-        "cmd": "firewatchlist_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 6,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "firewatchlist_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firewatchlist_force",
-        "args": {
-          "op": "poll"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "firewatchlist_force",
-          "args": {
-            "op": "poll"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "firewatchlist_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireWatchListCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firewatchlist": true
-        },
-        "mustMatch": "\"firewatchlist\":true"
-      },
-      {
-        "cmd": "firewatchlist_force",
-        "args": {
-          "op": "setup",
-          "who": "npc"
-        },
-        "waitS": 6,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "firewatchlist_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firewatchlist_force",
-        "args": {
-          "op": "poll"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "firewatchlist_force",
-          "args": {
-            "op": "poll"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "firewatchlist_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireWatchListCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firewatchlisthh": true
-        },
-        "mustMatch": "\"firewatchlisthh\":true"
-      },
-      {
-        "cmd": "firewatchlist_force",
-        "args": {
-          "op": "setup",
-          "who": "hh"
-        },
-        "waitS": 6,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
-      },
-      {
-        "cmd": "firewatchlist_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "firewatchlist_force",
-        "args": {
-          "op": "poll"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "firewatchlist_force",
-          "args": {
-            "op": "poll"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "firewatchlist_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireWatchListCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firewatchlist": true,
-          "firewatchlisthh": true
-        },
-        "mustMatch": "\"firewatchlist\":true",
-        "note": "back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "firewatchlist": true,
-          "firewatchlisthh": true
-        }
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"firewatchlist\":false": {
-        "match": [
-          "{\"applied\":1,\"firewatchlist\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firewatchlist\":true}"
-        ]
-      },
-      "\"firewatchlist\":true": {
-        "match": [
-          "{\"applied\":1,\"firewatchlist\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firewatchlist\":false}"
-        ]
-      },
-      "\"firewatchlisthh\":true": {
-        "match": [
-          "{\"applied\":1,\"firewatchlisthh\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"firewatchlisthh\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "firewatchlist force (switch off): hh off, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, still in the watcher list, counters would +1 fixed +0 errors +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "firewatchlist force (switch on): hh off, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, not in the watcher list, counters would +1 fixed +0 errors +0; verdict: FIXED",
-          "firewatchlist force (switch off): hh off, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, still in the watcher list, counters would +1 fixed +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED": {
-        "match": [
-          "firewatchlist force (switch on): hh off, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, not in the watcher list, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "firewatchlist force (switch off): hh off, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, still in the watcher list, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "firewatchlist force (switch on): hh off, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, still in the watcher list, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "firewatchlist force (switch on): hh off, Bob Sim (household) watch cancelled on the walk after EA listed the Sim, watch ended, not in the watcher list, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "firewatchlist result (switch off): would 7185=1, fixed 7184=0, errors 7186=0; hh off"
-        ],
-        "noMatch": [
-          "firewatchlist result (switch off): would 7185=0, fixed 7184=0, errors 7186=0; hh off",
-          "firewatchlist result (switch on): would 7185=1, fixed 7184=0, errors 7186=0; hh off"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "firewatchlist result (switch on): would 7185=1, fixed 7184=1, errors 7186=0; hh off"
-        ],
-        "noMatch": [
-          "firewatchlist result (switch on): would 7185=1, fixed 7184=0, errors 7186=0; hh off",
-          "firewatchlist result (switch on): would 7185=1, fixed 7184=1, errors 7186=1; hh off",
-          "firewatchlist result (switch off): would 7185=1, fixed 7184=1, errors 7186=0; hh off"
-        ]
-      },
-      "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED": {
-        "match": [
-          "firewatchlist force (switch on): hh on, Bob Sim (household) watch cancelled on the walk after EA listed the Sim, watch ended, not in the watcher list, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "firewatchlist force (switch on): hh off, Bob Sim (household) watch cancelled on the walk after EA listed the Sim, watch ended, still in the watcher list, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "firewatchlist force (switch on): hh on, Bob Sim (npc) watch cancelled on the walk after EA listed the Sim, watch ended, not in the watcher list, counters would +1 fixed +0 errors +0; verdict: FIXED"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
-        "match": [
-          "firewatchlist result (switch on): would 7185=1, fixed 7184=2, errors 7186=0; hh on"
-        ],
-        "noMatch": [
-          "firewatchlist result (switch on): would 7185=1, fixed 7184=1, errors 7186=0; hh on",
-          "firewatchlist result (switch on): would 7185=1, fixed 7184=2, errors 7186=0; hh off",
-          "firewatchlist result (switch on): would 7185=1, fixed 7184=2, errors 7186=2; hh on"
-        ]
-      }
-    }
   }
 ]
