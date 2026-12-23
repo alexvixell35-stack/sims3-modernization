@@ -254,7 +254,7 @@ namespace Ts3Agent
             Sim s = MsofPick(null);
             bool knew = s.SkillManager.HasElement(SkillNames.StreetArt);
             sMsofBack.Add(delegate { if (!knew && !s.HasBeenDestroyed) s.SkillManager.RemoveElement(SkillNames.StreetArt); });
-            GraffitiSurface g = GlobalFunctions.CreateObjectOutOfWorld("graffitiArtFloor1x1", ProductVersion.EP9) as GraffitiSurface;
+            GraffitiSurface g = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DB1C, 0x319E4F1D, 0x88000000)) as GraffitiSurface;
             if (g == null) throw new McpException("setup: no ground mural (University Life)");
             sMsofBack.Add(delegate { MsofDestroy(g); });
             g.mSize = 0; g.MaterialAdditionalName = "Mural"; g.MuralType = StreetArtSkill.Type.GroundMural;
