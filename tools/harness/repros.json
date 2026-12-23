@@ -270679,6 +270679,269 @@
     ]
   },
   {
+    "id": "outfitwaitcap-forced",
+    "bug": "Five transform interactions (werewolf, zombie effect, zombie rise, robot form, toad spell) wait in DoLoop(IdleUntilOutfitIsReady) for a transform-outfit callback that never comes when the outfit build fails or the buff is re-added; nothing else ends the wait and the forced ones cannot be cancelled by the player (docs/2088)",
+    "fix": "ts3fixes OutfitWaitCap.cs: outfitwaitcap, docs/2088",
+    "save": "Baseline-BP (any world with a selected Sim; Supernatural EP7 for the Zombie buff)",
+    "note": "Case trace (ilspycmd Sims3GameplaySystems Sim+BeReanimatedSolo.Run): opacity 0, then AddTransformationElement(Zombie, OutfitIsReadyDelegate); on a Sim that already has the Zombie buff (the step adds it first with EA's AddElement) that is a re-addition with no OnAddition, so no GenerateAndApplyTransformOutfit task and OutfitIsReadyDelegate never sets mOutfitReady: DoLoop(ExitReason.Default, IdleUntilOutfitIsReady) runs on. ts3fixes' OwcRiseHook runs after EA's IdleUntilOutfitIsReady on every loop tick; past OwcCore's cap (60 sim minutes and 30 real s; the step polls for the count) off: would 9992 +1 once, EA's wait kept (the verdict phase reads it); on: cut 9991 +1, made_visible 9993 +1, ExitReason.Canceled ends Run on EA's cancel branch (CancelTransformedOutfitSwap). moonzombie (on by default in main) skips that rise, so both arms turn it off. Hooks are now swapped at every load so the off path counts. Fresh NPC (not household); no hh variant. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: 'verdict: BROKEN' (outfitwaitcap_would up, the zombie still waits); ON arm: 'verdict: FIXED' (outfitwaitcap_cut up, it does not); errors 0.",
+    "fixesRequire": "outfitwaitcap_would>=1,outfitwaitcap_cut>=1,outfitwaitcap_errors<1",
+    "regexCases": {
+      "\"outfitwaitcap\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"outfitwaitcap\":false,\"outfitwaitcap_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"outfitwaitcap\":true,\"outfitwaitcap_errors\":0}"
+        ]
+      },
+      "\"is_zombie\":true": {
+        "match": [
+          "{\"phase\":\"make\",\"buff\":true,\"is_zombie\":true}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"make\",\"buff\":false,\"is_zombie\":false}"
+        ]
+      },
+      "\"queued\":true": {
+        "match": [
+          "{\"phase\":\"rise\",\"has_buff\":true,\"zombifiable\":true,\"queued\":true}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"rise\",\"has_buff\":true,\"zombifiable\":true,\"queued\":false}"
+        ]
+      },
+      "\"outfitwaitcap_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"outfitwaitcap_would\":1,\"outfitwaitcap_errors\":0}",
+          "{\"outfitwaitcap_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"outfitwaitcap_would\":0,\"outfitwaitcap_errors\":0}"
+        ]
+      },
+      "\"outfitwaitcap\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"outfitwaitcap\":true,\"outfitwaitcap_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"outfitwaitcap\":false,\"outfitwaitcap_errors\":0}"
+        ]
+      },
+      "\"outfitwaitcap_cut\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"outfitwaitcap_cut\":1,\"outfitwaitcap_errors\":0}",
+          "{\"outfitwaitcap_cut\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"outfitwaitcap_cut\":0,\"outfitwaitcap_errors\":0}"
+        ]
+      },
+      "\"outfitwaitcap_errors\":0[,}]": {
+        "match": [
+          "{\"outfitwaitcap_cut\":1,\"outfitwaitcap_errors\":0,\"x\":1}",
+          "{\"outfitwaitcap_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"outfitwaitcap_cut\":1,\"outfitwaitcap_errors\":3}",
+          "{\"outfitwaitcap_errors\":10}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"phase\":\"verdict\",\"line\":\"outfitwaitcap force (switch off): zombie still waits for its outfit True; outfitwaitcap_would 1, outfitwaitcap_cut 0, made visible 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"verdict\",\"line\":\"outfitwaitcap force (switch on): zombie still waits for its outfit False; outfitwaitcap_would 0, outfitwaitcap_cut 1, made visible 1, errors 0; verdict: FIXED\"}",
+          "{\"phase\":\"verdict\",\"line\":\"outfitwaitcap force (switch off): zombie still waits for its outfit False; outfitwaitcap_would 0, outfitwaitcap_cut 0, made visible 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"phase\":\"verdict\",\"line\":\"outfitwaitcap force (switch on): zombie still waits for its outfit False; outfitwaitcap_would 0, outfitwaitcap_cut 1, made visible 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"verdict\",\"line\":\"outfitwaitcap force (switch off): zombie still waits for its outfit True; outfitwaitcap_would 1, outfitwaitcap_cut 0, made visible 0, errors 0; verdict: BROKEN\"}",
+          "{\"phase\":\"verdict\",\"line\":\"outfitwaitcap force (switch on): zombie still waits for its outfit True; outfitwaitcap_would 0, outfitwaitcap_cut 0, made visible 0, errors 0; verdict: NOBUG\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitwaitcap": false,
+          "moonzombie": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"outfitwaitcap\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "make"
+        },
+        "note": "OFF arm: fresh NPC gets EA's Zombie buff (FromFullMoon)",
+        "mustMatch": "\"is_zombie\":true",
+        "waitS": 8,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "rise"
+        },
+        "note": "OFF arm: EA's BeReanimatedSolo pushed on that zombie at CriticalNPCBehavior: its outfit wait never gets the callback; waits until the switch has counted it (cap: 60 sim minutes and 30 real s)",
+        "mustMatch": "\"queued\":true",
+        "max": 300,
+        "until": {
+          "cmd": "repro_moonzombie",
+          "args": {
+            "phase": "capped"
+          },
+          "all": [
+            {
+              "path": "capped",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 200
+        }
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "verdict"
+        },
+        "note": "OFF arm: verdict line with the counts since rise",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "end",
+          "keep": true
+        },
+        "note": "OFF arm: stuck read, then the Sim is freed from the action and the buff and kept for the ON arm",
+        "waitS": 8,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"outfitwaitcap_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitwaitcap": true,
+          "moonzombie": false
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"outfitwaitcap\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "make"
+        },
+        "note": "ON arm: the same NPC on the same spot gets EA's Zombie buff again (FromFullMoon)",
+        "mustMatch": "\"is_zombie\":true",
+        "waitS": 8,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "rise"
+        },
+        "note": "ON arm: EA's BeReanimatedSolo pushed on that zombie at CriticalNPCBehavior: its outfit wait never gets the callback; waits until the switch has counted it (cap: 60 sim minutes and 30 real s)",
+        "mustMatch": "\"queued\":true",
+        "max": 300,
+        "until": {
+          "cmd": "repro_moonzombie",
+          "args": {
+            "phase": "capped"
+          },
+          "all": [
+            {
+              "path": "capped",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 200
+        }
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "verdict"
+        },
+        "note": "ON arm: verdict line with the counts since rise",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "end"
+        },
+        "note": "ON arm: stuck read, then the Sim is cancelled and destroyed (test cleanup)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"outfitwaitcap_cut\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"outfitwaitcap_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitwaitcap": false,
+          "moonzombie": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moonzombie",
+        "args": {
+          "phase": "end"
+        },
+        "note": "the test Sim goes, also after a failed arm",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,194 +274126,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "outfitwaitcap-forced",
-    "bug": "Five transform interactions (werewolf, zombie effect, zombie rise, robot form, toad spell) wait in DoLoop(IdleUntilOutfitIsReady) for a transform-outfit callback that never comes when the outfit build fails or the buff is re-added; nothing else ends the wait and the forced ones cannot be cancelled by the player (docs/2088)",
-    "fix": "ts3fixes OutfitWaitCap.cs: outfitwaitcap, docs/2088",
-    "save": "Baseline-BP (any world with a selected Sim; Supernatural EP7 for the Zombie buff)",
-    "note": "Case trace (ilspycmd Sims3GameplaySystems Sim+BeReanimatedSolo.Run): opacity 0, then AddTransformationElement(Zombie, OutfitIsReadyDelegate); on a Sim that already has the Zombie buff (the step adds it first with EA's AddElement) that is a re-addition with no OnAddition, so no GenerateAndApplyTransformOutfit task and OutfitIsReadyDelegate never sets mOutfitReady: DoLoop(ExitReason.Default, IdleUntilOutfitIsReady) runs on. ts3fixes' OwcRiseHook runs after EA's IdleUntilOutfitIsReady on every loop tick; past OwcCore's cap (60 sim minutes and 30 real s; the step waits 100 s at normal speed) off: would 9992 +1 once, EA's wait kept (the end phase reads stuck and destroys the Sim); on: cut 9991 +1, made_visible 9993 +1, ExitReason.Canceled ends Run on EA's cancel branch (CancelTransformedOutfitSwap). moonzombie (on by default in main) skips that rise, so both arms turn it off. Hooks are now swapped at every load so the off path counts. Fresh NPC (not household); no hh variant. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "OFF arm: outfitwaitcap_would >= 1, EA's behaviour kept; ON arm: outfitwaitcap_cut >= 1; outfitwaitcap_errors 0. Built from code (repro-1221), not yet run in game.",
-    "fixesRequire": "outfitwaitcap_would>=1,outfitwaitcap_cut>=1,outfitwaitcap_errors<1",
-    "regexCases": {
-      "\"outfitwaitcap\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"outfitwaitcap\":false,\"outfitwaitcap_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"outfitwaitcap\":true,\"outfitwaitcap_errors\":0}"
-        ]
-      },
-      "\"is_zombie\":true": {
-        "match": [
-          "{\"phase\":\"make\",\"buff\":true,\"is_zombie\":true}"
-        ],
-        "noMatch": [
-          "{\"phase\":\"make\",\"buff\":false,\"is_zombie\":false}"
-        ]
-      },
-      "\"queued\":true": {
-        "match": [
-          "{\"phase\":\"rise\",\"has_buff\":true,\"zombifiable\":true,\"queued\":true}"
-        ],
-        "noMatch": [
-          "{\"phase\":\"rise\",\"has_buff\":true,\"zombifiable\":true,\"queued\":false}"
-        ]
-      },
-      "\"outfitwaitcap_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"outfitwaitcap_would\":1,\"outfitwaitcap_errors\":0}",
-          "{\"outfitwaitcap_would\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"outfitwaitcap_would\":0,\"outfitwaitcap_errors\":0}"
-        ]
-      },
-      "\"outfitwaitcap\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"outfitwaitcap\":true,\"outfitwaitcap_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"outfitwaitcap\":false,\"outfitwaitcap_errors\":0}"
-        ]
-      },
-      "\"outfitwaitcap_cut\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"outfitwaitcap_cut\":1,\"outfitwaitcap_errors\":0}",
-          "{\"outfitwaitcap_cut\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"outfitwaitcap_cut\":0,\"outfitwaitcap_errors\":0}"
-        ]
-      },
-      "\"outfitwaitcap_errors\":0[,}]": {
-        "match": [
-          "{\"outfitwaitcap_cut\":1,\"outfitwaitcap_errors\":0,\"x\":1}",
-          "{\"outfitwaitcap_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"outfitwaitcap_cut\":1,\"outfitwaitcap_errors\":3}",
-          "{\"outfitwaitcap_errors\":10}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "outfitwaitcap": false,
-          "moonzombie": false
-        },
-        "note": "OFF arm: switch read-back",
-        "mustMatch": "\"outfitwaitcap\":false",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moonzombie",
-        "args": {
-          "phase": "make"
-        },
-        "note": "OFF arm: fresh NPC gets EA's Zombie buff (FromFullMoon)",
-        "mustMatch": "\"is_zombie\":true",
-        "waitS": 8,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moonzombie",
-        "args": {
-          "phase": "rise"
-        },
-        "note": "OFF arm: EA's BeReanimatedSolo pushed on that zombie at CriticalNPCBehavior: its outfit wait never gets the callback; 100 s for the cap",
-        "mustMatch": "\"queued\":true",
-        "waitS": 100,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moonzombie",
-        "args": {
-          "phase": "end"
-        },
-        "note": "OFF arm: stuck read, then the Sim is cancelled and destroyed (test cleanup)",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "OFF: would-fix counted, EA's behaviour kept",
-        "mustMatch": "\"outfitwaitcap_would\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "outfitwaitcap": true,
-          "moonzombie": false
-        },
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"outfitwaitcap\":true",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moonzombie",
-        "args": {
-          "phase": "make"
-        },
-        "note": "ON arm: fresh NPC gets EA's Zombie buff (FromFullMoon) (fresh state)",
-        "mustMatch": "\"is_zombie\":true",
-        "waitS": 8,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moonzombie",
-        "args": {
-          "phase": "rise"
-        },
-        "note": "ON arm: EA's BeReanimatedSolo pushed on that zombie at CriticalNPCBehavior: its outfit wait never gets the callback; 100 s for the cap (fresh state)",
-        "mustMatch": "\"queued\":true",
-        "waitS": 100,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moonzombie",
-        "args": {
-          "phase": "end"
-        },
-        "note": "ON arm: stuck read, then the Sim is cancelled and destroyed (test cleanup) (fresh state)",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: fixed counted",
-        "mustMatch": "\"outfitwaitcap_cut\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: errors 0",
-        "mustMatch": "\"outfitwaitcap_errors\":0[,}]",
-        "waitS": 1,
-        "max": 300
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "outfitwaitcap": false,
-          "moonzombie": true
-        },
-        "note": "back to the branch defaults (Instantiator.cs)",
-        "waitS": 1,
-        "max": 300
-      }
-    ]
   }
 ]

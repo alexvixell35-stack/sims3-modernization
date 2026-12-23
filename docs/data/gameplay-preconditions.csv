@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+repro_moonzombie,ReproMoonZombieHandlers,Live,"none (forced repro, test set-up): an NPC made for the test gets the Zombie buff and is raised again; reads the outfit wait, then removes the NPC",stress,,handler,live
