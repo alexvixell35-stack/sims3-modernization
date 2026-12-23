@@ -10,7 +10,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             if (what == "result")
                 return SmfLine(c, "callpetpass", kSmfPassWould, kSmfPassFixed, kSmfPassErr, "")
-                    + "\n" + SmfLine(c, "tipexact", kSmfTipWould, kSmfTipFixed, -1, SmfPart(c, ", too little money, not counted ", kSmfTipPoor))
+                    + "\n" + SmfLine(c, "tipexact", kSmfTipWould, kSmfTipFixed, -1, "")
                     + "\n" + SmfLine(c, "moundtrout", kSmfTroutWould, kSmfTroutFixed, -1, "")
                     + "\n" + SmfLine(c, "moundtwo", kSmfMoundWould, kSmfMoundFixed, -1, "")
                     + "\n" + SmfLine(c, "pedestalwalk", kSmfBotWould, kSmfBotFixed, kSmfBotErr, SmfPart(c, ", no longer allowed after the walk ", kSmfBotTest));

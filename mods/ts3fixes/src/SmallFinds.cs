@@ -24,7 +24,7 @@ namespace Ts3Fixes
     //   order writes back what the order saw at its start; one that never started saw nothing and takes the pass from the order that is walking.
     //   The pass stays only while another order that EA gave the pass to is running and turned it on itself; that order's own clean-up ends it.
     // tipexact: with exactly the tip in the family funds the pool table and the mural took nothing, and counted the tip as received.
-    //   EA's other tip (street performers) pays at exactly enough. The tip is paid then, and counts only when it is paid.
+    //   EA's other tip (street performers) pays at exactly enough. EA's order runs in full; a tip it left unpaid at exactly enough is paid right after.
     // moundtrout: the rainbow trout is the only find in the rainbow mound without the celebration.
     // moundtwo: nothing in the game refuses a second Sim at the mound; the first to finish destroys it, which breaks off the other dig. The second
     //   order ends after the walk when somebody digs there (EA's own "in use" walk) or the mound is dug out.
@@ -32,13 +32,13 @@ namespace Ts3Fixes
     //   walk: two buyers could get a bot over EA's household limit. In use: the order ends, as at EA's other pedestals. The buy
     //   order's own test runs again after the walk; when it fails, EA's text for it is shown.
     // Counters: callpetpass [116876] pass taken (off), [116877] pass kept, [116878] errors; tipexact [116879] unpaid tip (off), [116880] paid at exactly
-    //   enough, [116882] too little money, not counted; moundtrout [116883] no celebration (off), [116884] celebrated;
+    //   enough; moundtrout [116883] no celebration (off), [116884] celebrated;
     //   moundtwo [116886] second Sim digs (off), [116887] ended; pedestalwalk [116889] went on (off), [116890] in use, ended,
     //   [116891] errors, [116892] own test failed after the walk, ended.
     public static partial class Fixes
     {
         const int kSmfPassWould = 116876, kSmfPassFixed = 116877, kSmfPassErr = 116878;
-        const int kSmfTipWould = 116879, kSmfTipFixed = 116880, kSmfTipPoor = 116882;
+        const int kSmfTipWould = 116879, kSmfTipFixed = 116880;
         const int kSmfTroutWould = 116883, kSmfTroutFixed = 116884;
         const int kSmfMoundWould = 116886, kSmfMoundFixed = 116887;
         const int kSmfBotWould = 116889, kSmfBotFixed = 116890, kSmfBotErr = 116891, kSmfBotTest = 116892;
@@ -46,11 +46,7 @@ namespace Ts3Fixes
         const BindingFlags kSmfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         const int kSmfTrout = 4;  // ConspicuousMound.ObjectTypes.RainbowTrout (private enum)
 
-        delegate bool SmfRouteFn(Sim sim);
-
         static FieldInfo sSmfRunning, sSmfDoorPass, sSmfDoorWas, sSmfOutWas, sSmfTipAmount, sSmfShooter, sSmfPainter, sSmfPainterLevel, sSmfTipLevels, sSmfTipFrom, sSmfDigNear;
-        static MethodInfo sSmfPoolJar, sSmfMuralJar;
-        static Type sSmfDoor;
         static readonly WeakReference sSmfDugOut = new WeakReference(null);  // the last mound dug out, compared by identity only: a mound of another save is another object
 
         // Nothing may leave this step: an exception here would keep every later fix out
@@ -68,31 +64,30 @@ namespace Ts3Fixes
 
         static void ApplySmallFindHooks()
         {
-            sSmfDoor = typeof(CommonDoor).GetNestedType("GoToSideOfDoor", kSmfAll);
+            Type doorOrder = typeof(CommonDoor).GetNestedType("GoToSideOfDoor", kSmfAll);
             sSmfRunning = typeof(InteractionQueue).GetField("mRunningInteractions", kSmfAll);
             sSmfOutWas = typeof(GoOutside).GetField("mActorWasPreviouslyIgnoringDoorLocks", kSmfAll);
-            if (sSmfDoor != null)
+            if (doorOrder != null)
             {
-                sSmfDoorPass = sSmfDoor.GetField("IgnoreDoorLocks", kSmfAll);
-                sSmfDoorWas = sSmfDoor.GetField("mActorWasPreviouslyIgnoringDoorLocks", kSmfAll);
+                sSmfDoorPass = doorOrder.GetField("IgnoreDoorLocks", kSmfAll);
+                sSmfDoorWas = doorOrder.GetField("mActorWasPreviouslyIgnoringDoorLocks", kSmfAll);
             }
-            if (SmfHave("callpetpass", sSmfDoor, sSmfDoorPass, sSmfDoorWas, sSmfOutWas, sSmfRunning))
+            if (SmfHave("callpetpass", doorOrder, sSmfDoorPass, sSmfDoorWas, sSmfOutWas, sSmfRunning))
             {
-                Patch(sSmfDoor, "Cleanup", Type.EmptyTypes, typeof(SmfDoorHook), "Hook", "Orig");
+                Patch(doorOrder, "Cleanup", Type.EmptyTypes, typeof(SmfDoorHook), "Hook", "Orig");
                 Patch(typeof(GoOutside), "Cleanup", Type.EmptyTypes, typeof(SmfOutsideHook), "Hook", "Orig");
             }
 
-            Type poolTip = typeof(PoolTable).GetNestedType("Tip", kSmfAll), muralTip = typeof(GraffitiSurface).GetNestedType("Tip", kSmfAll);
+            Type poolTip = typeof(PoolTable).GetNestedType("Tip", kSmfAll);
+            Type muralTip = typeof(GraffitiSurface).GetNestedType("Tip", kSmfAll);
             if (poolTip != null) sSmfTipAmount = poolTip.GetField("mTipAmount", kSmfAll);
             sSmfShooter = typeof(PoolTable).GetField("mCurrentShooter", kSmfAll);
-            sSmfPoolJar = typeof(PoolTable).GetMethod("RouteToTipJar", kSmfAll, null, new Type[] { typeof(Sim) }, null);
-            if (SmfHave("tipexact", poolTip, sSmfTipAmount, sSmfShooter, sSmfPoolJar)) Patch(poolTip, "Run", Type.EmptyTypes, typeof(SmfPoolTipHook), "Hook", "Orig");
+            if (SmfHave("tipexact", poolTip, sSmfTipAmount, sSmfShooter)) Patch(poolTip, "Run", Type.EmptyTypes, typeof(SmfPoolTipHook), "Hook", "Orig");
             sSmfPainter = typeof(GraffitiSurface).GetField("mPainter", kSmfAll);
             sSmfPainterLevel = typeof(GraffitiSurface).GetField("mPainterSkillLevel", kSmfAll);
             sSmfTipLevels = typeof(GraffitiSurface).GetField("kTipAmountPerLevel", kSmfAll);
             sSmfTipFrom = typeof(GraffitiSurface).GetField("kSkillToBeTippable", kSmfAll);
-            sSmfMuralJar = typeof(GraffitiSurface).GetMethod("RouteToTipJar", kSmfAll, null, new Type[] { typeof(Sim) }, null);
-            if (SmfHave("tipexact", muralTip, sSmfPainter, sSmfPainterLevel, sSmfTipLevels, sSmfTipFrom, sSmfMuralJar)) Patch(muralTip, "Run", Type.EmptyTypes, typeof(SmfMuralTipHook), "Hook", "Orig");
+            if (SmfHave("tipexact", muralTip, sSmfPainter, sSmfPainterLevel, sSmfTipLevels, sSmfTipFrom)) Patch(muralTip, "Run", Type.EmptyTypes, typeof(SmfMuralTipHook), "Hook", "Orig");
 
             Patch(typeof(ConspicuousMound.Dig), "CreateFoundObject", typeof(SmfFindHook), "Hook", "Orig");
             sSmfDigNear = typeof(ConspicuousMound.Dig).GetField("kRoutingDistance", kSmfAll);
@@ -114,7 +109,7 @@ namespace Ts3Fixes
         {
             GoOutside go = order as GoOutside;
             if (go != null) return go.IgnoreDoorLocks && !(bool)sSmfOutWas.GetValue(go);
-            return order != null && order.GetType() == sSmfDoor && (bool)sSmfDoorPass.GetValue(order) && !(bool)sSmfDoorWas.GetValue(order);
+            return order != null && order.GetType() == sSmfDoorPass.DeclaringType && (bool)sSmfDoorPass.GetValue(order) && !(bool)sSmfDoorWas.GetValue(order);
         }
 
         // Before EA's clean-up: the pass is on and belongs to another order that runs now. An order that ended has left the running list already.
@@ -172,19 +167,17 @@ namespace Ts3Fixes
         }
 
         // ---- tipexact
-        // Can the tip be paid? Counts what EA would have done otherwise.
-        static bool SmfCanPay(Sim tipper, float tip)
-        {
-            float funds = tipper.FamilyFunds;
-            if (funds < tip) { PatchCounters()[kSmfTipPoor]++; return false; }
-            if (funds == tip) PatchCounters()[kSmfTipFixed]++;
-            return true;
-        }
+        // The tipper's family funds before EA's order; -1: no family, nothing to compare
+        static int SmfFunds(Sim tipper) { return tipper != null && tipper.Household != null ? tipper.FamilyFunds : -1; }
 
-        // Off: EA's order ran, and there was too little or exactly the tip before it
-        static void SmfTipOff(Sim tipper, float tip, int before)
+        // After EA's order: exactly the tip was there at the start and is still there, so EA's check (more than the tip) refused it. EA asks after the
+        //   last wait, so nothing can come between. Other changes of the funds during the order are left to EA. True: pay it now.
+        static bool SmfTipLeft(Sim tipper, float tip, int before)
         {
-            if (before <= tip && tipper.FamilyFunds == before) PatchCounters()[kSmfTipWould]++;
+            if (tip <= 0f || before != tip || SmfFunds(tipper) != before) return false;
+            bool on = ShortcutOn("tipexact");
+            PatchCounters()[on ? kSmfTipFixed : kSmfTipWould]++;
+            return on;
         }
 
         public class SmfPoolTipHook
@@ -192,34 +185,25 @@ namespace Ts3Fixes
             public bool Hook()
             {
                 InteractionInstance self = (InteractionInstance)(object)this;
-                Sim tipper = self.InstanceActor;
+                int before = SmfFunds(self.InstanceActor);
+                if (!Orig()) return false;
                 PoolTable table = self.Target as PoolTable;
+                Sim player = table != null ? sSmfShooter.GetValue(table) as Sim : null;
                 float tip = (float)sSmfTipAmount.GetValue(this);
-                if (table == null || !ShortcutOn("tipexact"))
-                {
-                    int before = tipper.FamilyFunds;
-                    bool ok = Orig();
-                    if (ok) SmfTipOff(tipper, tip, before);
-                    return ok;
-                }
-                if (!((SmfRouteFn)Bind(typeof(SmfRouteFn), table, sSmfPoolJar))(tipper)) return false;
-                tipper.PlaySoloAnimation("a2o_guitar_tip_x", true);
-                if (!SmfCanPay(tipper, tip)) return true;
-                Sim player = sSmfShooter.GetValue(table) as Sim;
-                if (player != null) EventTracker.SendEvent(new IncrementalEvent(EventTypeId.kGotTips, player, table, tip));
-                tipper.ModifyFunds(-(int)tip);
-                if (player != null) player.ModifyFunds((int)tip);
+                if (player == null || !SmfTipLeft(self.InstanceActor, tip, before)) return true;
+                self.InstanceActor.ModifyFunds(-(int)tip);
+                player.ModifyFunds((int)tip);
                 return true;
             }
             public bool Orig() { return false; }
         }
 
-        // The mural's tip for the painter's level; 0 when nobody paints any more
+        // The mural's tip for the painter's level, as EA's order reads it
         static float SmfMuralTip(GraffitiSurface mural)
         {
             float[] levels = sSmfTipLevels.GetValue(null) as float[];
             int i = (int)sSmfPainterLevel.GetValue(mural) - (int)sSmfTipFrom.GetValue(null);
-            return sSmfPainter.GetValue(mural) == null || levels == null || i < 0 || i >= levels.Length ? 0f : levels[i];
+            return levels == null || i < 0 || i >= levels.Length ? 0f : levels[i];
         }
 
         public class SmfMuralTipHook
@@ -227,24 +211,15 @@ namespace Ts3Fixes
             public bool Hook()
             {
                 InteractionInstance self = (InteractionInstance)(object)this;
-                Sim tipper = self.InstanceActor;
+                int before = SmfFunds(self.InstanceActor);
+                if (!Orig()) return false;
                 GraffitiSurface mural = self.Target as GraffitiSurface;
-                if (mural == null || !ShortcutOn("tipexact"))
-                {
-                    int before = tipper.FamilyFunds;
-                    float asked = mural != null ? SmfMuralTip(mural) : 0f;
-                    bool ok = Orig();
-                    if (ok && asked > 0f) SmfTipOff(tipper, asked, before);
-                    return ok;
-                }
-                if (!((SmfRouteFn)Bind(typeof(SmfRouteFn), mural, sSmfMuralJar))(tipper)) return false;
-                tipper.PlaySoloAnimation("a2o_guitar_tip_x", true);
-                Sim painter = sSmfPainter.GetValue(mural) as Sim;
+                Sim painter = mural != null ? sSmfPainter.GetValue(mural) as Sim : null;
+                if (painter == null) return true;
                 float tip = SmfMuralTip(mural);
-                if (painter == null || tip <= 0f) return false;  // the painter left during the walk
-                if (!SmfCanPay(tipper, tip)) return true;
-                foreach (Sim s in new List<Sim>(mural.ActorsUsingMe)) EventTracker.SendEvent(new IncrementalEvent(EventTypeId.kGotTips, s, mural, tip));
-                tipper.ModifyFunds(-(int)tip);
+                if (!SmfTipLeft(self.InstanceActor, tip, before)) return true;
+                // EA's own steps for a paid tip
+                self.InstanceActor.ModifyFunds(-(int)tip);
                 painter.ModifyFunds((int)tip);
                 StreetArtSkill skill = painter.SkillManager.GetElement(SkillNames.StreetArt) as StreetArtSkill;
                 if (skill != null) skill.MoneyEarned((int)tip);

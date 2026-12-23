@@ -1693,7 +1693,7 @@ namespace Ts3Fixes
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
         [Tunable] public static bool kCallPetPass = true;  // ON by default; callpetpass (docs/12320): a pet called through a locked door keeps its pass when a second, waiting order is cancelled
-        [Tunable] public static bool kTipExact = true;  // ON by default; tipexact (docs/12320): a pool table or mural tip is paid with exactly enough money and counts only when paid
+        [Tunable] public static bool kTipExact = true;  // ON by default; tipexact (docs/12320): a pool table or mural tip is paid with exactly enough money too
         [Tunable] public static bool kMoundTrout = true;  // ON by default; moundtrout (docs/12320): the rainbow trout from the rainbow mound is celebrated like every other find
         [Tunable] public static bool kMoundTwo = true;  // ON by default; moundtwo (docs/12320): a second Sim at a rainbow mound in use or dug out ends its order after the walk
         [Tunable] public static bool kPedestalWalk = true;  // ON by default; pedestalwalk (docs/12320): PlumBot pedestal: in use is refused, and the buy order asks for room and money again after the walk
