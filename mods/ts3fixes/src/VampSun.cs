@@ -24,8 +24,8 @@ namespace Ts3Fixes
     //   temperature) is queued there. NPCs only, never a selectable Sim. Counters [55060] would, [55061] fixed, [55062] errors.
     // vampumbrella (kVampUmbrella, ON): a vampire uses its umbrella in daylight only when it is sunny, but EA burns it in fog too. Fix:
     //   the same in fog, with EA's chance for forgetful Sims. Counters [55063] would, [55064] fixed, [55065] errors.
-    // eclipsefog (kEclipseFog, OFF): the Weather Stone's Eclipsing Fog only slows the burn. With it on, no vampire heats up while the
-    //   summoned fog lies. OFF: it changes balance and EA's intent is not certain. Counters [55066] would, [55067] fixed, [55068] errors.
+    // eclipsefog (kEclipseFog, ON): the Weather Stone's Eclipsing Fog only slows the burn. Fix: no vampire heats up while the
+    //   summoned fog lies. EA's intent is not certain: ON by the user's decision (2026-12-23). Counters [55066] would, [55067] fixed, [55068] errors.
     // altarexitwait (kAltarExitWait, ON): getting up from the altar bed waits until one of its two sides is free, with no limit and no
     //   way to cancel. Fix: Sims in the way are pushed as for other beds, and after kClipGraceMinutes the Sim gets up on its own
     //   side. Counters [55069] would, [55070] fixed, [55071] errors. 55072-55079 spare.

@@ -29,7 +29,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
   <Current_Tuning>
     <kVampGoInside value="True" />
     <kVampUmbrella value="True" />
-    <kEclipseFog value="False" />
+    <kEclipseFog value="True" />
     <kAltarExitWait value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />

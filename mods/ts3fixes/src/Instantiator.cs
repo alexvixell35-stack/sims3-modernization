@@ -12,7 +12,7 @@ namespace Ts3Fixes
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kVampGoInside = true;  // ON by default (EA bug fix); vampgoinside (docs/6603): an NPC vampire that heats up in the sun on its own home lot goes inside, where EA only sends it home
         [Tunable] public static bool kVampUmbrella = true;  // ON by default (EA bug fix); vampumbrella (docs/6603): a vampire uses its umbrella in daylight fog too, where EA burns it as in the sun
-        [Tunable] public static bool kEclipseFog = false;  // off by default; eclipsefog (docs/6603): no vampire heats up while an Eclipsing Fog summoned at the Weather Stone lies
+        [Tunable] public static bool kEclipseFog = true;  // on by default (the user's decision, 2026-12-23; proven in game (r22-rt3a: off BROKEN, on FIXED)); eclipsefog (docs/6603): no vampire heats up while an Eclipsing Fog summoned at the Weather Stone lies
         [Tunable] public static bool kAltarExitWait = true;  // ON by default (EA bug fix); altarexitwait (docs/6603): a vampire can get up from an altar bed whose two sides are both blocked, after the usual short wait
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

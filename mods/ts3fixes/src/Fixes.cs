@@ -2777,7 +2777,7 @@ namespace Ts3Fixes
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
                 case "vampgoinside": return Instantiator.kVampGoInside;  // VampSun.cs (docs/6603): an NPC vampire that heats up in the sun on its own home lot goes inside, where EA only sends it home, ON (EA bug fix)
                 case "vampumbrella": return Instantiator.kVampUmbrella;  // VampSun.cs (docs/6603): a vampire uses its umbrella in daylight fog too, where EA burns it as in the sun, ON (EA bug fix)
-                case "eclipsefog": return Instantiator.kEclipseFog;  // VampSun.cs (docs/6603): no vampire heats up while an Eclipsing Fog summoned at the Weather Stone lies, off
+                case "eclipsefog": return Instantiator.kEclipseFog;  // VampSun.cs (docs/6603): no vampire heats up while an Eclipsing Fog summoned at the Weather Stone lies, on
                 case "altarexitwait": return Instantiator.kAltarExitWait;  // VampSun.cs (docs/6603): a vampire can get up from an altar bed whose two sides are both blocked, after the usual short wait, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)

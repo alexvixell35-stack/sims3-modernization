@@ -271114,9 +271114,9 @@
   {
     "id": "eclipsefog-force",
     "bug": "the Weather Stone's Eclipsing Fog is plain heavy fog; SimUpdate reads the weather just before the burn test and does not use it (docs/6603)",
-    "fix": "ts3fixes VampSun.cs: eclipsefog (default off), docs/6603",
+    "fix": "ts3fixes VampSun.cs: eclipsefog (default on, proven in game (r22-rt3a: off BROKEN, on FIXED)), docs/6603",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: AnimateChangeWeatherStoneState requests Weather.Fog; the only effect on vampires is the longer delay of HeatingUp. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: AnimateChangeWeatherStoneState requests Weather.Fog; the only effect on vampires is the longer delay of HeatingUp. Built 2026-12-22 from code, proven in game (r22-rt3a: off BROKEN, on FIXED).",
     "expect": "off: 'verdict: BROKEN' (would 55066 up). on: 'verdict: FIXED' (fixed 55067 up). errors 55068 = 0.",
     "switches": [
       "eclipsefog"
@@ -271263,7 +271263,7 @@
       {
         "cmd": "patches",
         "args": {
-          "eclipsefog": false
+          "eclipsefog": true
         },
         "note": "switch back to the default"
       }
@@ -271272,7 +271272,7 @@
       {
         "cmd": "patches",
         "args": {
-          "eclipsefog": false
+          "eclipsefog": true
         },
         "note": "switch back to the default"
       },

@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro eclipsefog-force (2026-12-22): eclipsefog off then on (runtime switch, default off, turned on at load for the job): asks EA's BuffHeatingUp.ShouldAdd with the stone in the state after a vampire's summon; off = BROKEN (would 55066), on = FIXED (fixed 55067). Built from code, not yet run in game.",
+  "note": "Forced repro eclipsefog-force (2026-12-22): eclipsefog off then on (runtime switch, default on): asks EA's BuffHeatingUp.ShouldAdd with the stone in the state after a vampire's summon; off = BROKEN (would 55066), on = FIXED (fixed 55067). Built from code, proven in game (r22-rt3a: off BROKEN, on FIXED).",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-eclipsefog",
-      "note": "[est 8 min] eclipsefog off then on (runtime switch, default off, turned on at load for the job): asks EA's BuffHeatingUp.ShouldAdd with the stone in the state after a vampire's summon; off = BROKEN (would 55066), on = FIXED (fixed 55067).",
+      "note": "[est 8 min] eclipsefog off then on (runtime switch, default on): asks EA's BuffHeatingUp.ShouldAdd with the stone in the state after a vampire's summon; off = BROKEN (would 55066), on = FIXED (fixed 55067).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -75,8 +75,7 @@
             "SKIP uaf check: x"
           ]
         }
-      },
-      "fixesPackage": "game-copy/ts3fixes.package.eclipsefog"
+      }
     }
   ]
 }

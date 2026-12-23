@@ -1,6 +1,6 @@
 # 6603. Vampires in daylight and the altar bed (vampgoinside, vampumbrella, eclipsefog, altarexitwait, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/VampSun.cs`, checks in `VampSunChecks.cs`. Each fix has its own
+Status: built from code, runs in game see Repros. Source `mods/ts3fixes/src/VampSun.cs`, checks in `VampSunChecks.cs`. Each fix has its own
 switch. A swap is installed, with an original stub, only when its switch is on at load. No tuning value changes and no player order is
 redirected.
 
@@ -8,7 +8,7 @@ redirected.
 |---|---|---|---|
 | `vampgoinside` | `kVampGoInside` | on | 55060 / 55061 / 55062 |
 | `vampumbrella` | `kVampUmbrella` | on | 55063 / 55064 / 55065 |
-| `eclipsefog` | `kEclipseFog` | **off** | 55066 / 55067 / 55068 |
+| `eclipsefog` | `kEclipseFog` | on | 55066 / 55067 / 55068 |
 | `altarexitwait` | `kAltarExitWait` | on | 55069 / 55070 / 55071 |
 
 55072-55079 are spare. All code claims below are [verified, decompiled].
@@ -32,14 +32,15 @@ vampire up in every daytime weather. In fog the start is only later (120 minutes
 for a vampire that burns, with EA's chance that a forgetful or careless Sim does not think of it. Rain and hail are EA's own cases. Snow, Bewitching
 Rain and Reviving Sprinkle stay as they are, because EA keeps umbrellas out of them for every Sim.
 
-## eclipsefog (off)
+## eclipsefog
 
 The Weather Stone's Eclipsing Fog is plain heavy fog. A vampire in it still heats up, only later. `SimUpdate` reads the current weather
-right before the burn test and does not use it, which looks like a removed check. With the switch on, no vampire gets Heating Up while a
+right before the burn test and does not use it, which looks like a removed check. With the fix, no vampire gets Heating Up while a
 fog summoned by a vampire lies, and a moodlet from before the fog ends. The fog lies while a stone is in `AfterSuccessfulSummon` with the
 type `EclipsingFog` and the weather is fog. The stone leaves that state on EA's weather-stopped event.
 
-Off by default: it changes balance (safe days outside), and the unused read is not enough to be sure what EA wanted. A community mod,
+The user of this fork decided on 2026-12-23 that the game should work this way, so it is ON by default. It changes
+balance: a vampire who can summon the fog has safe days outside. The unused read is a hint of what EA wanted, not a proof. A community mod,
 "Truly Eclipsing Fog", has the same aim. This was made from EA's code only.
 
 ## altarexitwait
@@ -75,9 +76,9 @@ test:
 |---|---|---|---|
 | `vampgoinside-force` | outside at its own home by day, `BuffHeatingUp.OnAddition` | nothing queued | "go inside" queued |
 | `vampumbrella-force` | fog by day, EA's umbrella chance | no | yes |
-| `eclipsefog-force` | fog and a stone after a vampire's summon, `BuffHeatingUp.ShouldAdd`. Needs a package built with `--on kEclipseFog` | heats up | does not |
+| `eclipsefog-force` | fog and a stone after a vampire's summon, `BuffHeatingUp.ShouldAdd`. | heats up | does not |
 | `altarexitwait-force` | sleeps in an altar bed, a chair on both sides, the sleep is ended | still in bed after the wait | up |
 
 `undo` puts the chairs, the stone and the NPC back and cures it.
 
-Repro built, not yet run in game.
+`eclipsefog-force`: Run r22-rt3a (2026-12-23) with the old default: off BROKEN, on FIXED. Whether the others have run is not said here.
