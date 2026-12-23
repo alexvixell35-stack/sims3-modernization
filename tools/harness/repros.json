@@ -278473,7 +278473,7 @@
     "bug": "the option belongs to one Sim, but the search for \"is it there already\" takes the option of any Sim for its own (docs/9703)",
     "fix": "ts3fixes JobBits.cs: meetingunlockall (default on, EA bug fix), docs/9703",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A townie reaches the top first: the Sim of the player never gets the meetings, needs ten to twenty a week for a good rating and can hold about six. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A townie reaches the top first: the Sim of the player never gets the meetings, needs ten to twenty a week for a good rating and can hold about six. Built 2026-12-22 from code. r22-rerun1c (2026-12-23) stopped in the setup (a fault of the test step, repaired): no verdict; not run since.",
     "expect": "off: 'verdict: BROKEN' (would 84083 up). on: 'verdict: FIXED' (fixed 84084 up). errors 84085 = 0.",
     "switches": [
       "meetingunlockall"
@@ -278677,7 +278677,7 @@
     "bug": "the method that fires here is the one for quitting: it says \"has quit the job\" and tells the wishes and the town so (docs/9703)",
     "fix": "ts3fixes JobBits.cs: fakesickfired (default on, EA bug fix), docs/9703",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim is caught in the stadium on a sick day: next to the message about it a second one says that the Sim has quit; the stress and the disgrace of being fired are missing. A daycare that loses its license is announced as quitting, too. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The Sim is caught in the stadium on a sick day: next to the message about it a second one says that the Sim has quit; the stress and the disgrace of being fired are missing. A daycare that loses its license is announced as quitting, too. Built 2026-12-22 from code. r22-rerun1c (2026-12-23) stopped in the setup (a fault of the test step, repaired): no verdict; not run since.",
     "expect": "off: 'verdict: BROKEN' (would 84086 up). on: 'verdict: FIXED' (fixed 84087 up). errors 84088 = 0.",
     "switches": [
       "fakesickfired"
@@ -278881,7 +278881,7 @@
     "bug": "seven kinds of job money are paid without the event that normal pay, promotion bonus, vacation pay and pension send (docs/9703)",
     "fix": "ts3fixes JobBits.cs: jobpayevent (default on, EA bug fix), docs/9703",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A professional athlete gets the money of a game, and the wish \"earn 1,000 Simoleons\" does not move. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A professional athlete gets the money of a game, and the wish \"earn 1,000 Simoleons\" does not move. Built 2026-12-22 from code. r22-rerun1c (2026-12-23) stopped in the setup (a fault of the test step, repaired): no verdict; not run since.",
     "expect": "off: 'verdict: BROKEN' (would 84089 up). on: 'verdict: FIXED' (fixed 84090 up). errors 84091 = 0.",
     "switches": [
       "jobpayevent"
@@ -279085,7 +279085,7 @@
     "bug": "both ends of the independent case show the same text, \"none of it stuck\"; the text of the good end is not in the game (docs/9703)",
     "fix": "ts3fixes JobBits.cs: casesolvedtext (default on, EA bug fix), docs/9703",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim solves the case, gets a full bar of performance and reads that he is the laughing stock of the department. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The Sim solves the case, gets a full bar of performance and reads that he is the laughing stock of the department. Built 2026-12-22 from code. r22-rerun1c (2026-12-23) stopped in the setup (a fault of the test step, repaired): no verdict; not run since.",
     "expect": "off: 'verdict: BROKEN' (would 84092 up). on: 'verdict: FIXED' (fixed 84093 up). errors 84094 = 0.",
     "switches": [
       "casesolvedtext"
@@ -279289,7 +279289,7 @@
     "bug": "the option disappears when the family cannot pay, although its name is the only place that tells the price (docs/9703)",
     "fix": "ts3fixes JobBits.cs: investwhy (default on, improvement: a missing reason), docs/9703",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player looks for \"become a partner\" and finds nothing; the price stays unknown. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The player looks for \"become a partner\" and finds nothing; the price stays unknown. Built 2026-12-22 from code. r22-rerun1c (2026-12-23) stopped in the setup (a fault of the test step, repaired): no verdict; not run since.",
     "expect": "off: 'verdict: BROKEN' (would 84095 up). on: 'verdict: FIXED' (fixed 84096 up). errors 84097 = 0.",
     "switches": [
       "investwhy"
@@ -279493,7 +279493,7 @@
     "bug": "the moodlet goes to the patient, the text to the moodlet of the doctor, who has none (docs/9703)",
     "fix": "ts3fixes JobBits.cs: drugstextsim (default on, EA bug fix), docs/9703",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The special text is never seen. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The special text is never seen. Built 2026-12-22 from code. r22-rerun1c (2026-12-23) stopped in the setup (a fault of the test step, repaired): no verdict; not run since.",
     "expect": "off: 'verdict: BROKEN' (would 84101 up). on: 'verdict: FIXED' (fixed 84102 up). errors 84103 = 0.",
     "switches": [
       "drugstextsim"

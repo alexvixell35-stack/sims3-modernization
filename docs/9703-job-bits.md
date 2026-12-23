@@ -98,3 +98,9 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+r22-rerun1c (2026-12-23): `casesolvedtext`, `drugstextsim`, `fakesickfired`, `investwhy`, `jobpayevent` and `meetingunlockall` stopped in the setup with a NullReferenceException: no verdict.
+One fault in the test step, not in the fixes and not in the town: `casesolvedtext` looked for a field `mSkillLevel`, but EA's is the public `Skill.SkillLevel`. The undo then failed on the
+same line before it had cleared its marks, and every later setup starts with that undo, so the other five never got to their own code. The step uses the public field, names a field or
+method that is missing, and the undo always clears its marks. Found on the way: `investwhy` asked for the method `Test` by name only and `InteractionDefinition` has a second one; it is now
+looked up with its parameters. NOT RUN since.

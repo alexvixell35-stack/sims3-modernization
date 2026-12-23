@@ -72,9 +72,24 @@ namespace Ts3Agent
 
         static readonly List<GameObject> sFjtMade = new List<GameObject>();
         delegate void FjtVoidFn();
-        static object FjtGet(object o, Type t, string f) { return t.GetField(f, kFjtAll).GetValue(o); }
-        static void FjtSet(object o, Type t, string f, object v) { t.GetField(f, kFjtAll).SetValue(o, v); }
-        static Delegate FjtFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFjtAll)); }  // bind-ok: EA's concrete methods
+        static FieldInfo FjtField(Type t, string f)
+        {
+            FieldInfo i = t.GetField(f, kFjtAll);
+            if (i == null) throw new McpException("EA's class " + t.Name + " has no field " + f);
+            return i;
+        }
+        static object FjtGet(object o, Type t, string f) { return FjtField(t, f).GetValue(o); }
+        static void FjtSet(object o, Type t, string f, object v) { FjtField(t, f).SetValue(o, v); }
+        // By the parameters of the delegate: InteractionDefinition has two methods named Test.
+        static Delegate FjtFn(Type d, object o, Type t, string m)
+        {
+            ParameterInfo[] p = d.GetMethod("Invoke").GetParameters();
+            Type[] types = new Type[p.Length];
+            for (int i = 0; i < p.Length; i++) types[i] = p[i].ParameterType;
+            MethodInfo f = t.GetMethod(m, kFjtAll, null, types, null);
+            if (f == null) throw new McpException("EA's class " + t.Name + " has no method " + m + " with these parameters");
+            return Delegate.CreateDelegate(d, o, f);  // bind-ok: EA's concrete methods
+        }
         static InteractionInstance FjtMake(Type t, IGameObject target, Sim actor)
         {
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFjtAll | BindingFlags.DeclaredOnly).GetValue(null);
@@ -190,8 +205,9 @@ namespace Ts3Agent
                     Sim s = FjtTake(OccupationNames.LawEnforcement, false);
                     s.SkillManager.AddElement(SkillNames.Logic);
                     sFjtLogic = s.SkillManager.GetElement(SkillNames.Logic);
+                    if (sFjtLogic == null) throw new McpException("casesolvedtext_force: the test Sim cannot learn Logic");
                     sFjtLevel = sFjtLogic.SkillLevel;
-                    FjtSet(sFjtLogic, typeof(Skill), "mSkillLevel", 10);  // EA then always solves the case
+                    sFjtLogic.SkillLevel = 10;  // EA then always solves the case
                     break;
                 }
                 case "investwhy":
@@ -335,17 +351,23 @@ namespace Ts3Agent
 
         static void FjtUndo()
         {
-            FjtDeaf();
-            if (sFjtWeights != null) FjtSet(null, typeof(Medical), "kWeightOfExperimentalEffects", sFjtWeights);
-            if (sFjtLogic != null) FjtSet(sFjtLogic, typeof(Skill), "mSkillLevel", sFjtLevel);
-            if (sFjtFunds >= 0 && sFjtPoor != null) sFjtPoor.Household.SetFamilyFunds(sFjtFunds);
-            if (sFjtWeights != null && sFjtPoor != null) sFjtPoor.BuffManager.RemoveElement(BuffNames.KnockedOut);
-            foreach (Sim s in sFjtTook)
-                if (s != null && s.Occupation is Business)
-                    foreach (Career c in CareerManager.CareerList) foreach (CareerLocation l in c.Locations) if (l.Owner != null) l.Owner.RemoveHoldMeetingInAtRabbitHoleInteractionForSim(s);
-            FjtLeave();
-            sFjtPoor = null; sFjtHole = null; sFjtLogic = null; sFjtWeights = null; sFjtFunds = -1; sFjtWhat = null; sFjtBug = false;
-            sFjtSet = false; sFjtBase = null;
+            try
+            {
+                FjtDeaf();
+                if (sFjtWeights != null) FjtSet(null, typeof(Medical), "kWeightOfExperimentalEffects", sFjtWeights);
+                if (sFjtLogic != null) sFjtLogic.SkillLevel = sFjtLevel;
+                if (sFjtFunds >= 0 && sFjtPoor != null) sFjtPoor.Household.SetFamilyFunds(sFjtFunds);
+                if (sFjtWeights != null && sFjtPoor != null) sFjtPoor.BuffManager.RemoveElement(BuffNames.KnockedOut);
+                foreach (Sim s in sFjtTook)
+                    if (s != null && s.Occupation is Business)
+                        foreach (Career c in CareerManager.CareerList) foreach (CareerLocation l in c.Locations) if (l.Owner != null) l.Owner.RemoveHoldMeetingInAtRabbitHoleInteractionForSim(s);
+                FjtLeave();
+            }
+            finally  // one restore that fails must not stop the setup of every later repro (r22-rerun1c)
+            {
+                sFjtPoor = null; sFjtHole = null; sFjtLogic = null; sFjtWeights = null; sFjtFunds = -1; sFjtWhat = null; sFjtBug = false;
+                sFjtSet = false; sFjtBase = null;
+            }
         }
     }
 }

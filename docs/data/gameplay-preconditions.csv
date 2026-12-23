@@ -550,3 +550,13 @@ bistrochefloop_force,ForceEatoutMealsHandlers,Live,none: an oven and a menu of E
 eatoutsidenotable_force,ForceEatoutMealsHandlers,Live,none: an NPC gets EA's order for a meal outside at a bistro whose chairs count as taken (docs/12259 repro),stress,,handler,none
 reviewgroupmeal_force,ForceEatoutMealsHandlers,Live,none: EA's meal order is started for an NPC with company and cancelled (docs/12259 repro),stress,,handler,none
 dinerfreefunds_force,ForceEatoutMealsHandlers,Live,none: EA's restaurant test is called for an NPC without money (docs/12259 repro),stress,,handler,none
+errandtowork_force,ForceJobBitsHandlers,Live,none (no forced repro: the step only says so),stress,,handler,none
+meetingunlockall_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): two NPCs in the Business career; gives both the reward of the top level",stress,,handler,none
+fakesickfired_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): an NPC with a job; fires the NPC the way a faked sick day does",stress,,handler,none
+jobpayevent_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): an NPC with a job; pays the holiday bonus",stress,,handler,none
+casesolvedtext_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): an NPC in law enforcement with full logic skill; lets the last minute of the case pass",stress,,handler,none
+investwhy_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): a townie without money and a building that takes partners; asks for the partnership",stress,,handler,none
+doorlinecancel_force,ForceJobBitsHandlers,Live,none (no forced repro: the step only says so),stress,,handler,none
+drugstextsim_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): an NPC doctor and a patient; gives the patient the trial drug that knocks out",stress,,handler,none
+donatetext_force,ForceJobBitsHandlers,Live,none (no forced repro: the step only says so),stress,,handler,none
+careeruiskip_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): an NPC with a job; asks for the panel numbers of the NPC",stress,,handler,none
