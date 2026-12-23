@@ -11,11 +11,10 @@ otherwise.
 | `studyitemback` | on | 72066 / 72067 / 72068 | a skeleton or a specimen put down from the pocket goes back there when the work does not begin or is reset |
 | `melderphone` | on | 72069 / 72070 / 72071 | the smartphone of a reset Mind Melder worker is removed |
 | `testsubjectgone` | on | 72072 / 72073 / 72074 | the researcher stops waiting for a test subject who is not coming |
-| `samplestation` | on | 72075 / 72076 / 72077 | a sample is taken to a research station that works and is free |
 | `samplenobody` | on | 72078 / 72079 / 72080 | a DNA sample of a Sim who no longer exists is not cloned |
 | `studytestfast` | on | 72081 / 72082 / 72083 | the autonomy tests of whiteboard and brain machine ask the cheap questions first |
 
-72084-72089 are spare.
+72075-72077 and 72084-72089 are spare.
 
 ## helpercolor
 
@@ -47,12 +46,6 @@ otherwise.
 - When: Cancel the test subject or let his walk fail: the researcher stands at the machine for up to eight hours.
 - Fix: when the subject has no action at the machine any more and has not finished, the wait ends and the researcher is free. As long as the subject has the action in his queue, the researcher waits as before.
 
-## samplestation
-
-- Cause: ResearchSample and CloneFromSample make a list of the stations that work, test that it is not empty, and then take the first of all stations.
-- When: With two stations on the lot, a broken or busy first one is used, or the action ends there, while the second stands idle.
-- Fix: the first station that works and is free is taken; if all are busy, the first that works. A sample used at a station itself stays there.
-
 ## samplenobody
 
 - Cause: DnaSampleSubject.Subject is looked up by id, and every outcome reads it unchecked after two hours of work.
@@ -68,6 +61,7 @@ otherwise.
 ## Overlap
 
 - simler90's core mod changes `AnatomySkeleton+BoneUp.Run` and `TestSkeletal.Run` (docs/data/mod-method-diff.csv). `studyitemback` swaps their `RunFromInventory` and `Cleanup`, so both work together. The other methods are not in that table.
+- Which research station a sample goes to (`ResearchSample`, `CloneFromSample`) is fixed by `nearstation` (#1914). `samplenobody` hooks `CloneFromSample` too; both work together in any order.
 - Tiny UI Fix changes the two sample pickers of the research station, not touched here.
 - The lecture code of docs/8501 marks boards through `SetInUseInLecture`; `boardpresent` asks the lecture before it frees one.
 
@@ -77,7 +71,6 @@ otherwise.
 - `BrainEnhancement.Run` gives its two skill levels when something other than the player ends the half hour. The test sits in the middle of `Run`; it cannot be changed without rewriting the method. Rare.
 - `PersonalityProgramming` does not release its outfit helper after a shock: a small object left to the garbage collector, nothing to see.
 - "The clone picker offers human samples with a full household": wrong lead. `ShowSingleSampleSelectionDialog` filters them (`CanAddSpeciesToHousehold`).
-- The same station choice sits in `GameObject.ScienceExperiment<T>.RunFromInventory` (insects, herbs, plants, seeds). It is a method of a generic class, which our hook tool does not swap. Started from the station itself, these are right.
 - Samples of one kind share a stack, and the clone menu judges a stack by its first sample, so a pumpkin sample on top hides the others. Splitting the stack by hand helps; not worth a hook.
 - `ScienceComponent.UseMoodlet_SimEnteredArea` reads the timeout of the wrong column; in EA's data all rows use the default there, so nothing happens.
 - Video camera: read to the end, clean.

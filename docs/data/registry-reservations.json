@@ -14168,7 +14168,7 @@
       "from": 8502,
       "to": 8502,
       "by": "university-build-1222",
-      "what": "helpercolor, boardpresent, studyitemback, melderphone, testsubjectgone, samplestation, samplenobody, studytestfast",
+      "what": "helpercolor, boardpresent, studyitemback, melderphone, testsubjectgone, samplenobody, studytestfast",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 72060,
       "to": 72089,
       "by": "university-build-1222",
-      "what": "helpercolor 72060-72062, boardpresent 72063-72065, studyitemback 72066-72068, melderphone 72069-72071, testsubjectgone 72072-72074, samplestation 72075-72077, samplenobody 72078-72080, studytestfast 72081-72083, the rest spare",
+      "what": "helpercolor 72060-72062, boardpresent 72063-72065, studyitemback 72066-72068, melderphone 72069-72071, testsubjectgone 72072-72074, samplenobody 72078-72080, studytestfast 72081-72083, the rest spare (72075-72077 too)",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

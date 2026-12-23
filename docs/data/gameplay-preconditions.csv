@@ -256,7 +256,6 @@ boardpresent_force,ForceScienceFixesHandlers,Live,"none (forced repro, test set-
 studyitemback_force,ForceScienceFixesHandlers,Live,"none (forced repro, test set-up): an adult NPC; resets a Sim in the middle of the work with a skeleton from his pocket",stress,,handler,none
 melderphone_force,ForceScienceFixesHandlers,Live,"none (forced repro, test set-up): an adult NPC and a phone in the world; cleans up after a worker who was reset",stress,,handler,none
 testsubjectgone_force,ForceScienceFixesHandlers,Live,"none (forced repro, test set-up): two adult NPCs and a brain machine; asks for the subject of a researcher whose subject has nothing to do with the machine any more",stress,,handler,none
-samplestation_force,ForceScienceFixesHandlers,Live,"none (forced repro, test set-up): an NPC and two research stations on his lot, the first one broken; lets the NPC research a sample from the pocket",stress,,handler,none
 samplenobody_force,ForceScienceFixesHandlers,Live,"none (forced repro, test set-up): an NPC and a research station; starts the cloning of a sample whose Sim is gone",stress,,handler,none
 studytestfast_force,ForceScienceFixesHandlers,Live,"none (forced repro, test set-up): an NPC and an empty whiteboard; asks as autonomy does whether the NPC may give a presentation at an empty board",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none

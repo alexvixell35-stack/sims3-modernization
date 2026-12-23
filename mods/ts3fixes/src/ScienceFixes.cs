@@ -21,7 +21,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Science, whiteboard and study objects (docs/8502). Eight switches, all ON by default. No tuning value changes. [verified, decompiled].
+    // Science, whiteboard and study objects (docs/8502). Seven switches, all ON by default. No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
     //   helpercolor      [72060-72062] a helper called to the group science project charges the colour of the Sim who called
@@ -29,12 +29,11 @@ namespace Ts3Fixes
     //   studyitemback    [72066-72068] a skeleton or a specimen put down from the pocket goes back there when the work does not begin or is reset
     //   melderphone      [72069-72071] the smartphone of a reset Mind Melder worker is removed
     //   testsubjectgone  [72072-72074] the researcher stops waiting for a test subject who is not coming
-    //   samplestation    [72075-72077] a sample is taken to a research station that works and is free
     //   samplenobody     [72078-72080] a DNA sample of a Sim who no longer exists is not cloned
     //   studytestfast    [72081-72083] the autonomy tests of whiteboard and brain machine ask the cheap questions first
     public static partial class Fixes
     {
-        const int kSciColor = 72060, kSciBoard = 72063, kSciBack = 72066, kSciPhone = 72069, kSciWait = 72072, kSciStation = 72075, kSciNobody = 72078, kSciFast = 72081;
+        const int kSciColor = 72060, kSciBoard = 72063, kSciBack = 72066, kSciPhone = 72069, kSciWait = 72072, kSciNobody = 72078, kSciFast = 72081;
         const BindingFlags kSciAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). SciDone counts fixed, or an error when the changed state
@@ -62,7 +61,6 @@ namespace Ts3Fixes
         static readonly Type sSciWatch = typeof(Whiteboard).GetNestedType("WatchPresentation", kSciAll), sSciBone = typeof(AnatomySkeleton).GetNestedType("BoneUp", kSciAll), sSciSkeletal = typeof(AnatomySkeleton).GetNestedType("TestSkeletal", kSciAll);
         static readonly MethodInfo sSciNoOwner = typeof(AnatomySkeleton).GetMethod("ClearOwner", kSciAll);
         static readonly FieldInfo sSciPocket = typeof(AnatomySkeleton).GetField("mRunFromInventory", kSciAll);
-        static readonly FieldInfo sSciClone = typeof(ScientificSample.CloneFromSample).GetField("mResearchStation", kSciAll), sSciResearch = typeof(ScientificSample.ResearchSample).GetField("mResearchStation", kSciAll);
         static readonly Type sSciPresent = typeof(Whiteboard.GivePresentation).GetNestedType("Definition", kSciAll), sSciSeePerson = typeof(BrainEnhancingMachine.ObservePersonalityProgramming).GetNestedType("Definition", kSciAll),
             sSciSeeIq = typeof(BrainEnhancingMachine.ObserveGeniusIQ).GetNestedType("Definition", kSciAll), sSciSeeBrain = typeof(BrainEnhancingMachine.ObserveBrainEnhancement).GetNestedType("Definition", kSciAll);
 
@@ -94,12 +92,8 @@ namespace Ts3Fixes
                 Patch(typeof(MindMelderModule.InterfaceWithMelderModule), "Cleanup", Type.EmptyTypes, typeof(SciPhoneHook), "CleanupHook", "CleanupOrig");
             if (ShortcutOn("testsubjectgone"))
                 Patch(typeof(BrainEnhancingMachine.ObserveBase), "Run", Type.EmptyTypes, typeof(SciObserveHook), "RunHook", "RunOrig");
-            if (ShortcutOn("samplestation") || ShortcutOn("samplenobody"))
-                if (SciHave("samplestation", sSciClone, "CloneFromSample.mResearchStation") && SciHave("samplestation", sSciResearch, "ResearchSample.mResearchStation"))
-                {
-                    Patch(typeof(ScientificSample.CloneFromSample), "RunFromInventory", Type.EmptyTypes, typeof(SciCloneHook), "RunHook", "RunOrig");  // for samplestation
-                    Patch(typeof(ScientificSample.ResearchSample), "RunFromInventory", Type.EmptyTypes, typeof(SciResearchHook), "RunHook", "RunOrig");  // for samplestation
-                }
+            if (ShortcutOn("samplenobody"))
+                Patch(typeof(ScientificSample.CloneFromSample), "RunFromInventory", Type.EmptyTypes, typeof(SciCloneHook), "RunHook", "RunOrig");
             if (ShortcutOn("studytestfast") && SciHave("studytestfast", sSciPresent, "GivePresentation+Definition") && SciHave("studytestfast", sSciDrawing, "Whiteboard.mLargeImageOnTheBoard")
                 && SciHave("studytestfast", sSciSeePerson, "ObservePersonalityProgramming+Definition") && SciHave("studytestfast", sSciSeeIq, "ObserveGeniusIQ+Definition") && SciHave("studytestfast", sSciSeeBrain, "ObserveBrainEnhancement+Definition"))
             {
@@ -119,14 +113,6 @@ namespace Ts3Fixes
 
         // Is the "presentation" mark of a board left behind?
         internal static bool SciStale(bool marked, bool presenter, bool lecture) { return marked && !presenter && !lecture; }
-
-        // Which station: the first that works and is free, else the first that works, else -1.
-        internal static int SciPick(bool[] broken, bool[] busy)
-        {
-            int works = -1;
-            for (int i = 0; i < broken.Length; i++) { if (broken[i]) continue; if (!busy[i]) return i; if (works < 0) works = i; }
-            return works;
-        }
 
         // ---- helpercolor -------------------------------------------------------------------------------------------------
 
@@ -349,25 +335,7 @@ namespace Ts3Fixes
             public bool RunOrig() { return false; }
         }
 
-        // ---- samplestation, samplenobody ---------------------------------------------------------------------------------
-
-        // EA asks for the stations that work and then takes the first of all stations.
-        static void SciStation(InteractionInstance i, FieldInfo field)
-        {
-            try
-            {
-                if (field.GetValue(i) != null || i.InstanceActor.LotCurrent == null) return;  // started at a station: that one
-                IResearchStation[] all = Sims3.Gameplay.Queries.GetObjects<IResearchStation>(i.InstanceActor.LotCurrent);
-                bool[] broken = new bool[all.Length], busy = new bool[all.Length];
-                for (int n = 0; n < all.Length; n++) { broken[n] = all[n].Repairable != null && all[n].Repairable.Broken; busy[n] = all[n].InUse; }
-                int pick = SciPick(broken, busy);
-                if (pick <= 0 || !SciTry("samplestation", kSciStation)) return;  // the first one is right, or none works: EA's way
-                field.SetValue(i, all[pick]);
-                SciDone(field.GetValue(i) == all[pick], kSciStation);
-            }
-            catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kSciStation + 2]++; }
-        }
+        // ---- samplenobody ---------------------------------------------------------------------------------
 
         public class SciCloneHook
         {
@@ -386,15 +354,8 @@ namespace Ts3Fixes
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSciNobody + 2]++; }
-                SciStation(i, sSciClone);
                 return RunOrig();
             }
-            public bool RunOrig() { return false; }
-        }
-
-        public class SciResearchHook
-        {
-            public bool RunHook() { SciStation((InteractionInstance)(object)this, sSciResearch); return RunOrig(); }
             public bool RunOrig() { return false; }
         }
 

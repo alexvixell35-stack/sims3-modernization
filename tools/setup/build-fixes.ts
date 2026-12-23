@@ -32,7 +32,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStudyitemback value="True" />
     <kMelderphone value="True" />
     <kTestsubjectgone value="True" />
-    <kSamplestation value="True" />
     <kSamplenobody value="True" />
     <kStudytestfast value="True" />
     <kInstantiator value="True" />

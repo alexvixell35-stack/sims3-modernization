@@ -15,7 +15,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kStudyitemback = true;  // ON by default (EA bug fix); studyitemback (docs/8502): a skeleton or a specimen put down from the pocket goes back there when the work does not begin or is reset
         [Tunable] public static bool kMelderphone = true;  // ON by default (EA bug fix); melderphone (docs/8502): the smartphone of a reset Mind Melder worker is removed
         [Tunable] public static bool kTestsubjectgone = true;  // ON by default (EA bug fix; looks every five sim-minutes, and only while the wait runs); testsubjectgone (docs/8502): the researcher stops waiting for a test subject who is not coming
-        [Tunable] public static bool kSamplestation = true;  // ON by default (EA bug fix); samplestation (docs/8502): a sample is taken to a research station that works and is free
         [Tunable] public static bool kSamplenobody = true;  // ON by default (crash guard); samplenobody (docs/8502): a DNA sample of a Sim who no longer exists is not cloned
         [Tunable] public static bool kStudytestfast = true;  // ON by default (speed only, same answer; menus are unchanged); studytestfast (docs/8502): the autonomy tests of whiteboard and brain machine ask the cheap questions first
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk

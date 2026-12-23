@@ -35,13 +35,12 @@ namespace Ts3Agent
             Dispatcher.Register("studyitemback_force", delegate (Args a) { return FscqRun(a, 2); });
             Dispatcher.Register("melderphone_force", delegate (Args a) { return FscqRun(a, 3); });
             Dispatcher.Register("testsubjectgone_force", delegate (Args a) { return FscqRun(a, 4); });
-            Dispatcher.Register("samplestation_force", delegate (Args a) { return FscqRun(a, 5); });
-            Dispatcher.Register("samplenobody_force", delegate (Args a) { return FscqRun(a, 6); });
-            Dispatcher.Register("studytestfast_force", delegate (Args a) { return FscqRun(a, 7); });
+            Dispatcher.Register("samplenobody_force", delegate (Args a) { return FscqRun(a, 5); });
+            Dispatcher.Register("studytestfast_force", delegate (Args a) { return FscqRun(a, 6); });
         }
 
-        static readonly string[] kFscqSwitch = { "helpercolor", "boardpresent", "studyitemback", "melderphone", "testsubjectgone", "samplestation", "samplenobody", "studytestfast" };
-        static readonly int[] kFscqWould = { 72060, 72063, 72066, 72069, 72072, 72075, 72078, 72081 };
+        static readonly string[] kFscqSwitch = { "helpercolor", "boardpresent", "studyitemback", "melderphone", "testsubjectgone", "samplenobody", "studytestfast" };
+        static readonly int[] kFscqWould = { 72060, 72063, 72066, 72069, 72072, 72078, 72081 };
         const BindingFlags kFscqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFscqBase;
         static bool sFscqSet;
@@ -190,12 +189,6 @@ namespace Ts3Agent
                     sFscqMade.Add(m); sFscqObject = m;
                     break;
                 }
-                case "samplestation":
-                {
-                    sFscqSims[0] = FscqPick();
-                    FscqStation(); FscqStation();
-                    break;
-                }
                 case "samplenobody":
                 {
                     sFscqSims[0] = FscqPick();
@@ -278,20 +271,6 @@ namespace Ts3Agent
                     sFscqBug = !sFscqSims[0].HasExitReason(ExitReason.CanceledByScript);
                     sFscqSims[0].ClearExitReasons();
                     sFscqWhat = "the researcher waits on for a subject who has left " + sFscqBug;
-                    break;
-                }
-                case "samplestation":
-                {
-                    IResearchStation[] all = Sims3.Gameplay.Queries.GetObjects<IResearchStation>(sFscqSims[0].LotCurrent);
-                    FscqSet(all[0].Repairable, typeof(RepairableComponent), "mBroken", true);
-                    for (int n = 1; n < all.Length; n++) FscqSet(all[n].Repairable, typeof(RepairableComponent), "mBroken", false);
-                    InteractionInstance i = FscqMake(typeof(ScientificSample.ResearchSample), FscqSample(new ScientificSample.FishSampleSubject(FishType.Goldfish)), sFscqSims[0]);
-                    sFscqSims[0].AddExitReason(ExitReason.CanceledByScript);  // the walk ends at once
-                    ((FscqBoolFn)FscqFn(typeof(FscqBoolFn), i, typeof(ScientificSample.ResearchSample), "RunFromInventory"))();
-                    sFscqSims[0].ClearExitReasons();
-                    IResearchStation got = (IResearchStation)FscqGet(i, typeof(ScientificSample.ResearchSample), "mResearchStation");
-                    sFscqBug = got == null || got.Repairable.Broken;
-                    sFscqWhat = "of " + all.Length + " stations, one broken, the Sim goes to the broken one " + sFscqBug;
                     break;
                 }
                 case "samplenobody":
