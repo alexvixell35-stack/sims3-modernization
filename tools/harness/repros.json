@@ -274630,17 +274630,6 @@
         "note": "daytime, Sims instantiated"
       },
       {
-        "cmd": "buy_object",
-        "args": {
-          "type": "WeatherStone",
-          "free": true,
-          "near": "home"
-        },
-        "waitS": 8,
-        "setup": true,
-        "note": "a Weather Stone on the home lot (class match, docs/267)"
-      },
-      {
         "cmd": "patches",
         "args": {
           "hunterstormtest": false

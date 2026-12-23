@@ -8,6 +8,7 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Alchemy;
 using Sims3.Gameplay.Objects.Environment;
 using Sims3.Gameplay.Skills;
@@ -30,7 +31,7 @@ namespace Ts3Agent
     //                          Sim as the winning actor. BROKEN = the beaten werewolf has Top Dog.
     //   dyingbite_force:       two NPCs without an occult get the werewolf bite and the vampire bite; trigger sets their death style
     //                          and removes the buff, in KillSim's order. BROKEN = both turn. The death style is cleared at once.
-    //   hunterstormtest_force: a werewolf NPC given a Pregnancy object for the test and a Weather Stone (the repro buys it);
+    //   hunterstormtest_force: a werewolf NPC given a Pregnancy object for the test and a Weather Stone (the step makes one if none stands);
     //                          trigger runs EA's SummonWeather Test. BROKEN = it passes; FIXED = refused with EA's text.
     //   gathererhunt_force:    an NPC with Gatherer (added for the test); trigger asks EA's GetIndexFromWeights with every weight
     //                          on the lowest band. BROKEN = band 0; FIXED = a higher band.
@@ -63,6 +64,7 @@ namespace Ts3Agent
         static List<Terrain.WerewolfHuntTerrain> sWwfFollowers;  // the leader hunt's own list
         static bool sWwfUndoing;
         static WeatherStone sWwfStone;
+        static bool sWwfStoneMade;
         static WeatherStone.WeatherStoneState sWwfStoneOld;
         static readonly FieldInfo sWwfStoneState = typeof(WeatherStone).GetField("mWeatherStoneState", kWwfAll);
         static string sWwfDetail;
@@ -128,7 +130,20 @@ namespace Ts3Agent
                 {
                     foreach (WeatherStone w in Sims3.Gameplay.Queries.GetObjects<WeatherStone>())
                         if (w != null && w.InWorld) { sWwfStone = w; break; }
-                    if (sWwfStone == null) { sWwfA = null; throw new McpException("hunterstormtest_force: no Weather Stone (the repro's buy_object step buys one)"); }
+                    if (sWwfStone == null)
+                    {
+                        // not in the buy catalogue: made from its shipped product key (OBJD "WeatherStone", Seasons)
+                        IGameObject g = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98B0AAuL, 0x319E4F1Du, 0x78000000u));
+                        sWwfStone = g as WeatherStone;
+                        if (sWwfStone == null) { sWwfA = null; throw new McpException("hunterstormtest_force: the Weather Stone's product made " + (g == null ? "nothing (Seasons not installed? " + Simulator.sCreateObjectError + ")" : g.GetType().Name)); }
+                        sWwfStoneMade = true;
+                        Lot home = Household.ActiveHousehold.LotHome;
+                        Vector3 at = home.GetCenterPosition(), face = Vector3.UnitZ;
+                        bool room = Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(sWwfStone, ref at, ref face);
+                        for (int i = 0; i < 4 && !room; i++) { at = home.Corners[i]; room = Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(sWwfStone, ref at, ref face); }
+                        if (!room) { sWwfStone.Destroy(); sWwfStone = null; sWwfStoneMade = false; sWwfA = null; throw new McpException("hunterstormtest_force: no free spot for the Weather Stone on the home lot"); }
+                        sWwfStone.SetPosition(at); sWwfStone.SetForward(face); sWwfStone.AddToWorld();
+                    }
                     if (sWwfStoneState == null) { sWwfA = null; throw new McpException("hunterstormtest_force: WeatherStone.mWeatherStoneState not found"); }
                     sWwfStoneOld = sWwfStone.CurrentWeatherStoneState;  // a stone just bought may still be rising
                     sWwfStoneState.SetValue(sWwfStone, WeatherStone.WeatherStoneState.ReadyForSummoning);
@@ -301,6 +316,8 @@ namespace Ts3Agent
                 sWwfFollow.LeaderComplete = true;
             }
             if (sWwfStone != null && sWwfPreg && sWwfStoneState != null) sWwfStoneState.SetValue(sWwfStone, sWwfStoneOld);
+            if (sWwfStoneMade && sWwfStone != null && !sWwfStone.HasBeenDestroyed) sWwfStone.Destroy();
+            sWwfStoneMade = false;
             if (sWwfPreg && sWwfA != null) sWwfA.SimDescription.Pregnancy = null;
             if (sWwfA != null)
             {
