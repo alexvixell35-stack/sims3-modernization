@@ -140,6 +140,7 @@ reflect_call,ReflectHandlers,Any,none (raw script call),cheat,a raw call can do 
 method_touch,ReflectHandlers,Any,none (calls a method once with an uninitialized receiver so Mono transforms it; the body throws at once),harness,,handler,none
 reflect_members,ReflectHandlers,Any,none (read),harness,,handler,none
 reflect_find_types,ReflectHandlers,Any,none (read),harness,,handler,none
+repro_buffanimstale,ReproBuffAnimStaleHandlers,Live,"none (forced repro, test set-up): OFF: NPC + selected Sim without SoCold / ImmuneToFire, queues cancelled; OFF: EA AddElement(SoCold) queues the animation, RemoveElement(SoCold) at once; the queue runs it; OFF: undo the stale trait / VFX before the ON arm (the selected Sim is reused",stress,,handler,live
 place_sim,ReproHandlers,Live,none: teleport (testingcheats / MasterController),cheat,,handler,live
 setup_sims,ReproHandlers,Live,"none: repro Sim setup (AGENTS.md): queues cancelled, teleport to the spot (teleport false: no move), motives maxed, moodlets cleared; skips only the waiting, the Sims then do the real actions",natural,,handler,live
 sim_go_home,ReproHandlers,Live,Go Home (active Sim) / autonomous for townies,natural,,handler,live
