@@ -443636,7 +443636,7 @@
     "bug": "open question, no fix: does everybody get out of a group outing of three when it is broken off",
     "fix": "none: a measurement only",
     "save": "Baseline-BP-Spring",
-    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. A Sim who gets a role, goes to work or vanishes during a case makes it 'setup:'.",
     "expect": "one line per case: 'groupexit <activity> <break>: OK' or 'STUCK: <what>'",
     "switches": [],
     "steps": [
@@ -443677,7 +443677,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "note": "a group outing of three: one Sim's order is canceled",
+        "note": "a group outing of three: one Sim's order of the activity is canceled",
         "until": {
           "cmd": "groupexit_check",
           "args": {
@@ -443701,7 +443701,44 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "group",
+          "brk": "leavegroup"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a group outing of three: Leave Group or End Date is given",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 290
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -443738,7 +443775,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -443775,7 +443812,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -443812,7 +443849,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -443851,7 +443888,7 @@
     "bug": "open question, no fix: does everybody get out of a date when it is broken off",
     "fix": "none: a measurement only",
     "save": "Baseline-BP-Spring",
-    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. A Sim who gets a role, goes to work or vanishes during a case makes it 'setup:'.",
     "expect": "one line per case: 'groupexit <activity> <break>: OK' or 'STUCK: <what>'",
     "switches": [],
     "steps": [
@@ -443892,7 +443929,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "note": "a date: one Sim's order is canceled",
+        "note": "a date: one Sim's order of the activity is canceled",
         "until": {
           "cmd": "groupexit_check",
           "args": {
@@ -443916,7 +443953,44 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "date",
+          "brk": "leavegroup"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a date: Leave Group or End Date is given",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 290
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -443953,7 +444027,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -443990,7 +444064,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444027,7 +444101,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444066,7 +444140,7 @@
     "bug": "open question, no fix: does everybody get out of a foosball game of three when it is broken off",
     "fix": "none: a measurement only",
     "save": "Baseline-BP-Spring",
-    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. A Sim who gets a role, goes to work or vanishes during a case makes it 'setup:'.",
     "expect": "one line per case: 'groupexit <activity> <break>: OK' or 'STUCK: <what>'",
     "switches": [],
     "steps": [
@@ -444107,7 +444181,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "note": "a foosball game of three: one Sim's order is canceled",
+        "note": "a foosball game of three: one Sim's order of the activity is canceled",
         "until": {
           "cmd": "groupexit_check",
           "args": {
@@ -444131,7 +444205,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444168,7 +444242,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444205,7 +444279,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444242,7 +444316,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444279,7 +444353,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444318,7 +444392,7 @@
     "bug": "open question, no fix: does everybody get out of a chat of two when it is broken off",
     "fix": "none: a measurement only",
     "save": "Baseline-BP-Spring",
-    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. A Sim who gets a role, goes to work or vanishes during a case makes it 'setup:'.",
     "expect": "one line per case: 'groupexit <activity> <break>: OK' or 'STUCK: <what>'",
     "switches": [],
     "steps": [
@@ -444359,7 +444433,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "note": "a chat of two: one Sim's order is canceled",
+        "note": "a chat of two: one Sim's order of the activity is canceled",
         "until": {
           "cmd": "groupexit_check",
           "args": {
@@ -444383,7 +444457,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444420,7 +444494,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444457,7 +444531,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444494,7 +444568,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444533,7 +444607,7 @@
     "bug": "open question, no fix: does everybody get out of a pool game of three when it is broken off",
     "fix": "none: a measurement only",
     "save": "Baseline-BP-Spring",
-    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. A Sim who gets a role, goes to work or vanishes during a case makes it 'setup:'.",
     "expect": "one line per case: 'groupexit <activity> <break>: OK' or 'STUCK: <what>'",
     "switches": [],
     "steps": [
@@ -444574,7 +444648,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "note": "a pool game of three: one Sim's order is canceled",
+        "note": "a pool game of three: one Sim's order of the activity is canceled",
         "until": {
           "cmd": "groupexit_check",
           "args": {
@@ -444598,7 +444672,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444635,7 +444709,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444672,7 +444746,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444709,7 +444783,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444746,7 +444820,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444785,7 +444859,7 @@
     "bug": "open question, no fix: does everybody get out of three in a hot tub when it is broken off",
     "fix": "none: a measurement only",
     "save": "Baseline-BP-Spring",
-    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. A Sim who gets a role, goes to work or vanishes during a case makes it 'setup:'.",
     "expect": "one line per case: 'groupexit <activity> <break>: OK' or 'STUCK: <what>'",
     "switches": [],
     "steps": [
@@ -444826,7 +444900,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "note": "three in a hot tub: one Sim's order is canceled",
+        "note": "three in a hot tub: one Sim's order of the activity is canceled",
         "until": {
           "cmd": "groupexit_check",
           "args": {
@@ -444850,7 +444924,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444887,7 +444961,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444924,7 +444998,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444961,7 +445035,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -444998,7 +445072,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445037,7 +445111,7 @@
     "bug": "open question, no fix: does everybody get out of a house party with two guests when it is broken off",
     "fix": "none: a measurement only",
     "save": "Baseline-BP-Spring",
-    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. A Sim who gets a role, goes to work or vanishes during a case makes it 'setup:'.",
     "expect": "one line per case: 'groupexit <activity> <break>: OK' or 'STUCK: <what>'",
     "switches": [],
     "steps": [
@@ -445102,7 +445176,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445139,7 +445213,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445176,7 +445250,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445215,7 +445289,7 @@
     "bug": "open question, no fix: does everybody get out of a water balloon fight of three when it is broken off",
     "fix": "none: a measurement only",
     "save": "Baseline-BP-Spring",
-    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. A Sim who gets a role, goes to work or vanishes during a case makes it 'setup:'.",
     "expect": "one line per case: 'groupexit <activity> <break>: OK' or 'STUCK: <what>'",
     "switches": [],
     "steps": [
@@ -445256,7 +445330,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "note": "a water balloon fight of three: one Sim's order is canceled",
+        "note": "a water balloon fight of three: one Sim's order of the activity is canceled",
         "until": {
           "cmd": "groupexit_check",
           "args": {
@@ -445280,7 +445354,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445317,7 +445391,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445354,7 +445428,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445391,7 +445465,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445430,7 +445504,7 @@
     "bug": "open question, no fix: does everybody get out of two dancing together when it is broken off",
     "fix": "none: a measurement only",
     "save": "Baseline-BP-Spring",
-    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. A Sim who gets a role, goes to work or vanishes during a case makes it 'setup:'.",
     "expect": "one line per case: 'groupexit <activity> <break>: OK' or 'STUCK: <what>'",
     "switches": [],
     "steps": [
@@ -445471,7 +445545,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "note": "two dancing together: one Sim's order is canceled",
+        "note": "two dancing together: one Sim's order of the activity is canceled",
         "until": {
           "cmd": "groupexit_check",
           "args": {
@@ -445495,7 +445569,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445532,7 +445606,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445569,7 +445643,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445606,7 +445680,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445643,7 +445717,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445682,7 +445756,7 @@
     "bug": "open question, no fix: does everybody get out of three around a fire pit when it is broken off",
     "fix": "none: a measurement only",
     "save": "Baseline-BP-Spring",
-    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. A Sim who gets a role, goes to work or vanishes during a case makes it 'setup:'.",
     "expect": "one line per case: 'groupexit <activity> <break>: OK' or 'STUCK: <what>'",
     "switches": [],
     "steps": [
@@ -445723,7 +445797,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "note": "three around a fire pit: one Sim's order is canceled",
+        "note": "three around a fire pit: one Sim's order of the activity is canceled",
         "until": {
           "cmd": "groupexit_check",
           "args": {
@@ -445747,7 +445821,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445784,7 +445858,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445821,7 +445895,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445858,7 +445932,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445895,7 +445969,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -445934,7 +446008,7 @@
     "bug": "open question, no fix: does everybody get out of a jam session of two when it is broken off",
     "fix": "none: a measurement only",
     "save": "Baseline-BP-Spring",
-    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. A Sim who gets a role, goes to work or vanishes during a case makes it 'setup:'.",
     "expect": "one line per case: 'groupexit <activity> <break>: OK' or 'STUCK: <what>'",
     "switches": [],
     "steps": [
@@ -445975,7 +446049,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "note": "a jam session of two: one Sim's order is canceled",
+        "note": "a jam session of two: one Sim's order of the activity is canceled",
         "until": {
           "cmd": "groupexit_check",
           "args": {
@@ -445999,7 +446073,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -446036,7 +446110,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -446073,7 +446147,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -446110,7 +446184,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },
@@ -446147,7 +446221,7 @@
         },
         "timeoutS": 60,
         "soft": true,
-        "max": 1800,
+        "max": 9000,
         "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
         "note": "the line of this case"
       },

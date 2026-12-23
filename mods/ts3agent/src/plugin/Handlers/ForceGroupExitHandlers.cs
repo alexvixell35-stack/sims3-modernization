@@ -27,6 +27,7 @@ namespace Ts3Agent
 {
     // groupexit_check: a measurement, no fix. Free NPCs begin a group activity by EA's own orders, it is broken one way, and up to
     // 60 Sim minutes later everybody who was in it is looked at. A line "groupexit <activity> <break>: OK|STUCK|setup: ..." per case.
+    // "setup" = no verdict: the activity did not run with everybody on the lot, or a test Sim got a role, went to work or vanished.
     // STUCK is a lead to read EA's code for, not proof of a bug. Roles instead of names: A = host, leader or first player.
     // {op: start, activity, brk} starts a task and answers at once; {op: status} says done; {op: read} gives the line; {op: undo} stops and tidies up.
     public static partial class Handlers
@@ -34,10 +35,10 @@ namespace Ts3Agent
         static void RegisterForceGroupExit() { Dispatcher.Register("groupexit_check", FgexCheck); }
 
         const BindingFlags kFgexAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        const float kFgexSetupMin = 60f, kFgexWatchMin = 60f, kFgexLookMin = 5f, kFgexOrderMin = 10f;  // Sim minutes; 60 and 10 are the task's, the others our own
+        const float kFgexSetupMin = 60f, kFgexWatchMin = 60f, kFgexLookMin = 5f, kFgexOrderMin = 10f, kFgexWorkH = 12f;  // Sim minutes; 60 and 10 are the task's, the others our own
         const int kFgexCaseMs = 270000;  // real time of one case without its tidying up
         static readonly string[] kFgexActs = { "group", "date", "foosball", "pool", "hottub", "dance", "firepit", "jam", "waterfight", "party", "chat" };
-        static readonly string[] kFgexBreaks = { "cancel", "reset", "leave", "remove", "leader" };
+        static readonly string[] kFgexBreaks = { "cancel", "leavegroup", "reset", "leave", "remove", "leader" };
 
         // One case; everything it changes is in here, so tidying up needs nothing else.
         class FgexRun
@@ -56,7 +57,19 @@ namespace Ts3Agent
             public InteractionInstance[] Then;  // what each did when it was broken
             public GameObject[] Hand;
             public Situation Sit;
+            public string How = "";              // what the break was, in words
+            public InteractionInstance Cut, Home;  // the canceled order; the order to go home (or out)
+            public bool HomeRan;
+            public readonly List<FgexOrder> Orders = new List<FgexOrder>();
+            public readonly List<string> Log = new List<string>();  // orders that ended by themselves, Sims put back on the lot
+            public readonly List<SimDescription> Desc = new List<SimDescription>();
+            public readonly List<FgexStep> Steps = new List<FgexStep>();
+            public int Walkers, PutBack;
+            public string Role(int i) { return ((char)('A' + i)).ToString(); }
         }
+        class FgexOrder { public Sim Who; public InteractionDefinition Def; public IGameObject Target; public InteractionInstance Now; public int Times; }
+        // What the last look saw of a Sim, to tell one who walks on from one who hangs.
+        class FgexStep { public string Last = "never seen"; public InteractionInstance Cur; public Vector3 Goal, At; public float Dist; public bool Nearer; }
         class FgexSetup : Exception { public FgexSetup(string m) : base(m) { } }
         static FgexRun sFgexNow;
         static readonly List<ulong> sFgexUsed = new List<ulong>();
@@ -110,16 +123,28 @@ namespace Ts3Agent
         {
             FgexBegin(r);
             r.Stage = "waiting for the activity";
-            DateAndTime t0 = SimClock.CurrentTime();
-            while (!FgexRuns(r))
+            DateAndTime t0 = SimClock.CurrentTime(), since = t0;
+            bool ran = false;
+            for (;;)  // it has to run for a whole Sim minute with everybody on the lot
             {
-                if (SimClock.ElapsedTime(TimeUnit.Minutes, t0) > kFgexSetupMin) throw new FgexSetup("the activity did not begin; " + FgexAll(r));
+                bool runs = FgexRuns(r);
+                if (runs && !ran) since = SimClock.CurrentTime();
+                ran = runs;
+                if (runs && SimClock.ElapsedTime(TimeUnit.Minutes, since) >= 1f) break;
+                if (SimClock.ElapsedTime(TimeUnit.Minutes, t0) > kFgexSetupMin) throw new FgexSetup("the activity did not run with everybody on the lot; " + FgexAll(r, true));
+                if (!runs) FgexKeep(r);
                 FgexPause(r);
+            }
+            foreach (Sim s in r.Sims)
+            {
+                string busy = FgexBusy(s);
+                if (busy != null) throw new FgexSetup(FgexRole(r, s) + " " + busy + " before the break");
+                s.Motives.MaxEverything();
             }
             FgexBreak(r);
             r.Stage = "watching";
             t0 = SimClock.CurrentTime();
-            List<string> last = null, now = null;
+            Dictionary<string, string> last = null, now = null;
             float next = kFgexLookMin, past = 0f;
             while (past < kFgexWatchMin)
             {
@@ -129,14 +154,38 @@ namespace Ts3Agent
                 next = past + kFgexLookMin;
                 last = now;
                 now = FgexLook(r);
-                if (past >= 15f && last != null && last.Count == 0 && now.Count == 0) break;  // twice clean: nothing left to wait for
+                if (past >= 15f && last != null && last.Count == 0 && now.Count == 0 && r.Walkers == 0) break;  // twice clean: nothing left to wait for
             }
             List<string> bad = new List<string>();
-            if (now != null && last != null) foreach (string s in now) if (last.Contains(s)) bad.Add(s);  // only what lasts from one look to the next
-            string state = FgexAll(r);
+            if (now != null && last != null) foreach (KeyValuePair<string, string> k in now) if (last.ContainsKey(k.Key)) bad.Add(k.Value);  // only what lasts from one look to the next
+            string state = FgexAll(r, bad.Count > 0);
             r.Stage = "a new order for each";
-            FgexOrders(r, bad);
-            return (bad.Count == 0 ? "OK" : "STUCK: " + string.Join("; ", bad.ToArray())) + " | after " + (int)past + " Sim minutes: " + state + (bad.Count == 0 ? "" : " (a lead, not proof)");
+            int before = bad.Count;
+            try { FgexOrders(r, bad); }
+            catch (FgexSetup e) { state += "; the test with a new order was not finished: " + e.Message; }
+            if (before == 0 && bad.Count > 0) state += "; after the new order: " + FgexAll(r, true);
+            return (bad.Count == 0 ? "OK" : "STUCK: " + string.Join("; ", bad.ToArray())) + " | " + r.How + " | after " + (int)past + " Sim minutes: " + state + FgexLog(r) + (bad.Count == 0 ? "" : " (a lead, not proof)");
+        }
+
+        static string FgexLog(FgexRun r) { return r.Log.Count == 0 ? "" : "; before the break: " + string.Join(", ", r.Log.ToArray()); }
+
+        // Before the break only: an order that ended by itself is given again, a Sim who stands idle off the lot is put back.
+        static void FgexKeep(FgexRun r)
+        {
+            foreach (FgexOrder o in r.Orders)
+            {
+                if (FgexIn(r, o.Who) || o.Who.InteractionQueue.HasInteraction(o.Now) || o.Who.InteractionQueue.Count > 0) continue;
+                r.Log.Add(FgexRole(r, o.Who) + "'s order " + FgexName(o.Now) + " ended by itself (canceled " + o.Now.CancelledReason + ", exit " + o.Who.ExitReason + ")");
+                if (++o.Times >= 3) throw new FgexSetup("the activity did not begin, an order ended by itself three times; " + FgexAll(r, true) + FgexLog(r));
+                o.Now = FgexAdd(r, o.Who, o.Def, o.Target);
+            }
+            foreach (Sim s in r.Sims)
+                if (s.LotCurrent != r.Place && s.CurrentInteraction == null && r.PutBack < 6)
+                {
+                    r.PutBack++;
+                    r.Log.Add(FgexRole(r, s) + " stood off the lot and was put back");
+                    FgexPut(r, s, r.Place.GetCenterPosition());
+                }
         }
 
         // One short wait; ends the case when it was stopped or took too long in real time.
@@ -144,7 +193,43 @@ namespace Ts3Agent
         {
             Simulator.Sleep(10u);
             if (r.Stop) throw new FgexSetup("stopped during " + r.Stage);
-            if (System.Environment.TickCount - r.Start > kFgexCaseMs) throw new FgexSetup("the time limit of the case came during " + r.Stage + "; " + FgexAll(r));
+            if (System.Environment.TickCount - r.Start > kFgexCaseMs) throw new FgexSetup("the time limit of the case came during " + r.Stage + "; " + FgexAll(r, true) + FgexLog(r));
+            FgexGuard(r);
+        }
+
+        // Something from outside that takes a test Sim away ends the case without a verdict.
+        static void FgexGuard(FgexRun r)
+        {
+            for (int i = 0; i < r.Sims.Count; i++)
+            {
+                Sim s = r.Sims[i];
+                if (!FgexOk(s))
+                {
+                    if (s == r.Left && (r.Brk == "leave" || r.Brk == "leader")) continue;  // he was sent away
+                    Sim body = r.Desc[i] == null ? null : r.Desc[i].CreatedSim;
+                    throw new FgexSetup(FgexRole(r, s) + " vanished during " + r.Stage + " (" + (s == null ? "null" : s.HasBeenDestroyed ? "destroyed" : "without a description") + "), last seen: " + r.Steps[i].Last + "; his person " + (r.Desc[i] == null || !r.Desc[i].IsValidDescription ? "is gone too" : body != null && body != s ? "has a new body" : "lives on without a body") + (r.How.Length == 0 ? "" : "; " + r.How));
+                }
+                InteractionInstance cur = s.CurrentInteraction;
+                r.Steps[i].Last = "order " + FgexName(cur) + (s.LotCurrent == r.Place ? " on the lot" : " off the lot");
+                if (s.SimDescription.AssignedRole != null) throw new FgexSetup(FgexRole(r, s) + " was given the role " + s.SimDescription.AssignedRole.Type + " during " + r.Stage);
+                if (cur is Sims3.Gameplay.Careers.ICountsAsWorking) throw new FgexSetup(FgexRole(r, s) + " went to work during " + r.Stage);
+            }
+            if (r.Left == null || !FgexOk(r.Left) || (r.Brk != "leave" && r.Brk != "leader")) return;
+            if (r.Home == null)
+                foreach (InteractionInstance i in r.Left.InteractionQueue.InteractionList)
+                    if (i is GoHome || i is Sim.GoToVirtualHome || i is GoToCommunityLot) { r.Home = i; break; }
+            if (r.Home != null && r.Left.CurrentInteraction == r.Home) r.HomeRan = true;
+        }
+
+        // Where the order to go home is: waiting, running, done or lost.
+        static string FgexHome(FgexRun r)
+        {
+            if (r.Home == null) return "no go-home order was seen in his queue";
+            string n = "go-home order " + FgexName(r.Home);
+            if (r.Left.CurrentInteraction == r.Home) return n + " runs";
+            int at = 0;
+            foreach (InteractionInstance i in r.Left.InteractionQueue.InteractionList) { if (i == r.Home) return n + " waits as number " + (at + 1) + " behind " + FgexName(r.Left.CurrentInteraction); at++; }
+            return n + (r.HomeRan ? " ran and ended" : " is gone from the queue and was never seen running") + " (canceled " + r.Home.CancelledReason + ")";
         }
 
         static bool FgexOk(Sim s) { return s != null && !s.HasBeenDestroyed && s.SimDescription != null; }
@@ -158,49 +243,152 @@ namespace Ts3Agent
 
         static string FgexRole(FgexRun r, Sim s) { int i = r.Sims.IndexOf(s); return i < 0 ? "another Sim" : ((char)('A' + i)) + (s == r.Left ? " (the one who broke it)" : ""); }
 
-        static string FgexAll(FgexRun r)
+        static string FgexAll(FgexRun r, bool full)
         {
             string t = "";
-            foreach (Sim s in r.Sims)
-                t += (t.Length == 0 ? "" : ", ") + FgexRole(r, s) + " " + (!FgexOk(s) ? "gone" : "order " + FgexName(s.CurrentInteraction) + " posture " + FgexName(s.Posture) + (r.Place != null && s.LotCurrent != r.Place ? " off the lot" : ""));
+            for (int i = 0; i < r.Sims.Count; i++) t += (i == 0 ? "" : ", ") + FgexTell(r, i, full);
             return t;
         }
 
-        static bool FgexFree(Sim s, bool homeless)
+        static string FgexTell(FgexRun r, int i, bool full)
         {
-            return FgexOk(s) && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsVampire && !s.SimDescription.IsGhost
-                && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsFrankenstein && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null
-                && s.Household != null && !s.Household.IsServiceNpcHousehold && (homeless || s.LotHome != null) && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Parent == null && !(s.CurrentInteraction is Sims3.Gameplay.Careers.ICountsAsWorking)
-                && s.GetSituationOfType<GroupingSituation>() == null && !Party.IsInvolvedInAnyTypeOfParty(s) && !s.HasTrait(TraitNames.Hydrophobic) && !s.HasTrait(TraitNames.Loner);
+            Sim s = r.Sims[i];
+            if (!FgexOk(s)) return FgexRole(r, s) + " gone";
+            string t = FgexRole(r, s) + " order " + FgexName(s.CurrentInteraction) + " posture " + FgexName(s.Posture) + (r.Place != null && s.LotCurrent != r.Place ? " off the lot" : "");
+            FgexStep st = r.Steps[i];
+            if (s.IsRouting || st.Nearer) t += " walking, " + (int)st.Dist + " m to go at the last look" + (st.Nearer ? " and getting nearer" : "");
+            bool away = s == r.Left && (r.Brk == "leave" || r.Brk == "leader");
+            if (!full) return t + (away ? " (" + FgexHome(r) + ")" : "");
+            string q = "";
+            foreach (InteractionInstance k in s.InteractionQueue.InteractionList)
+                q += (q.Length == 0 ? "" : " > ") + FgexName(k) + " " + k.GetPriority().Level + (k.CancelledReason == ExitReason.None ? "" : " canceled " + k.CancelledReason);
+            t += " {queue: " + (q.Length == 0 ? "empty" : q) + "; exit " + s.ExitReason;
+            if (away) t += "; " + FgexHome(r);
+            if (s.SimDescription.AssignedRole != null) t += "; role " + s.SimDescription.AssignedRole.Type + (s.SimDescription.HasActiveRole ? " active" : "");
+            List<CommodityKind> cold = FgexCold(r, i);
+            if (cold.Count > 0) t += "; frozen needs " + FgexKinds(cold) + ", held by " + (FgexHolder(s, cold) ?? "nobody found; " + FgexAround(s));
+            return t + "}";
         }
 
-        // Free NPCs of different households with a home, those not used by an earlier case first.
+        // Needs that do not fall now and did before the case.
+        static List<CommodityKind> FgexCold(FgexRun r, int i)
+        {
+            List<CommodityKind> l = new List<CommodityKind>();
+            if (i < r.Froze.Count) foreach (Motive m in r.Sims[i].Motives.AllMotives) if (!m.HasDecay && !r.Froze[i].ContainsKey(m.Commodity)) l.Add(m.Commodity);
+            return l;
+        }
+
+        static string FgexKinds(List<CommodityKind> l) { string t = ""; foreach (CommodityKind k in l) t += (t.Length == 0 ? "" : ",") + k; return t; }
+
+        // Who rightly holds these needs still, from the places in EA's code that freeze them; null = nobody known.
+        static string FgexHolder(Sim s, List<CommodityKind> cold)
+        {
+            if (s.SimDescription.HasActiveRole) return "the role " + s.SimDescription.AssignedRole.Type;
+            InteractionInstance cur = s.CurrentInteraction;
+            bool one = cold.Count == 1;
+            if (one && cold[0] == CommodityKind.Fun && (cur is SocialInteractionA || cur is SocialInteractionB)) return "his order " + FgexName(cur);
+            if (one && cold[0] == CommodityKind.Hygiene && FgexName(s.Posture).IndexOf("Swimming") >= 0) return "the posture " + FgexName(s.Posture);
+            if (cur != null && cur.Target is RabbitHole) return "his order " + FgexName(cur) + " in a building";
+            foreach (BuffInstance b in s.BuffManager.Buffs)
+            {
+                string n = b.Guid.ToString();
+                if (n == "FrozenSolid" || n == "HeartOfGold" || (n == "Stuffed" && one && cold[0] == CommodityKind.Hunger)) return "the moodlet " + n;
+            }
+            return null;
+        }
+
+        static string FgexAround(Sim s)
+        {
+            string t = "";
+            foreach (BuffInstance b in s.BuffManager.Buffs) t += (t.Length == 0 ? "moodlets " : ",") + b.Guid;
+            string u = "";
+            foreach (Situation x in s.Autonomy.SituationComponent.Situations) u += (u.Length == 0 ? " situations " : ",") + FgexName(x);
+            return t + u;
+        }
+
+        // Job, role or school that can call him away during the case; null = none.
+        static string FgexBusy(Sim s)
+        {
+            SimDescription d = s.SimDescription;
+            if (d.AssignedRole != null) return "has a role";
+            if (d.CareerManager != null && d.CareerManager.School != null) return "goes to school";
+            Sims3.Gameplay.Careers.Occupation job = d.Occupation;
+            if (job == null) return null;
+            if (d.OccupationAsAcademicCareer != null) return "goes to university";
+            if (job.IsAtWork || job.HoursUntilWork <= kFgexWorkH) return "works within " + (int)kFgexWorkH + " hours";
+            return null;
+        }
+
+        // Null = he can be taken; "" = never a candidate; otherwise what keeps him busy.
+        static string FgexNot(Sim s)
+        {
+            if (!(FgexOk(s) && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsVampire && !s.SimDescription.IsGhost
+                && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsFrankenstein && !s.SimDescription.IsImaginaryFriend && s.Service == null
+                && s.Household != null && !s.Household.IsServiceNpcHousehold && s.LotHome != null && !s.HasTrait(TraitNames.Hydrophobic) && !s.HasTrait(TraitNames.Loner))) return "";
+            string busy = FgexBusy(s);
+            if (busy != null) return busy;
+            if (s.LotCurrent == null || s.LotCurrent.IsWorldLot || s.Parent != null) return "on the way";
+            if (s.IsSleeping) return "asleep";
+            if (s.CurrentInteraction is GoInsideAtStart) return "goes inside at the start";
+            if (s.CurrentInteraction is Sims3.Gameplay.Careers.ICountsAsWorking) return "at work";
+            if (s.GetSituationOfType<GroupingSituation>() != null || Party.IsInvolvedInAnyTypeOfParty(s)) return "in a group or party";
+            return null;
+        }
+
+        // Free NPCs of different households with a home. First those not used before who have a job later on (EA gives roles only to
+        // the jobless) and are at home, then the others.
         static void FgexPick(FgexRun r, int n)
         {
-            for (int turn = 0; turn < 2 && r.Sims.Count < n; turn++)
+            Dictionary<string, int> no = new Dictionary<string, int>();
+            for (int turn = 0; turn < 4 && r.Sims.Count < n; turn++)
             {
-                if (turn == 1) sFgexUsed.Clear();
+                if (turn == 3) sFgexUsed.Clear();
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
                     if (r.Sims.Count >= n) break;
-                    if (!FgexFree(s, false) || sFgexUsed.Contains(s.SimDescription.SimDescriptionId)) continue;
+                    string why = FgexNot(s);
+                    if (turn == 0 && !string.IsNullOrEmpty(why)) no[why] = (no.ContainsKey(why) ? no[why] : 0) + 1;
+                    if (why != null || sFgexUsed.Contains(s.SimDescription.SimDescriptionId)) continue;
+                    if ((turn == 0 && s.SimDescription.Occupation == null) || (turn < 2 && s.LotCurrent != s.LotHome)) continue;
                     bool same = false;
                     foreach (Sim o in r.Sims) if (o.Household == s.Household) same = true;
                     if (same) continue;
-                    r.Sims.Add(s);
+                    r.Desc.Add(s.SimDescription);
+                    r.Steps.Add(new FgexStep());
                     r.From.Add(s.Position);
                     r.Held.Add(true);
+                    r.Sims.Add(s);
                     s.Autonomy.IncrementAutonomyDisabled();
                     sFgexUsed.Add(s.SimDescription.SimDescriptionId);
                 }
             }
-            if (r.Sims.Count < n) throw new FgexSetup("only " + r.Sims.Count + " of " + n + " free NPCs with a home in town");
+            if (r.Sims.Count >= n) return;
+            string t = "";
+            foreach (KeyValuePair<string, int> k in no) t += (t.Length == 0 ? "" : ", ") + k.Value + " " + k.Key;
+            throw new FgexSetup("only " + r.Sims.Count + " of " + n + " free NPCs with a home in town; refused: " + (t.Length == 0 ? "none" : t));
         }
 
-        static void FgexPut(GameObject g, Vector3 near)
+        // Always on the lot of the case: the spot asked for, then others spread over the lot.
+        static void FgexPut(FgexRun r, GameObject g, Vector3 near)
         {
-            World.FindGoodLocationParams at = new World.FindGoodLocationParams(near);
-            if (!GlobalFunctions.PlaceAtGoodLocation(g, at, false)) throw new FgexSetup("no room for " + FgexName(g));
+            Vector3 mid = r.Place.GetCenterPosition();
+            for (int i = -1; i < 13; i++)
+            {
+                Vector3 from = near;
+                if (i >= 0)
+                {
+                    Vector3 c = r.Place.Corners[i % 4];
+                    float part = i < 4 ? 0.3f : i < 8 ? 0.6f : 0.85f;
+                    from = i == 12 ? mid : new Vector3(mid.x + (c.x - mid.x) * part, 0f, mid.z + (c.z - mid.z) * part);
+                    from.y = World.GetTerrainHeight(from.x, from.z);
+                }
+                Vector3 at, to;
+                if (!World.FindGoodLocation(g.ObjectId, new World.FindGoodLocationParams(from), out at, out to) || LotManager.GetLotAtPoint(at) != r.Place) continue;
+                g.SetPosition(at);
+                g.SetForward(to);
+                return;
+            }
+            throw new FgexSetup("no room on the lot for " + FgexName(g));
         }
 
         // A real one from the catalogue (it needs its slots), on the lot of the case.
@@ -215,7 +403,8 @@ namespace Ts3Agent
                     if (o == null) continue;
                     if (!(o is T)) { o.Destroy(); continue; }
                     r.Things.Add(o);
-                    FgexPut(o, near);
+                    FgexPut(r, o, near);
+                    if (o.LotCurrent != r.Place) { FgexPause(r); if (o.LotCurrent != r.Place) throw new FgexSetup(FgexName(o) + " does not stand on the lot"); }
                     return (T)o;
                 }
             throw new FgexSetup("no " + typeof(T).Name + " in the catalogue (pack missing?)");
@@ -249,11 +438,30 @@ namespace Ts3Agent
             throw new FgexSetup(t.Name + "." + path[0] + " has no definition");
         }
 
-        static InteractionInstance FgexGive(FgexRun r, Sim s, InteractionDefinition d, IGameObject target)
+        static InteractionInstance FgexAdd(FgexRun r, Sim s, InteractionDefinition d, IGameObject target)
         {
             InteractionInstance i = d.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             if (i == null || !s.InteractionQueue.Add(i)) throw new FgexSetup(FgexRole(r, s) + " did not take the order " + FgexName(i));
             return i;
+        }
+
+        // An order that begins the activity; FgexKeep gives it again when it ends too early.
+        static void FgexGive(FgexRun r, Sim s, InteractionDefinition d, IGameObject target)
+        {
+            FgexOrder o = new FgexOrder();
+            o.Who = s; o.Def = d; o.Target = target;
+            o.Now = FgexAdd(r, s, d, target);
+            r.Orders.Add(o);
+        }
+
+        // EA's own reason to refuse a group; it looks at the one who is asked (b) for work and energy.
+        static string FgexRefusal(Sim a, Sim b)
+        {
+            MethodInfo m = typeof(GroupingSituation).GetMethod("GetSoftRejectReasons", kFgexAll);
+            string t = "soft reason " + (m == null ? "not readable" : "" + m.Invoke(null, new object[] { a, b })) + ", hard refusal (enemies) " + GroupingSituation.ShouldHardReject(a, b);
+            foreach (Sim s in new Sim[] { a, b })
+                t += (s == a ? ", asker" : ", asked") + " role " + (s.SimDescription.AssignedRole == null ? "none" : "" + s.SimDescription.AssignedRole.Type) + " hours to work " + (s.Occupation == null ? "no job" : "" + (int)s.Occupation.HoursUntilWork) + " energy " + (int)s.Motives.GetValue(CommodityKind.Energy);
+            return t;
         }
 
         static void FgexLike(Sim a, Sim b)
@@ -266,6 +474,7 @@ namespace Ts3Agent
         static void FgexBegin(FgexRun r)
         {
             bool party = r.Act == "party", two = r.Act == "date" || r.Act == "dance" || r.Act == "chat" || r.Act == "jam";
+            if (r.Brk == "leavegroup" && r.Act != "group" && r.Act != "date") throw new FgexSetup("there is no group to leave");
             if (r.Brk == "remove" && (r.Act == "group" || r.Act == "date" || r.Act == "party" || r.Act == "chat" || r.Act == "waterfight")) throw new FgexSetup("this activity has no object that can be sold");
             FgexPick(r, two ? 2 : 3);
             r.Place = party ? r.Sims[0].LotHome : FgexLot();
@@ -282,7 +491,7 @@ namespace Ts3Agent
             foreach (Sim s in r.Sims)
             {
                 if (!FgexOk(s)) throw new FgexSetup("a test Sim was removed while he was made ready");
-                FgexPut(s, mid);
+                FgexPut(r, s, mid);
                 s.Motives.MaxEverything();
                 Dictionary<CommodityKind, bool> f = new Dictionary<CommodityKind, bool>();
                 foreach (Motive m in s.Motives.AllMotives) if (!m.HasDecay) f[m.Commodity] = true;
@@ -291,7 +500,7 @@ namespace Ts3Agent
                 if (party) s.GreetSimOnLot(r.Place);
             }
             for (int i = 0; i < r.Sims.Count; i++) for (int k = i + 1; k < r.Sims.Count; k++) FgexLike(r.Sims[i], r.Sims[k]);
-            FgexPause(r);
+            for (int k = 0; k < 3; k++) FgexPause(r);
             Sim a = r.Sims[0], b = r.Sims[1];
             switch (r.Act)
             {
@@ -299,8 +508,8 @@ namespace Ts3Agent
                 case "date":
                     r.Need = 2;
                     GroupingSituation g = GroupingSituation.StartGroupingSituation(a, b, r.Act == "date");
-                    if (g == null) throw new FgexSetup("EA refuses the group");
-                    if (r.Sims.Count > 2) GroupingSituation.StartGroupingSituation(a, r.Sims[2], false);
+                    if (g == null) throw new FgexSetup("EA refuses the group: " + FgexRefusal(a, b));
+                    if (r.Sims.Count > 2 && GroupingSituation.StartGroupingSituation(a, r.Sims[2], false) == null) throw new FgexSetup("EA refuses the third Sim in the group: " + FgexRefusal(a, r.Sims[2]));
                     r.Sit = g;
                     break;
                 case "foosball":
@@ -324,7 +533,7 @@ namespace Ts3Agent
                 case "firepit":
                     FirePit pit = FgexBuy<FirePit>(r, mid, "firepit");
                     foreach (Sim s in r.Sims) FgexGive(r, s, FgexDef(typeof(FirePit), "CreateChairAndSit"), pit);
-                    FgexGive(r, a, FirePit.LightFirePit.Singleton, pit);
+                    FgexAdd(r, a, FirePit.LightFirePit.Singleton, pit);  // ends by itself
                     break;
                 case "jam":
                     Drums drums = FgexBuy<Drums>(r, mid, "drum");
@@ -384,7 +593,7 @@ namespace Ts3Agent
 
         static bool FgexRuns(FgexRun r)
         {
-            foreach (Sim s in r.Sims) if (!FgexIn(r, s)) return false;
+            foreach (Sim s in r.Sims) if (!FgexIn(r, s) || s.LotCurrent != r.Place) return false;
             if (r.Act == "dance" || r.Act == "chat") return r.Sims[0].SynchronizationLevel >= Sim.SyncLevel.Routed && r.Sims[1].SynchronizationLevel >= Sim.SyncLevel.Routed;  // no longer on the way to each other
             HouseParty p = r.Sit as HouseParty;
             return p == null || p.Child is HouseParty.Happening;
@@ -407,8 +616,47 @@ namespace Ts3Agent
             return false;
         }
 
+        // The order of the activity itself that he runs now, never another one.
+        static InteractionInstance FgexOwn(FgexRun r, Sim s)
+        {
+            InteractionInstance i = s.CurrentInteraction;
+            if (i == null) return null;
+            if (r.Act == "chat" || r.Act == "dance") return FgexLinked(r.Sims[0], r.Sims[1]) ? i : null;
+            GameObject aim = i.Target as GameObject;
+            foreach (GameObject o in r.Things) if (aim != null && (aim == o || aim.Parent == o)) return i;
+            return null;
+        }
+
+        // The group's own order: the leader walks across the lot and the other gets EA's Follow Leader.
+        static InteractionInstance FgexFollow(FgexRun r, Sim lead, Sim one)
+        {
+            r.Stage = "waiting for Follow Leader";
+            Vector3 mid = r.Place.GetCenterPosition(), best = lead.Position;
+            for (int k = 0; k < 4; k++)
+            {
+                Vector3 c = r.Place.Corners[k], at = new Vector3((mid.x + c.x) / 2f, 0f, (mid.z + c.z) / 2f), to = lead.ForwardVector;
+                at.y = World.GetTerrainHeight(at.x, at.z);
+                if (GlobalFunctions.FindGoodLocationNearby(lead, ref at, ref to) && LotManager.GetLotAtPoint(at) == r.Place && (at - lead.Position).Length() > (best - lead.Position).Length()) best = at;
+            }
+            if ((best - lead.Position).Length() < 5f) throw new FgexSetup("no place on the lot for the leader to walk to");
+            if (FgexWalk(lead, best) == null) throw new FgexSetup("the leader did not take the order to walk");
+            DateAndTime t0 = SimClock.CurrentTime();
+            InteractionInstance f = null;
+            for (;;)
+            {
+                if (f == null && lead.IsRouting) f = FgexAdd(r, one, FgexDef(typeof(GroupingSituation), "FollowLeader"), lead);
+                if (f != null && one.CurrentInteraction == f && one.IsRouting) return f;
+                if (f != null && !one.InteractionQueue.HasInteraction(f)) throw new FgexSetup("Follow Leader ended before it could be canceled; " + FgexAll(r, true));
+                if (SimClock.ElapsedTime(TimeUnit.Minutes, t0) > kFgexOrderMin) throw new FgexSetup("Follow Leader did not begin; " + FgexAll(r, true));
+                FgexPause(r);
+            }
+        }
+
         static void FgexBreak(FgexRun r)
         {
+            bool group = r.Act == "group" || r.Act == "date";
+            Sim one = r.Sims[r.Brk == "leader" || (r.Brk == "leavegroup" && r.Act == "date") ? 0 : 1];  // a group of two ends by its leader's menu only
+            if (group && r.Brk == "cancel") r.Cut = FgexFollow(r, r.Sims[0], one);
             r.Stage = "breaking it";
             int n = r.Sims.Count;
             r.Then = new InteractionInstance[n];
@@ -419,20 +667,27 @@ namespace Ts3Agent
                 r.Hand[i] = r.Sims[i].GetObjectInRightHand() as GameObject;
                 FgexLoose(r, i);
             }
-            bool date = r.Brk == "cancel" && r.Act == "date";  // a group of two ends by its leader's menu only
-            Sim one = r.Sims[r.Brk == "leader" || date ? 0 : 1];
             if (r.Brk != "remove") r.Left = one;
+            string who = r.Role(r.Sims.IndexOf(one));
             switch (r.Brk)
             {
                 case "cancel":
-                    if (r.Act == "group" || r.Act == "date") { if (!one.InteractionQueue.Add((date ? GroupingSituation.DisbandGroup.Singleton : GroupingSituation.QuitGroup.Singleton).CreateInstance(one, one, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new FgexSetup("Leave Group was not taken"); }
-                    else if (one.CurrentInteraction != null) one.InteractionQueue.CancelInteraction(one.CurrentInteraction.Id, ExitReason.UserCanceled);
-                    else if (one.Posture == null || one.Posture.Container == one) throw new FgexSetup("he has no order to cancel");
-                    if (one.Posture != null && r.Things.Count > 0 && one.Posture.Container != one) one.Posture.CancelPosture(one);  // the player's click on the posture
+                    if (!group) r.Cut = FgexOwn(r, one);
+                    bool sits = !group && one.Posture != null && r.Things.Count > 0 && one.Posture.Container != one && (one.Posture.Container == r.Things[0] || (one.Posture.Container is GameObject && ((GameObject)one.Posture.Container).Parent == r.Things[0]));
+                    if (r.Cut == null && !sits) throw new FgexSetup("he has no order of the activity to cancel, his order is " + FgexName(one.CurrentInteraction));
+                    r.How = who + "'s order " + (r.Cut == null ? "" : FgexName(r.Cut) + " ") + (sits ? "and posture " + FgexName(one.Posture) + " " : "") + "canceled";
+                    if (r.Cut != null) one.InteractionQueue.CancelInteraction(r.Cut.Id, ExitReason.UserCanceled);
+                    if (sits && one.Posture != null && one.Posture.Container != one) one.Posture.CancelPosture(one);  // the player's click on the posture
                     break;
-                case "reset": one.SetObjectToReset(); break;
+                case "leavegroup":
+                    bool date = r.Act == "date";
+                    r.How = (date ? "End Date" : "Leave Group") + " given to " + who;
+                    if (!one.InteractionQueue.Add((date ? GroupingSituation.DisbandGroup.Singleton : GroupingSituation.QuitGroup.Singleton).CreateInstance(one, one, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new FgexSetup(r.How + " was not taken");
+                    break;
+                case "reset": r.How = who + " reset"; one.SetObjectToReset(); break;
                 case "remove":
                     GameObject o = r.Things[r.Act == "jam" ? 1 : 0];
+                    r.How = FgexName(o) + " sold";
                     if (!o.CanBeSold()) throw new FgexSetup("EA does not let " + FgexName(o) + " be sold");
                     int funds = Household.ActiveHousehold == null ? 0 : Household.ActiveHousehold.FamilyFunds;
                     o.SellBase();  // pays, and takes it away by a task of its own
@@ -440,11 +695,13 @@ namespace Ts3Agent
                     break;
                 default:
                     HouseParty p = r.Sit as HouseParty;
+                    r.How = who + " sent " + (one.LotHome == r.Place ? "out" : "home");
                     if (p != null && one != p.Host) p.MakeGuestGoHome(one);
                     else if (one.LotHome == r.Place) FgexSend(r, one);
                     else if (!Sim.MakeSimGoHome(one, false, new InteractionPriority(InteractionPriorityLevel.High))) throw new FgexSetup("the go-home order was not taken");
                     break;
             }
+            FgexGuard(r);  // finds the go-home order at once, before it can run
         }
 
         // The host lives here: he goes to a community lot instead.
@@ -461,59 +718,85 @@ namespace Ts3Agent
             if (FgexOk(r.Sims[i]) && r.Sims[i].Autonomy != null) r.Sims[i].Autonomy.DecrementAutonomyDisabled();
         }
 
-        static List<string> FgexLook(FgexRun r)
+        // Does he walk or ride on with the same order, nearer to his goal than at the last look?
+        static void FgexGo(FgexRun r, int i)
         {
-            List<string> bad = new List<string>();
+            Sim s = r.Sims[i];
+            FgexStep st = r.Steps[i];
+            InteractionInstance cur = s.CurrentInteraction;
+            Vector3 goal = Vector3.Invalid;
+            if (s.IsRouting) { if (!s.SimRoutingComponent.GetDestination(out goal)) goal = Vector3.Invalid; }
+            else if (cur != null && FgexName(s.Posture).StartsWith("SittingIn") && cur.Target is Lot) goal = ((Lot)cur.Target).EntryPoint();
+            bool known = goal != Vector3.Invalid;
+            float d = known ? (goal - s.Position).Length() : 0f;
+            st.Nearer = known && cur != null && cur == st.Cur && ((goal - st.Goal).Length() < 1f ? d < st.Dist - 0.5f : (s.Position - st.At).Length() > 1f);
+            st.Cur = known ? cur : null;
+            st.Goal = goal; st.Dist = d; st.At = s.Position;
+            if (st.Nearer) r.Walkers++;
+        }
+
+        // What is wrong now. The key stays the same from look to look, the text may tell more.
+        static Dictionary<string, string> FgexLook(FgexRun r)
+        {
+            Dictionary<string, string> bad = new Dictionary<string, string>();
             int still = 0;
+            r.Walkers = 0;
             foreach (Sim s in r.Sims) if (FgexIn(r, s)) still++;
             bool away = r.Brk == "leave" || r.Brk == "leader";
             for (int i = 0; i < r.Sims.Count; i++)
             {
                 Sim s = r.Sims[i];
                 if (!FgexOk(s)) continue;
-                string who = FgexRole(r, s) + " ";
+                FgexGo(r, i);
+                string who = FgexRole(r, s) + " ", id = r.Role(i) + " ";
                 InteractionInstance cur = s.CurrentInteraction;
+                string order = FgexName(cur);
                 bool same = cur != null && cur == r.Then[i];
-                if (away && s == r.Left && s.LotCurrent == r.Place && s.InWorld) bad.Add(who + "has not left the lot, order " + FgexName(cur));
-                if (same && !away && s == r.Left) bad.Add(who + "still runs the " + (r.Brk == "cancel" ? "canceled" : "reset") + " order " + FgexName(cur));
-                else if (same && r.Need > 1 && still < r.Need && r.Sit == null) bad.Add(who + "still in the order " + FgexName(cur) + " without enough partners");
+                if (!r.Steps[i].Nearer)  // one who walks on is not stuck in his order
+                {
+                    if (away && s == r.Left && s.LotCurrent == r.Place && s.InWorld) bad[id + "lot"] = who + "has not left the lot, order " + order + ", " + FgexHome(r);
+                    if (cur != null && cur == r.Cut) bad[id + "canceled"] = who + "still runs the canceled order " + order;
+                    else if (same && r.Brk == "reset" && s == r.Left) bad[id + "reset"] = who + "still runs the reset order " + order;
+                    else if (same && r.Need > 1 && still < r.Need && r.Sit == null) bad[id + "alone"] = who + "still in the order " + order + " without enough partners";
+                    Sim other = cur == null ? null : cur.GetSyncTarget();
+                    if (other != null && other != s && (!FgexOk(other) || (!FgexLinked(s, other) && other.SynchronizationTarget != s)))
+                        bad[id + "partner " + cur.Id] = who + "in " + order + " waits for a partner who " + (FgexOk(other) ? "does " + FgexName(other.CurrentInteraction) : "is gone");
+                }
                 GameObject aim = cur == null ? null : cur.Target as GameObject;
-                if (aim != null && aim.HasBeenDestroyed) bad.Add(who + "still in the order " + FgexName(cur) + " on an object that is gone");
-                Sim other = cur == null ? null : cur.GetSyncTarget();
-                if (other != null && other != s && (!FgexOk(other) || (!FgexLinked(s, other) && other.SynchronizationTarget != s)))
-                    bad.Add(who + "in " + FgexName(cur) + " waits for a partner who " + (FgexOk(other) ? "does " + FgexName(other.CurrentInteraction) : "is gone"));
+                if (aim != null && aim.HasBeenDestroyed) bad[id + "aim"] = who + "still in the order " + order + " on an object that is gone";
                 GameObject box = s.Posture == null ? null : s.Posture.Container as GameObject;
                 if (box != null && box != s && !(box is Sim) && !(box is Lot))
                 {
-                    if (box.HasBeenDestroyed) bad.Add(who + "in posture " + FgexName(s.Posture) + " of an object that is gone");
-                    else if (!box.IsActorUsingMe(s)) bad.Add(who + "in posture " + FgexName(s.Posture) + " of " + FgexName(box) + " that does not have him in its use list");
+                    if (box.HasBeenDestroyed) bad[id + "posture"] = who + "in posture " + FgexName(s.Posture) + " of an object that is gone";
+                    else if (!box.IsActorUsingMe(s)) bad[id + "posture"] = who + "in posture " + FgexName(s.Posture) + " of " + FgexName(box) + " that does not have him in its use list";
                 }
                 if (!FgexIn(r, s) && !same)
                 {
-                    string cold = "";
-                    foreach (Motive m in s.Motives.AllMotives) if (!m.HasDecay && !r.Froze[i].ContainsKey(m.Commodity)) cold += (cold.Length == 0 ? "" : ",") + m.Commodity;
-                    if (cold.Length > 0) bad.Add(who + "has frozen motives " + cold + " in order " + FgexName(cur));
+                    List<CommodityKind> cold = FgexCold(r, i);
+                    if (cold.Count > 0 && FgexHolder(s, cold) == null) bad[id + "needs"] = who + "has frozen needs " + FgexKinds(cold) + " in order " + order + ", nobody found who holds them";
                     GameObject hand = s.GetObjectInRightHand() as GameObject;
-                    if (hand != null && hand == r.Hand[i]) bad.Add(who + "still carries " + FgexName(hand));
+                    if (hand != null && hand == r.Hand[i]) bad[id + "hand"] = who + "still carries " + FgexName(hand);
                     Sim.WalkStyle w = s.SimWalkStyle;
-                    if (w != r.Walk[i] && w != Sim.WalkStyle.Walk && w != Sim.WalkStyle.AutoSelect && cur == null) bad.Add(who + "keeps the walk style " + w + " without an order");
+                    if (w != r.Walk[i] && w != Sim.WalkStyle.Walk && w != Sim.WalkStyle.AutoSelect && cur == null) bad[id + "walk"] = who + "keeps the walk style " + w + " without an order";
                 }
                 GroupingSituation g = s.GetSituationOfType<GroupingSituation>();
                 if (g != null)
                 {
+                    if (r.Brk == "leavegroup" && s == r.Left && g == r.Sit) bad[id + "left"] = who + "still in the group after " + r.How;
                     int n = 0;
                     bool lead = false;
                     foreach (Sim x in g.Participants) { n++; if (x == g.Leader) lead = true; }
-                    if (n < 2) bad.Add(who + "still in a GroupingSituation of " + n);
-                    else if (!lead) bad.Add(who + "still in a GroupingSituation whose leader is not in it");
+                    if (n < 2) bad[id + "group"] = who + "still in a GroupingSituation of " + n;
+                    else if (!lead) bad[id + "group"] = who + "still in a GroupingSituation whose leader is not in it";
                 }
             }
             HouseParty p = r.Sit as HouseParty;
             if (p != null && Situation.sAllSituations.Contains(p))
             {
-                if (!FgexOk(p.Host) || p.Host.LotCurrent != r.Place) { if (p.Guests.Count > 0) bad.Add(p.Guests.Count + " guests still in a HouseParty (" + FgexName(p.Child) + ") whose host is away"); }
-                else if (p.Guests.Count == 0) bad.Add("A (host) still in a HouseParty (" + FgexName(p.Child) + ") without a guest");
+                if (!FgexOk(p.Host) || p.Host.LotCurrent != r.Place) { if (p.Guests.Count > 0) bad["party"] = p.Guests.Count + " guests still in a HouseParty (" + FgexName(p.Child) + ") whose host is away"; }
+                else if (p.Guests.Count == 0) bad["party"] = "A (host) still in a HouseParty (" + FgexName(p.Child) + ") without a guest";
             }
+            if (r.Brk == "remove" && !r.Things[r.Act == "jam" ? 1 : 0].HasBeenDestroyed) bad["sold"] = "the sold object is still there";
             foreach (GameObject o in r.Things) if (o != null && !o.HasBeenDestroyed) FgexPlaces(r, o, bad);
             return bad;
         }
@@ -527,11 +810,11 @@ namespace Ts3Agent
         }
 
         // Use list and player places held by a Sim who is not at the object any more.
-        static void FgexPlaces(FgexRun r, GameObject o, List<string> bad)
+        static void FgexPlaces(FgexRun r, GameObject o, Dictionary<string, string> bad)
         {
             foreach (Sim u in new List<Sim>(o.ActorsUsingMe))
-                if (!FgexOk(u)) bad.Add("use list of " + FgexName(o) + " holds a Sim who is gone");
-                else if (!FgexAt(u, o) && !(r.Act == "dance" && FgexIn(r, u))) bad.Add("use list of " + FgexName(o) + " still holds " + FgexRole(r, u) + ", who does " + FgexName(u.CurrentInteraction));
+                if (!FgexOk(u)) bad["use gone"] = "use list of " + FgexName(o) + " holds a Sim who is gone";
+                else if (!FgexAt(u, o) && !(r.Act == "dance" && FgexIn(r, u))) bad["use " + FgexName(o) + FgexRole(r, u)] = "use list of " + FgexName(o) + " still holds " + FgexRole(r, u) + ", who does " + FgexName(u.CurrentInteraction);
             foreach (string field in new string[] { "Players", "mPlayers", "PlayerSlots", "LockedPlayers" })
             {
                 IEnumerable l = FgexField(o, field) as IEnumerable;
@@ -539,13 +822,22 @@ namespace Ts3Agent
                 foreach (object x in l)
                 {
                     Sim u = x as Sim;
-                    if (u != null && (!FgexOk(u) || !FgexAt(u, o))) bad.Add("player place (" + field + ") of " + FgexName(o) + " still held by " + (FgexOk(u) ? FgexRole(r, u) + ", who does " + FgexName(u.CurrentInteraction) : "a Sim who is gone"));
+                    if (u != null && (!FgexOk(u) || !FgexAt(u, o))) bad["place " + field + (FgexOk(u) ? FgexRole(r, u) : "gone")] = "player place (" + field + ") of " + FgexName(o) + " still held by " + (FgexOk(u) ? FgexRole(r, u) + ", who does " + FgexName(u.CurrentInteraction) : "a Sim who is gone");
                 }
             }
             FoosballTable foos = o as FoosballTable;
             if (foos == null || foos.NumSimsRoutingToTable <= 0) return;
             foreach (Sim s in r.Sims) if (FgexOk(s) && s.CurrentInteraction is FoosballTable.PlayFoosballInteraction && !FgexIn(r, s)) return;
-            bad.Add("FoosballTable counts " + foos.NumSimsRoutingToTable + " Sims on their way, and there is none");
+            bad["routing"] = "FoosballTable counts " + foos.NumSimsRoutingToTable + " Sims on their way, and there is none";
+        }
+
+        static InteractionInstance FgexWalk(Sim s, Vector3 at)
+        {
+            InteractionInstance i = Terrain.GoHere.GetSingleton(s, at).CreateInstance(Terrain.Singleton, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            Terrain.GoHere gh = i as Terrain.GoHere;
+            if (gh != null) gh.SetDestination(at, false);
+            SetClickHit(i, at);
+            return s.InteractionQueue.Add(i) ? i : null;
         }
 
         // Each one's orders are canceled, as a player does it, and he is told to walk a few steps.
@@ -562,12 +854,9 @@ namespace Ts3Agent
                 s.InteractionQueue.CancelAllInteractions();
                 Vector3 at = s.Position + s.ForwardVector * 4f, to = s.ForwardVector;
                 if (!GlobalFunctions.FindGoodLocationNearby(s, ref at, ref to)) at = s.Position;
-                InteractionInstance ii = Terrain.GoHere.GetSingleton(s, at).CreateInstance(Terrain.Singleton, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                Terrain.GoHere gh = ii as Terrain.GoHere;
-                if (gh != null) gh.SetDestination(at, false);
-                SetClickHit(ii, at);
-                if (s.InteractionQueue.Add(ii)) go[i] = ii;
-                else bad.Add(FgexRole(r, s) + " does not take the order to go here (" + was[i] + ")");
+                go[i] = FgexWalk(s, at);
+                FgexGo(r, i);
+                if (go[i] == null) bad.Add(FgexRole(r, s) + " does not take the order to go here (" + was[i] + ")");
             }
             DateAndTime t0 = SimClock.CurrentTime();
             for (;;)
@@ -585,7 +874,11 @@ namespace Ts3Agent
                 FgexPause(r);
             }
             for (int i = 0; i < n; i++)
-                if (go[i] != null) bad.Add(FgexRole(r, r.Sims[i]) + " did not begin to go here within " + (int)kFgexOrderMin + " Sim minutes: before " + was[i] + ", now order " + FgexName(r.Sims[i].CurrentInteraction) + " posture " + FgexName(r.Sims[i].Posture));
+                if (go[i] != null)
+                {
+                    FgexGo(r, i);
+                    if (!r.Steps[i].Nearer) bad.Add(FgexRole(r, r.Sims[i]) + " did not begin to go here within " + (int)kFgexOrderMin + " Sim minutes: before " + was[i] + ", now order " + FgexName(r.Sims[i].CurrentInteraction) + " posture " + FgexName(r.Sims[i].Posture));
+                }
         }
 
         // Each step on its own: one that throws must not keep the next from being done.
