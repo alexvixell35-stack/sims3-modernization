@@ -1,6 +1,6 @@
 # 12351: traits at places EA forgot (Suave Seller, Born Salesman, Natural Cook, Born To Cook, Perfectionist)
 
-2026-12-23, built, NOT RUN, repros still to be written. `mods/ts3fixes/src/TraitPlaces.cs`, all four switches ON, read per call. Slots 118021-118050: would / fixed / errors.
+2026-12-23, built, NOT RUN in the game. `mods/ts3fixes/src/TraitPlaces.cs`, all four switches ON, read per call. Slots 118021-118050: would / fixed / errors. Queue `traitplaces-1223`.
 
 | Switch | Slots | Player effect | Downside |
 |---|---|---|---|
@@ -30,3 +30,22 @@
 - Food below Neutral or burnt gets nothing; Neutral does.
 - `fix/storewishes1223` (#2035) hooks `WoodFireOven.GetRecipeFood` too. The hooks stack; not tested in one build.
 - Left out: the Perfectionist's happy reaction, the deep fryer.
+
+## Repros (`<switch>-force`, off then on in one session)
+
+Agent file `ForceTraitPlaces1223Handlers.cs`; each command is `<switch>_force`. Every run ends in BROKEN (off) or FIXED (on), or stops with an error; "setup:" is no verdict.
+
+| Repro | Shows | Controls |
+|---|---|---|
+| `suavesellershops-force` | EA's selling lists for an own and a bought book, a comic (if the game has one), nectar, a cut and an uncut gem; one book sold: paid = listed. Second case, our limit: the bought book brings its price at most, the uncut gem what the merchant asks | before the trait; a second Sim without it; after the trait is gone |
+| `botsellertraits-force` | EA's value of the bot for a Suave Seller, then with Born Salesman too | no trait; a Suave Seller of another family |
+| `storeoventraits-force` | EA's roll (chance 100 for the call), burn step and finished dish at the oven and the grill | no trait: burnt; Natural Cook with chance 0 |
+| `storeovenquality-force` | the finished dish with one, two and three traits: one, two, three steps better | no traits, both places; a burnt meal |
+
+Not shown:
+
+- **A full cook order at the Store oven or grill.** The test machine has no Store content: EA's classes stand on the body of a toy xylophone, and the Store's animations can't run there. EA's methods are called one after the other instead. The burn roll gets a base game state machine, so that the animation then shows no burn is not shown.
+- Natural Cook's own limits (Cooking 4, 20 % of the meals): set aside for the run.
+- The question to the player and the payment when a bot is sold; a family member stands for the bot.
+- The selling window itself; relics (same list and rule as the gems).
+- The relic merchant's goods get a slightly cheaper ruby until undo, so that the limit has something to do.

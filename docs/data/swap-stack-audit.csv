@@ -1785,3 +1785,12 @@ RabbitHoleHook.OutsideHook,RabbitHole,RouteOutside,Fixes.cs,OutsideOrig,yes,"Rab
 RpCatchHook.JigHook,PlayCatchObject.PlayCatchInteraction,CreateJig,ReachPlay.cs,JigOrig,yes,PlayCatchObject+PlayCatchInteraction::CreateJig > PlayCatchObject+PlayCatchInteraction::TryCreateJig > .. 2 .. > Simulator::Sleep,reachplay catch meeting place (docs/733),"keep, stub remap (SavedStacks.cs)"
 FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOrig,no,not recomputed (no call graph here),frontroomonce (docs/737; swapped only when on at load),keep
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
+TplqBookHook.Hook,Bookstore,CreateSellableUIItemList,TraitPlaces.cs,Orig,no,no path to a yield (read in code),TraitPlaces,keep
+TplqComicHook.Hook,HobbyShopRegister,CreateSellableObjectsList,TraitPlaces.cs,Orig,no,no path to a yield (read in code),TraitPlaces,keep
+TplqRelicHook.Hook,RelicStoreRegister,CreateSellableObjectsList,TraitPlaces.cs,Orig,no,no path to a yield (read in code),TraitPlaces,keep
+TplqNectarHook.Hook,NectarRegister,CreateSellableObjectsList,TraitPlaces.cs,Orig,no,no path to a yield (read in code),TraitPlaces,keep
+TplqBotHook.Hook,ServoBotPedestal,GetServoBotValue,TraitPlaces.cs,Orig,no,no path to a yield (read in code),TraitPlaces,keep
+TplqOvenBurnHook.Hook,WoodFireOven,CheckBurn,TraitPlaces.cs,Orig,no,no path to a yield (read in code),TraitPlaces,keep
+TplqGrillBurnHook.Hook,TeppanyakiGrill,CheckBurn,TraitPlaces.cs,Orig,no,no path to a yield (read in code),TraitPlaces,keep
+TplqOvenMealHook.Hook,WoodFireOven,GetRecipeFood,TraitPlaces.cs,Orig,yes,WoodFireOven::GetRecipeFood > CarrySystem::EnterWhileHolding (read in code),TraitPlaces,"keep, stub remap (SavedStacks.cs)"
+TplqGrillMealHook.Hook,TeppanyakiGrill,GetRecipeFood,TraitPlaces.cs,Orig,yes,TeppanyakiGrill::GetRecipeFood > CarrySystem::EnterWhileHolding (read in code),TraitPlaces,"keep, stub remap (SavedStacks.cs)"

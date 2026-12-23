@@ -270679,6 +270679,970 @@
     ]
   },
   {
+    "id": "suavesellershops-force",
+    "bug": "a Suave Seller gets no more for books, comics, gems and nectar at their merchants (docs/12351)",
+    "fix": "ts3fixes TraitPlaces.cs: suavesellershops (default on, EA bug fix), docs/12351",
+    "save": "Baseline-BP-Spring",
+    "note": "EA's own selling lists of four merchants are read for new things in a resident's inventory, before and after he gets the trait Suave Seller, then one book is sold; EA pays the played household and undo takes the money back. The three registers are EA's classes on a toy body that never enters the world. Second case: our limit for a bought book and an uncut gem (the relic goods get a slightly cheaper ruby until undo). Controls: before the trait, a second Sim without it, and after the trait is gone again. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118021 up). on: 'verdict: FIXED' (118022 up).",
+    "switches": [
+      "suavesellershops"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitPlacesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "suavesellershops": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"suavesellershops\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "suavesellershops_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "suavesellershops_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Suave Seller's prices at four merchants are read and a book is sold"
+      },
+      {
+        "cmd": "suavesellershops_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "suavesellershops force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitPlacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "suavesellershops result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "suavesellershops_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "suavesellershops": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"suavesellershops\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "suavesellershops_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "suavesellershops_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Suave Seller's prices at four merchants are read and a book is sold"
+      },
+      {
+        "cmd": "suavesellershops_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "suavesellershops force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitPlacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "suavesellershops result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "suavesellershops_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "suavesellershops": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "suavesellershops_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "traitplaces check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "traitplaces check: hooks missing: TplqBotHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"suavesellershops\":false": {
+        "match": [
+          "{\"suavesellershops\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"suavesellershops\":true}"
+        ]
+      },
+      "\"suavesellershops\":true": {
+        "match": [
+          "{\"suavesellershops\":true}"
+        ],
+        "noMatch": [
+          "{\"suavesellershops\":false}"
+        ]
+      },
+      "suavesellershops force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"suavesellershops force (switch off): own book 220 -> 220, bought book 187 -> 187 (limit 200, full bonus 215), own nectar 80 -> 80, cut gem 60 -> 60, uncut gem 40 -> 40 (limit 43, full bonus 46); right with the full bonus 0, held by our limit 0, others 5; own book sold for 220, listed 220; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"suavesellershops force (switch off): own book 220 -> 220, bought book 187 -> 187 (limit 200, full bonus 215), own nectar 80 -> 80, cut gem 60 -> 60, uncut gem 40 -> 40 (limit 43, full bonus 46); right with the full bonus 0, held by our limit 0, others 5; own book sold for 220, listed 220; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"suavesellershops force (switch on): own book 220 -> 253, bought book 187 -> 200 (limit 200, full bonus 215), own nectar 80 -> 92, cut gem 60 -> 69, uncut gem 40 -> 43 (limit 43, full bonus 46); right with the full bonus 3, held by our limit 2, others 0; own book sold for 253, listed 253; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "suavesellershops force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"suavesellershops force (switch on): own book 220 -> 253, bought book 187 -> 200 (limit 200, full bonus 215), own nectar 80 -> 92, cut gem 60 -> 69, uncut gem 40 -> 43 (limit 43, full bonus 46); right with the full bonus 3, held by our limit 2, others 0; own book sold for 253, listed 253; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"suavesellershops force (switch on): own book 220 -> 253, bought book 187 -> 200 (limit 200, full bonus 215), own nectar 80 -> 92, cut gem 60 -> 69, uncut gem 40 -> 43 (limit 43, full bonus 46); right with the full bonus 3, held by our limit 2, others 0; own book sold for 253, listed 253; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"suavesellershops force (switch off): own book 220 -> 220, bought book 187 -> 187 (limit 200, full bonus 215), own nectar 80 -> 80, cut gem 60 -> 60, uncut gem 40 -> 40 (limit 43, full bonus 46); right with the full bonus 0, held by our limit 0, others 5; own book sold for 220, listed 220; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "suavesellershops result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"suavesellershops result (switch off): would 118021=1, fixed 118022=0, errors 118023=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"suavesellershops result (switch off): would 118021=0, fixed 118022=0, errors 118023=0\"}",
+          "{\"result\": \"suavesellershops result (switch on): would 118021=1, fixed 118022=0, errors 118023=0\"}"
+        ]
+      },
+      "suavesellershops result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"suavesellershops result (switch on): would 118021=0, fixed 118022=1, errors 118023=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"suavesellershops result (switch on): would 118021=0, fixed 118022=0, errors 118023=0\"}",
+          "{\"result\": \"suavesellershops result (switch off): would 118021=0, fixed 118022=1, errors 118023=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botsellertraits-force",
+    "bug": "Suave Seller and Born Salesman do not count for a Plumbot sold on the pedestal (docs/12351)",
+    "fix": "ts3fixes TraitPlaces.cs: botsellertraits (default on, EA bug fix), docs/12351",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's value of the bot on the pedestal is asked with a seller on the use list; a member of his family stands for the bot (an empty chip set for the call), the pedestal is EA's class on a toy body. The question to the player and the payment in the sell order are not run. Controls: a seller without the traits, a Suave Seller of another family. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118024 up). on: 'verdict: FIXED' (118025 up).",
+    "switches": [
+      "botsellertraits"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitPlacesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botsellertraits": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"botsellertraits\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botsellertraits_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "botsellertraits_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: EA's value of a bot is asked for a seller with the traits"
+      },
+      {
+        "cmd": "botsellertraits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "botsellertraits force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitPlacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "botsellertraits result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botsellertraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botsellertraits": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"botsellertraits\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botsellertraits_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "botsellertraits_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: EA's value of a bot is asked for a seller with the traits"
+      },
+      {
+        "cmd": "botsellertraits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "botsellertraits force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitPlacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "botsellertraits result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botsellertraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botsellertraits": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botsellertraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "traitplaces check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "traitplaces check: hooks missing: TplqBotHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"botsellertraits\":false": {
+        "match": [
+          "{\"botsellertraits\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botsellertraits\":true}"
+        ]
+      },
+      "\"botsellertraits\":true": {
+        "match": [
+          "{\"botsellertraits\":true}"
+        ],
+        "noMatch": [
+          "{\"botsellertraits\":false}"
+        ]
+      },
+      "botsellertraits force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"botsellertraits force (switch off): EA's value 1000, for a Suave Seller 1000 (factor 1.15), for a Born Salesman too 1000 (factor 1.2); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botsellertraits force (switch off): EA's value 1000, for a Suave Seller 1000 (factor 1.15), for a Born Salesman too 1000 (factor 1.2); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"botsellertraits force (switch on): EA's value 1000, for a Suave Seller 1150 (factor 1.15), for a Born Salesman too 1380 (factor 1.2); controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "botsellertraits force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"botsellertraits force (switch on): EA's value 1000, for a Suave Seller 1150 (factor 1.15), for a Born Salesman too 1380 (factor 1.2); controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botsellertraits force (switch on): EA's value 1000, for a Suave Seller 1150 (factor 1.15), for a Born Salesman too 1380 (factor 1.2); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"botsellertraits force (switch off): EA's value 1000, for a Suave Seller 1000 (factor 1.15), for a Born Salesman too 1000 (factor 1.2); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "botsellertraits result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"botsellertraits result (switch off): would 118024=1, fixed 118025=0, errors 118026=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"botsellertraits result (switch off): would 118024=0, fixed 118025=0, errors 118026=0\"}",
+          "{\"result\": \"botsellertraits result (switch on): would 118024=1, fixed 118025=0, errors 118026=0\"}"
+        ]
+      },
+      "botsellertraits result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"botsellertraits result (switch on): would 118024=0, fixed 118025=1, errors 118026=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"botsellertraits result (switch on): would 118024=0, fixed 118025=0, errors 118026=0\"}",
+          "{\"result\": \"botsellertraits result (switch off): would 118024=0, fixed 118025=1, errors 118026=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "storeoventraits-force",
+    "bug": "a Natural Cook burns food in the Store oven and on the Store grill (docs/12351)",
+    "fix": "ts3fixes TraitPlaces.cs: storeoventraits (default on, EA bug fix), docs/12351",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's roll for a burn (chance 100 for the call), EA's burn step and EA's finished dish, called one after the other at the wood fire oven and the teppanyaki grill. Store content is missing on the test machine: EA's classes stand on the body of a toy xylophone and none of the Store's animations runs, so the whole cook order is not shown. Controls: a cook without the trait burns it; a Natural Cook with chance 0. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118027 up). on: 'verdict: FIXED' (118028 up).",
+    "switches": [
+      "storeoventraits"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitPlacesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storeoventraits": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"storeoventraits\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "storeoventraits_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "storeoventraits_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Natural Cook makes a meal at the oven and at the grill with a sure burn"
+      },
+      {
+        "cmd": "storeoventraits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "storeoventraits force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitPlacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "storeoventraits result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "storeoventraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storeoventraits": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"storeoventraits\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "storeoventraits_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "storeoventraits_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Natural Cook makes a meal at the oven and at the grill with a sure burn"
+      },
+      {
+        "cmd": "storeoventraits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "storeoventraits force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitPlacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "storeoventraits result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "storeoventraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "storeoventraits": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "storeoventraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "traitplaces check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "traitplaces check: hooks missing: TplqBotHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"storeoventraits\":false": {
+        "match": [
+          "{\"storeoventraits\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"storeoventraits\":true}"
+        ]
+      },
+      "\"storeoventraits\":true": {
+        "match": [
+          "{\"storeoventraits\":true}"
+        ],
+        "noMatch": [
+          "{\"storeoventraits\":false}"
+        ]
+      },
+      "storeoventraits force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"storeoventraits force (switch off): a Natural Cook, burn chance set to 100 for the call: WoodFireOven burnt, TeppanyakiGrill burnt; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storeoventraits force (switch off): a Natural Cook, burn chance set to 100 for the call: WoodFireOven burnt, TeppanyakiGrill burnt; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"storeoventraits force (switch on): a Natural Cook, burn chance set to 100 for the call: WoodFireOven fine, TeppanyakiGrill fine; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "storeoventraits force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"storeoventraits force (switch on): a Natural Cook, burn chance set to 100 for the call: WoodFireOven fine, TeppanyakiGrill fine; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storeoventraits force (switch on): a Natural Cook, burn chance set to 100 for the call: WoodFireOven fine, TeppanyakiGrill fine; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"storeoventraits force (switch off): a Natural Cook, burn chance set to 100 for the call: WoodFireOven burnt, TeppanyakiGrill burnt; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "storeoventraits result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"storeoventraits result (switch off): would 118027=1, fixed 118028=0, errors 118029=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"storeoventraits result (switch off): would 118027=0, fixed 118028=0, errors 118029=0\"}",
+          "{\"result\": \"storeoventraits result (switch on): would 118027=1, fixed 118028=0, errors 118029=0\"}"
+        ]
+      },
+      "storeoventraits result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"storeoventraits result (switch on): would 118027=0, fixed 118028=1, errors 118029=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"storeoventraits result (switch on): would 118027=0, fixed 118028=0, errors 118029=0\"}",
+          "{\"result\": \"storeoventraits result (switch off): would 118027=0, fixed 118028=1, errors 118029=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "storeovenquality-force",
+    "bug": "Natural Cook, Born To Cook and Perfectionist cook no better in the Store oven and on the Store grill (docs/12351)",
+    "fix": "ts3fixes TraitPlaces.cs: storeovenquality (default on, EA bug fix), docs/12351",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's finished dish at the wood fire oven and the teppanyaki grill for a cook with one, two and three of the traits (EA's skill limit and roll for Natural Cook are set aside until undo). Store content is missing on the test machine: EA's classes stand on the body of a toy xylophone and none of the Store's animations runs, so the whole cook order is not shown. Controls: a cook without the traits at both; a burnt meal. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118030 up). on: 'verdict: FIXED' (118031 up).",
+    "switches": [
+      "storeovenquality"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitPlacesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storeovenquality": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"storeovenquality\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "storeovenquality_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "storeovenquality_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a cook with one, two and three of the traits finishes meals"
+      },
+      {
+        "cmd": "storeovenquality_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "storeovenquality force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitPlacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "storeovenquality result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "storeovenquality_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storeovenquality": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"storeovenquality\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "storeovenquality_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "storeovenquality_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a cook with one, two and three of the traits finishes meals"
+      },
+      {
+        "cmd": "storeovenquality_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "storeovenquality force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitPlacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "storeovenquality result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "storeovenquality_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "storeovenquality": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "storeovenquality_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "traitplaces check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "traitplaces check: hooks missing: TplqBotHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"storeovenquality\":false": {
+        "match": [
+          "{\"storeovenquality\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"storeovenquality\":true}"
+        ]
+      },
+      "\"storeovenquality\":true": {
+        "match": [
+          "{\"storeovenquality\":true}"
+        ],
+        "noMatch": [
+          "{\"storeovenquality\":false}"
+        ]
+      },
+      "storeovenquality force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"storeovenquality force (switch off): Born To Cook at the oven Neutral -> Neutral, Perfectionist too at the grill Nice -> Nice, Natural Cook too at the oven Nice -> Nice; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storeovenquality force (switch off): Born To Cook at the oven Neutral -> Neutral, Perfectionist too at the grill Nice -> Nice, Natural Cook too at the oven Nice -> Nice; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"storeovenquality force (switch on): Born To Cook at the oven Neutral -> Nice, Perfectionist too at the grill Nice -> Great, Natural Cook too at the oven Nice -> Excellent; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "storeovenquality force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"storeovenquality force (switch on): Born To Cook at the oven Neutral -> Nice, Perfectionist too at the grill Nice -> Great, Natural Cook too at the oven Nice -> Excellent; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storeovenquality force (switch on): Born To Cook at the oven Neutral -> Nice, Perfectionist too at the grill Nice -> Great, Natural Cook too at the oven Nice -> Excellent; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"storeovenquality force (switch off): Born To Cook at the oven Neutral -> Neutral, Perfectionist too at the grill Nice -> Nice, Natural Cook too at the oven Nice -> Nice; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "storeovenquality result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"storeovenquality result (switch off): would 118030=1, fixed 118031=0, errors 118032=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"storeovenquality result (switch off): would 118030=0, fixed 118031=0, errors 118032=0\"}",
+          "{\"result\": \"storeovenquality result (switch on): would 118030=1, fixed 118031=0, errors 118032=0\"}"
+        ]
+      },
+      "storeovenquality result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"storeovenquality result (switch on): would 118030=0, fixed 118031=1, errors 118032=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"storeovenquality result (switch on): would 118030=0, fixed 118031=0, errors 118032=0\"}",
+          "{\"result\": \"storeovenquality result (switch off): would 118030=0, fixed 118031=1, errors 118032=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

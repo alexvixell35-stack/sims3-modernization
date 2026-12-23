@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+suavesellershops_force,ForceTraitPlaces1223Handlers,Live,"none (forced repro, test set-up): two residents get things to sell, one of them the trait Suave Seller; a book is sold to the played household",stress,,handler,live
+botsellertraits_force,ForceTraitPlaces1223Handlers,Live,"none (forced repro, test set-up): a resident gets two traits and a member of his family an empty chip set for the call",stress,,handler,live
+storeoventraits_force,ForceTraitPlaces1223Handlers,Live,"none (forced repro, test set-up): a resident gets the trait Natural Cook, an oven and a grill",stress,,handler,live
+storeovenquality_force,ForceTraitPlaces1223Handlers,Live,"none (forced repro, test set-up): a resident gets three cooking traits, an oven and a grill",stress,,handler,live
