@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+cleanwishdone_force,ForceDoneOnlyHandlers,Live,"none: a free toilet at an NPC's home is made dirty, a real Clean order is cancelled after one Sim minute; dirt and place are put back (docs/12293 repro)",stress,,handler,none
+rabbitwoohoofx_force,ForceDoneOnlyHandlers,Live,"none: a building with a WooHoo effect, a staged couple (one NPC marked as WooHooing, the other's visit cleaned up); undo puts the lists back (docs/12293 repro)",stress,,handler,none
+scratchwear_force,ForceDoneOnlyHandlers,Live,"none: a scratching post from the catalog and a new cat near an NPC's lot centre, a real Scratch cancelled after one Sim minute; both removed at the end, needs the pets pack (docs/12293 repro)",stress,,handler,none
