@@ -44,7 +44,13 @@ namespace Ts3Agent
                 if (sQtj != j) return;
                 try { j.Line = work(); }
                 catch (ResetException) { if (!j.Done) j.Failed = "the task was reset at step \"" + j.Step + "\""; throw; }
-                catch (Exception e) { if (!j.Done) j.Failed = e is McpException ? e.Message : "error at step \"" + j.Step + "\": " + DescribeError(e); }
+                catch (Exception e)
+                {
+                    // the type's name first: when describing the error fails too, this much is left (a job ended without either, 2026-12-23)
+                    if (!j.Done) j.Failed = "error at step \"" + j.Step + "\": " + e.GetType().Name;
+                    DiagLine(label + ": caught " + e.GetType().Name);
+                    if (!j.Done) j.Failed = e is McpException ? e.Message : "error at step \"" + j.Step + "\": " + DescribeError(e);
+                }
                 finally
                 {
                     // seen 2026-12-23: neither a result nor an exception reached this task; that is a FAIL, not "done"
