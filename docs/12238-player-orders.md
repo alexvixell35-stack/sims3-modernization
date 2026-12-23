@@ -48,21 +48,21 @@ That repair matters at showers, baths and sinks (EA waits 15 sim-minutes there).
 The 10 sim-minutes are our number, the one the code comments always named. #1790 and #1879 don't change the planner.
 
 ## Forced repros
-`shuffleorder-force`, `toiletorder-force`, `facilityhhwait-force`, `slotretryend-force`, `trashorder-force`, `visitfamily-force`; queue `force-playerorders-1223.json`,
+`shuffleorder-force`, `facilityhhwait-force`, `slotretryend-force`, `trashorder-force`, `visitfamily-force`; queue `force-playerorders-1223.json`,
 agent steps in `ForcePlayerOrdersHandlers.cs`. The off arm turns the runtime name off and leaves the released switch on: that is v0.3.6's rule, inside the new hook bodies.
 Forced by hand, so not proof for these parts:
 - shuffleorder: no game is played. The next throw is put into the queue, the streak is filled up, the rule is asked. Control: the Sim's own game is still ended.
 First run, 2026-12-23: shuffleorder, facilityhhwait and visitfamily BROKEN off, FIXED on.
-Second run, 2026-12-23: toiletorder, slotretryend and trashorder still without a verdict. In all three the test was at fault, not the fix; changed as below, not run since:
-- toiletorder: the walk to the locked bathroom door found no way, so the order was over before the planner was asked. EA's toilet line also waits one sim-minute at most
-  (`kTimeToWaitInLine` 0 in the shipped tuning), so nobody "keeps waiting". Now the state is made: the ordered Sim stands at the free shower, the line's waiting place is EA's
-  `StayAtCurrentLocation`, the order carries EA's `WasInUse` mark (no search for another toilet). EA's line and our planner then run as in the game. Right = not sent to the shower; the order then ends as EA ends it.
-- slotretryend: the filter asked for a single seat outside a seating group; no EA class that uses this walk has one. Now a living chair with one seat is copied and closed in by more copies, the Sim stands 2.4 to 6 m off (our own numbers); the camera is on the Sim, because EA plays the balloon only in view.
-- trashorder: off, the log has our fallback to the nearest can; on, the fix acted (counter) and the pile was gone. The test counted units in the outdoor can, but EA gives that can no limit and never counts there, so the number
-  is always 0, in both arms, and the BROKEN of the off arm proves nothing either. That rubbish isn't lost: EA removes the bag at the can. The test now looks at which can the Sim has in use, and asks that the bag is gone.
+Second run, 2026-12-23: toiletorder, slotretryend and trashorder without a verdict, the test was at fault in all three. Third run, 2026-12-23, with new set-ups:
+- trashorder: BROKEN off (he used the indoor can), FIXED on (he used the outdoor can). The pile was gone both times. The BROKEN of the second run doesn't count: that test read a number EA never raises for the outdoor can.
+- toiletorder: **not forced.** The log has the first Sim done with the toilet and on to a shower, and the ordered one on his way to the toilet: it was free again before the planner was ever asked. The line waits one
+  sim-minute at most, so the case needs a use that lasts and a planner check inside that minute; the test could not hold that state. The step is removed. What stands for the repair is the code: v0.3.6 takes the predicted rest of the
+  use for the wait, so it can send an ordered Sim to a shower at the first check. No run has shown that.
+- slotretryend: no verdict. The chair was closed in as wanted (the log has the plan as `FailedBecauseNoPathToDestination`, a chair in the way), but the test refused it: it read EA's `alreadyClose` as "he can get there", and that only
+  means "within 3 m of the seat". Changed, not run since: the Sim stands 2.4 to 2.95 m off (our numbers, inside EA's 3 m) and only the failed plan counts. From farther off EA adds a spot near the seat as a goal and that walk
+  succeeds, so the test covers a Sim who is near the seat. The camera is on him, because EA plays the balloon only in view.
 - trashorder: a lot with an outdoor can and without a waste chute, home first; the Sim is put there. The indoor can is a copy beside him, nearer than the outdoor one.
-- toiletorder: `facilityhhwait` is off in both arms, so that only the shower rule differs.
-- toiletorder, facilityhhwait: a free shower is set up outside; the first Sim's need is held low; the learned length of a use is set back.
+- facilityhhwait: a free shower is set up outside; the first Sim's need is held low; the learned length of a use is set back.
 - facilityhhwait: read once a sim-minute; under 7 is the old way, 9 or more the new one (EA ends the wait at 15). Between them: no verdict.
 - trashorder: the failed walk before is written into the memory, not walked.
 - visitfamily: EA's 80 % roll is set to 100 for the test. The share over many trips is not measured.
