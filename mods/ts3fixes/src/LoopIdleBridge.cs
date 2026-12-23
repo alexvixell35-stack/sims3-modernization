@@ -26,23 +26,14 @@ namespace Ts3Fixes
         static readonly FieldInfo sLiStates = typeof(BridgeOrigin).GetField("mExitStateNames", BindingFlags.Instance | BindingFlags.NonPublic);
         const string kLiProxyInvalid = "This state machine does not have a valid C++ driver";
 
-        public class LoopIdleBridgeHook
+        // Sim.LoopIdle's idle threw e with bridge bo consumed (LoopIdleHook, LoopIdleHook.cs): true = dropped, false = rethrow
+        static bool LiDropped(Sim sim, BridgeOrigin bo, SacsErrorException e)
         {
-            public void IdleHook()
-            {
-                Sim sim = (Sim)(object)this;
-                BridgeOrigin bo = sim.BridgeOrigin;
-                if (bo == null) { IdleOrig(); return; }
-                try { IdleOrig(); }
-                catch (SacsErrorException e)
-                {
-                    if (!LiStaleBridge(sim, bo, e)) throw;
-                    if (!ShortcutOn("loopidlebridge")) { PatchCounters()[2798]++; throw; }
-                    try { sLiIdling.SetValue(sim, false); PatchCounters()[2797]++; }
-                    catch (Exception) { PatchCounters()[2799]++; throw e; }
-                }
-            }
-            public void IdleOrig() { } // receives Sim.LoopIdle's original body
+            if (!LiStaleBridge(sim, bo, e)) return false;
+            if (!ShortcutOn("loopidlebridge")) { PatchCounters()[2798]++; return false; }
+            try { sLiIdling.SetValue(sim, false); PatchCounters()[2797]++; }
+            catch (Exception) { PatchCounters()[2799]++; throw e; }
+            return true;
         }
 
         // the error is kProxyInvalid for the bridge's own actor and exit state, and LoopIdle consumed that bridge

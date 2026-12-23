@@ -2,10 +2,12 @@
 //   TS3_BIN          Game\Bin folder (default: Steam library path)
 //   TS3_EXE          game process/file name (default TS3W.exe; EA app: TS3.exe or Sims3Launcher.exe)
 //   TS3_LAUNCH       direct (default: start <TS3_BIN>\<TS3_EXE>) | ea (EALauncher.exe with TS3_EA_URI, then wait for the TS3_EXE process)
+//                    | steam (steam://run/47890//<args>: the game arguments and a launch-direct job's -worldFile in the URL, then wait for TS3_EXE)
 //   TS3_EA_URI, TS3_EA_LAUNCHER   EA launch URI and EALauncher.exe path (defaults below)
 //   TS3_MACHINE      machine tag (default main): result rows/files of any other machine carry it and never mix with the main machine's (docs/TESTING.md)
 //   node tools/harness/game-exe.ts --self-check   no process is started
 //   node tools/harness/game-exe.ts --installed    base game + EP/SP folders found under the game root
+//   node tools/harness/game-exe.ts --config-bin the folder the game reads Default.ini from (configBin below)
 //   node tools/harness/game-exe.ts --vram         write or confirm <TS3_BIN>\ts3native-vram.ini (dxdiag-vram.exe, docs/284)
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -62,7 +64,7 @@ export async function logUntrackedGame(log: (l: string) => void, seconds = 150) 
   for (let t = 0; t < seconds; t += 5) {
     await new Promise(r => setTimeout(r, 5000));
     let out = '';
-    try { out = execFileSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='${GAME_EXE}'" | % { "$($_.ProcessId) $($_.CommandLine)" }`], { timeout: 20000 }).toString(); } catch { continue; }
+    try { out = execFileSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='${GAME_EXE}'" | % { "$($_.ProcessId) $($_.CommandLine)" }`], { windowsHide: true, timeout: 20000 }).toString(); } catch { continue; }
     for (const p of untrackedPids(out, seenPids)) if (!logged.has(p.pid)) { logged.add(p.pid); log(`untracked ${GAME_EXE} PID ${p.pid} ${t + 5} s after the game left: ${p.cmd} (not launched or seen by this run; not killed, not assumed a relaunch)`); }
   }
 }
@@ -76,7 +78,7 @@ export function noteSeen(seen: Set<number>, rel: Set<number>, alive: number[]) {
 export const csvPids = (csv: string): number[] => [...csv.matchAll(/^"[^"]*","(\d+)"/gm)].map(m => Number(m[1]));
 export const gameRunning = () => {
   try {
-    const out = execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${GAME_EXE}`]).toString();
+    const out = execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${GAME_EXE}`], { windowsHide: true }).toString();
     noteSeen(seenPids, relaunched, csvPids(out));
     return out.includes(GAME_EXE);
   } catch { return true; } // tasklist failed: no verdict
@@ -89,11 +91,11 @@ export function killLeftovers(): string[] {
   const found: string[] = [];
   for (const n of LEFTOVER_EXES()) {
     let out = '';
-    try { out = execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${n}`]).toString(); } catch { continue; }
+    try { out = execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${n}`], { windowsHide: true }).toString(); } catch { continue; }
     const pids = csvPids(out);
     if (!pids.length) continue;
     found.push(`${n} ${pids.join(',')}`);
-    try { execFileSync('taskkill', ['/F', '/T', '/IM', n], { stdio: 'ignore' }); } catch { /* gone meanwhile */ }
+    try { execFileSync('taskkill', ['/F', '/T', '/IM', n], { windowsHide: true, stdio: 'ignore' }); } catch { /* gone meanwhile */ }
   }
   return found;
 }
@@ -104,8 +106,52 @@ export function killLeftovers(): string[] {
 export const VRAM_HELPER = join(import.meta.dirname, '..', '..', 'native', 'ts3native', 'out', 'dxdiag-vram.exe');
 export function ensureVramSidecar(bin = BIN, helper = VRAM_HELPER): string {
   if (!existsSync(helper)) return `dxdiag-vram: ${helper} not built (native\\ts3native\\build.cmd), the first DxDiagCache=1 launch probes`;
-  try { return execFileSync(helper, [bin], { timeout: 300_000, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split(/\r?\n/).pop() ?? ''; }
+  try { return execFileSync(helper, [bin], { windowsHide: true, timeout: 300_000, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split(/\r?\n/).pop() ?? ''; }
   catch (e: any) { return `dxdiag-vram: failed (${e.status ?? e.code ?? e}): ${String(e.stdout ?? '').trim().split(/\r?\n/).pop() ?? ''}`; }
+}
+
+// The folder the game reads Default.ini, Sims3.ini and the local inis from (its config folder), which is not always Bin:
+// TS3W.exe 1.67 0x7D0AF0 opens HKLM\Software\Sims(Steam) (WOW6432Node: the game is 32-bit), takes the subkey with the highest
+// DWORD ProductID (1001, the base game, counts as 1; on a tie the later subkey in enumeration order wins) and uses its
+// "Install Dir" + \Game\Bin\; the config init 0x58B440 takes that folder and falls back to the exe's folder without the key
+// [verified in the disassembly; Steam with every pack: EP11\Game\Bin, ProductID 21, matches the 2026-11-27 Atlas config probe].
+// The game itself has no existence check there [inferred from 0x7D0AF0]; the harness refuses to write into a folder that is not
+// there and keeps the exe's folder instead.
+// EA app 1.69 0x7D15C0 (Lenovo 2026-11-27, REA [verified]): HKLM\Software\Sims, the FIRST subkey in enumeration order whose
+// DWORD ProductID is exactly 1001, its Install Dir + \Game\Bin\; no match = 0 and the caller's folder (the exe's) is used.
+// A subkey without ProductID is skipped, and a winner whose <Install Dir>\Game\Bin does not exist gives null (the exe's folder).
+// TS3_CONFIG_BIN overrides.
+export type Edition = 'steam' | 'ea';
+export const REG_KEY_RE = /^HKEY_LOCAL_MACHINE\\.*\\Sims(?:\(Steam\))?\\(.+)$/;
+export const REG_PRODUCT_RE = /^\s+ProductID\s+REG_DWORD\s+0x([0-9a-f]+)\s*$/i; // reg prints the value name as stored: productid on Steam
+export const REG_INSTALL_RE = /^\s+Install Dir\s+REG_SZ\s+(.+?)\s*$/i;
+export function pickConfigBin(regText: string, exists: (p: string) => boolean = existsSync, edition: Edition = isSteamGame() ? 'steam' : 'ea'): string | null {
+  let best: string | null = null, bestId = 0, cur: { id: number | null; dir: string | null } | null = null;
+  const done = () => {
+    if (!cur || cur.id === null || !cur.dir) return;
+    if (edition === 'ea') { if (cur.id === 1001 && best === null) best = join(cur.dir, 'Game', 'Bin'); return; } // first exact 1001
+    const id = cur.id === 1001 ? 1 : cur.id; if (id >= bestId) { bestId = id; best = join(cur.dir, 'Game', 'Bin'); }  // Steam: highest, later on a tie
+  };
+  for (const l of regText.split(/\r?\n/)) {
+    if (REG_KEY_RE.test(l)) { done(); cur = { id: null, dir: null }; continue; }
+    if (!cur) continue;
+    const p = REG_PRODUCT_RE.exec(l); if (p) cur.id = parseInt(p[1], 16);
+    const d = REG_INSTALL_RE.exec(l); if (d) cur.dir = d[1];
+  }
+  done();
+  return best !== null && exists(best) ? best : null;
+}
+let configBinCache: string | undefined;
+export function configBin(bin = BIN): string {
+  if (process.env.TS3_CONFIG_BIN) return process.env.TS3_CONFIG_BIN;
+  if (bin !== BIN || process.platform !== 'win32') return bin;
+  if (configBinCache === undefined) {
+    let pick: string | null = null;
+    const key = isSteamGame() ? 'HKLM\\SOFTWARE\\WOW6432Node\\Sims(Steam)' : 'HKLM\\SOFTWARE\\WOW6432Node\\Sims';
+    try { pick = pickConfigBin(execFileSync('reg', ['query', key, '/s'], { windowsHide: true, timeout: 30_000, stdio: ['ignore', 'pipe', 'ignore'] }).toString()); } catch { /* no key: the exe's folder */ }
+    configBinCache = pick && existsSync(join(pick, 'Default.ini')) ? pick : bin;
+  }
+  return configBinCache;
 }
 
 if (import.meta.main) {
@@ -117,7 +163,7 @@ if (import.meta.main) {
     assert.ok(!LEFTOVER_EXES('ea').some(n => /EADesktop/i.test(n)), 'never the EA app');
     assert.ok(isSteamGame('TS3W.exe') && isSteamGame('ts3w.EXE') && !isSteamGame('TS3.exe') && !isSteamGame('Sims3Launcher.exe'));
     assert.ok(GAME_EXE.length > 0 && GAME_NAME === GAME_EXE.replace(/\.exe$/i, '') && !/\.exe$/i.test(GAME_NAME));
-    assert.ok(['direct', 'ea'].includes(LAUNCH), `TS3_LAUNCH "${LAUNCH}": use direct or ea`);
+    assert.ok(['direct', 'ea', 'steam'].includes(LAUNCH), `TS3_LAUNCH "${LAUNCH}": use direct, ea or steam`);
     assert.match(EA_URI, /^origin2:\/\/game\/launch\/\?offerIds=/);
     assert.equal(machineTag('main'), ''); assert.equal(machineTag('ea-laptop'), 'ea-laptop');
     // docs/236 #20: only PIDs the run did not see are reported, whatever their command line; -test alone means nothing
@@ -129,7 +175,9 @@ if (import.meta.main) {
       noteSeen(seen, rel, [10]); noteSeen(seen, rel, [10, 11]); noteSeen(seen, rel, [12]); noteSeen(seen, rel, [12, 10]);
       assert.deepEqual([[...seen], [...rel]], [[10, 11], [12]]); }
     // the running game is found by GAME_EXE/GAME_NAME only (7d: a soak loop watched TS3W on the EA laptop, where the game is Sims3Launcher.exe)
-    const hard = /Get-Process\s+'?TS3W\b|IMAGENAME eq TS3W|frida\.attach\('TS3W|'-n', 'TS3W|\/IM', 'TS3W|Name='TS3W/;
+    const hard = /Get-Process\s+'?TS3W\b|IMAGENAME eq TS3W|frida\.attach\('TS3W|'-n', 'TS3W|\/IM', 'TS3W|Name='TS3W|\.Name -eq 'TS3W|waitfor\.ts no-proc TS3W\.exe --image|\/IM TS3W|TS3W\\\.exe\$?\/i?\.test\(p\.name\)/;
+    // mutant: ["kill by image name not found", "|\\/IM TS3W|", "|"]
+    for (const l of ["? { $_.Name -eq 'TS3W.exe' }", 'node tools/harness/waitfor.ts no-proc TS3W.exe --image', 'taskkill //F //T //IM TS3W.exe', '/TS3W\\.exe/i.test(p.name)']) assert.match(l, hard);
     for (const f of readdirSync(import.meta.dirname).filter(f => /\.(ts|mjs|js)$/.test(f) && f !== 'game-exe.ts')) {
       const bad = readFileSync(join(import.meta.dirname, f), 'utf8').split('\n').findIndex(l => !/^\s*\/\//.test(l) && hard.test(l));
       assert.equal(bad, -1, `${f}:${bad + 1}: hard-coded TS3W process name; use GAME_EXE / GAME_NAME from game-exe.ts`);
@@ -162,8 +210,43 @@ if (import.meta.main) {
         assert.deepEqual(s3mmFiles(b).map(f => basename(f)).sort(), ['S3MM.toml', 'Sims3MonoModder.asi']);
         assert.ok(S3MM_RE.test('sims3monomodder.ASI') && !S3MM_RE.test('S3SS.asi') && !S3MM_RE.test('Sims3SettingsSetter.asi'));
       } finally { rmSync(b, { recursive: true, force: true }); } }
+    { // config folder: lines as `reg query ... /s` prints them (2026-11-27, Steam with every pack); highest ProductID wins, 1001 = 1
+      const S = 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\The Sims 3';
+      const k = (n: string, id: number, dir: string) => `\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\Sims(Steam)\\${n}\r\n    install dir    REG_SZ    ${dir}\r\n    productid    REG_DWORD    0x${id.toString(16)}\r\n`;
+      const reg = k('The Sims 3', 1001, S) + k('The Sims 3 Into the Future', 21, `${S}\\EP11`) + k('the sims 3 movie stuff', 20, `${S}\\SP9`) + k('The Sims 3 World Adventures', 2, `${S}\\EP1`);
+      const all = () => true;
+      assert.equal(pickConfigBin(reg, all, 'steam'), join(`${S}\\EP11`, 'Game', 'Bin'));
+      assert.equal(pickConfigBin(k('The Sims 3', 1001, S), all, 'steam'), join(S, 'Game', 'Bin'), 'base game alone');
+      assert.equal(pickConfigBin('ERROR: The system was unable to find the specified registry key or value.\r\n', all, 'steam'), null);
+      // the winner's Game\Bin missing: null (the caller uses the exe's folder), not the next best
+      assert.equal(pickConfigBin(reg, p => !p.includes('EP11'), 'steam'), null, 'winner folder missing');
+      // EA app 1.69 shape (Lenovo 2026-11-27): only the base key has productid, packs have Install Dir only, no pack Game\Bin
+      const E = 'C:\\Program Files\\EA Games\\The Sims 3';
+      const ea = `\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\Sims\\The Sims 3\r\n    Install Dir    REG_SZ    ${E}\r\n    productid    REG_DWORD    0x3e9\r\n`
+        + `\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\Sims\\The Sims 3 Into the Future\r\n    Install Dir    REG_SZ    ${E}\\EP11\r\n`
+        + `\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\Sims\\The Sims 3 World Adventures\r\n    Install Dir    REG_SZ    ${E}\\EP1\r\n`;
+      const eaDirs = (p: string) => p === join(E, 'Game', 'Bin');
+      assert.equal(pickConfigBin(ea, eaDirs, 'ea'), join(E, 'Game', 'Bin'), 'EA: packs without productid skipped, base Game\\Bin');
+      assert.equal(pickConfigBin(ea, () => false, 'ea'), null, 'EA: base Game\\Bin missing too');
+      // EA 1.69 rule (0x7D15C0, Lenovo REA): the FIRST subkey with ProductID exactly 1001, even when pack keys carry ProductIDs
+      const ke = (n: string, id: number, dir: string) => `\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\Sims\\${n}\r\n    Install Dir    REG_SZ    ${dir}\r\n    ProductID    REG_DWORD    0x${id.toString(16)}\r\n`;
+      const eaIds = ke('The Sims 3 Into the Future', 21, `${E}\\EP11`) + ke('The Sims 3', 1001, E) + ke('The Sims 3 World Adventures', 2, `${E}\\EP1`) + ke('The Sims 3 Copy', 1001, `${E} Copy`);
+      assert.equal(pickConfigBin(eaIds, all, 'ea'), join(E, 'Game', 'Bin'), 'EA: first exact 1001; higher pack ids and a later 1001 ignored');
+      assert.equal(pickConfigBin(eaIds, all, 'steam'), join(`${E}\\EP11`, 'Game', 'Bin'), 'same keys, Steam rule: highest id (EP11 21, 1001 counts as 1)');
+      assert.equal(pickConfigBin(ke('The Sims 3 Into the Future', 21, `${E}\\EP11`), all, 'ea'), null, 'EA: no 1001 = exe folder');
+      assert.equal(pickConfigBin(eaIds, p => p !== join(E, 'Game', 'Bin'), 'ea'), null, 'EA: winner folder missing');
+      assert.ok(REG_KEY_RE.test('HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\Sims(Steam)\\The Sims 3 Into the Future'));
+      assert.ok(REG_KEY_RE.test('HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\Sims\\The Sims 3'));
+      assert.ok(!REG_KEY_RE.test('HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\Electronic Arts\\The Sims 3'));
+      assert.equal(REG_PRODUCT_RE.exec('    productid    REG_DWORD    0x15')?.[1], '15');
+      assert.ok(!REG_PRODUCT_RE.test('    SKU    REG_DWORD    0x15'));
+      assert.equal(REG_INSTALL_RE.exec(`    install dir    REG_SZ    ${S}\\EP11`)?.[1], `${S}\\EP11`);
+      assert.ok(!REG_INSTALL_RE.test(`    exe name    REG_SZ    ${S}\\Game\\Bin\\TS3W.exe`));
+      assert.equal(configBin('X:\\other\\Bin'), process.env.TS3_CONFIG_BIN ?? 'X:\\other\\Bin', 'another Bin: unchanged');
+    }
     console.log('self-check ok');
   } else if (process.argv[2] === '--installed') console.log(`${gameRoot()}: ${installedProducts().join(' ')}`);
   else if (process.argv[2] === '--vram') console.log(ensureVramSidecar());
-  else { console.error('usage: node tools/harness/game-exe.ts --self-check | --installed | --vram'); process.exit(2); }
+  else if (process.argv[2] === '--config-bin') console.log(configBin());
+  else { console.error('usage: node tools/harness/game-exe.ts --self-check | --installed | --vram | --config-bin'); process.exit(2); }
 }

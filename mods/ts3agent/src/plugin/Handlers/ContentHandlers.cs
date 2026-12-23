@@ -36,6 +36,7 @@ namespace Ts3Agent
             Dispatcher.Register("camera", CameraView);
             Dispatcher.Register("camera_pan", CameraPan);
             Dispatcher.Register("camera_sweep", CameraSweep);
+            Dispatcher.Register("camera_line", CameraLine);
             Dispatcher.Register("camera_to_tagged", CameraToTagged);
         }
 
@@ -183,7 +184,9 @@ namespace Ts3Agent
                 Dictionary<string, object> d = Util.Obj();
                 AddOrigin(d, k);
                 placed.Add(d);
-                GameObject go = GlobalFunctions.CreateObjectOutOfWorld(k) as GameObject;
+                GameObject go;
+                try { go = GlobalFunctions.CreateObjectOutOfWorld(k) as GameObject; }
+                catch (NullReferenceException e) { d["error"] = "skipped, no script proxy for this product: " + e.Message; continue; } // catalog product whose script is missing: the game throws
                 if (go == null) { d["error"] = "the game could not create it"; continue; }
                 created.Add(go.ObjectId.Value);
                 d["id"] = Util.Id(go.ObjectId);
@@ -426,7 +429,7 @@ namespace Ts3Agent
             return r;
         }
 
-        // camera {lot?, pos?:{x,y,z}, target?:{x,y,z}}: set the camera (CameraController.SetPositionAndTarget, what
+        // camera {lot?, at?: object, offset?:{x,y,z}, pos?:{x,y,z}, target?:{x,y,z}}: set the camera (CameraController.SetPositionAndTarget, what
         // -campos/-camtarget do at load); no args = read only. Returns the current pose.
         // M10: max zoom out (high pos.y) and pan the town, diffing commitMB and the largest free block between poses.
         // lot: onto that lot's centre (FindLotByName: "home", "far" or a name), so a world-neutral repro needs no coordinates.
@@ -437,7 +440,7 @@ namespace Ts3Agent
         {
             RequireLive();
             Dictionary<string, object> r = Util.Obj();
-            if (a.Has("lot") || a.Has("pos") || a.Has("target"))
+            if (a.Has("lot") || a.Has("pos") || a.Has("target") || a.Has("at"))
             {
                 ulong followed = CameraController.GetObjectFollowId();
                 r["followed_id"] = followed;
@@ -450,8 +453,19 @@ namespace Ts3Agent
             }
             if (a.Has("lot"))
             {
-                Vector3 c = LotViewPoint(FindLotByName(a.Str("lot")));
-                CameraController.SetPositionAndTarget(new Vector3(c.x, c.y + 30f, c.z - 30f), c);
+                string ln = a.Str("lot");
+                Lot vl = ln.StartsWith("lot:") ? FindLot(ln.Substring(4)) : FindLotByName(ln);  // lot:<id> too (a stitched world has no lot names to rely on)
+                Vector3 c = LotViewPoint(vl);
+                CameraController.SetPositionAndTarget(new Vector3(c.x, c.y + (float)a.Double("up", 30), c.z - (float)a.Double("back", 30)), c);  // up/back: metres up and behind (default 30/30)
+                r["lot"] = vl.Name; r["lot_centre"] = Pos(c);
+            }
+            else if (a.Has("at"))
+            {
+                // at: an object (as FindTarget), seen from `offset` (default -4.7, 7.5, 5.5): the Buy tool does not place an
+                // object on the same tile in every run (ws-r1: a shower 1.4 m from where session ws-m1 had it)
+                Vector3 t = FindTarget(a, "at").Position;
+                Vector3 o = a.Has("offset") ? Vec(a, "offset") : new Vector3(-4.7f, 7.5f, 5.5f);
+                CameraController.SetPositionAndTarget(new Vector3(t.x + o.x, t.y + o.y, t.z + o.z), new Vector3(t.x, t.y + 0.5f, t.z));
             }
             else if (a.Has("pos") || a.Has("target"))
                 CameraController.SetPositionAndTarget(

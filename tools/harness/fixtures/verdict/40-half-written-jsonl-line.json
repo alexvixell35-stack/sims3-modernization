@@ -1,0 +1,48 @@
+{
+ "note": "last results line cut off mid-write",
+ "queue": "qq-fx",
+ "queueJson": {
+  "jobs": [
+   {
+    "id": "a"
+   },
+   {
+    "id": "b"
+   }
+  ]
+ },
+ "jsonlLines": [
+  {
+   "job": "a",
+   "pass": true,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "PASS: ok",
+    "ts3fixes activity: k 0->3"
+   ]
+  },
+  {
+   "job": "b",
+   "pass": true,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "PASS: ok",
+    "ts3fixes activity: k 0->3"
+   ]
+  },
+  "{\"job\":\"c\",\"pass\":tr"
+ ],
+ "expect": {
+  "jobs": {
+   "a": "PASS",
+   "b": "PASS"
+  },
+  "agent": true
+ }
+}
