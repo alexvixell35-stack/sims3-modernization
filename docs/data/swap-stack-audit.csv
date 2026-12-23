@@ -1785,3 +1785,9 @@ RabbitHoleHook.OutsideHook,RabbitHole,RouteOutside,Fixes.cs,OutsideOrig,yes,"Rab
 RpCatchHook.JigHook,PlayCatchObject.PlayCatchInteraction,CreateJig,ReachPlay.cs,JigOrig,yes,PlayCatchObject+PlayCatchInteraction::CreateJig > PlayCatchObject+PlayCatchInteraction::TryCreateJig > .. 2 .. > Simulator::Sleep,reachplay catch meeting place (docs/733),"keep, stub remap (SavedStacks.cs)"
 FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOrig,no,not recomputed (no call graph here),frontroomonce (docs/737; swapped only when on at load),keep
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
+FtkPurgeHook.PurgeHook,LifeEventManager,PurgeIfNecessary,FamilyKeep.cs,PurgeOrig,no,no path to a yield in 1 overload(s),FamilyKeep,keep
+FtkDeathHook.DeathHook,SimDescription,SetDeathStyle,FamilyKeep.cs,DeathOrig,yes,SimDescription::SetDeathStyle > SimDescription::set_AgingEnabled > .. 8 .. > StateMachineClient::RequestState,Revived and dead again between two midnights: the days of grace start,"keep, stub remap (SavedStacks.cs)"
+FtkMarryHook.MarriedHook,SocialCallback,OnMarried,FamilyKeep.cs,MarriedOrig,yes,SocialCallback::OnMarried > SocialCallback::OnMoveInWith > .. 3 .. > Simulator::Sleep,FamilyKeep,"keep, stub remap (SavedStacks.cs)"
+FtkSpouseHook.SpouseHook,Genealogy,ApplySpouseUpdate,FamilyKeep.cs,SpouseOrig,no,no path to a yield in 1 overload(s),EA links the couple right after the renaming and before the moving dialog. (It is linked once before that,keep
+FtkTreeHook.TreeHook,Genealogy,PurgeDistantGenealogyRelations,FamilyKeep.cs,TreeOrig,no,no path to a yield in 1 overload(s),FamilyKeep,keep
+FtkExpandHook.ExpandHook,Genealogy,Expand,FamilyKeep.cs,ExpandOrig,no,no path to a yield in 1 overload(s),FamilyKeep,keep

@@ -1236,6 +1236,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kDistressGate = true;    // distressgate (docs/589 B11 §25): the higher-priority distress test finds buff distress too
         [Tunable] public static bool kMoodIdleFlavor = true;    // moodidleflavor (docs/589 B11 §26): MoodIdle continuation rows join their flavour instead of being dropped
         [Tunable] public static bool kProtestExit = true;    // protestexit (B12 §1, docs/590 B2): a cancelled NPC protest ends with Exit(), so the child protest's lot-change handler is removed
+        [Tunable] public static bool kRevivedMemories = true;  // ON by default (EA bug fix); revivedmemories (docs/12379): a Sim brought back to life keeps his memories
+        [Tunable] public static bool kMarrySurname = true;  // ON by default (EA bug fix); marrysurname (docs/12379): at a wedding children who live with neither of the two keep their surname
+        [Tunable] public static bool kPurgeUrnHome = true;  // ON by default (EA bug fix); purgeurnhome (docs/12379): graves brought along from another town protect their place in the family tree
         [Tunable] public static bool kJogTerrain = true;    // jogterrain (B12 §2, docs/590 B3): a fatigued jogger's walk back is created on the terrain instead of throwing every minute
         [Tunable] public static bool kLifeguardQuit = true;    // lifeguardquit (B12 §3, docs/590 B4): a lifeguard who quit mid-survey stops the loop instead of throwing in RescueCheck
         [Tunable] public static bool kFrolicExit = true;    // frolicexit (B12 §4, docs/590 B5): any critical motive ends a fairy frolic, not only the last one in the list

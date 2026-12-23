@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+revivedmemories_force,ForceFamilyKeepHandlers,Live,"none (forced repro, test set-up): none; makes three Sims without a body and memories for them",stress,,handler,none
+marrysurname_force,ForceFamilyKeepHandlers,Live,"none (forced repro, test set-up): a townie who stands about; makes a couple, two children and a neighbour and marries the couple",stress,,handler,none
+purgeurnhome_force,ForceFamilyKeepHandlers,Live,"none (forced repro, test set-up): none; makes a test family of seven generations and one grave, runs the nightly clean-up of the family tree",stress,,handler,none

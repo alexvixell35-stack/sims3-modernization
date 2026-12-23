@@ -1,0 +1,127 @@
+{
+ "note": "docs/12379 revivedmemories, marrysurname and purgeurnhome, off then on (runtime switches). Built from code, not yet run in game.",
+ "stopQueueOnFail": false,
+ "rewind": "auto",
+ "jobs": [
+  {
+   "id": "revivedmemories",
+   "note": "[est 3 min] revivedmemories off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "revivedmemories-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: revivedmemories result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: revivedmemories result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: revivedmemories result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: revivedmemories result (switch on): would 118891=1, fixed 118892=1, errors 118893=0"
+     ],
+     "noMatch": [
+      "ts3fixes: revivedmemories result (switch off): would 118891=1, fixed 118892=0, errors 118893=0",
+      "ts3fixes: revivedmemories result (switch on): would 118891=1, fixed 118892=0, errors 118893=0"
+     ]
+    },
+    "^ts3fixes: revivedmemories result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: revivedmemories result (switch on): would 118891=1, fixed 118892=1, errors 118893=2"
+     ],
+     "noMatch": [
+      "ts3fixes: revivedmemories result (switch on): would 118891=1, fixed 118892=1, errors 118893=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "marrysurname",
+   "note": "[est 3 min] marrysurname off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "marrysurname-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: marrysurname result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: marrysurname result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: marrysurname result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: marrysurname result (switch on): would 118894=1, fixed 118895=1, errors 118896=0"
+     ],
+     "noMatch": [
+      "ts3fixes: marrysurname result (switch off): would 118894=1, fixed 118895=0, errors 118896=0",
+      "ts3fixes: marrysurname result (switch on): would 118894=1, fixed 118895=0, errors 118896=0"
+     ]
+    },
+    "^ts3fixes: marrysurname result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: marrysurname result (switch on): would 118894=1, fixed 118895=1, errors 118896=2"
+     ],
+     "noMatch": [
+      "ts3fixes: marrysurname result (switch on): would 118894=1, fixed 118895=1, errors 118896=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "purgeurnhome",
+   "note": "[est 3 min] purgeurnhome off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "purgeurnhome-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: purgeurnhome result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: purgeurnhome result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: purgeurnhome result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: purgeurnhome result (switch on): would 118897=1, fixed 118898=1, errors 118899=0"
+     ],
+     "noMatch": [
+      "ts3fixes: purgeurnhome result (switch off): would 118897=1, fixed 118898=0, errors 118899=0",
+      "ts3fixes: purgeurnhome result (switch on): would 118897=1, fixed 118898=0, errors 118899=0"
+     ]
+    },
+    "^ts3fixes: purgeurnhome result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: purgeurnhome result (switch on): would 118897=1, fixed 118898=1, errors 118899=2"
+     ],
+     "noMatch": [
+      "ts3fixes: purgeurnhome result (switch on): would 118897=1, fixed 118898=1, errors 118899=0"
+     ]
+    }
+   }
+  }
+ ]
+}

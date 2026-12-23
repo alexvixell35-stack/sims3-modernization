@@ -270679,6 +270679,534 @@
     ]
   },
   {
+    "id": "revivedmemories-force",
+    "bug": "a Sim brought back to life loses all memories at midnight (docs/12379)",
+    "fix": "ts3fixes FamilyKeep.cs: revivedmemories (default on, EA bug fix), docs/12379",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12379, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118891 up). on: 'verdict: FIXED' (fixed 118892 up). errors 118893 = 0.",
+    "switches": [
+      "revivedmemories"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedmemoriesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "revivedmemories": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"revivedmemories\":false"
+      },
+      {
+        "cmd": "revivedmemories_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedmemoriesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "revivedmemories": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"revivedmemories\":true"
+      },
+      {
+        "cmd": "revivedmemories_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedmemoriesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "revivedmemories_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "revivedmemories": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "revivedmemories_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"revivedmemories force (switch off): alive again: memories 0 of 1, dead again: memories 0 of 1, still dead: memories 0 of 1; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"revivedmemories force (switch on): alive again: memories 1 of 1, dead again: memories 1 of 1, still dead: memories 0 of 1; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"revivedmemories force (switch off): alive again: memories 1 of 1, dead again: memories 1 of 1, still dead: memories 0 of 1; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"revivedmemories force (switch on): alive again: memories 1 of 1, dead again: memories 1 of 1, still dead: memories 0 of 1; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"revivedmemories force (switch off): alive again: memories 0 of 1, dead again: memories 0 of 1, still dead: memories 0 of 1; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"revivedmemories force (switch off): alive again: memories 1 of 1, dead again: memories 1 of 1, still dead: memories 0 of 1; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "revivedmemories result (switch off): would 118891=1, fixed 118892=0, errors 118893=0"
+        ],
+        "noMatch": [
+          "revivedmemories result (switch on): would 118891=1, fixed 118892=1, errors 118893=0",
+          "revivedmemories result (switch off): would 118891=0, fixed 118892=0, errors 118893=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "revivedmemories result (switch on): would 118891=1, fixed 118892=1, errors 118893=0"
+        ],
+        "noMatch": [
+          "revivedmemories result (switch off): would 118891=1, fixed 118892=0, errors 118893=0",
+          "revivedmemories result (switch on): would 118891=1, fixed 118892=1, errors 118893=2",
+          "revivedmemories result (switch on): would 118891=1, fixed 118892=0, errors 118893=0"
+        ]
+      },
+      "\"revivedmemories\":false": {
+        "match": [
+          "{\"revivedmemories\":false}"
+        ],
+        "noMatch": [
+          "{\"revivedmemories\":true}"
+        ]
+      },
+      "\"revivedmemories\":true": {
+        "match": [
+          "{\"revivedmemories\":true}"
+        ],
+        "noMatch": [
+          "{\"revivedmemories\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "revivedmemories check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "revivedmemories check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "marrysurname-force",
+    "bug": "a wedding renames children who live with the other parent (docs/12379)",
+    "fix": "ts3fixes FamilyKeep.cs: marrysurname (default on, EA bug fix), docs/12379",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12379, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118894 up). on: 'verdict: FIXED' (fixed 118895 up). errors 118896 = 0.",
+    "switches": [
+      "marrysurname"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MarrysurnameCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marrysurname": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"marrysurname\":false"
+      },
+      {
+        "cmd": "marrysurname_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MarrysurnameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marrysurname": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"marrysurname\":true"
+      },
+      {
+        "cmd": "marrysurname_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MarrysurnameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "marrysurname_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "marrysurname": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "marrysurname_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"marrysurname force (switch off): child elsewhere renamed True, child at home renamed True, partner renamed True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"marrysurname force (switch on): child elsewhere renamed False, child at home renamed True, partner renamed True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"marrysurname force (switch off): child elsewhere renamed False, child at home renamed True, partner renamed True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"marrysurname force (switch on): child elsewhere renamed False, child at home renamed True, partner renamed True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"marrysurname force (switch off): child elsewhere renamed True, child at home renamed True, partner renamed True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"marrysurname force (switch off): child elsewhere renamed False, child at home renamed True, partner renamed True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "marrysurname result (switch off): would 118894=1, fixed 118895=0, errors 118896=0"
+        ],
+        "noMatch": [
+          "marrysurname result (switch on): would 118894=1, fixed 118895=1, errors 118896=0",
+          "marrysurname result (switch off): would 118894=0, fixed 118895=0, errors 118896=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "marrysurname result (switch on): would 118894=1, fixed 118895=1, errors 118896=0"
+        ],
+        "noMatch": [
+          "marrysurname result (switch off): would 118894=1, fixed 118895=0, errors 118896=0",
+          "marrysurname result (switch on): would 118894=1, fixed 118895=1, errors 118896=2",
+          "marrysurname result (switch on): would 118894=1, fixed 118895=0, errors 118896=0"
+        ]
+      },
+      "\"marrysurname\":false": {
+        "match": [
+          "{\"marrysurname\":false}"
+        ],
+        "noMatch": [
+          "{\"marrysurname\":true}"
+        ]
+      },
+      "\"marrysurname\":true": {
+        "match": [
+          "{\"marrysurname\":true}"
+        ],
+        "noMatch": [
+          "{\"marrysurname\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "marrysurname check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "marrysurname check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "purgeurnhome-force",
+    "bug": "after a move the ancestors behind a carried grave are cut out of the family tree (docs/12379)",
+    "fix": "ts3fixes FamilyKeep.cs: purgeurnhome (default on, EA bug fix), docs/12379",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12379, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118897 up). on: 'verdict: FIXED' (fixed 118898 up). errors 118899 = 0.",
+    "switches": [
+      "purgeurnhome"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PurgeurnhomeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "purgeurnhome": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"purgeurnhome\":false"
+      },
+      {
+        "cmd": "purgeurnhome_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PurgeurnhomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "purgeurnhome": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"purgeurnhome\":true"
+      },
+      {
+        "cmd": "purgeurnhome_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PurgeurnhomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "purgeurnhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "purgeurnhome": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "purgeurnhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"purgeurnhome force (switch off): grave linked to child False, to parent False; two behind the grave still linked False; near ones linked True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"purgeurnhome force (switch on): grave linked to child True, to parent True; two behind the grave still linked False; near ones linked True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"purgeurnhome force (switch off): grave linked to child True, to parent True; two behind the grave still linked False; near ones linked True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"purgeurnhome force (switch on): grave linked to child True, to parent True; two behind the grave still linked False; near ones linked True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"purgeurnhome force (switch off): grave linked to child False, to parent False; two behind the grave still linked False; near ones linked True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"purgeurnhome force (switch off): grave linked to child True, to parent True; two behind the grave still linked False; near ones linked True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "purgeurnhome result (switch off): would 118897=1, fixed 118898=0, errors 118899=0"
+        ],
+        "noMatch": [
+          "purgeurnhome result (switch on): would 118897=1, fixed 118898=1, errors 118899=0",
+          "purgeurnhome result (switch off): would 118897=0, fixed 118898=0, errors 118899=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "purgeurnhome result (switch on): would 118897=1, fixed 118898=1, errors 118899=0"
+        ],
+        "noMatch": [
+          "purgeurnhome result (switch off): would 118897=1, fixed 118898=0, errors 118899=0",
+          "purgeurnhome result (switch on): would 118897=1, fixed 118898=1, errors 118899=2",
+          "purgeurnhome result (switch on): would 118897=1, fixed 118898=0, errors 118899=0"
+        ]
+      },
+      "\"purgeurnhome\":false": {
+        "match": [
+          "{\"purgeurnhome\":false}"
+        ],
+        "noMatch": [
+          "{\"purgeurnhome\":true}"
+        ]
+      },
+      "\"purgeurnhome\":true": {
+        "match": [
+          "{\"purgeurnhome\":true}"
+        ],
+        "noMatch": [
+          "{\"purgeurnhome\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "purgeurnhome check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "purgeurnhome check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
