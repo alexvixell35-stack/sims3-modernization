@@ -587,6 +587,7 @@ tools/harness/send-to-lenovo.ts
 tools/usage-latest.ts TIMING
 tools/pet-idle-clips.ts
 tools/selftest/houseboathelmend/run.ts
+tools/selftest/houseboatnodest/run.ts PURE
 tools/selftest/leftovers/run.ts
 tools/selftest/levelpin/run.ts
 tools/selftest/lifestagefix/run.ts
