@@ -285,7 +285,7 @@ namespace Ts3Agent
             sSfqfBack.Add(delegate { foreach (NectarBottle b in own) SfqfDestroy(b); });
             for (int i = 0; i < 3; i++)
             {
-                NectarBottle b = GlobalFunctions.CreateObjectOutOfWorld("NectarBottle", null, new NectarBottleObjectInitParams(0u, "Test nectar", new List<NectarMaker.IngredientNameCount>(), "Gameplay/Objects/HobbiesSkills/NectarMaker:Weeks", 1, 50f, 50f, me.SimDescription, false)) as NectarBottle;
+                NectarBottle b = GlobalFunctions.CreateObjectOutOfWorld("NectarBottle", ProductVersion.EP1, null, new NectarBottleObjectInitParams(0u, "Test nectar", new List<NectarMaker.IngredientNameCount>(), "Gameplay/Objects/HobbiesSkills/NectarMaker:Weeks", 1, 50f, 50f, me.SimDescription, false)) as NectarBottle;
                 if (b == null) throw new McpException("setup: no nectar bottle (expansion pack not installed)");
                 own.Add(b);
                 if (!rack.Inventory.TryToAdd(b)) throw new McpException("setup: the rack took only " + i + " bottles");
