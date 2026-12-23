@@ -270679,6 +270679,740 @@
     ]
   },
   {
+    "id": "ltwcashcount-force",
+    "bug": "DreamsAndPromisesDelegateFunctions.NSimoleonsInCashCountFunction shows the cash LTW's progress as 'funds of InputNumber', but the LTW's target is the node's InternalCount, which the node raised by the cash at pick time (docs/2031 item 2)",
+    "fix": "ts3fixes LtwFix.cs: ltwcashcount (default on, EA bug), docs/2031",
+    "save": "Baseline-BP-Spring (an active household with a young adult or older human)",
+    "note": "Case trace: NSimoleonsInCashCountFunction has one path: LocalizeString(MoneyProgressText, FamilyFunds, InputNumber); the check and feedback functions test InternalCount. The step builds a node of the cash LTW (3609988628) for an active-household Sim with EA's CreateDebugNodeForTesting, sets InternalCount = InputNumber + 54321 and calls EA's count function: off = the text with InputNumber (would 22640), on = the text with the target (fixed 22641). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22640 up; on fixed 22641 up; errors 22642 = 0.",
+    "switches": [
+      "ltwcashcount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcashcount": false
+        },
+        "mustMatch": "\"ltwcashcount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ltwcashcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "ltwcashcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "ltwcashcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "ltwcashcount result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcashcount": true
+        },
+        "mustMatch": "\"ltwcashcount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ltwcashcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "ltwcashcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "ltwcashcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "ltwcashcount result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcashcount": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcashcount": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"ltwcashcount force (switch off): Ann Lee, cash LTW input 5000, target 59321, text '§10,000 of §5,000' (input); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22640\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ltwcashcount force (switch on): Ann Lee, cash LTW input 5000, target 59321, text '§10,000 of §59,321' (target); would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22640\":0}",
+          "{\"line\":\"ltwcashcount force (switch off): Ann Lee, cash LTW input 5000, target 59321, text '§10,000 of §5,000' (input); would 1, fixed 0, errors 0; verdict: NOBUG\",\"would_22640\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"ltwcashcount force (switch on): Ann Lee, cash LTW input 5000, target 59321, text '§10,000 of §59,321' (target); would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22640\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ltwcashcount force (switch off): Ann Lee, cash LTW input 5000, target 59321, text '§10,000 of §5,000' (input); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22640\":1}",
+          "{\"line\":\"ltwcashcount force (switch on): Ann Lee, cash LTW input 5000, target 59321, text '§10,000 of §59,321' (target); would 0, fixed 1, errors 0; verdict: NOBUG\",\"would_22640\":0}"
+        ]
+      },
+      "\"ltwcashcount\":false": {
+        "match": [
+          "{\"ltwcashcount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ltwcashcount\":true}"
+        ]
+      },
+      "\"ltwcashcount\":true": {
+        "match": [
+          "{\"ltwcashcount\":true}"
+        ],
+        "noMatch": [
+          "{\"ltwcashcount\":false}"
+        ]
+      },
+      "ltwcashcount result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ltwcashcount result (switch off): would 22640=1, fixed 22641=0, errors 22642=0"
+        ],
+        "noMatch": [
+          "ltwcashcount result (switch on): would 22640=1, fixed 22641=1, errors 22642=0",
+          "ltwcashcount result (switch off): would 22640=0, fixed 22641=0, errors 22642=0"
+        ]
+      },
+      "ltwcashcount result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ltwcashcount result (switch on): would 22640=1, fixed 22641=1, errors 22642=0"
+        ],
+        "noMatch": [
+          "ltwcashcount result (switch off): would 22640=1, fixed 22641=0, errors 22642=0",
+          "ltwcashcount result (switch on): would 22640=1, fixed 22641=0, errors 22642=0",
+          "ltwcashcount result (switch on): would 22640=1, fixed 22641=1, errors 22642=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bsltwguard-force",
+    "bug": "BoardingSchool.RemoveCommon shows a young adult graduate the no-cancel LTW picker and calls TryAddLifetimeWish with no test: a Sim that had an LTW is asked again, a Sim with no wish manager throws after the dialog (docs/2031 item 3)",
+    "fix": "ts3fixes LtwFix.cs: bsltwguard / bsltwguardhh (default on, EA bug), docs/2031",
+    "save": "Baseline-BP-Spring (an active household with a young adult or older human)",
+    "note": "Case trace: RemoveCommon (Graduated, young adult) asks GetTopMajorDreamMatches then GetAllMajorDreamMatches and shows the picker unless both are empty; there is no other test. RemoveCommon itself opens EA's modal picker, so the step sets the fix's graduate window (Ts3Fixes.Fixes.sLtwBsStudent / sLtwBsHad, what RemoveHook sets) by reflection for an active-household Sim that has an LTW and calls EA's two list methods: off = lists not empty, the picker would ask again (would 22643), on = both empty (fixed 22645). The window is closed again after the call. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22643 up; on fixed 22645 up; errors 22646 = 0.",
+    "switches": [
+      "bsltwguard",
+      "bsltwguardhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bsltwguard": false,
+          "bsltwguardhh": false
+        },
+        "mustMatch": "\"bsltwguard\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bsltwguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "bsltwguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "bsltwguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bsltwguard result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bsltwguard": true,
+          "bsltwguardhh": true
+        },
+        "mustMatch": "\"bsltwguard\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "bsltwguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "bsltwguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "bsltwguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bsltwguard result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bsltwguard": true,
+          "bsltwguardhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bsltwguard": true,
+          "bsltwguardhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"bsltwguard force (switch off): Ann Lee, graduate with an LTW, EA's pick lists top 12, all 40 (the no-cancel picker would ask again); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22643\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bsltwguard force (switch on): Ann Lee, graduate with an LTW, EA's pick lists top 0, all 0; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22643\":0}",
+          "{\"line\":\"bsltwguard force (switch off): Ann Lee, graduate with an LTW, EA's pick lists top 12, all 40 (the no-cancel picker would ask again); would 1, fixed 0, errors 0; verdict: NOBUG\",\"would_22643\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"bsltwguard force (switch on): Ann Lee, graduate with an LTW, EA's pick lists top 0, all 0; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22643\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bsltwguard force (switch off): Ann Lee, graduate with an LTW, EA's pick lists top 12, all 40 (the no-cancel picker would ask again); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22643\":1}",
+          "{\"line\":\"bsltwguard force (switch on): Ann Lee, graduate with an LTW, EA's pick lists top 0, all 0; would 0, fixed 1, errors 0; verdict: NOBUG\",\"would_22643\":0}"
+        ]
+      },
+      "\"bsltwguard\":false": {
+        "match": [
+          "{\"bsltwguard\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bsltwguard\":true}"
+        ]
+      },
+      "\"bsltwguard\":true": {
+        "match": [
+          "{\"bsltwguard\":true}"
+        ],
+        "noMatch": [
+          "{\"bsltwguard\":false}"
+        ]
+      },
+      "bsltwguard result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bsltwguard result (switch off): would 22643=1, would hh 22644=0, fixed 22645=0, errors 22646=0"
+        ],
+        "noMatch": [
+          "bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=1, errors 22646=0",
+          "bsltwguard result (switch off): would 22643=0, would hh 22644=0, fixed 22645=0, errors 22646=0"
+        ]
+      },
+      "bsltwguard result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=1, errors 22646=0"
+        ],
+        "noMatch": [
+          "bsltwguard result (switch off): would 22643=1, would hh 22644=0, fixed 22645=0, errors 22646=0",
+          "bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=0, errors 22646=0",
+          "bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=1, errors 22646=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ltwcountnull-force",
+    "bug": "The 'Raise $n children' (and 'Have $n friends') LTW progress texts read child.IMiniSimDescription.TeenOrAbove (and the friend's genealogy) without the null guards their check functions have, so a child with no record throws (docs/2031 items 6-7)",
+    "fix": "ts3fixes LtwFix.cs: ltwcountnull (default on, EA bug), docs/2031",
+    "save": "Baseline-BP-Spring (an active household with a young adult or older human)",
+    "note": "Case trace: RaiseNChildrenFromBabyToYoungAdultCountFunction, in the home world, loops Owner.Genealogy.Children and reads child.IMiniSimDescription.TeenOrAbove; IMiniSimDescription is null when the Genealogy has neither mSim nor mMiniSim, and there is no guard. The step adds a child made with EA's private Genealogy(string) to an active-household Sim's children for one call of EA's count function (taken out again in finally): off = NullReferenceException (would 22654), on = a text (fixed 22655). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22654 up; on fixed 22655 up; errors 22656 = 0.",
+    "switches": [
+      "ltwcountnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcountnull": false
+        },
+        "mustMatch": "\"ltwcountnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ltwcountnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "ltwcountnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "ltwcountnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "ltwcountnull result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcountnull": true
+        },
+        "mustMatch": "\"ltwcountnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ltwcountnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "ltwcountnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "ltwcountnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "ltwcountnull result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcountnull": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcountnull": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"ltwcountnull force (switch off): Ann Lee, 3 children incl. one with no record, raise-children text threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22654\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ltwcountnull force (switch on): Ann Lee, 3 children incl. one with no record, raise-children text '2 of 3'; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22654\":0}",
+          "{\"line\":\"ltwcountnull force (switch off): Ann Lee, 3 children incl. one with no record, raise-children text threw NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\",\"would_22654\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"ltwcountnull force (switch on): Ann Lee, 3 children incl. one with no record, raise-children text '2 of 3'; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22654\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ltwcountnull force (switch off): Ann Lee, 3 children incl. one with no record, raise-children text threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22654\":1}",
+          "{\"line\":\"ltwcountnull force (switch on): Ann Lee, 3 children incl. one with no record, raise-children text '2 of 3'; would 0, fixed 1, errors 0; verdict: NOBUG\",\"would_22654\":0}"
+        ]
+      },
+      "\"ltwcountnull\":false": {
+        "match": [
+          "{\"ltwcountnull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ltwcountnull\":true}"
+        ]
+      },
+      "\"ltwcountnull\":true": {
+        "match": [
+          "{\"ltwcountnull\":true}"
+        ],
+        "noMatch": [
+          "{\"ltwcountnull\":false}"
+        ]
+      },
+      "ltwcountnull result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ltwcountnull result (switch off): would 22654=1, fixed 22655=0, errors 22656=0"
+        ],
+        "noMatch": [
+          "ltwcountnull result (switch on): would 22654=1, fixed 22655=1, errors 22656=0",
+          "ltwcountnull result (switch off): would 22654=0, fixed 22655=0, errors 22656=0"
+        ]
+      },
+      "ltwcountnull result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ltwcountnull result (switch on): would 22654=1, fixed 22655=1, errors 22656=0"
+        ],
+        "noMatch": [
+          "ltwcountnull result (switch off): would 22654=1, fixed 22655=0, errors 22656=0",
+          "ltwcountnull result (switch on): would 22654=1, fixed 22655=0, errors 22656=0",
+          "ltwcountnull result (switch on): would 22654=1, fixed 22655=1, errors 22656=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ltwcareerhighest-force",
+    "bug": "ReachLevel5In4CareersMajorDreamCheckFunction counts the level a career is at now, so a career left or demoted after level 5 does not count toward 'Reach level 5 in 4 careers' (docs/2031 item 10)",
+    "fix": "ts3fixes LtwFix.cs: ltwcareerhighest / ltwcareerhighesthh (default on, EA bug), docs/2031",
+    "save": "Baseline-BP-Spring (an active household with a young adult or older human)",
+    "note": "Case trace: the check counts the current Occupation if CareerLevel >= 5, then every CareerManager.QuitCareers entry with CareerLevel >= 5; HighestLevelAchieved is never read and there is no other path. The step puts four clones of EA's static careers (CareerLevel 2, HighestLevelAchieved 6) as an active-household Sim's quit careers for one call of EA's check (the Sim's own list is put back in finally): off = not complete (would 22657), on = kMajorDreamComplete (fixed 22659). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22657 up; on fixed 22659 up; errors 22660 = 0.",
+    "switches": [
+      "ltwcareerhighest",
+      "ltwcareerhighesthh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcareerhighest": false,
+          "ltwcareerhighesthh": false
+        },
+        "mustMatch": "\"ltwcareerhighest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ltwcareerhighest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "ltwcareerhighest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "ltwcareerhighest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "ltwcareerhighest result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcareerhighest": true,
+          "ltwcareerhighesthh": true
+        },
+        "mustMatch": "\"ltwcareerhighest\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "ltwcareerhighest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "ltwcareerhighest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "ltwcareerhighest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "ltwcareerhighest result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcareerhighest": true,
+          "ltwcareerhighesthh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcareerhighest": true,
+          "ltwcareerhighesthh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"ltwcareerhighest force (switch off): Ann Lee, 4 quit careers at level 2 after level 6, 4-careers check kBecomeActive; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22657\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ltwcareerhighest force (switch on): Ann Lee, 4 quit careers at level 2 after level 6, 4-careers check kMajorDreamComplete; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22657\":0}",
+          "{\"line\":\"ltwcareerhighest force (switch off): Ann Lee, 4 quit careers at level 2 after level 6, 4-careers check kBecomeActive; would 1, fixed 0, errors 0; verdict: NOBUG\",\"would_22657\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"ltwcareerhighest force (switch on): Ann Lee, 4 quit careers at level 2 after level 6, 4-careers check kMajorDreamComplete; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22657\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ltwcareerhighest force (switch off): Ann Lee, 4 quit careers at level 2 after level 6, 4-careers check kBecomeActive; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22657\":1}",
+          "{\"line\":\"ltwcareerhighest force (switch on): Ann Lee, 4 quit careers at level 2 after level 6, 4-careers check kMajorDreamComplete; would 0, fixed 1, errors 0; verdict: NOBUG\",\"would_22657\":0}"
+        ]
+      },
+      "\"ltwcareerhighest\":false": {
+        "match": [
+          "{\"ltwcareerhighest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ltwcareerhighest\":true}"
+        ]
+      },
+      "\"ltwcareerhighest\":true": {
+        "match": [
+          "{\"ltwcareerhighest\":true}"
+        ],
+        "noMatch": [
+          "{\"ltwcareerhighest\":false}"
+        ]
+      },
+      "ltwcareerhighest result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ltwcareerhighest result (switch off): would 22657=1, would hh 22658=0, fixed 22659=0, errors 22660=0"
+        ],
+        "noMatch": [
+          "ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=1, errors 22660=0",
+          "ltwcareerhighest result (switch off): would 22657=0, would hh 22658=0, fixed 22659=0, errors 22660=0"
+        ]
+      },
+      "ltwcareerhighest result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=1, errors 22660=0"
+        ],
+        "noMatch": [
+          "ltwcareerhighest result (switch off): would 22657=1, would hh 22658=0, fixed 22659=0, errors 22660=0",
+          "ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=0, errors 22660=0",
+          "ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=1, errors 22660=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,739 +274597,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "ltwcashcount-force",
-    "bug": "DreamsAndPromisesDelegateFunctions.NSimoleonsInCashCountFunction shows the cash LTW's progress as 'funds of InputNumber', but the LTW's target is the node's InternalCount, which the node raised by the cash at pick time (docs/2031 item 2)",
-    "fix": "ts3fixes LtwFix.cs: ltwcashcount (default on, EA bug), docs/2031",
-    "save": "Baseline-BP-Spring (an active household with a young adult or older human)",
-    "note": "Case trace: NSimoleonsInCashCountFunction has one path: LocalizeString(MoneyProgressText, FamilyFunds, InputNumber); the check and feedback functions test InternalCount. The step builds a node of the cash LTW (3609988628) for an active-household Sim with EA's CreateDebugNodeForTesting, sets InternalCount = InputNumber + 54321 and calls EA's count function: off = the text with InputNumber (would 22640), on = the text with the target (fixed 22641). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22640 up; on fixed 22641 up; errors 22642 = 0.",
-    "switches": [
-      "ltwcashcount"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ltwcashcount": false
-        },
-        "mustMatch": "\"ltwcashcount\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ltwcashcount_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: setup"
-      },
-      {
-        "cmd": "ltwcashcount_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: trigger"
-      },
-      {
-        "cmd": "ltwcashcount_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LtwFixCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "ltwcashcount result \\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ltwcashcount": true
-        },
-        "mustMatch": "\"ltwcashcount\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "ltwcashcount_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: setup"
-      },
-      {
-        "cmd": "ltwcashcount_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: trigger"
-      },
-      {
-        "cmd": "ltwcashcount_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LtwFixCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "ltwcashcount result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ltwcashcount": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ltwcashcount": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"ltwcashcount force (switch off): Ann Lee, cash LTW input 5000, target 59321, text '§10,000 of §5,000' (input); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22640\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ltwcashcount force (switch on): Ann Lee, cash LTW input 5000, target 59321, text '§10,000 of §59,321' (target); would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22640\":0}",
-          "{\"line\":\"ltwcashcount force (switch off): Ann Lee, cash LTW input 5000, target 59321, text '§10,000 of §5,000' (input); would 1, fixed 0, errors 0; verdict: NOBUG\",\"would_22640\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"ltwcashcount force (switch on): Ann Lee, cash LTW input 5000, target 59321, text '§10,000 of §59,321' (target); would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22640\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ltwcashcount force (switch off): Ann Lee, cash LTW input 5000, target 59321, text '§10,000 of §5,000' (input); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22640\":1}",
-          "{\"line\":\"ltwcashcount force (switch on): Ann Lee, cash LTW input 5000, target 59321, text '§10,000 of §59,321' (target); would 0, fixed 1, errors 0; verdict: NOBUG\",\"would_22640\":0}"
-        ]
-      },
-      "\"ltwcashcount\":false": {
-        "match": [
-          "{\"ltwcashcount\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ltwcashcount\":true}"
-        ]
-      },
-      "\"ltwcashcount\":true": {
-        "match": [
-          "{\"ltwcashcount\":true}"
-        ],
-        "noMatch": [
-          "{\"ltwcashcount\":false}"
-        ]
-      },
-      "ltwcashcount result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ltwcashcount result (switch off): would 22640=1, fixed 22641=0, errors 22642=0"
-        ],
-        "noMatch": [
-          "ltwcashcount result (switch on): would 22640=1, fixed 22641=1, errors 22642=0",
-          "ltwcashcount result (switch off): would 22640=0, fixed 22641=0, errors 22642=0"
-        ]
-      },
-      "ltwcashcount result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ltwcashcount result (switch on): would 22640=1, fixed 22641=1, errors 22642=0"
-        ],
-        "noMatch": [
-          "ltwcashcount result (switch off): would 22640=1, fixed 22641=0, errors 22642=0",
-          "ltwcashcount result (switch on): would 22640=1, fixed 22641=0, errors 22642=0",
-          "ltwcashcount result (switch on): would 22640=1, fixed 22641=1, errors 22642=2"
-        ]
-      }
-    }
-  },
-  {
-    "id": "bsltwguard-force",
-    "bug": "BoardingSchool.RemoveCommon shows a young adult graduate the no-cancel LTW picker and calls TryAddLifetimeWish with no test: a Sim that had an LTW is asked again, a Sim with no wish manager throws after the dialog (docs/2031 item 3)",
-    "fix": "ts3fixes LtwFix.cs: bsltwguard / bsltwguardhh (default on, EA bug), docs/2031",
-    "save": "Baseline-BP-Spring (an active household with a young adult or older human)",
-    "note": "Case trace: RemoveCommon (Graduated, young adult) asks GetTopMajorDreamMatches then GetAllMajorDreamMatches and shows the picker unless both are empty; there is no other test. RemoveCommon itself opens EA's modal picker, so the step sets the fix's graduate window (Ts3Fixes.Fixes.sLtwBsStudent / sLtwBsHad, what RemoveHook sets) by reflection for an active-household Sim that has an LTW and calls EA's two list methods: off = lists not empty, the picker would ask again (would 22643), on = both empty (fixed 22645). The window is closed again after the call. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22643 up; on fixed 22645 up; errors 22646 = 0.",
-    "switches": [
-      "bsltwguard",
-      "bsltwguardhh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bsltwguard": false,
-          "bsltwguardhh": false
-        },
-        "mustMatch": "\"bsltwguard\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "bsltwguard_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: setup"
-      },
-      {
-        "cmd": "bsltwguard_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: trigger"
-      },
-      {
-        "cmd": "bsltwguard_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LtwFixCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "bsltwguard result \\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bsltwguard": true,
-          "bsltwguardhh": true
-        },
-        "mustMatch": "\"bsltwguard\":true",
-        "waitS": 1,
-        "note": "arm on (hh twin on too)"
-      },
-      {
-        "cmd": "bsltwguard_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: setup"
-      },
-      {
-        "cmd": "bsltwguard_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: trigger"
-      },
-      {
-        "cmd": "bsltwguard_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LtwFixCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "bsltwguard result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bsltwguard": true,
-          "bsltwguardhh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "bsltwguard": true,
-          "bsltwguardhh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"bsltwguard force (switch off): Ann Lee, graduate with an LTW, EA's pick lists top 12, all 40 (the no-cancel picker would ask again); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22643\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"bsltwguard force (switch on): Ann Lee, graduate with an LTW, EA's pick lists top 0, all 0; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22643\":0}",
-          "{\"line\":\"bsltwguard force (switch off): Ann Lee, graduate with an LTW, EA's pick lists top 12, all 40 (the no-cancel picker would ask again); would 1, fixed 0, errors 0; verdict: NOBUG\",\"would_22643\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"bsltwguard force (switch on): Ann Lee, graduate with an LTW, EA's pick lists top 0, all 0; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22643\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"bsltwguard force (switch off): Ann Lee, graduate with an LTW, EA's pick lists top 12, all 40 (the no-cancel picker would ask again); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22643\":1}",
-          "{\"line\":\"bsltwguard force (switch on): Ann Lee, graduate with an LTW, EA's pick lists top 0, all 0; would 0, fixed 1, errors 0; verdict: NOBUG\",\"would_22643\":0}"
-        ]
-      },
-      "\"bsltwguard\":false": {
-        "match": [
-          "{\"bsltwguard\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"bsltwguard\":true}"
-        ]
-      },
-      "\"bsltwguard\":true": {
-        "match": [
-          "{\"bsltwguard\":true}"
-        ],
-        "noMatch": [
-          "{\"bsltwguard\":false}"
-        ]
-      },
-      "bsltwguard result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "bsltwguard result (switch off): would 22643=1, would hh 22644=0, fixed 22645=0, errors 22646=0"
-        ],
-        "noMatch": [
-          "bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=1, errors 22646=0",
-          "bsltwguard result (switch off): would 22643=0, would hh 22644=0, fixed 22645=0, errors 22646=0"
-        ]
-      },
-      "bsltwguard result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=1, errors 22646=0"
-        ],
-        "noMatch": [
-          "bsltwguard result (switch off): would 22643=1, would hh 22644=0, fixed 22645=0, errors 22646=0",
-          "bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=0, errors 22646=0",
-          "bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=1, errors 22646=2"
-        ]
-      }
-    }
-  },
-  {
-    "id": "ltwcountnull-force",
-    "bug": "The 'Raise $n children' (and 'Have $n friends') LTW progress texts read child.IMiniSimDescription.TeenOrAbove (and the friend's genealogy) without the null guards their check functions have, so a child with no record throws (docs/2031 items 6-7)",
-    "fix": "ts3fixes LtwFix.cs: ltwcountnull (default on, EA bug), docs/2031",
-    "save": "Baseline-BP-Spring (an active household with a young adult or older human)",
-    "note": "Case trace: RaiseNChildrenFromBabyToYoungAdultCountFunction, in the home world, loops Owner.Genealogy.Children and reads child.IMiniSimDescription.TeenOrAbove; IMiniSimDescription is null when the Genealogy has neither mSim nor mMiniSim, and there is no guard. The step adds a child made with EA's private Genealogy(string) to an active-household Sim's children for one call of EA's count function (taken out again in finally): off = NullReferenceException (would 22654), on = a text (fixed 22655). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22654 up; on fixed 22655 up; errors 22656 = 0.",
-    "switches": [
-      "ltwcountnull"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ltwcountnull": false
-        },
-        "mustMatch": "\"ltwcountnull\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ltwcountnull_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: setup"
-      },
-      {
-        "cmd": "ltwcountnull_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: trigger"
-      },
-      {
-        "cmd": "ltwcountnull_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LtwFixCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "ltwcountnull result \\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ltwcountnull": true
-        },
-        "mustMatch": "\"ltwcountnull\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "ltwcountnull_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: setup"
-      },
-      {
-        "cmd": "ltwcountnull_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: trigger"
-      },
-      {
-        "cmd": "ltwcountnull_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LtwFixCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "ltwcountnull result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ltwcountnull": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ltwcountnull": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"ltwcountnull force (switch off): Ann Lee, 3 children incl. one with no record, raise-children text threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22654\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ltwcountnull force (switch on): Ann Lee, 3 children incl. one with no record, raise-children text '2 of 3'; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22654\":0}",
-          "{\"line\":\"ltwcountnull force (switch off): Ann Lee, 3 children incl. one with no record, raise-children text threw NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\",\"would_22654\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"ltwcountnull force (switch on): Ann Lee, 3 children incl. one with no record, raise-children text '2 of 3'; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22654\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ltwcountnull force (switch off): Ann Lee, 3 children incl. one with no record, raise-children text threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22654\":1}",
-          "{\"line\":\"ltwcountnull force (switch on): Ann Lee, 3 children incl. one with no record, raise-children text '2 of 3'; would 0, fixed 1, errors 0; verdict: NOBUG\",\"would_22654\":0}"
-        ]
-      },
-      "\"ltwcountnull\":false": {
-        "match": [
-          "{\"ltwcountnull\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ltwcountnull\":true}"
-        ]
-      },
-      "\"ltwcountnull\":true": {
-        "match": [
-          "{\"ltwcountnull\":true}"
-        ],
-        "noMatch": [
-          "{\"ltwcountnull\":false}"
-        ]
-      },
-      "ltwcountnull result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ltwcountnull result (switch off): would 22654=1, fixed 22655=0, errors 22656=0"
-        ],
-        "noMatch": [
-          "ltwcountnull result (switch on): would 22654=1, fixed 22655=1, errors 22656=0",
-          "ltwcountnull result (switch off): would 22654=0, fixed 22655=0, errors 22656=0"
-        ]
-      },
-      "ltwcountnull result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ltwcountnull result (switch on): would 22654=1, fixed 22655=1, errors 22656=0"
-        ],
-        "noMatch": [
-          "ltwcountnull result (switch off): would 22654=1, fixed 22655=0, errors 22656=0",
-          "ltwcountnull result (switch on): would 22654=1, fixed 22655=0, errors 22656=0",
-          "ltwcountnull result (switch on): would 22654=1, fixed 22655=1, errors 22656=2"
-        ]
-      }
-    }
-  },
-  {
-    "id": "ltwcareerhighest-force",
-    "bug": "ReachLevel5In4CareersMajorDreamCheckFunction counts the level a career is at now, so a career left or demoted after level 5 does not count toward 'Reach level 5 in 4 careers' (docs/2031 item 10)",
-    "fix": "ts3fixes LtwFix.cs: ltwcareerhighest / ltwcareerhighesthh (default on, EA bug), docs/2031",
-    "save": "Baseline-BP-Spring (an active household with a young adult or older human)",
-    "note": "Case trace: the check counts the current Occupation if CareerLevel >= 5, then every CareerManager.QuitCareers entry with CareerLevel >= 5; HighestLevelAchieved is never read and there is no other path. The step puts four clones of EA's static careers (CareerLevel 2, HighestLevelAchieved 6) as an active-household Sim's quit careers for one call of EA's check (the Sim's own list is put back in finally): off = not complete (would 22657), on = kMajorDreamComplete (fixed 22659). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22657 up; on fixed 22659 up; errors 22660 = 0.",
-    "switches": [
-      "ltwcareerhighest",
-      "ltwcareerhighesthh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ltwcareerhighest": false,
-          "ltwcareerhighesthh": false
-        },
-        "mustMatch": "\"ltwcareerhighest\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ltwcareerhighest_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: setup"
-      },
-      {
-        "cmd": "ltwcareerhighest_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: trigger"
-      },
-      {
-        "cmd": "ltwcareerhighest_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LtwFixCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "ltwcareerhighest result \\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ltwcareerhighest": true,
-          "ltwcareerhighesthh": true
-        },
-        "mustMatch": "\"ltwcareerhighest\":true",
-        "waitS": 1,
-        "note": "arm on (hh twin on too)"
-      },
-      {
-        "cmd": "ltwcareerhighest_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: setup"
-      },
-      {
-        "cmd": "ltwcareerhighest_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: trigger"
-      },
-      {
-        "cmd": "ltwcareerhighest_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LtwFixCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "ltwcareerhighest result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ltwcareerhighest": true,
-          "ltwcareerhighesthh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ltwcareerhighest": true,
-          "ltwcareerhighesthh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"ltwcareerhighest force (switch off): Ann Lee, 4 quit careers at level 2 after level 6, 4-careers check kBecomeActive; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22657\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ltwcareerhighest force (switch on): Ann Lee, 4 quit careers at level 2 after level 6, 4-careers check kMajorDreamComplete; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22657\":0}",
-          "{\"line\":\"ltwcareerhighest force (switch off): Ann Lee, 4 quit careers at level 2 after level 6, 4-careers check kBecomeActive; would 1, fixed 0, errors 0; verdict: NOBUG\",\"would_22657\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"ltwcareerhighest force (switch on): Ann Lee, 4 quit careers at level 2 after level 6, 4-careers check kMajorDreamComplete; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22657\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ltwcareerhighest force (switch off): Ann Lee, 4 quit careers at level 2 after level 6, 4-careers check kBecomeActive; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22657\":1}",
-          "{\"line\":\"ltwcareerhighest force (switch on): Ann Lee, 4 quit careers at level 2 after level 6, 4-careers check kMajorDreamComplete; would 0, fixed 1, errors 0; verdict: NOBUG\",\"would_22657\":0}"
-        ]
-      },
-      "\"ltwcareerhighest\":false": {
-        "match": [
-          "{\"ltwcareerhighest\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ltwcareerhighest\":true}"
-        ]
-      },
-      "\"ltwcareerhighest\":true": {
-        "match": [
-          "{\"ltwcareerhighest\":true}"
-        ],
-        "noMatch": [
-          "{\"ltwcareerhighest\":false}"
-        ]
-      },
-      "ltwcareerhighest result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ltwcareerhighest result (switch off): would 22657=1, would hh 22658=0, fixed 22659=0, errors 22660=0"
-        ],
-        "noMatch": [
-          "ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=1, errors 22660=0",
-          "ltwcareerhighest result (switch off): would 22657=0, would hh 22658=0, fixed 22659=0, errors 22660=0"
-        ]
-      },
-      "ltwcareerhighest result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=1, errors 22660=0"
-        ],
-        "noMatch": [
-          "ltwcareerhighest result (switch off): would 22657=1, would hh 22658=0, fixed 22659=0, errors 22660=0",
-          "ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=0, errors 22660=0",
-          "ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=1, errors 22660=2"
-        ]
-      }
-    }
   }
 ]
