@@ -270679,6 +270679,414 @@
     ]
   },
   {
+    "id": "witchspellgate-force",
+    "bug": "seven witch spells advertise Fun, Social or anger on every Sim, and their tunings have no occult filter, so every search of every Sim runs all shared tests before the spell's own Test says that the Sim is no witch (docs/6203)",
+    "fix": "ts3fixes WitchPerf.cs: witchspellgate (default on, same result with less work), docs/6203",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: InteractionDefinition.Test: CheckAvailability, UpdateCacheIfNeeded, CommonTests, SpecialCaseTests, then Test; the filter sits in CheckAvailability. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 51060 up). on: 'verdict: FIXED' (fixed 51061 up). errors 51062 = 0.",
+    "switches": [
+      "witchspellgate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "witchspellgate": false
+        },
+        "mustMatch": "\"witchspellgate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "witchspellgate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs without an occult"
+      },
+      {
+        "cmd": "witchspellgate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: brings the spell tunings in line with the switch and runs EA's Test of the Good Luck Charm for one NPC on the other, 200 times"
+      },
+      {
+        "cmd": "witchspellgate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WitchSpellGateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "witchspellgate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "witchspellgate": true
+        },
+        "mustMatch": "\"witchspellgate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "witchspellgate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs without an occult"
+      },
+      {
+        "cmd": "witchspellgate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: brings the spell tunings in line with the switch and runs EA's Test of the Good Luck Charm for one NPC on the other, 200 times"
+      },
+      {
+        "cmd": "witchspellgate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WitchSpellGateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "witchspellgate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "witchspellgate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "witchspellgate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "witchspellgate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"witchspellgate force (switch off): Ann Lee on Bob Ray: Def_TestFailed, 200 tests 41 ms, gated 0 of 17; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"witchspellgate force (switch on): Ann Lee on Bob Ray: Def_TestFailed, 200 tests 41 ms, gated 0 of 17; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"witchspellgate force (switch off): Ann Lee on Bob Ray: Def_TestFailed, 200 tests 41 ms, gated 0 of 17; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"witchspellgate force (switch on): Ann Lee on Bob Ray: Def_TestFailed, 200 tests 41 ms, gated 0 of 17; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"witchspellgate force (switch off): Ann Lee on Bob Ray: Def_TestFailed, 200 tests 41 ms, gated 0 of 17; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"witchspellgate force (switch on): Ann Lee on Bob Ray: Def_TestFailed, 200 tests 41 ms, gated 0 of 17; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"witchspellgate\":false": {
+        "match": [
+          "{\"witchspellgate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"witchspellgate\":true}"
+        ]
+      },
+      "\"witchspellgate\":true": {
+        "match": [
+          "{\"witchspellgate\":true}"
+        ],
+        "noMatch": [
+          "{\"witchspellgate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "witchspellgate result (switch off): would 51060=1, fixed 51061=0, errors 51062=0"
+        ],
+        "noMatch": [
+          "witchspellgate result (switch on): would 51060=1, fixed 51061=1, errors 51062=0",
+          "witchspellgate result (switch off): would 51060=0, fixed 51061=0, errors 51062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "witchspellgate result (switch on): would 51060=1, fixed 51061=1, errors 51062=0"
+        ],
+        "noMatch": [
+          "witchspellgate result (switch off): would 51060=1, fixed 51061=0, errors 51062=0",
+          "witchspellgate result (switch on): would 51060=1, fixed 51061=1, errors 51062=2",
+          "witchspellgate result (switch on): would 51060=1, fixed 51061=0, errors 51062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "haswandfast-force",
+    "bug": "MagicWand.HasWand calls Inventory.FindAll, which visits every item and builds a list, once per spell and target for a witch (docs/6203)",
+    "fix": "ts3fixes WitchPerf.cs: haswandfast (default on, same result with less work), docs/6203",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: HasWand has no cache; CastSpell.CommonSpellTests and every ritual's Test call it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 51063 up). on: 'verdict: FIXED' (fixed 51064 up). errors 51065 = 0.",
+    "switches": [
+      "haswandfast"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "haswandfast": false
+        },
+        "mustMatch": "\"haswandfast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "haswandfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a witch for the test, with its first wand"
+      },
+      {
+        "cmd": "haswandfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's HasWand 500 times with the wand and once without it"
+      },
+      {
+        "cmd": "haswandfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HasWandFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "haswandfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "haswandfast": true
+        },
+        "mustMatch": "\"haswandfast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "haswandfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a witch for the test, with its first wand"
+      },
+      {
+        "cmd": "haswandfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's HasWand 500 times with the wand and once without it"
+      },
+      {
+        "cmd": "haswandfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HasWandFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "haswandfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "haswandfast": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "haswandfast": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "haswandfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"haswandfast force (switch off): Ann Lee: with a wand True, without False, 500 calls 38 ms, list built True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"haswandfast force (switch on): Ann Lee: with a wand True, without False, 500 calls 38 ms, list built True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"haswandfast force (switch off): Ann Lee: with a wand True, without False, 500 calls 38 ms, list built True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"haswandfast force (switch on): Ann Lee: with a wand True, without False, 500 calls 38 ms, list built True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"haswandfast force (switch off): Ann Lee: with a wand True, without False, 500 calls 38 ms, list built True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"haswandfast force (switch on): Ann Lee: with a wand True, without False, 500 calls 38 ms, list built True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"haswandfast\":false": {
+        "match": [
+          "{\"haswandfast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"haswandfast\":true}"
+        ]
+      },
+      "\"haswandfast\":true": {
+        "match": [
+          "{\"haswandfast\":true}"
+        ],
+        "noMatch": [
+          "{\"haswandfast\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "haswandfast result (switch off): would 51063=1, fixed 51064=0, errors 51065=0"
+        ],
+        "noMatch": [
+          "haswandfast result (switch on): would 51063=1, fixed 51064=1, errors 51065=0",
+          "haswandfast result (switch off): would 51063=0, fixed 51064=0, errors 51065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "haswandfast result (switch on): would 51063=1, fixed 51064=1, errors 51065=0"
+        ],
+        "noMatch": [
+          "haswandfast result (switch off): would 51063=1, fixed 51064=0, errors 51065=0",
+          "haswandfast result (switch on): would 51063=1, fixed 51064=1, errors 51065=2",
+          "haswandfast result (switch on): would 51063=1, fixed 51064=0, errors 51065=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,413 +274271,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "witchspellgate-force",
-    "bug": "seven witch spells advertise Fun, Social or anger on every Sim, and their tunings have no occult filter, so every search of every Sim runs all shared tests before the spell's own Test says that the Sim is no witch (docs/6203)",
-    "fix": "ts3fixes WitchPerf.cs: witchspellgate (default on, same result with less work), docs/6203",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: InteractionDefinition.Test: CheckAvailability, UpdateCacheIfNeeded, CommonTests, SpecialCaseTests, then Test; the filter sits in CheckAvailability. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 51060 up). on: 'verdict: FIXED' (fixed 51061 up). errors 51062 = 0.",
-    "switches": [
-      "witchspellgate"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "witchspellgate": false
-        },
-        "mustMatch": "\"witchspellgate\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "witchspellgate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs without an occult"
-      },
-      {
-        "cmd": "witchspellgate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: brings the spell tunings in line with the switch and runs EA's Test of the Good Luck Charm for one NPC on the other, 200 times"
-      },
-      {
-        "cmd": "witchspellgate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WitchSpellGateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "witchspellgate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "witchspellgate": true
-        },
-        "mustMatch": "\"witchspellgate\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "witchspellgate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs without an occult"
-      },
-      {
-        "cmd": "witchspellgate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: brings the spell tunings in line with the switch and runs EA's Test of the Good Luck Charm for one NPC on the other, 200 times"
-      },
-      {
-        "cmd": "witchspellgate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WitchSpellGateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "witchspellgate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "witchspellgate": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "witchspellgate": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "witchspellgate_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"witchspellgate force (switch off): Ann Lee on Bob Ray: Def_TestFailed, 200 tests 41 ms, gated 0 of 17; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"witchspellgate force (switch on): Ann Lee on Bob Ray: Def_TestFailed, 200 tests 41 ms, gated 0 of 17; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"witchspellgate force (switch off): Ann Lee on Bob Ray: Def_TestFailed, 200 tests 41 ms, gated 0 of 17; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"witchspellgate force (switch on): Ann Lee on Bob Ray: Def_TestFailed, 200 tests 41 ms, gated 0 of 17; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"witchspellgate force (switch off): Ann Lee on Bob Ray: Def_TestFailed, 200 tests 41 ms, gated 0 of 17; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"witchspellgate force (switch on): Ann Lee on Bob Ray: Def_TestFailed, 200 tests 41 ms, gated 0 of 17; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"witchspellgate\":false": {
-        "match": [
-          "{\"witchspellgate\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"witchspellgate\":true}"
-        ]
-      },
-      "\"witchspellgate\":true": {
-        "match": [
-          "{\"witchspellgate\":true}"
-        ],
-        "noMatch": [
-          "{\"witchspellgate\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "witchspellgate result (switch off): would 51060=1, fixed 51061=0, errors 51062=0"
-        ],
-        "noMatch": [
-          "witchspellgate result (switch on): would 51060=1, fixed 51061=1, errors 51062=0",
-          "witchspellgate result (switch off): would 51060=0, fixed 51061=0, errors 51062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "witchspellgate result (switch on): would 51060=1, fixed 51061=1, errors 51062=0"
-        ],
-        "noMatch": [
-          "witchspellgate result (switch off): would 51060=1, fixed 51061=0, errors 51062=0",
-          "witchspellgate result (switch on): would 51060=1, fixed 51061=1, errors 51062=2",
-          "witchspellgate result (switch on): would 51060=1, fixed 51061=0, errors 51062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "haswandfast-force",
-    "bug": "MagicWand.HasWand calls Inventory.FindAll, which visits every item and builds a list, once per spell and target for a witch (docs/6203)",
-    "fix": "ts3fixes WitchPerf.cs: haswandfast (default on, same result with less work), docs/6203",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: HasWand has no cache; CastSpell.CommonSpellTests and every ritual's Test call it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 51063 up). on: 'verdict: FIXED' (fixed 51064 up). errors 51065 = 0.",
-    "switches": [
-      "haswandfast"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "haswandfast": false
-        },
-        "mustMatch": "\"haswandfast\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "haswandfast_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC made a witch for the test, with its first wand"
-      },
-      {
-        "cmd": "haswandfast_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks EA's HasWand 500 times with the wand and once without it"
-      },
-      {
-        "cmd": "haswandfast_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HasWandFastCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "haswandfast_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "haswandfast": true
-        },
-        "mustMatch": "\"haswandfast\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "haswandfast_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC made a witch for the test, with its first wand"
-      },
-      {
-        "cmd": "haswandfast_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks EA's HasWand 500 times with the wand and once without it"
-      },
-      {
-        "cmd": "haswandfast_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HasWandFastCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "haswandfast_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "haswandfast": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "haswandfast": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "haswandfast_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"haswandfast force (switch off): Ann Lee: with a wand True, without False, 500 calls 38 ms, list built True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"haswandfast force (switch on): Ann Lee: with a wand True, without False, 500 calls 38 ms, list built True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"haswandfast force (switch off): Ann Lee: with a wand True, without False, 500 calls 38 ms, list built True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"haswandfast force (switch on): Ann Lee: with a wand True, without False, 500 calls 38 ms, list built True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"haswandfast force (switch off): Ann Lee: with a wand True, without False, 500 calls 38 ms, list built True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"haswandfast force (switch on): Ann Lee: with a wand True, without False, 500 calls 38 ms, list built True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"haswandfast\":false": {
-        "match": [
-          "{\"haswandfast\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"haswandfast\":true}"
-        ]
-      },
-      "\"haswandfast\":true": {
-        "match": [
-          "{\"haswandfast\":true}"
-        ],
-        "noMatch": [
-          "{\"haswandfast\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "haswandfast result (switch off): would 51063=1, fixed 51064=0, errors 51065=0"
-        ],
-        "noMatch": [
-          "haswandfast result (switch on): would 51063=1, fixed 51064=1, errors 51065=0",
-          "haswandfast result (switch off): would 51063=0, fixed 51064=0, errors 51065=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "haswandfast result (switch on): would 51063=1, fixed 51064=1, errors 51065=0"
-        ],
-        "noMatch": [
-          "haswandfast result (switch off): would 51063=1, fixed 51064=0, errors 51065=0",
-          "haswandfast result (switch on): would 51063=1, fixed 51064=1, errors 51065=2",
-          "haswandfast result (switch on): would 51063=1, fixed 51064=0, errors 51065=0"
-        ]
-      }
-    }
   }
 ]
