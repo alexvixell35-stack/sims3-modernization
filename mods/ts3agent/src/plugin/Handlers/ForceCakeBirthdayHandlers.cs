@@ -154,8 +154,8 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFcbSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FcbUndo(); sFcbSet = true; FcbSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFcbSet; FcbUndo(); return r; }
+            if (op == "setup") { FcbUndo(a); sFcbSet = true; FcbSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFcbSet; FcbUndo(a); return r; }
             if (!sFcbSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 91065) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -248,9 +248,9 @@ namespace Ts3Agent
             return sFcbWhat;
         }
 
-        static void FcbUndo()
+        static void FcbUndo(Args a)
         {
-            if (sFcbWas != null && !sFcbWas.HasBeenDestroyed && PlumbBob.SelectedActor != sFcbWas) PlumbBob.SelectActor(sFcbWas);
+            if (sFcbWas != null && !sFcbWas.HasBeenDestroyed && PlumbBob.SelectedActor != sFcbWas && sFcbWas.Household == Household.ActiveHousehold) { Util.SelectGuard(sFcbWas, a); PlumbBob.SelectActor(sFcbWas); }
             if (sFcbCake != null && sFcbSims[1] != null && !sFcbSims[1].HasBeenDestroyed) sFcbSims[1].SetIsSleeping(false);
             FcbLetGo();
             FcbKidsAway();
