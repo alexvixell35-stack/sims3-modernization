@@ -58,3 +58,5 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1223`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+First run in game (2026-12-23): `sitterhalfhour-force` read BROKEN with the switch off and then stopped with "left after 29 minutes". That was the test: the sitter's own look every 3 minutes ran between setup and trigger, so the half hour had begun before the test counted its 29 minutes. The sitter is now made in the trigger. `sitternochild-force` looked where the parent and the toddler are in the same call that moved them, and could put them on the street; it now takes a place on the lot itself and looks in the trigger. Neither has a result with the switch on yet.

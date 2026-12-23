@@ -61,7 +61,8 @@ namespace Ts3Agent
         static Lot sFchqLot;
         static BabysitterSituationBase sFchqSit;
         static object sFchqState;
-        static Sim sFchqKid;
+        static Sim sFchqKid, sFchqParent;
+        static Household sFchqFamily;  // sitternochild: the family that is out
         static Dictionary<ulong, bool> sFchqPlayed;
         static Household sFchqA, sFchqB;
         static Ingredient[] sFchqFood;
@@ -77,6 +78,21 @@ namespace Ts3Agent
             Vector3 at = near, to = Vector3.UnitZ;
             if (!GlobalFunctions.FindGoodLocationNearby(s, ref at, ref to)) throw new McpException("no room there for " + s.GetType().Name);
             s.SetPosition(at); s.SetForward(to);
+        }
+
+        // A free place on this lot itself, not on the street beside it: near the Sim first, then around the middle of the lot.
+        static void FchqToLot(Sim s, Lot lot, Vector3 near)
+        {
+            for (int i = 0; i < 13; i++)
+            {
+                double a = i * Math.PI / 3.0;
+                float d = i == 0 ? 0f : i < 7 ? 3f : 7f;
+                Vector3 mid = i == 0 ? near : lot.Position, at = new Vector3(mid.x + d * (float)Math.Cos(a), mid.y, mid.z + d * (float)Math.Sin(a)), to = Vector3.UnitZ;
+                if (!GlobalFunctions.FindGoodLocationNearby(s, ref at, ref to) || LotManager.GetLotAtPoint(at) != lot) continue;
+                s.SetPosition(at); s.SetForward(to);
+                return;
+            }
+            throw new McpException("setup: no free place on the lot of the active Sim");
         }
 
         static Type FchqFixes()
@@ -181,9 +197,7 @@ namespace Ts3Agent
                 {
                     Sim p = Sim.ActiveActor;
                     if (p == null || p.LotHome == null || p.LotCurrent != p.LotHome || !p.SimDescription.TeenOrAbove) throw new McpException("the active Sim is not at home, or no teen or older");
-                    FchqSitter(p.LotHome);
-                    if (!sFchqSit.ParentsAreHome()) throw new McpException("EA sees no parent at home");
-                    break;
+                    break;  // the sitter comes with the trigger: his own look every 3 minutes would start the half hour before it
                 }
                 case "sitternochild":
                 {
@@ -205,14 +219,12 @@ namespace Ts3Agent
                         if (s.LotCurrent != hh.LotHome && parent != null) continue;
                         s.InteractionQueue.CancelAllInteractions();
                         sFchqMoved.Add(s); sFchqFrom.Add(s.Position);
-                        FchqTo(s, me.Position);
+                        FchqToLot(s, me.LotCurrent, me.Position);
                         if (s.IsHuman) parent = s;
                     }
-                    Sim kid = FchqKid(hh, me.Position);
-                    FchqSitter(hh.LotHome);
-                    if (sFchqSit.ParentsAreHome()) throw new McpException("a parent is still at home");
-                    if (parent.LotCurrent != kid.LotCurrent || kid.LotCurrent == hh.LotHome) throw new McpException("parent and toddler are not together on another lot");
-                    break;
+                    FchqToLot(FchqKid(hh, me.Position), me.LotCurrent, me.Position);
+                    sFchqParent = parent; sFchqFamily = hh;
+                    break;  // where they are is known to the game a moment later: the trigger looks
                 }
                 case "fridgekeepplayed":
                 {
@@ -270,6 +282,10 @@ namespace Ts3Agent
                 }
                 case "sitterhalfhour":
                 {
+                    Sim p = Sim.ActiveActor;
+                    if (p == null || p.LotHome == null || p.LotCurrent != p.LotHome) throw new McpException("setup: the active Sim has left home");
+                    FchqSitter(p.LotHome);
+                    if (!sFchqSit.ParentsAreHome()) throw new McpException("setup: EA sees no parent at home");
                     BabysitterSituationBase.BabysitUntilParentsReturn wait = (BabysitterSituationBase.BabysitUntilParentsReturn)sFchqState;
                     wait.CheckForParentsReturn();
                     bool left = !ReferenceEquals(sFchqSit.Child, sFchqState), later = false;
@@ -289,6 +305,11 @@ namespace Ts3Agent
                 }
                 case "sitternochild":
                 {
+                    Lot at = sFchqKid.LotCurrent;
+                    if (at == null || at.IsWorldLot || at == sFchqFamily.LotHome || sFchqParent.LotCurrent != at)
+                        throw new McpException("setup: parent and toddler are not together on another lot: toddler on a lot " + (at != null && !at.IsWorldLot) + ", at home " + (at == sFchqFamily.LotHome) + "; parent on a lot " + (sFchqParent.LotCurrent != null && !sFchqParent.LotCurrent.IsWorldLot) + ", at home " + (sFchqParent.LotCurrent == sFchqFamily.LotHome));
+                    FchqSitter(sFchqFamily.LotHome);
+                    if (sFchqSit.ParentsAreHome()) throw new McpException("setup: a parent is still at home");
                     bool gone = sFchqSit.ServiceTerminated();
                     sFchqBug = !gone;
                     sFchqWhat = "the only toddler is out with its parent: sitter waits in the empty house " + !gone;
@@ -331,7 +352,7 @@ namespace Ts3Agent
             foreach (GameObject g in sFchqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFchqMade.Clear();
             if (sFchqPlayed != null && sFchqA != null) sFchqPlayed.Remove(sFchqA.HouseholdId);
-            sFchqLot = null; sFchqSit = null; sFchqState = null; sFchqKid = null; sFchqPlayed = null; sFchqA = null; sFchqB = null; sFchqFood = null;
+            sFchqLot = null; sFchqSit = null; sFchqState = null; sFchqKid = null; sFchqParent = null; sFchqFamily = null; sFchqPlayed = null; sFchqA = null; sFchqB = null; sFchqFood = null;
             sFchqWhat = null; sFchqBug = false;
             sFchqSet = false; sFchqBase = null;
         }
