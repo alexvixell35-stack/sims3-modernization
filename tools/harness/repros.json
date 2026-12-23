@@ -270679,6 +270679,540 @@
     ]
   },
   {
+    "id": "agingscan-force",
+    "bug": "Household.IsSomeActiveSimAging scans every cake in the world on each call (178-289 ms stalls from InWorldSubState.IsEditTownValid in interaction tests); with no save lock held no cake can be aging, so the scan is wasted (docs/746 §2)",
+    "fix": "ts3fixes EaCaches.cs: agingscan (default off), docs/746",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: the getter is a plain loop over Queries.GetObjects<ICake>() with no cache; the only writer of Cake.mbSimCurrentlyAgingUp = true is the Run of the two birthday-cake interactions, next to Gameflow.DisableSave, so with Gameflow.mSaveGameLocks empty the answer is false. agingscan_force checks that no save lock is held (else the job fails) and reads the getter twice: off, EA's scan runs each time (would 27290); on, the first read may be the one verify scan per world (8722), the next is answered without the scan (8720). A pure speedup: the answer is the same both arms. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (EA's scan ran with no save lock). on: 'verdict: FIXED'. errors 0. agingscan_would (27290) >= 1, agingscan_fixed (8720) >= 1, agingscan_errors (8724) 0",
+    "switches": [
+      "agingscan"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "daytime; the force step makes its case itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agingscan": false
+        },
+        "mustMatch": "\"agingscan\":false",
+        "waitS": 1,
+        "note": "off arm: EA's path"
+      },
+      {
+        "cmd": "agingscan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "agingscan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "agingscan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EaCachesCheck",
+          "args": [
+            "agingscan",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agingscan": true
+        },
+        "mustMatch": "\"agingscan\":true",
+        "waitS": 1,
+        "note": "on arm"
+      },
+      {
+        "cmd": "agingscan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "agingscan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "agingscan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EaCachesCheck",
+          "args": [
+            "agingscan",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agingscan": false
+        },
+        "mustMatch": "\"agingscan\":false",
+        "waitS": 1,
+        "note": "back to the default (off)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "agingscan": false
+        }
+      }
+    ],
+    "regexCases": {
+      "\"agingscan\":false": {
+        "match": [
+          "{\"applied\":1,\"agingscan\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"agingscan\":true}"
+        ]
+      },
+      "\"agingscan\":true": {
+        "match": [
+          "{\"applied\":1,\"agingscan\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"agingscan\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "agingscan force (switch off): IsSomeActiveSimAging read twice with no save lock held (3 cake(s) in the world): answers False/False, EA's world-wide cake scan ran each time, counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "agingscan force (switch on): IsSomeActiveSimAging read twice with no save lock held (3 cake(s) in the world): answers False/False, answered without the cake scan, counters would +0 fixed +1 errors +0; verdict: FIXED",
+          "agingscan force (switch off): IsSomeActiveSimAging read twice with no save lock held (3 cake(s) in the world): answers False/False, EA's world-wide cake scan ran each time, counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "agingscan force (switch on): IsSomeActiveSimAging read twice with no save lock held (3 cake(s) in the world): answers False/False, answered without the cake scan, counters would +0 fixed +1 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "agingscan force (switch off): IsSomeActiveSimAging read twice with no save lock held (3 cake(s) in the world): answers False/False, EA's world-wide cake scan ran each time, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "agingscan force (switch on): IsSomeActiveSimAging read twice with no save lock held (3 cake(s) in the world): answers False/False, EA's world-wide cake scan ran each time, counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "agingscan result (switch off): would 27290=1, fixed 8720=0, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=0, stale 8723=0"
+        ],
+        "noMatch": [
+          "agingscan result (switch off): would 27290=0, fixed 8720=0, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=0, stale 8723=0",
+          "agingscan result (switch on): would 27290=1, fixed 8720=0, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=0, stale 8723=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "agingscan result (switch on): would 27290=1, fixed 8720=1, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=1, stale 8723=0"
+        ],
+        "noMatch": [
+          "agingscan result (switch on): would 27290=1, fixed 8720=0, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=0, stale 8723=0",
+          "agingscan result (switch on): would 27290=1, fixed 8720=1, errors 8724=1, ea scan (lock held) 8721=0, verify 8722=1, stale 8723=0",
+          "agingscan result (switch off): would 27290=1, fixed 8720=1, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=1, stale 8723=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "startdup-force",
+    "bug": "After a load, startup code adds saved alarms and lot reaction broadcasters a second time: FireSource.mReactToFire is [Persistable(false)], so FireSource.OnStartup sees null and makes a second fire broadcaster while the saved one stays on the lot with nothing pointing at it (Overwatch \"Duplicate Enter Broadcaster: FireSource\"); Stadium, SolarPanel, Pool and others the same shape (docs/746 §3)",
+    "fix": "ts3fixes EaCaches.cs: startdup (default on), docs/746",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: FireSource.OnStartup is base.OnStartup() then \"if (mReactToFire == null) BroadcastFire()\", which always makes a new ReactionBroadcaster (Init adds it to the lot's saved mReactions, the world lot when off lot); nothing checks the lot for the saved one, and FireSource.Dispose disposes only the field's. startdup_force makes one EA FireSource out of world (no Sim near), nulls mReactToFire as a load leaves it and runs OnStartup again, the load-time call: off, two broadcasters for the object (would 27291); on, the new one is disposed and the field points at the saved one (8726, 8727). All test objects are disposed in the same step. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. startdup_would (27291) >= 1, startdup_fixed (8725+8726) >= 1, startdup_errors (8728) 0",
+    "switches": [
+      "startdup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "daytime; the force step makes its case itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "startdup": false
+        },
+        "mustMatch": "\"startdup\":false",
+        "waitS": 1,
+        "note": "off arm: EA's path"
+      },
+      {
+        "cmd": "startdup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "startdup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "startdup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EaCachesCheck",
+          "args": [
+            "startdup",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "startdup": true
+        },
+        "mustMatch": "\"startdup\":true",
+        "waitS": 1,
+        "note": "on arm"
+      },
+      {
+        "cmd": "startdup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "startdup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "startdup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EaCachesCheck",
+          "args": [
+            "startdup",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "startdup": true
+        },
+        "mustMatch": "\"startdup\":true",
+        "waitS": 1,
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "startdup": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"startdup\":false": {
+        "match": [
+          "{\"applied\":1,\"startdup\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"startdup\":true}"
+        ]
+      },
+      "\"startdup\":true": {
+        "match": [
+          "{\"applied\":1,\"startdup\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"startdup\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "startdup force (switch off): FireSource out of world, mReactToFire nulled as after a load, OnStartup run again: 2 fire broadcaster(s) for it on the lot (the saved one orphaned), field points at a new one, counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "startdup force (switch on): FireSource out of world, mReactToFire nulled as after a load, OnStartup run again: 1 fire broadcaster(s) for it on the lot, field points at the saved one, counters would +0 fixed +1 errors +0; verdict: FIXED",
+          "startdup force (switch off): FireSource out of world, mReactToFire nulled as after a load, OnStartup run again: 1 fire broadcaster(s) for it on the lot, field points at the saved one, counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "startdup force (switch on): FireSource out of world, mReactToFire nulled as after a load, OnStartup run again: 1 fire broadcaster(s) for it on the lot, field points at the saved one, counters would +0 fixed +1 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "startdup force (switch off): FireSource out of world, mReactToFire nulled as after a load, OnStartup run again: 2 fire broadcaster(s) for it on the lot (the saved one orphaned), field points at a new one, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "startdup force (switch on): FireSource out of world, mReactToFire nulled as after a load, OnStartup run again: 1 fire broadcaster(s) for it on the lot, field points at the saved one, counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "startdup result (switch off): would 27291=1, fixed 8725..8726=0, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=0, field repointed 8727=0"
+        ],
+        "noMatch": [
+          "startdup result (switch off): would 27291=0, fixed 8725..8726=0, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=0, field repointed 8727=0",
+          "startdup result (switch on): would 27291=1, fixed 8725..8726=0, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=0, field repointed 8727=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "startdup result (switch on): would 27291=1, fixed 8725..8726=1, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=1, field repointed 8727=1"
+        ],
+        "noMatch": [
+          "startdup result (switch on): would 27291=1, fixed 8725..8726=0, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=0, field repointed 8727=0",
+          "startdup result (switch on): would 27291=1, fixed 8725..8726=1, errors 8728=1, alarms removed 8725=0, broadcasters disposed 8726=1, field repointed 8727=1",
+          "startdup result (switch off): would 27291=1, fixed 8725..8726=1, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=1, field repointed 8727=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "activeactornull-force",
+    "bug": "After the last household Sim dies, PlumbBob.ForceSelectActor(null) leaves live mode running with no active Sim; world-alarm callbacks LunarCycleManager.PossiblySpawnZombie, GrimReaperSituation.ShouldDoDeathEvent, the FishTank feed alarm, StoryProgression Notifications.PlaceNotificationCall and ProSports game-day rider lists read it with no null check (NullReferenceException) (docs/746 §4)",
+    "fix": "ts3fixes EaCaches.cs: activeactornull (default on), docs/746",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: PossiblySpawnZombie reads PlumbBob.SelectedActor.LotCurrent on its first line; ShouldDoDeathEvent reads PlumbBob.SelectedActor.LotHome when the dead Sim is not in the active household and not on the active lot; PlaceNotificationCall reads Sim.ActiveActor.Household before PhoneService.PlaceCall. None has a fallback. activeactornull_force picks an NPC off the active lot, sets PlumbBob's mSelectedActor to null for the three calls only (put back in a finally, no yield) and runs EA's methods: off, each throws (would 27292); on, EA's no-Sim answers (8730, 8731, 8733). The fish tank and ProSports rider sites are the same null read and are not forced here. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. activeactornull_would (27292) >= 1, activeactornull_fixed (8730+8731+8732+8733+8735) >= 1, activeactornull_errors (8734) 0",
+    "switches": [
+      "activeactornull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "daytime; the force step makes its case itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "activeactornull": false
+        },
+        "mustMatch": "\"activeactornull\":false",
+        "waitS": 1,
+        "note": "off arm: EA's path"
+      },
+      {
+        "cmd": "activeactornull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "activeactornull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "activeactornull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EaCachesCheck",
+          "args": [
+            "activeactornull",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "activeactornull": true
+        },
+        "mustMatch": "\"activeactornull\":true",
+        "waitS": 1,
+        "note": "on arm"
+      },
+      {
+        "cmd": "activeactornull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "activeactornull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "activeactornull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EaCachesCheck",
+          "args": [
+            "activeactornull",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "activeactornull": true
+        },
+        "mustMatch": "\"activeactornull\":true",
+        "waitS": 1,
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "activeactornull": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"activeactornull\":false": {
+        "match": [
+          "{\"applied\":1,\"activeactornull\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"activeactornull\":true}"
+        ]
+      },
+      "\"activeactornull\":true": {
+        "match": [
+          "{\"applied\":1,\"activeactornull\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"activeactornull\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "activeactornull force (switch off): no selected Sim for the calls: PossiblySpawnZombie: EA threw NullReferenceException, ShouldDoDeathEvent: EA threw NullReferenceException, PlaceNotificationCall: EA threw NullReferenceException, counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "activeactornull force (switch on): no selected Sim for the calls: PossiblySpawnZombie returned, ShouldDoDeathEvent(Gus Wainwright) = False, PlaceNotificationCall returned, counters would +0 fixed +1 errors +0; verdict: FIXED",
+          "activeactornull force (switch off): no selected Sim for the calls: PossiblySpawnZombie returned, ShouldDoDeathEvent(Gus Wainwright) = False, PlaceNotificationCall returned, counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "activeactornull force (switch on): no selected Sim for the calls: PossiblySpawnZombie returned, ShouldDoDeathEvent(Gus Wainwright) = False, PlaceNotificationCall returned, counters would +0 fixed +1 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "activeactornull force (switch off): no selected Sim for the calls: PossiblySpawnZombie: EA threw NullReferenceException, ShouldDoDeathEvent: EA threw NullReferenceException, PlaceNotificationCall: EA threw NullReferenceException, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "activeactornull force (switch on): no selected Sim for the calls: PossiblySpawnZombie returned, ShouldDoDeathEvent(Gus Wainwright) = False, PlaceNotificationCall returned, counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "activeactornull result (switch off): would 27292=1, fixed 8730..8735=0, errors 8734=0, zombie 8730=0, death 8731=0, fish 8732=0, call 8733=0, riders 8735=0"
+        ],
+        "noMatch": [
+          "activeactornull result (switch off): would 27292=0, fixed 8730..8735=0, errors 8734=0, zombie 8730=0, death 8731=0, fish 8732=0, call 8733=0, riders 8735=0",
+          "activeactornull result (switch on): would 27292=1, fixed 8730..8735=0, errors 8734=0, zombie 8730=0, death 8731=0, fish 8732=0, call 8733=0, riders 8735=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "activeactornull result (switch on): would 27292=1, fixed 8730..8735=1, errors 8734=0, zombie 8730=1, death 8731=1, fish 8732=0, call 8733=1, riders 8735=0"
+        ],
+        "noMatch": [
+          "activeactornull result (switch on): would 27292=1, fixed 8730..8735=0, errors 8734=0, zombie 8730=0, death 8731=0, fish 8732=0, call 8733=0, riders 8735=0",
+          "activeactornull result (switch on): would 27292=1, fixed 8730..8735=1, errors 8734=1, zombie 8730=1, death 8731=1, fish 8732=0, call 8733=1, riders 8735=0",
+          "activeactornull result (switch off): would 27292=1, fixed 8730..8735=1, errors 8734=0, zombie 8730=1, death 8731=1, fish 8732=0, call 8733=1, riders 8735=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,539 +274397,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "agingscan-force",
-    "bug": "Household.IsSomeActiveSimAging scans every cake in the world on each call (178-289 ms stalls from InWorldSubState.IsEditTownValid in interaction tests); with no save lock held no cake can be aging, so the scan is wasted (docs/746 §2)",
-    "fix": "ts3fixes EaCaches.cs: agingscan (default off), docs/746",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace: the getter is a plain loop over Queries.GetObjects<ICake>() with no cache; the only writer of Cake.mbSimCurrentlyAgingUp = true is the Run of the two birthday-cake interactions, next to Gameflow.DisableSave, so with Gameflow.mSaveGameLocks empty the answer is false. agingscan_force checks that no save lock is held (else the job fails) and reads the getter twice: off, EA's scan runs each time (would 27290); on, the first read may be the one verify scan per world (8722), the next is answered without the scan (8720). A pure speedup: the answer is the same both arms. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (EA's scan ran with no save lock). on: 'verdict: FIXED'. errors 0. agingscan_would (27290) >= 1, agingscan_fixed (8720) >= 1, agingscan_errors (8724) 0",
-    "switches": [
-      "agingscan"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "daytime; the force step makes its case itself"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "agingscan": false
-        },
-        "mustMatch": "\"agingscan\":false",
-        "waitS": 1,
-        "note": "off arm: EA's path"
-      },
-      {
-        "cmd": "agingscan_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "agingscan_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "agingscan_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EaCachesCheck",
-          "args": [
-            "agingscan",
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "agingscan": true
-        },
-        "mustMatch": "\"agingscan\":true",
-        "waitS": 1,
-        "note": "on arm"
-      },
-      {
-        "cmd": "agingscan_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "agingscan_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "agingscan_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EaCachesCheck",
-          "args": [
-            "agingscan",
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "agingscan": false
-        },
-        "mustMatch": "\"agingscan\":false",
-        "waitS": 1,
-        "note": "back to the default (off)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "agingscan": false
-        }
-      }
-    ],
-    "regexCases": {
-      "\"agingscan\":false": {
-        "match": [
-          "{\"applied\":1,\"agingscan\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"agingscan\":true}"
-        ]
-      },
-      "\"agingscan\":true": {
-        "match": [
-          "{\"applied\":1,\"agingscan\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"agingscan\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "agingscan force (switch off): IsSomeActiveSimAging read twice with no save lock held (3 cake(s) in the world): answers False/False, EA's world-wide cake scan ran each time, counters would +1 fixed +0 errors +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "agingscan force (switch on): IsSomeActiveSimAging read twice with no save lock held (3 cake(s) in the world): answers False/False, answered without the cake scan, counters would +0 fixed +1 errors +0; verdict: FIXED",
-          "agingscan force (switch off): IsSomeActiveSimAging read twice with no save lock held (3 cake(s) in the world): answers False/False, EA's world-wide cake scan ran each time, counters would +0 fixed +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "agingscan force (switch on): IsSomeActiveSimAging read twice with no save lock held (3 cake(s) in the world): answers False/False, answered without the cake scan, counters would +0 fixed +1 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "agingscan force (switch off): IsSomeActiveSimAging read twice with no save lock held (3 cake(s) in the world): answers False/False, EA's world-wide cake scan ran each time, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "agingscan force (switch on): IsSomeActiveSimAging read twice with no save lock held (3 cake(s) in the world): answers False/False, EA's world-wide cake scan ran each time, counters would +0 fixed +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "agingscan result (switch off): would 27290=1, fixed 8720=0, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=0, stale 8723=0"
-        ],
-        "noMatch": [
-          "agingscan result (switch off): would 27290=0, fixed 8720=0, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=0, stale 8723=0",
-          "agingscan result (switch on): would 27290=1, fixed 8720=0, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=0, stale 8723=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "agingscan result (switch on): would 27290=1, fixed 8720=1, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=1, stale 8723=0"
-        ],
-        "noMatch": [
-          "agingscan result (switch on): would 27290=1, fixed 8720=0, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=0, stale 8723=0",
-          "agingscan result (switch on): would 27290=1, fixed 8720=1, errors 8724=1, ea scan (lock held) 8721=0, verify 8722=1, stale 8723=0",
-          "agingscan result (switch off): would 27290=1, fixed 8720=1, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=1, stale 8723=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "startdup-force",
-    "bug": "After a load, startup code adds saved alarms and lot reaction broadcasters a second time: FireSource.mReactToFire is [Persistable(false)], so FireSource.OnStartup sees null and makes a second fire broadcaster while the saved one stays on the lot with nothing pointing at it (Overwatch \"Duplicate Enter Broadcaster: FireSource\"); Stadium, SolarPanel, Pool and others the same shape (docs/746 §3)",
-    "fix": "ts3fixes EaCaches.cs: startdup (default on), docs/746",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace: FireSource.OnStartup is base.OnStartup() then \"if (mReactToFire == null) BroadcastFire()\", which always makes a new ReactionBroadcaster (Init adds it to the lot's saved mReactions, the world lot when off lot); nothing checks the lot for the saved one, and FireSource.Dispose disposes only the field's. startdup_force makes one EA FireSource out of world (no Sim near), nulls mReactToFire as a load leaves it and runs OnStartup again, the load-time call: off, two broadcasters for the object (would 27291); on, the new one is disposed and the field points at the saved one (8726, 8727). All test objects are disposed in the same step. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. startdup_would (27291) >= 1, startdup_fixed (8725+8726) >= 1, startdup_errors (8728) 0",
-    "switches": [
-      "startdup"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "daytime; the force step makes its case itself"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "startdup": false
-        },
-        "mustMatch": "\"startdup\":false",
-        "waitS": 1,
-        "note": "off arm: EA's path"
-      },
-      {
-        "cmd": "startdup_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "startdup_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "startdup_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EaCachesCheck",
-          "args": [
-            "startdup",
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "startdup": true
-        },
-        "mustMatch": "\"startdup\":true",
-        "waitS": 1,
-        "note": "on arm"
-      },
-      {
-        "cmd": "startdup_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "startdup_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "startdup_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EaCachesCheck",
-          "args": [
-            "startdup",
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "startdup": true
-        },
-        "mustMatch": "\"startdup\":true",
-        "waitS": 1,
-        "note": "back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "startdup": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"startdup\":false": {
-        "match": [
-          "{\"applied\":1,\"startdup\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"startdup\":true}"
-        ]
-      },
-      "\"startdup\":true": {
-        "match": [
-          "{\"applied\":1,\"startdup\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"startdup\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "startdup force (switch off): FireSource out of world, mReactToFire nulled as after a load, OnStartup run again: 2 fire broadcaster(s) for it on the lot (the saved one orphaned), field points at a new one, counters would +1 fixed +0 errors +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "startdup force (switch on): FireSource out of world, mReactToFire nulled as after a load, OnStartup run again: 1 fire broadcaster(s) for it on the lot, field points at the saved one, counters would +0 fixed +1 errors +0; verdict: FIXED",
-          "startdup force (switch off): FireSource out of world, mReactToFire nulled as after a load, OnStartup run again: 1 fire broadcaster(s) for it on the lot, field points at the saved one, counters would +0 fixed +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "startdup force (switch on): FireSource out of world, mReactToFire nulled as after a load, OnStartup run again: 1 fire broadcaster(s) for it on the lot, field points at the saved one, counters would +0 fixed +1 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "startdup force (switch off): FireSource out of world, mReactToFire nulled as after a load, OnStartup run again: 2 fire broadcaster(s) for it on the lot (the saved one orphaned), field points at a new one, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "startdup force (switch on): FireSource out of world, mReactToFire nulled as after a load, OnStartup run again: 1 fire broadcaster(s) for it on the lot, field points at the saved one, counters would +0 fixed +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "startdup result (switch off): would 27291=1, fixed 8725..8726=0, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=0, field repointed 8727=0"
-        ],
-        "noMatch": [
-          "startdup result (switch off): would 27291=0, fixed 8725..8726=0, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=0, field repointed 8727=0",
-          "startdup result (switch on): would 27291=1, fixed 8725..8726=0, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=0, field repointed 8727=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "startdup result (switch on): would 27291=1, fixed 8725..8726=1, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=1, field repointed 8727=1"
-        ],
-        "noMatch": [
-          "startdup result (switch on): would 27291=1, fixed 8725..8726=0, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=0, field repointed 8727=0",
-          "startdup result (switch on): would 27291=1, fixed 8725..8726=1, errors 8728=1, alarms removed 8725=0, broadcasters disposed 8726=1, field repointed 8727=1",
-          "startdup result (switch off): would 27291=1, fixed 8725..8726=1, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=1, field repointed 8727=1"
-        ]
-      }
-    }
-  },
-  {
-    "id": "activeactornull-force",
-    "bug": "After the last household Sim dies, PlumbBob.ForceSelectActor(null) leaves live mode running with no active Sim; world-alarm callbacks LunarCycleManager.PossiblySpawnZombie, GrimReaperSituation.ShouldDoDeathEvent, the FishTank feed alarm, StoryProgression Notifications.PlaceNotificationCall and ProSports game-day rider lists read it with no null check (NullReferenceException) (docs/746 §4)",
-    "fix": "ts3fixes EaCaches.cs: activeactornull (default on), docs/746",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace: PossiblySpawnZombie reads PlumbBob.SelectedActor.LotCurrent on its first line; ShouldDoDeathEvent reads PlumbBob.SelectedActor.LotHome when the dead Sim is not in the active household and not on the active lot; PlaceNotificationCall reads Sim.ActiveActor.Household before PhoneService.PlaceCall. None has a fallback. activeactornull_force picks an NPC off the active lot, sets PlumbBob's mSelectedActor to null for the three calls only (put back in a finally, no yield) and runs EA's methods: off, each throws (would 27292); on, EA's no-Sim answers (8730, 8731, 8733). The fish tank and ProSports rider sites are the same null read and are not forced here. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. activeactornull_would (27292) >= 1, activeactornull_fixed (8730+8731+8732+8733+8735) >= 1, activeactornull_errors (8734) 0",
-    "switches": [
-      "activeactornull"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "daytime; the force step makes its case itself"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "activeactornull": false
-        },
-        "mustMatch": "\"activeactornull\":false",
-        "waitS": 1,
-        "note": "off arm: EA's path"
-      },
-      {
-        "cmd": "activeactornull_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "activeactornull_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "activeactornull_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EaCachesCheck",
-          "args": [
-            "activeactornull",
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "activeactornull": true
-        },
-        "mustMatch": "\"activeactornull\":true",
-        "waitS": 1,
-        "note": "on arm"
-      },
-      {
-        "cmd": "activeactornull_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "activeactornull_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "activeactornull_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EaCachesCheck",
-          "args": [
-            "activeactornull",
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "activeactornull": true
-        },
-        "mustMatch": "\"activeactornull\":true",
-        "waitS": 1,
-        "note": "back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "activeactornull": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"activeactornull\":false": {
-        "match": [
-          "{\"applied\":1,\"activeactornull\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"activeactornull\":true}"
-        ]
-      },
-      "\"activeactornull\":true": {
-        "match": [
-          "{\"applied\":1,\"activeactornull\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"activeactornull\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "activeactornull force (switch off): no selected Sim for the calls: PossiblySpawnZombie: EA threw NullReferenceException, ShouldDoDeathEvent: EA threw NullReferenceException, PlaceNotificationCall: EA threw NullReferenceException, counters would +1 fixed +0 errors +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "activeactornull force (switch on): no selected Sim for the calls: PossiblySpawnZombie returned, ShouldDoDeathEvent(Gus Wainwright) = False, PlaceNotificationCall returned, counters would +0 fixed +1 errors +0; verdict: FIXED",
-          "activeactornull force (switch off): no selected Sim for the calls: PossiblySpawnZombie returned, ShouldDoDeathEvent(Gus Wainwright) = False, PlaceNotificationCall returned, counters would +0 fixed +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "activeactornull force (switch on): no selected Sim for the calls: PossiblySpawnZombie returned, ShouldDoDeathEvent(Gus Wainwright) = False, PlaceNotificationCall returned, counters would +0 fixed +1 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "activeactornull force (switch off): no selected Sim for the calls: PossiblySpawnZombie: EA threw NullReferenceException, ShouldDoDeathEvent: EA threw NullReferenceException, PlaceNotificationCall: EA threw NullReferenceException, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "activeactornull force (switch on): no selected Sim for the calls: PossiblySpawnZombie returned, ShouldDoDeathEvent(Gus Wainwright) = False, PlaceNotificationCall returned, counters would +0 fixed +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "activeactornull result (switch off): would 27292=1, fixed 8730..8735=0, errors 8734=0, zombie 8730=0, death 8731=0, fish 8732=0, call 8733=0, riders 8735=0"
-        ],
-        "noMatch": [
-          "activeactornull result (switch off): would 27292=0, fixed 8730..8735=0, errors 8734=0, zombie 8730=0, death 8731=0, fish 8732=0, call 8733=0, riders 8735=0",
-          "activeactornull result (switch on): would 27292=1, fixed 8730..8735=0, errors 8734=0, zombie 8730=0, death 8731=0, fish 8732=0, call 8733=0, riders 8735=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "activeactornull result (switch on): would 27292=1, fixed 8730..8735=1, errors 8734=0, zombie 8730=1, death 8731=1, fish 8732=0, call 8733=1, riders 8735=0"
-        ],
-        "noMatch": [
-          "activeactornull result (switch on): would 27292=1, fixed 8730..8735=0, errors 8734=0, zombie 8730=0, death 8731=0, fish 8732=0, call 8733=0, riders 8735=0",
-          "activeactornull result (switch on): would 27292=1, fixed 8730..8735=1, errors 8734=1, zombie 8730=1, death 8731=1, fish 8732=0, call 8733=1, riders 8735=0",
-          "activeactornull result (switch off): would 27292=1, fixed 8730..8735=1, errors 8734=0, zombie 8730=1, death 8731=1, fish 8732=0, call 8733=1, riders 8735=0"
-        ]
-      }
-    }
   }
 ]
