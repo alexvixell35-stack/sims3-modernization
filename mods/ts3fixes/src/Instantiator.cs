@@ -639,6 +639,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kVampireHuntGlow = true;   // vampirehuntglow (docs/561 §7): hunt candidates that leave the lot lose the heat-vision glow
         [Tunable] public static bool kHotTubWoohooFx = true;    // hottubwoohoofx (docs/561 §7): a woohoo cut off by a reset no longer leaves the hot tub's woohoo effect on
         [Tunable] public static bool kBribeGuard = true;        // bribeguard (docs/561 §7): a bouncer bribe charged after the nightly rope cleanup no longer throws
+        [Tunable] public static bool kOppturninown = true;  // oppturninown (docs/12294): an opportunity that ends or is refused takes only its own hand-in entry off the building or computer
+        [Tunable] public static bool kOppworkmoved = true;  // oppworkmoved (docs/12294): "go to work" counts at the career's current workplace
+        [Tunable] public static bool kOppgiverback = true;  // oppgiverback (docs/12294): a giver or target who is already there is found again by SimDescription
         [Tunable] public static bool kOppDeadListeners = true;  // oppdeadlisteners (docs/562 §1): an ended Sim-target opportunity's global Sim died / disposed / instantiated listeners are removed
         [Tunable] public static bool kDaycareQuit = true;       // daycarequit (docs/562 §2): quitting daycare outside work hours removes the child managers and their listeners
         [Tunable] public static bool kPrivateEyeCase = true;    // privateeyecase (docs/562 §5): Investigator mail on apartment mailboxes, garbage search after the case ended, stale snoop alarm, break-in door lock
