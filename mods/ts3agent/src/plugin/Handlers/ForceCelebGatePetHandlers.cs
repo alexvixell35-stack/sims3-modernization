@@ -20,43 +20,43 @@ namespace Ts3Agent
     {
         static void RegisterForceCelebGatePet() { Dispatcher.Register("celebgatepet_force", ForceCelebGatePet); }
 
-        static Lot sCgfLot;
-        static Sim sCgfPet, sCgfVisitor;
-        static int[] sCgfC0;
-        static string sCgfAnswer;
+        static Lot sCgfxLot;
+        static Sim sCgfxPet, sCgfxVisitor;
+        static int[] sCgfxC0;
+        static string sCgfxAnswer;
 
-        static int[] CgfCounters() { return AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[]; }
+        static int[] CgfxCounters() { return AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[]; }
 
         static object ForceCelebGatePet(Args a)
         {
             RequireLive();
             string op = a.Str("op");
-            if (op == "setup") return CgfSetup();
-            if (sCgfLot == null) throw new McpException("celebgatepet_force: run op setup first");
+            if (op == "setup") return CgfxSetup();
+            if (sCgfxLot == null) throw new McpException("celebgatepet_force: run op setup first");
             if (op == "trigger")
             {
-                if (!sCgfPet.IsAtHome) throw new McpException(sCgfPet.FullName + " is not at home on " + sCgfLot.Name + ": the pet cannot vouch, no case");
-                sCgfAnswer = sCgfLot.CanVisitCelebrityLot(sCgfVisitor) ? "pass" : "refused";
-                return "CanVisitCelebrityLot(" + sCgfVisitor.FullName + ") at " + sCgfLot.Name + ": " + sCgfAnswer;
+                if (!sCgfxPet.IsAtHome) throw new McpException(sCgfxPet.FullName + " is not at home on " + sCgfxLot.Name + ": the pet cannot vouch, no case");
+                sCgfxAnswer = sCgfxLot.CanVisitCelebrityLot(sCgfxVisitor) ? "pass" : "refused";
+                return "CanVisitCelebrityLot(" + sCgfxVisitor.FullName + ") at " + sCgfxLot.Name + ": " + sCgfxAnswer;
             }
             if (op != "read") throw new McpException("op: setup, trigger or read");
-            if (sCgfAnswer == null) throw new McpException("celebgatepet_force: run op trigger first");
-            int[] c = CgfCounters();
+            if (sCgfxAnswer == null) throw new McpException("celebgatepet_force: run op trigger first");
+            int[] c = CgfxCounters();
             bool on = ModOn("celebgatepet") == true;
-            string verdict = sCgfAnswer == "pass" ? "BROKEN" : "FIXED";
+            string verdict = sCgfxAnswer == "pass" ? "BROKEN" : "FIXED";
             Dictionary<string, object> r = Util.Obj();
-            r["line"] = "celebgatepet force (switch " + (on ? "on" : "off") + "): lot " + sCgfLot.Name + ", pet " + sCgfPet.FullName
-                + " at home " + sCgfPet.IsAtHome + ", visitor " + sCgfVisitor.FullName + ", CanVisitCelebrityLot " + sCgfAnswer
+            r["line"] = "celebgatepet force (switch " + (on ? "on" : "off") + "): lot " + sCgfxLot.Name + ", pet " + sCgfxPet.FullName
+                + " at home " + sCgfxPet.IsAtHome + ", visitor " + sCgfxVisitor.FullName + ", CanVisitCelebrityLot " + sCgfxAnswer
                 + "; verdict: " + verdict;
-            r["would"] = CgfDelta(c, 14380); r["fixed"] = CgfDelta(c, 13520); r["errors"] = CgfDelta(c, 13521);
+            r["would"] = CgfxDelta(c, 14380); r["fixed"] = CgfxDelta(c, 13520); r["errors"] = CgfxDelta(c, 13521);
             return r;
         }
 
-        static int CgfDelta(int[] c, int i) { return c == null || sCgfC0 == null || c.Length <= i ? -1 : c[i] - sCgfC0[i]; }
+        static int CgfxDelta(int[] c, int i) { return c == null || sCgfxC0 == null || c.Length <= i ? -1 : c[i] - sCgfxC0[i]; }
 
-        static object CgfSetup()
+        static object CgfxSetup()
         {
-            sCgfLot = null; sCgfAnswer = null;
+            sCgfxLot = null; sCgfxAnswer = null;
             Sim visitor = Util.ActiveSim();
             if (visitor == null) throw new McpException("no active Sim to be the visitor");
             Lot lot = null;
@@ -100,9 +100,9 @@ namespace Ts3Agent
             Relationship pr = pet.GetRelationship(visitor.SimDescription, true);
             if (pr == null) throw new McpException("no relationship between " + pet.FullName + " and " + visitor.FullName);
             pr.LTR.SetLiking(Math.Min(100f, min + 20f));
-            sCgfLot = lot; sCgfPet = pet; sCgfVisitor = visitor;
-            int[] c = CgfCounters();
-            sCgfC0 = c == null ? null : (int[])c.Clone();
+            sCgfxLot = lot; sCgfxPet = pet; sCgfxVisitor = visitor;
+            int[] c = CgfxCounters();
+            sCgfxC0 = c == null ? null : (int[])c.Clone();
             return "lot " + lot.Name + " (" + h.Name + "), pet " + pet.FullName + " liking " + pr.LTR.Liking + " > min " + min
                 + ", humans at or below min, visitor " + visitor.FullName;
         }
