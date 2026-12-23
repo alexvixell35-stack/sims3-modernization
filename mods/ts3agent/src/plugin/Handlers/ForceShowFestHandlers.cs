@@ -161,7 +161,7 @@ namespace Ts3Agent
                 case "grouptickets":
                 {
                     Sim lead = sFsfwSims[0], other = sFsfwSims[1];
-                    lead.TraitManager.AddHiddenElement(TraitNames.ComplimentaryEntertainment);  // the leader has free entry
+                    if (!lead.TraitManager.AddElement(TraitNames.ComplimentaryEntertainment)) throw new McpException("setup: the reward was refused");  // the leader has free entry
                     Type t = typeof(ShowVenue).GetNestedType("AttendShowWithGroup", kFsfwAll);
                     Sims3.Gameplay.Situations.GroupingSituation g = new Sims3.Gameplay.Situations.GroupingSituation(lead, other, false);
                     string name = ((FsfwNameFn)Delegate.CreateDelegate(typeof(FsfwNameFn), t.GetMethod("GetInteractionNameShared", kFsfwAll)))(lead, sFsfwVenue, null);  // bind-ok: static
