@@ -78,7 +78,9 @@ namespace Ts3Agent
         static Sim sFtoDog;
         static SocialInteractionA sFtoHug;
         static AlarmHandle sFtoAlarm = AlarmHandle.kInvalidHandle;
-        static int sFtoMinutes, sFtoStayed;
+        static int sFtoMinutes, sFtoStayed, sFtoBefore;
+        static readonly bool[] sFtoIn = new bool[4];     // in the talk a minute before the end of the hug
+        static readonly List<Sim> sFtoCalm = new List<Sim>();  // no will of their own during the test
         static string sFtoSettled, sFtoWhat;
         static bool sFtoBug;
 
@@ -112,9 +114,14 @@ namespace Ts3Agent
             sFtoMinutes++;
             if (sFtoStayed < 0)
             {
-                if (a.InteractionQueue.HasInteraction(sFtoHug) || a.InteractionQueue.TransitionInteraction == sFtoHug) return;
-                sFtoStayed = 0;
-                for (int i = 2; i < 4; i++) if (a.Conversation != null && sFtoSims[i].Conversation == a.Conversation) sFtoStayed++;
+                if (a.InteractionQueue.HasInteraction(sFtoHug) || a.InteractionQueue.TransitionInteraction == sFtoHug)
+                {
+                    for (int i = 2; i < 4; i++) sFtoIn[i] = a.Conversation != null && sFtoSims[i].Conversation == a.Conversation;
+                    return;
+                }
+                sFtoStayed = 0; sFtoBefore = 0;  // who had left before the hug was not sent away by it
+                for (int i = 2; i < 4; i++)
+                    if (sFtoIn[i]) { sFtoBefore++; if (a.Conversation != null && sFtoSims[i].Conversation == a.Conversation) sFtoStayed++; }
                 if (sFtoStayed > 0) a.InteractionQueue.Add(FtoSocial("Chat", a, sFtoSims[2]));
                 sFtoMinutes = 0;
                 return;
@@ -186,6 +193,7 @@ namespace Ts3Agent
                     {
                         sFtoSims[i] = i == 0 ? FtoPick() : FtoPick(sFtoSims[0], sFtoSims[1], sFtoSims[2]);
                         if (i > 0) { sFtoSims[i].SetPosition(sFtoSims[0].Position + new Vector3(i == 1 ? 1.2f : i == 2 ? -1.2f : 0f, 0f, i == 3 ? 1.2f : 0f)); sFtoSims[i].AddToWorld(); }
+                        sFtoSims[i].Autonomy.IncrementAutonomyDisabled(); sFtoCalm.Add(sFtoSims[i]);  // or one of them goes his own way during the hug
                         for (int j = 0; j < i; j++) FtoMeet(sFtoSims[j], sFtoSims[i]);
                     }
                     break;
@@ -261,11 +269,13 @@ namespace Ts3Agent
                 case "hugkeepsgroup":
                 {
                     Sim a = sFtoSims[0];
+                    for (int i = 0; i < 4; i++)  // an order that starts now takes its Sim out of the talk
+                        if (sFtoSims[i].InteractionQueue.Count > 0) { sFtoSims[i].InteractionQueue.CancelAllInteractions(); throw new McpException("not ready: one of the four still ends an order"); }
                     for (int i = 1; i < 4; i++) if (!a.SocialComponent.JoinConversationWith(sFtoSims[i])) throw new McpException("hugkeepsgroup_force: no group talk");
                     sFtoHug = FtoSocial("Friendly Hug", a, sFtoSims[1]);
                     a.InteractionQueue.CancelAllInteractions();
                     if (!a.InteractionQueue.Add(sFtoHug)) throw new McpException("hugkeepsgroup_force: the hug was refused");
-                    sFtoMinutes = 0; sFtoStayed = -1; sFtoSettled = "";
+                    sFtoIn[2] = sFtoIn[3] = true; sFtoMinutes = 0; sFtoStayed = -1; sFtoSettled = "";
                     sFtoAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, FtoWatch, 1f, TimeUnit.Minutes, "Ts3Agent.hugkeepsgroup", AlarmType.NeverPersisted, null);
                     r["members"] = a.Conversation.NumMembers;
                     break;
@@ -278,8 +288,9 @@ namespace Ts3Agent
             if (part == 2)
             {
                 if (sFtoStayed < 0) throw new McpException("hugkeepsgroup_force: the hug is not over yet");
-                sFtoBug = sFtoStayed < 2;
-                sFtoWhat = "after the hug " + sFtoStayed + " of 2 others are still in the talk" + sFtoSettled;
+                if (sFtoBefore == 0) throw new McpException("hugkeepsgroup_force: both others had left the talk before the hug, nothing to compare");
+                sFtoBug = sFtoStayed < sFtoBefore;
+                sFtoWhat = "after the hug " + sFtoStayed + " of " + sFtoBefore + " others are still in the talk" + sFtoSettled;
             }
             bug = sFtoBug;
             return sFtoWhat;
@@ -288,6 +299,8 @@ namespace Ts3Agent
         static void FtoUndo()
         {
             FtoTest(null);
+            foreach (Sim s in sFtoCalm) if (!s.HasBeenDestroyed && s.Autonomy != null) s.Autonomy.DecrementAutonomyDisabled();
+            sFtoCalm.Clear();
             AlarmManager.Global.RemoveAlarm(sFtoAlarm);
             sFtoAlarm = AlarmHandle.kInvalidHandle; sFtoHug = null;
             if (sFtoDog != null && !sFtoDog.HasBeenDestroyed) { SimDescription d = sFtoDog.SimDescription; sFtoDog.Destroy(); Household.PetHousehold.Remove(d); d.Dispose(); }
