@@ -40,16 +40,16 @@ namespace Ts3Fixes
             if (ShortcutOn("billputaway"))
             {
                 if (BpqHave("billputaway", sBpqPayOne, "Bill.PayBill"))
-                    Patch(sBpqPayOne, "TryMakingBillPayment", new Type[] { typeof(bool) }, typeof(BpqOneHook), "PayHook", "PayOrig");
+                    Patch(typeof(Bill).GetNestedType("PayBill", kBpqAll), "TryMakingBillPayment", new Type[] { typeof(bool) }, typeof(BpqOneHook), "PayHook", "PayOrig");
                 if (BpqHave("billputaway", sBpqPayAll, "Bill.PayAllBills"))
-                    Patch(sBpqPayAll, "TryMakingPaymentOfAllBills", new Type[] { typeof(bool) }, typeof(BpqAllHook), "PayHook", "PayOrig");
+                    Patch(typeof(Bill).GetNestedType("PayAllBills", kBpqAll), "TryMakingPaymentOfAllBills", new Type[] { typeof(bool) }, typeof(BpqAllHook), "PayHook", "PayOrig");
                 if (BpqHave("billputaway", sBpqBoxPay, "Mailbox.PayAllBills"))
-                    Patch(sBpqBoxPay, "PayBillsAnimationAndFundsUpdate", new Type[] { typeof(List<Bill>), typeof(int), typeof(Bill) }, typeof(BpqBoxHook), "PayHook", "PayOrig");
+                    Patch(typeof(Mailbox).GetNestedType("PayAllBills", kBpqAll), "PayBillsAnimationAndFundsUpdate", new Type[] { typeof(List<Bill>), typeof(int), typeof(Bill) }, typeof(BpqBoxHook), "PayHook", "PayOrig");
             }
             if (ShortcutOn("paperback"))
                 Patch(typeof(Newspaper), "StartUsingNewspaper", new Type[] { typeof(bool), typeof(bool), typeof(Sim), typeof(StateMachineClient) }, typeof(BpqPaperHook), "StartHook", "StartOrig");
             if (ShortcutOn("mailempty") && BpqHave("mailempty", sBpqGetMail, "Mailbox.GetMail"))
-                Patch(sBpqGetMail, "Run", Type.EmptyTypes, typeof(BpqMailHook), "RunHook", "RunOrig");
+                Patch(typeof(Mailbox).GetNestedType("GetMail", kBpqAll), "Run", Type.EmptyTypes, typeof(BpqMailHook), "RunHook", "RunOrig");
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
