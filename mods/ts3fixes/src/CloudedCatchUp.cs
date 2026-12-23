@@ -38,8 +38,8 @@ namespace Ts3Fixes
             "Wildflower.OnBaseLifespanEnded", "Wildflower.OnLifespanEnded",
             "BeekeepingBox.ProduceHoney", "NectarRack.GenerateDailyBottles" };
 
-        static FieldInfo sCxTimers, sCxTicks, sCxCb, sCxRepLen, sCxOwner;
-        static PropertyInfo sCxRepeating, sCxUnit, sCxYield, sCxCleared;
+        static FieldInfo sCxTimers, sCxTicks, sCxCb, sCxRepLen, sCxOwner, sCxData;
+        static PropertyInfo sCxRepeating, sCxUnit, sCxCleared;
         static ulong sCxPick;   // harness: the lot the catch-up check compares (catchuppick)
 
         // docs/370 §63 kCloudedSpawnerCatchUp (random-equal, own sub-switch): spawner spawn / prune alarms. Spawn picks and
@@ -69,10 +69,46 @@ namespace Ts3Fixes
             Type tt = typeof(AlarmManager).GetNestedType("Timer", BindingFlags.NonPublic);
             if (sCxTimers == null || tt == null) return false;
             sCxTicks = tt.GetField("AlarmDateAndTime"); sCxCb = tt.GetField("CallBack"); sCxRepLen = tt.GetField("RepeatLength"); sCxOwner = tt.GetField("ObjectRef");
-            sCxRepeating = tt.GetProperty("Repeating"); sCxUnit = tt.GetProperty("UnitOfTime"); sCxYield = tt.GetProperty("YieldRequired");
-            if (sCxTicks == null || sCxCb == null || sCxRepLen == null || sCxOwner == null || sCxRepeating == null || sCxUnit == null || sCxYield == null) return false;
+            sCxRepeating = tt.GetProperty("Repeating"); sCxUnit = tt.GetProperty("UnitOfTime");
+            // docs/12284: YieldRequired is read from its bit. GameSpeed78.cs swaps get_YieldRequired (AzTimerHook), and a reflection call
+            // of a swapped getter refuses the Timer (TargetException), which ended the lot's whole catch-up.
+            sCxData = tt.GetField("mData", kInstAll);
+            if (sCxTicks == null || sCxCb == null || sCxRepLen == null || sCxOwner == null || sCxRepeating == null || sCxUnit == null || sCxData == null || sCxData.FieldType != typeof(byte)) return false;
             sCxCleared = tt.GetProperty("Cleared");
             return sCxCleared != null;
+        }
+
+        // EA's getter: YieldRequired => (mData & 0x40) != 0 [verified, decompiled AlarmManager.Timer]
+        static bool CxYields(object timer) { return ((byte)sCxData.GetValue(timer) & 0x40) != 0; }
+
+        static string CxSay(string r) { DiagLine(r); return r; }
+
+        // harness (docs/12284, repro cloudyield-force): two alarms of our own, 1000 days away, one marked by EA's AlarmWillYield. The
+        // catch-up's read must tell them apart; the property read it replaced is tried on the same timer. Both are removed again.
+        public static object CloudedYieldCheck(string what)
+        {
+            if (what != "run") return "cloudyield <run>";
+            if (!CxReflect()) return CxSay("cloudyield: verdict: BROKEN reflect-failed");
+            AlarmManager mgr = AlarmManager.Global;
+            if (mgr == null) return CxSay("cloudyield: verdict: NOT-RUN no global alarm manager (load a world)");
+            AlarmHandle plain = mgr.AddAlarm(1000f, TimeUnit.Days, delegate { }, "Ts3Fixes.CloudedYieldCheck", AlarmType.NeverPersisted, null);
+            AlarmHandle yields = mgr.AddAlarm(1000f, TimeUnit.Days, delegate { }, "Ts3Fixes.CloudedYieldCheck", AlarmType.NeverPersisted, null);
+            string read, old = "ok";
+            bool good = false;
+            try
+            {
+                mgr.AlarmWillYield(yields);
+                IDictionary timers = (IDictionary)sCxTimers.GetValue(mgr);
+                object a = ((IList)timers[plain])[0], b = ((IList)timers[yields])[0];
+                try { a.GetType().GetProperty("YieldRequired").GetValue(a, null); }   // swapinvoke-ok: the read before docs/12284, tried on purpose
+                catch (Exception x) { old = "threw " + x.GetType().Name; }
+                bool ya = CxYields(a), yb = CxYields(b);
+                good = !ya && yb;
+                read = "plain=" + ya + " yielding=" + yb;
+            }
+            catch (Exception x) { read = "threw " + x.GetType().Name; }
+            finally { mgr.RemoveAlarm(plain); mgr.RemoveAlarm(yields); }
+            return CxSay("cloudyield: verdict: " + (good ? "FIXED" : "BROKEN") + " read " + read + ", old property read " + old);
         }
 
         // page-in entry (CbFinish). Re-cloud (§54.3) calls the same with the page-out clock as t0.
@@ -125,7 +161,7 @@ namespace Ts3Fixes
                     double period = rep ? (double)SimClock.ConvertToTicks((float)sCxRepLen.GetValue(t), (TimeUnit)sCxUnit.GetValue(t, null)) / tph : 0;
                     CloudedCore.CatchUpAlarm a = new CloudedCore.CatchUpAlarm();
                     a.Key = e.Key; a.Name = name; a.PeriodH = period; a.LeftH = Math.Max(0, (double)(ticks - nowT) / tph);
-                    a.Allowed = name != null && !(bool)sCxYield.GetValue(t, null);   // a yielding alarm needs its own task: not replayed
+                    a.Allowed = name != null && !CxYields(t);   // a yielding alarm needs its own task: not replayed
                     if (a.Allowed) cbs[e.Key] = (AlarmTimerCallback)cb;
                     l.Add(a);
                 }

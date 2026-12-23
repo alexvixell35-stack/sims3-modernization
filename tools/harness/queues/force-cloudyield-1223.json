@@ -1,0 +1,57 @@
+{
+  "note": "Forced repro cloudyield-force (2026-12-23, docs/12284): the clouded catch-up's read of a timer's yield mark on two alarms of its own; no switch, no born lot. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-cloudyield",
+      "note": "[est 7 min] the new read tells a plain and a yielding alarm apart; the old property read throws TargetException on the same timer.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cloudyield-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: cloudyield: verdict: FIXED read plain=False yielding=True": 1
+      },
+      "logForbid": {
+        "^ts3fixes: cloudyield: verdict: (BROKEN|NOT-RUN)": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: cloudyield: verdict: FIXED read plain=False yielding=True": {
+          "match": [
+            "ts3fixes: cloudyield: verdict: FIXED read plain=False yielding=True, old property read threw TargetException"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudyield: verdict: BROKEN read plain=False yielding=False, old property read threw TargetException",
+            "cloudyield: verdict: FIXED read plain=False yielding=True, old property read threw TargetException"
+          ]
+        },
+        "^ts3fixes: cloudyield: verdict: (BROKEN|NOT-RUN)": {
+          "match": [
+            "ts3fixes: cloudyield: verdict: BROKEN read plain=False yielding=False, old property read threw TargetException",
+            "ts3fixes: cloudyield: verdict: NOT-RUN no global alarm manager (load a world)"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudyield: verdict: FIXED read plain=False yielding=True, old property read threw TargetException"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "no FAIL"
+          ]
+        }
+      }
+    }
+  ]
+}
