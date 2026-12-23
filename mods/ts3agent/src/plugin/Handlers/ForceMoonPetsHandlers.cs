@@ -18,6 +18,8 @@ namespace Ts3Agent
     //   skittishdoganim_force:  22:00, moon forced to full, a grown dog; trigger queues EA's skittish action. BROKEN = EA's body chose the
     //                           clip (the puppy's). The clip that plays cannot be read back: look at the dog, or trust the counter.
     //   skittishmoononly_force: 10:00, a grown dog; trigger asks the action's Test. BROKEN = it passes in daylight.
+    // EA's tuning has CC,AC,EC,CD,AD,ED for the action: no grown little dog, which job r22-rt3a took. So the dog is one of the big kind, the
+    // same one on the same spot in both arms. op done: the run was counted.
     // undo puts the moon cycle back.
     public static partial class Handlers
     {
@@ -35,6 +37,8 @@ namespace Ts3Agent
         static Sim sMpfDog;
         static bool sMpfMoon, sMpfPassed;
         static int sMpfCycle;
+        static ulong sMpfKeep;     // the dog of the last arm and its spot; an id that is not in this world is just not found
+        static Vector3 sMpfAt;
         static InteractionInstance sMpfAct;
 
         static object MpfRun(Args a, int part)
@@ -48,7 +52,8 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 56065) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sMpfBase = (int[])c.Clone(); MpfTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op == "done" && sMpfBase != null) { int first = kMpfWould[part]; r["done"] = c[first] + c[first + 1] + c[first + 2] > sMpfBase[first] + sMpfBase[first + 1] + sMpfBase[first + 2]; return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|done|read|undo");
             if (sMpfBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kMpfWould[part];
             int would = c[ws] - sMpfBase[ws], fixd = c[ws + 1] - sMpfBase[ws + 1], err = c[ws + 2] - sMpfBase[ws + 2];
@@ -65,9 +70,16 @@ namespace Ts3Agent
         {
             string sw = kMpfSwitch[part];
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsADogSpecies && !s.SimDescription.Child && !s.IsSelectable && s.InteractionQueue != null && ForceHelp.Unfog(s)) { sMpfDog = s; if (s.IsLittleDog) break; }
-            if (sMpfDog == null) throw new McpException(sw + "_force: no grown NPC dog (the repro's spawn_sims steps make two; Pets needed)");
-            r["dog"] = sMpfDog.FullName; r["little"] = sMpfDog.IsLittleDog;
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsADogSpecies && !s.IsLittleDog && !s.SimDescription.Child && !s.IsSelectable && s.InteractionQueue != null && ForceHelp.Unfog(s))
+                {
+                    bool same = s.SimDescription.SimDescriptionId == sMpfKeep;
+                    if (sMpfDog == null || same) sMpfDog = s;
+                    if (same) break;
+                }
+            if (sMpfDog == null) throw new McpException(sw + "_force: no grown big NPC dog (the repro's spawn_sims steps make two; Pets needed)");
+            if (sMpfDog.SimDescription.SimDescriptionId == sMpfKeep) sMpfDog.SetPosition(sMpfAt);
+            else { sMpfKeep = sMpfDog.SimDescription.SimDescriptionId; sMpfAt = sMpfDog.Position; }
+            r["dog"] = sMpfDog.FullName;
             int hour = part == 0 ? 22 : 10;
             for (int n = 0; SimClock.Hours24 != hour && n < 24; n++) SimClock.AddOneHour();
             if (part == 1) return;
@@ -94,7 +106,7 @@ namespace Ts3Agent
             // would counts a run of EA's body, fixed a run with the right clip
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             bug = c[56060] > sMpfBase[56060];
-            return (sMpfDog.IsLittleDog ? "little dog" : "dog") + " plays the puppy's clip " + bug;
+            return "dog plays the puppy's clip " + bug;
         }
 
         static void MpfUndo()

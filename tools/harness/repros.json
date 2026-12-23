@@ -270702,11 +270702,11 @@
         "cmd": "spawn_sims",
         "args": {
           "count": 1,
-          "species": "LittleDog"
+          "species": "Dog"
         },
         "waitS": 4,
         "setup": true,
-        "note": "a grown little dog in an NPC household"
+        "note": "a grown dog of the big kind in an NPC household (EA's tuning refuses grown little dogs)"
       },
       {
         "cmd": "spawn_sims",
@@ -270716,7 +270716,7 @@
         },
         "waitS": 4,
         "setup": true,
-        "note": "a grown dog, in case no home had room for the first"
+        "note": "a second one, in case no home had room for the first"
       },
       {
         "cmd": "patches",
@@ -270740,8 +270740,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 15,
-        "note": "off arm: queues EA's skittish action"
+        "note": "off arm: queues EA's skittish action",
+        "until": {
+          "cmd": "skittishdoganim_force",
+          "args": {
+            "op": "done"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
       },
       {
         "cmd": "skittishdoganim_force",
@@ -270792,8 +270805,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 15,
-        "note": "on arm: queues EA's skittish action"
+        "note": "on arm: queues EA's skittish action",
+        "until": {
+          "cmd": "skittishdoganim_force",
+          "args": {
+            "op": "done"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
       },
       {
         "cmd": "skittishdoganim_force",
@@ -270849,20 +270875,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"skittishdoganim force (switch off): little dog plays the puppy's clip true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"skittishdoganim force (switch off): dog plays the puppy's clip true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"skittishdoganim force (switch on): little dog plays the puppy's clip true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"skittishdoganim force (switch off): little dog plays the puppy's clip true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"skittishdoganim force (switch on): dog plays the puppy's clip true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skittishdoganim force (switch off): dog plays the puppy's clip true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"skittishdoganim force (switch on): little dog plays the puppy's clip true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"skittishdoganim force (switch on): dog plays the puppy's clip true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"skittishdoganim force (switch off): little dog plays the puppy's clip true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"skittishdoganim force (switch on): little dog plays the puppy's clip true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"skittishdoganim force (switch off): dog plays the puppy's clip true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skittishdoganim force (switch on): dog plays the puppy's clip true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"skittishdoganim\":false": {
