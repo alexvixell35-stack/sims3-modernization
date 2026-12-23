@@ -270679,6 +270679,201 @@
     ]
   },
   {
+    "id": "babycry-force",
+    "bug": "IdleManager.StopCrying keeps the lot-wide 'Crying Baby in Lot' alarm after the last lot cause clears while a room cause is left, and the store baby swing's own crying alarm survives StopChildCrying when another cause is set, re-adding Hungry every 15 sim-minutes (docs/4101)",
+    "fix": "ts3fixes BabyCry.cs: cryroomdrop and swingcryalarm (default on): after EA's StopCrying / StopChildCrying the alarm is rebuilt from the causes left, the way StartCrying arms it, docs/4101",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: StartCrying arms the Lot alarm on the first lot cause and the Room alarm only when no lot cause is set; StopCrying touches the alarm only when no cause is left, and no other code swaps Lot to Room (BuffStarving, BuffSmelly, BuffHungry ... only call Start/StopCrying). The swing's StartGenericCrying replaces Sim.CryingAlarm with its own pulse (clear Hungry, CryingBabyInLot, set Hungry); StopChildCrying stops StolenCandy and Hungry only, so with any other cause set the causes never reach none and nothing removes that alarm. The force step runs EA's own calls synchronously on a baby or toddler: StartCrying(HungryWarning), StartCrying(Hungry), StopCrying(Hungry); then StartCrying(Smelly), new BabySwing.InSwingPosture, StartGenericCrying, StopChildCrying; then clears the crying state. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 38212 and 38213 up). on: 'verdict: FIXED' (fixed 38210 and 38211 up). errors 38214 = 0.",
+    "switches": [
+      "cryroomdrop",
+      "swingcryalarm"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "make_sim",
+        "args": {
+          "age": "Toddler"
+        },
+        "waitS": 10,
+        "optional": true,
+        "setup": true,
+        "note": "a toddler for the force step when the world has no baby or toddler (it picks an existing one first)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cryroomdrop": false,
+          "swingcryalarm": false
+        },
+        "mustMatch": "\"cryroomdrop\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "babycry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "babycry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "babycry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(room off, swing off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyCryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(room off, swing off\\): would room \\d+=[1-9], would swing \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cryroomdrop": true,
+          "swingcryalarm": true
+        },
+        "mustMatch": "\"cryroomdrop\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "babycry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "babycry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "babycry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(room on, swing on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyCryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(room on, swing on\\): .*fixed room \\d+=[1-9], fixed swing \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cryroomdrop": true,
+          "swingcryalarm": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cryroomdrop": true,
+          "swingcryalarm": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(room off, swing off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"babycry force (room off, swing off): Bo Lee; room case left HungryWarning alarm, swing case left Smelly alarm; would room 1, would swing 1, fixed room 0, fixed swing 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"babycry force (room on, swing on): Bo Lee; room case left HungryWarning alarm, swing case left Smelly alarm; would room 0, would swing 0, fixed room 1, fixed swing 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"babycry force (room off, swing off): Bo Lee; room case left HungryWarning alarm, swing case left Smelly alarm; would room 0, would swing 0, fixed room 0, fixed swing 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(room on, swing on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"babycry force (room on, swing on): Bo Lee; room case left HungryWarning alarm, swing case left Smelly alarm; would room 0, would swing 0, fixed room 1, fixed swing 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"babycry force (room off, swing off): Bo Lee; room case left HungryWarning alarm, swing case left Smelly alarm; would room 1, would swing 1, fixed room 0, fixed swing 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"babycry force (room on, swing on): Bo Lee; room case left HungryWarning alarm, swing case left Smelly alarm; would room 0, would swing 0, fixed room 1, fixed swing 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"cryroomdrop\":false": {
+        "match": [
+          "{\"cryroomdrop\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cryroomdrop\":true}"
+        ]
+      },
+      "\"cryroomdrop\":true": {
+        "match": [
+          "{\"cryroomdrop\":true}"
+        ],
+        "noMatch": [
+          "{\"cryroomdrop\":false}"
+        ]
+      },
+      "\\(room off, swing off\\): would room \\d+=[1-9], would swing \\d+=[1-9]": {
+        "match": [
+          "babycry result (room off, swing off): would room 38212=1, would swing 38213=1, fixed room 38210=0, fixed swing 38211=0, errors 38214=0"
+        ],
+        "noMatch": [
+          "babycry result (room off, swing off): would room 38212=0, would swing 38213=1, fixed room 38210=0, fixed swing 38211=0, errors 38214=0",
+          "babycry result (room on, swing on): would room 38212=1, would swing 38213=1, fixed room 38210=1, fixed swing 38211=1, errors 38214=0"
+        ]
+      },
+      "\\(room on, swing on\\): .*fixed room \\d+=[1-9], fixed swing \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "babycry result (room on, swing on): would room 38212=1, would swing 38213=1, fixed room 38210=1, fixed swing 38211=1, errors 38214=0"
+        ],
+        "noMatch": [
+          "babycry result (room off, swing off): would room 38212=1, would swing 38213=1, fixed room 38210=1, fixed swing 38211=1, errors 38214=0",
+          "babycry result (room on, swing on): would room 38212=1, would swing 38213=1, fixed room 38210=0, fixed swing 38211=1, errors 38214=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,200 +274058,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "babycry-force",
-    "bug": "IdleManager.StopCrying keeps the lot-wide 'Crying Baby in Lot' alarm after the last lot cause clears while a room cause is left, and the store baby swing's own crying alarm survives StopChildCrying when another cause is set, re-adding Hungry every 15 sim-minutes (docs/4101)",
-    "fix": "ts3fixes BabyCry.cs: cryroomdrop and swingcryalarm (default on): after EA's StopCrying / StopChildCrying the alarm is rebuilt from the causes left, the way StartCrying arms it, docs/4101",
-    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: StartCrying arms the Lot alarm on the first lot cause and the Room alarm only when no lot cause is set; StopCrying touches the alarm only when no cause is left, and no other code swaps Lot to Room (BuffStarving, BuffSmelly, BuffHungry ... only call Start/StopCrying). The swing's StartGenericCrying replaces Sim.CryingAlarm with its own pulse (clear Hungry, CryingBabyInLot, set Hungry); StopChildCrying stops StolenCandy and Hungry only, so with any other cause set the causes never reach none and nothing removes that alarm. The force step runs EA's own calls synchronously on a baby or toddler: StartCrying(HungryWarning), StartCrying(Hungry), StopCrying(Hungry); then StartCrying(Smelly), new BabySwing.InSwingPosture, StartGenericCrying, StopChildCrying; then clears the crying state. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 38212 and 38213 up). on: 'verdict: FIXED' (fixed 38210 and 38211 up). errors 38214 = 0.",
-    "switches": [
-      "cryroomdrop",
-      "swingcryalarm"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "make_sim",
-        "args": {
-          "age": "Toddler"
-        },
-        "waitS": 10,
-        "optional": true,
-        "setup": true,
-        "note": "a toddler for the force step when the world has no baby or toddler (it picks an existing one first)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cryroomdrop": false,
-          "swingcryalarm": false
-        },
-        "mustMatch": "\"cryroomdrop\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "babycry_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: setup"
-      },
-      {
-        "cmd": "babycry_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: trigger"
-      },
-      {
-        "cmd": "babycry_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(room off, swing off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BabyCryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(room off, swing off\\): would room \\d+=[1-9], would swing \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cryroomdrop": true,
-          "swingcryalarm": true
-        },
-        "mustMatch": "\"cryroomdrop\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "babycry_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: setup"
-      },
-      {
-        "cmd": "babycry_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: trigger"
-      },
-      {
-        "cmd": "babycry_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(room on, swing on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BabyCryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(room on, swing on\\): .*fixed room \\d+=[1-9], fixed swing \\d+=[1-9], errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cryroomdrop": true,
-          "swingcryalarm": true
-        },
-        "note": "switches back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cryroomdrop": true,
-          "swingcryalarm": true
-        },
-        "note": "switches back to the default (on)"
-      }
-    ],
-    "regexCases": {
-      "\\(room off, swing off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"babycry force (room off, swing off): Bo Lee; room case left HungryWarning alarm, swing case left Smelly alarm; would room 1, would swing 1, fixed room 0, fixed swing 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"babycry force (room on, swing on): Bo Lee; room case left HungryWarning alarm, swing case left Smelly alarm; would room 0, would swing 0, fixed room 1, fixed swing 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"babycry force (room off, swing off): Bo Lee; room case left HungryWarning alarm, swing case left Smelly alarm; would room 0, would swing 0, fixed room 0, fixed swing 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(room on, swing on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"babycry force (room on, swing on): Bo Lee; room case left HungryWarning alarm, swing case left Smelly alarm; would room 0, would swing 0, fixed room 1, fixed swing 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"babycry force (room off, swing off): Bo Lee; room case left HungryWarning alarm, swing case left Smelly alarm; would room 1, would swing 1, fixed room 0, fixed swing 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"babycry force (room on, swing on): Bo Lee; room case left HungryWarning alarm, swing case left Smelly alarm; would room 0, would swing 0, fixed room 1, fixed swing 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"cryroomdrop\":false": {
-        "match": [
-          "{\"cryroomdrop\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"cryroomdrop\":true}"
-        ]
-      },
-      "\"cryroomdrop\":true": {
-        "match": [
-          "{\"cryroomdrop\":true}"
-        ],
-        "noMatch": [
-          "{\"cryroomdrop\":false}"
-        ]
-      },
-      "\\(room off, swing off\\): would room \\d+=[1-9], would swing \\d+=[1-9]": {
-        "match": [
-          "babycry result (room off, swing off): would room 38212=1, would swing 38213=1, fixed room 38210=0, fixed swing 38211=0, errors 38214=0"
-        ],
-        "noMatch": [
-          "babycry result (room off, swing off): would room 38212=0, would swing 38213=1, fixed room 38210=0, fixed swing 38211=0, errors 38214=0",
-          "babycry result (room on, swing on): would room 38212=1, would swing 38213=1, fixed room 38210=1, fixed swing 38211=1, errors 38214=0"
-        ]
-      },
-      "\\(room on, swing on\\): .*fixed room \\d+=[1-9], fixed swing \\d+=[1-9], errors \\d+=0\\b": {
-        "match": [
-          "babycry result (room on, swing on): would room 38212=1, would swing 38213=1, fixed room 38210=1, fixed swing 38211=1, errors 38214=0"
-        ],
-        "noMatch": [
-          "babycry result (room off, swing off): would room 38212=1, would swing 38213=1, fixed room 38210=1, fixed swing 38211=1, errors 38214=0",
-          "babycry result (room on, swing on): would room 38212=1, would swing 38213=1, fixed room 38210=0, fixed swing 38211=1, errors 38214=0"
-        ]
-      }
-    }
   }
 ]
