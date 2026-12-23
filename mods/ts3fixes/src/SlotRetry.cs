@@ -137,7 +137,7 @@ namespace Ts3Fixes
                 bool loud = false;  // did a try run with the Sim's own route-fail behaviour?
                 for (int t = 1; t <= SlotRetryCore.kTries; t++)
                 {
-                    if (s.HasBeenDestroyed || PordSeatStop(s) || destObj.HasBeenDestroyed) break;
+                    if (s.HasBeenDestroyed || PordSeatGone(s, destObj) || PordSeatStop(s)) break;
                     bool quiet = SlotRetryCore.Quiet(t);
                     loud = !quiet;
                     if (quiet) s.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;
@@ -277,7 +277,7 @@ namespace Ts3Fixes
                 bool loud = false;  // did a try run with the Sim's own route-fail behaviour?
                 for (int t = 1; t <= SlotRetryCore.kTries; t++)
                 {
-                    if (s.HasBeenDestroyed || PordSeatStop(s) || (obj != null && obj.HasBeenDestroyed)) break;
+                    if (s.HasBeenDestroyed || PordSeatGone(s, obj) || PordSeatStop(s)) break;
                     bool quiet = SlotRetryCore.Quiet(t);
                     loud = !quiet;
                     if (quiet) s.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;

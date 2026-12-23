@@ -322,7 +322,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             c[kFpChecks]++;
             if (!w.FpSeen) { w.FpSeen = true; c[kFpWaits]++; }
-            bool on = ShortcutOn("facilityplan"), human = LswHuman(sim), auto = !HhDirected(w.Ia);  // an ordered action keeps its object (HhShared.cs)
+            bool on = ShortcutOn("facilityplan"), human = LswHuman(sim), auto = !HhDirected(w.Ia) && !PordOrdered(w.Ia);  // an ordered action keeps its object (HhShared.cs), also one that an order pushed as "autonomous" (docs/12238)
             bool scope = ShlScope(sim, ShortcutOn("facilityplanhh"));
             bool joinUnused; Sim user;
             float cur = FpBusy(w.Target, sim, kind, out joinUnused, out user);

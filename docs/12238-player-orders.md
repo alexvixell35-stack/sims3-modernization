@@ -1,6 +1,6 @@
 # 12238. Repairs of released switches: a player's order is never cut short, refused or dropped (2026-12-23)
 
-Status: built from code, NOT RUN in game, no forced repros yet. Source `mods/ts3fixes/src/PlayerOrders.cs`, called from the hooks named below. No new player
+Status: built from code, NOT RUN in game; forced repros are written (section "Forced repros"), not run. Source `mods/ts3fixes/src/PlayerOrders.cs`, called from the hooks named below. No new player
 setting and no new swap; no tuning value changes. Claims about EA's code are [verified, decompiled].
 
 | Repair (name only for a forced repro) | Repaired switch | Counters would / done / errors | Before (v0.3.6) | Now |
@@ -26,6 +26,7 @@ so the test before the second retry was always true: that retry, the only loud o
 All seats taken before the walk: EA's own call runs untouched. Any other quiet failure: EA's `PlayRouteFailureIfAppropriate`, with EA's tests (on screen, not cancelled).
 Difference from EA there: the balloon has no picture of a blocker, and the Sim doesn't step up to it first. After a cancel by the player nothing plays.
 The second retry now really runs: one more route plan in a failed case.
+A seat that is removed before a retry counts as a failed walk. All seats taken while the Sim is on his way: EA ends that quietly too, unchanged.
 
 ## visitfamily
 `VisitCommunityLot.GetFollowers` is EA's (80 % in the shipped tuning, who is free, who may go to this kind of place). It is asked once, only for a trip the shortcut would take.
@@ -38,8 +39,20 @@ Mod versions of the visit that run EA's code get the same. A staged arrival (`st
 The household rule stays: a Sim who empties the can on his own uses the indoor way out while the lot is remembered. The switch text says so now.
 
 ## toiletorder and facilityhhwait
+An order is an action that isn't autonomous, or one with the player's priority level or user flag (an order can push the next action as "autonomous").
 A nauseous Sim (`Toilet.Vomit`) waits in the same line and isn't sent to a shower either. He can still be told to do something else first; not changed.
 The 10 sim-minutes are our number, the one the code comments always named. #1790 and #1879 don't change the planner.
+
+## Forced repros
+`shuffleorder-force`, `toiletorder-force`, `facilityhhwait-force`, `slotretryend-force`, `trashorder-force`, `visitfamily-force`; queue `force-playerorders-1223.json`,
+agent steps in `ForcePlayerOrdersHandlers.cs`. The off arm turns the runtime name off and leaves the released switch on: that is v0.3.6's rule, inside the new hook bodies.
+Forced by hand, so not proof for these parts:
+- shuffleorder: no game is played. The next throw is put into the queue, the streak is filled up, the rule is asked. Control: the Sim's own game is still ended.
+- toiletorder: `facilityhhwait` is off in both arms, so that only the shower rule differs. "Keeps the order" means 4 sim-minutes in the line.
+- toiletorder, facilityhhwait: a free shower is set up outside; the first Sim's need is held low; the learned length of a use is set back.
+- facilityhhwait: read once a sim-minute; under 7 is the old way, 9 or more the new one (EA ends the wait at 15). Between them: no verdict.
+- trashorder: the failed walk before is written into the memory, not walked.
+- visitfamily: EA's 80 % roll is set to 100 for the test. The share over many trips is not measured.
 
 ## Old saves
 Four hook bodies changed; the released ones are kept as `RunHook_v036`, `SlotsHook_v036`, `PartsHook_v036`, `PutHook_v036`.

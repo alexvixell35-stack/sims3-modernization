@@ -6,6 +6,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Situations;
@@ -78,7 +79,7 @@ namespace Ts3Fixes
         static bool PordAllTaken(List<PartData> parts)
         {
             foreach (PartData p in parts) if (p == null || !p.InUse) return false;
-            return PordOn("slotretryend", kPordSeat);
+            return ShortcutOn("slotretry") && PordOn("slotretryend", kPordSeat);
         }
 
         // Before a retry: stop when something besides the failed walk ended the action. ExitReason.Default holds RouteFailed, so
@@ -89,7 +90,16 @@ namespace Ts3Fixes
             if (failed && ShortcutOn("slotretryend")) s.RemoveExitReason(ExitReason.RouteFailed);
             bool stop = s.HasExitReason(ExitReason.Default);
             if (stop && failed) s.AddExitReason(ExitReason.RouteFailed);  // the walk did fail: the caller reads it
+            if (!stop && failed) PatchCounters()[kPordSeat + 1]++;  // the last retry, which v0.3.6 never made
             return stop;
+        }
+
+        // The seat was removed before a retry: that is a failed walk too, and the caller and PordSeatFail read it from the exit reason.
+        static bool PordSeatGone(Sim s, IGameObject seat)
+        {
+            if (seat == null || !seat.HasBeenDestroyed) return false;
+            if (ShortcutOn("slotretryend")) s.AddExitReason(ExitReason.RouteFailed);
+            return true;
         }
 
         // The failed walk was quiet (PlayRouteFailFrequency off) and no loud try follows: EA's end of SimRoutingComponent.DoRoute.
@@ -107,6 +117,8 @@ namespace Ts3Fixes
                 InteractionInstance ii = s.CurrentInteraction;
                 s.SimRoutingComponent.PlayRouteFailureIfAppropriate(changed && ii != null ? ii.Target as GameObject : null);
             }
+            catch (ResetException) { throw; }
+            catch (Exception e) { PordError(kPordSeat, "slotretryend", e); }  // only the balloon is lost: the walk has failed either way
             finally { if (failed && !s.HasBeenDestroyed) s.AddExitReason(ExitReason.RouteFailed); }
         }
 
@@ -144,7 +156,9 @@ namespace Ts3Fixes
         // EA's Run does this for an NPC right after the pick
         static void PordGroup(Sim leader, List<Sim> followers)
         {
-            foreach (Sim f in followers) GroupingSituation.StartGroupingSituation(leader, f, false);
+            try { foreach (Sim f in followers) GroupingSituation.StartGroupingSituation(leader, f, false); }
+            catch (ResetException) { throw; }
+            catch (Exception e) { PordError(kPordVisit, "visitfamily group", e); }  // the trip goes on without a group
         }
 
         // visitonlot: the leader stands on the lot already, and EA's pick takes only Sims on the leader's lot, so nobody is moved
@@ -210,8 +224,13 @@ namespace Ts3Fixes
             if (followers == null || followers.Count == 0 || !v.Autonomous) return true;
             VisitCommunityLot.Definition def = v.InteractionDefinition as VisitCommunityLot.Definition;
             if (def != null && !def.mLookForAutonomousActionsUponArrival) return true;
-            foreach (Sim f in followers.ToArray())
-                if (f != null && !f.HasBeenDestroyed && f.LotCurrent == v.Target) v.Target.MakeSimDoSomethingAfterArrivingAtVenue(v.Target.GetMetaAutonomyVenueType(), f);
+            try
+            {
+                foreach (Sim f in followers.ToArray())
+                    if (f != null && !f.HasBeenDestroyed && f.LotCurrent == v.Target) v.Target.MakeSimDoSomethingAfterArrivingAtVenue(v.Target.GetMetaAutonomyVenueType(), f);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { PordError(kPordVisit, "visitfamily arrival", e); }  // the leader has arrived all the same
             return true;
         }
     }

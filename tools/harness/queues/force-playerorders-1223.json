@@ -1,0 +1,385 @@
+{
+  "note": "Forced repros of docs/12238 in one load, the ordered shuffleboard game first (2026-12-23). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-shuffleorder",
+      "note": "[est 8 min] shuffleorder off then on (runtime name, on by default): an idle shuffleboard and a household Sim are picked; the board's streak is filled up to the cap and the rule is asked for the next throw of an ordered game, in one step; control: the same Sim playing on his own; off = BROKEN (would 114860), on = FIXED (fixed 114861).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "shuffleorder-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: shuffleorder result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: shuffleorder result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: shuffleorder result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: shuffleorder result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: shuffleorder result (switch off): would 114860=1, fixed 114861=0, errors 114862=0"
+          ],
+          "noMatch": [
+            "ts3fixes: shuffleorder result (switch off): would 114860=0, fixed 114861=0, errors 114862=0",
+            "ts3fixes: shuffleorder result (switch on): would 114860=1, fixed 114861=1, errors 114862=0",
+            "shuffleorder result (switch off): would 114860=1, fixed 114861=0, errors 114862=0"
+          ]
+        },
+        "^ts3fixes: shuffleorder result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: shuffleorder result (switch on): would 114860=1, fixed 114861=1, errors 114862=0"
+          ],
+          "noMatch": [
+            "ts3fixes: shuffleorder result (switch on): would 114860=1, fixed 114861=0, errors 114862=0",
+            "ts3fixes: shuffleorder result (switch off): would 114860=1, fixed 114861=0, errors 114862=0",
+            "shuffleorder result (switch on): would 114860=1, fixed 114861=1, errors 114862=0"
+          ]
+        },
+        "^ts3fixes: shuffleorder result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: shuffleorder result (switch on): would 114860=1, fixed 114861=1, errors 114862=2"
+          ],
+          "noMatch": [
+            "ts3fixes: shuffleorder result (switch on): would 114860=1, fixed 114861=1, errors 114862=0",
+            "ts3fixes: shuffleorder result (switch off): would 114860=1, fixed 114861=0, errors 114862=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-toiletorder",
+      "note": "[est 8 min] toiletorder off then on (runtime name, on by default): a second Sim is ordered to a toilet at home, the other toilets are taken, a free shower stands in the open; the active Sim is ordered to use the busy toilet; off = BROKEN (would 114872), on = FIXED (fixed 114873).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "toiletorder-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: toiletorder result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: toiletorder result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: toiletorder result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: toiletorder result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toiletorder result (switch off): would 114872=1, fixed 114873=0, errors 114874=0"
+          ],
+          "noMatch": [
+            "ts3fixes: toiletorder result (switch off): would 114872=0, fixed 114873=0, errors 114874=0",
+            "ts3fixes: toiletorder result (switch on): would 114872=1, fixed 114873=1, errors 114874=0",
+            "toiletorder result (switch off): would 114872=1, fixed 114873=0, errors 114874=0"
+          ]
+        },
+        "^ts3fixes: toiletorder result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toiletorder result (switch on): would 114872=1, fixed 114873=1, errors 114874=0"
+          ],
+          "noMatch": [
+            "ts3fixes: toiletorder result (switch on): would 114872=1, fixed 114873=0, errors 114874=0",
+            "ts3fixes: toiletorder result (switch off): would 114872=1, fixed 114873=0, errors 114874=0",
+            "toiletorder result (switch on): would 114872=1, fixed 114873=1, errors 114874=0"
+          ]
+        },
+        "^ts3fixes: toiletorder result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toiletorder result (switch on): would 114872=1, fixed 114873=1, errors 114874=2"
+          ],
+          "noMatch": [
+            "ts3fixes: toiletorder result (switch on): would 114872=1, fixed 114873=1, errors 114874=0",
+            "ts3fixes: toiletorder result (switch off): would 114872=1, fixed 114873=0, errors 114874=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-facilityhhwait",
+      "note": "[est 8 min] facilityhhwait off then on (runtime name, on by default): a second Sim is ordered to a shower at home, a second shower stands free in the open; the active Sim is ordered to the busy shower; off = BROKEN (would 114875), on = FIXED (fixed 114876).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "facilityhhwait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: facilityhhwait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: facilityhhwait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: facilityhhwait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: facilityhhwait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: facilityhhwait result (switch off): would 114875=1, fixed 114876=0, errors 114877=0"
+          ],
+          "noMatch": [
+            "ts3fixes: facilityhhwait result (switch off): would 114875=0, fixed 114876=0, errors 114877=0",
+            "ts3fixes: facilityhhwait result (switch on): would 114875=1, fixed 114876=1, errors 114877=0",
+            "facilityhhwait result (switch off): would 114875=1, fixed 114876=0, errors 114877=0"
+          ]
+        },
+        "^ts3fixes: facilityhhwait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: facilityhhwait result (switch on): would 114875=1, fixed 114876=1, errors 114877=0"
+          ],
+          "noMatch": [
+            "ts3fixes: facilityhhwait result (switch on): would 114875=1, fixed 114876=0, errors 114877=0",
+            "ts3fixes: facilityhhwait result (switch off): would 114875=1, fixed 114876=0, errors 114877=0",
+            "facilityhhwait result (switch on): would 114875=1, fixed 114876=1, errors 114877=0"
+          ]
+        },
+        "^ts3fixes: facilityhhwait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: facilityhhwait result (switch on): would 114875=1, fixed 114876=1, errors 114877=2"
+          ],
+          "noMatch": [
+            "ts3fixes: facilityhhwait result (switch on): would 114875=1, fixed 114876=1, errors 114877=0",
+            "ts3fixes: facilityhhwait result (switch off): would 114875=1, fixed 114876=0, errors 114877=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-slotretryend",
+      "note": "[est 8 min] slotretryend off then on (runtime name, on by default): a chair at home whose standing places are blocked; the active Sim is ordered to sit on it; off = BROKEN (would 114863), on = FIXED (fixed 114864).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "slotretryend-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: slotretryend result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: slotretryend result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: slotretryend result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: slotretryend result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: slotretryend result (switch off): would 114863=1, fixed 114864=0, errors 114865=0"
+          ],
+          "noMatch": [
+            "ts3fixes: slotretryend result (switch off): would 114863=0, fixed 114864=0, errors 114865=0",
+            "ts3fixes: slotretryend result (switch on): would 114863=1, fixed 114864=1, errors 114865=0",
+            "slotretryend result (switch off): would 114863=1, fixed 114864=0, errors 114865=0"
+          ]
+        },
+        "^ts3fixes: slotretryend result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: slotretryend result (switch on): would 114863=1, fixed 114864=1, errors 114865=0"
+          ],
+          "noMatch": [
+            "ts3fixes: slotretryend result (switch on): would 114863=1, fixed 114864=0, errors 114865=0",
+            "ts3fixes: slotretryend result (switch off): would 114863=1, fixed 114864=0, errors 114865=0",
+            "slotretryend result (switch on): would 114863=1, fixed 114864=1, errors 114865=0"
+          ]
+        },
+        "^ts3fixes: slotretryend result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: slotretryend result (switch on): would 114863=1, fixed 114864=1, errors 114865=2"
+          ],
+          "noMatch": [
+            "ts3fixes: slotretryend result (switch on): would 114863=1, fixed 114864=1, errors 114865=0",
+            "ts3fixes: slotretryend result (switch off): would 114863=1, fixed 114864=0, errors 114865=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-trashorder",
+      "note": "[est 8 min] trashorder off then on (runtime name, on by default): the outdoor can at home; the lot is remembered as after one failed walk; the active Sim is ordered to take a rubbish pile outside; off = BROKEN (would 114869), on = FIXED (fixed 114870).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "trashorder-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: trashorder result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: trashorder result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: trashorder result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: trashorder result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: trashorder result (switch off): would 114869=1, fixed 114870=0, errors 114871=0"
+          ],
+          "noMatch": [
+            "ts3fixes: trashorder result (switch off): would 114869=0, fixed 114870=0, errors 114871=0",
+            "ts3fixes: trashorder result (switch on): would 114869=1, fixed 114870=1, errors 114871=0",
+            "trashorder result (switch off): would 114869=1, fixed 114870=0, errors 114871=0"
+          ]
+        },
+        "^ts3fixes: trashorder result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: trashorder result (switch on): would 114869=1, fixed 114870=1, errors 114871=0"
+          ],
+          "noMatch": [
+            "ts3fixes: trashorder result (switch on): would 114869=1, fixed 114870=0, errors 114871=0",
+            "ts3fixes: trashorder result (switch off): would 114869=1, fixed 114870=0, errors 114871=0",
+            "trashorder result (switch on): would 114869=1, fixed 114870=1, errors 114871=0"
+          ]
+        },
+        "^ts3fixes: trashorder result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: trashorder result (switch on): would 114869=1, fixed 114870=1, errors 114871=2"
+          ],
+          "noMatch": [
+            "ts3fixes: trashorder result (switch on): would 114869=1, fixed 114870=1, errors 114871=0",
+            "ts3fixes: trashorder result (switch off): would 114869=1, fixed 114870=0, errors 114871=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-visitfamily",
+      "note": "[est 8 min] visitfamily off then on (runtime name, on by default): two unseen townies of one household wait at home; one of them visits a community lot far away on his own; EA's roll for company (80 % in the shipped tuning) is forced to yes; off = BROKEN (would 114866), on = FIXED (fixed 114867).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "visitfamily-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: visitfamily result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: visitfamily result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: visitfamily result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: visitfamily result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visitfamily result (switch off): would 114866=1, fixed 114867=0, errors 114868=0"
+          ],
+          "noMatch": [
+            "ts3fixes: visitfamily result (switch off): would 114866=0, fixed 114867=0, errors 114868=0",
+            "ts3fixes: visitfamily result (switch on): would 114866=1, fixed 114867=1, errors 114868=0",
+            "visitfamily result (switch off): would 114866=1, fixed 114867=0, errors 114868=0"
+          ]
+        },
+        "^ts3fixes: visitfamily result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visitfamily result (switch on): would 114866=1, fixed 114867=1, errors 114868=0"
+          ],
+          "noMatch": [
+            "ts3fixes: visitfamily result (switch on): would 114866=1, fixed 114867=0, errors 114868=0",
+            "ts3fixes: visitfamily result (switch off): would 114866=1, fixed 114867=0, errors 114868=0",
+            "visitfamily result (switch on): would 114866=1, fixed 114867=1, errors 114868=0"
+          ]
+        },
+        "^ts3fixes: visitfamily result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visitfamily result (switch on): would 114866=1, fixed 114867=1, errors 114868=2"
+          ],
+          "noMatch": [
+            "ts3fixes: visitfamily result (switch on): would 114866=1, fixed 114867=1, errors 114868=0",
+            "ts3fixes: visitfamily result (switch off): would 114866=1, fixed 114867=0, errors 114868=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
