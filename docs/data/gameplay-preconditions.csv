@@ -647,3 +647,8 @@ billgone_force,ForceBillsPaperHandlers,Live,none: two test bills for a Sim of th
 billputaway_force,ForceBillsPaperHandlers,Live,none: a test bill for a Sim of the household and a payment he has no money for (docs/12273 repro),stress,,handler,none
 paperback_force,ForceBillsPaperHandlers,Live,none: a test newspaper for a Sim of the household and a cancelled start (docs/12273 repro),stress,,handler,none
 mailempty_force,ForceBillsPaperHandlers,Live,none: a test bill in the household's mailbox and the order to fetch the mail (docs/12273 repro),stress,,handler,none
+speakerghost_force,ForceSpeakerHandlers,Live,none (test setup: turns a stereo and two wall speakers on and off and sends EA's room event),harness,,handler,none
+speakersparks_force,ForceSpeakerHandlers,Live,none (test setup: breaks and repairs a wall speaker),harness,,handler,none
+speakersilent_force,ForceSpeakerHandlers,Live,none (test setup: adds a wall speaker to a playing stereo and resets it),harness,,handler,none
+kegvenuehome_force,ForceSpeakerHandlers,Live,none (test setup: moves 3 Sims to a community lot and calls EA's no-keg reaction; undo puts them back),harness,,handler,none
+speakernostereo_force,ForceSpeakerHandlers,Live,none (test setup: destroys the stereos on the home lot),harness,,handler,none

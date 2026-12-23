@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro speakernostereo-force (2026-12-23): speakernostereo off then on (runtime switch, default on): removes every stereo on the home lot; off = BROKEN (would 115775), on = FIXED (fixed 115776). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-speakernostereo",
+      "note": "[est 8 min] speakernostereo off then on (runtime switch, default on): removes every stereo on the home lot; off = BROKEN (would 115775), on = FIXED (fixed 115776).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "speakernostereo-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSpeakernostereo(, |$)": 1,
+        "^ts3fixes: speakernostereo result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: speakernostereo result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: speakernostereo result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSpeakernostereo(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSpeakernostereo, kZzz",
+            "ts3fixes: settings on: kSpeakernostereo"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSpeakernostereoX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: speakernostereo result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: speakernostereo result (switch off): would 115775=1, fixed 115776=0, errors 115777=0"
+          ],
+          "noMatch": [
+            "ts3fixes: speakernostereo result (switch off): would 115775=0, fixed 115776=0, errors 115777=0",
+            "ts3fixes: speakernostereo result (switch on): would 115775=1, fixed 115776=1, errors 115777=0",
+            "speakernostereo result (switch off): would 115775=1, fixed 115776=0, errors 115777=0"
+          ]
+        },
+        "^ts3fixes: speakernostereo result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: speakernostereo result (switch on): would 115775=1, fixed 115776=1, errors 115777=0"
+          ],
+          "noMatch": [
+            "ts3fixes: speakernostereo result (switch on): would 115775=1, fixed 115776=0, errors 115777=0",
+            "ts3fixes: speakernostereo result (switch off): would 115775=1, fixed 115776=0, errors 115777=0",
+            "speakernostereo result (switch on): would 115775=1, fixed 115776=1, errors 115777=0"
+          ]
+        },
+        "^ts3fixes: speakernostereo result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: speakernostereo result (switch on): would 115775=1, fixed 115776=1, errors 115777=2"
+          ],
+          "noMatch": [
+            "ts3fixes: speakernostereo result (switch on): would 115775=1, fixed 115776=1, errors 115777=0",
+            "ts3fixes: speakernostereo result (switch off): would 115775=1, fixed 115776=0, errors 115777=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

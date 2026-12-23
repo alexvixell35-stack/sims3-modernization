@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro speakersilent-force (2026-12-23): speakersilent off then on (runtime switch, default on): adds the speaker to the playing stereo as new, then resets it; off = BROKEN (would 115769), on = FIXED (fixed 115770). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-speakersilent",
+      "note": "[est 8 min] speakersilent off then on (runtime switch, default on): adds the speaker to the playing stereo as new, then resets it; off = BROKEN (would 115769), on = FIXED (fixed 115770).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "speakersilent-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSpeakersilent(, |$)": 1,
+        "^ts3fixes: speakersilent result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: speakersilent result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: speakersilent result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSpeakersilent(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSpeakersilent, kZzz",
+            "ts3fixes: settings on: kSpeakersilent"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSpeakersilentX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: speakersilent result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: speakersilent result (switch off): would 115769=1, fixed 115770=0, errors 115771=0"
+          ],
+          "noMatch": [
+            "ts3fixes: speakersilent result (switch off): would 115769=0, fixed 115770=0, errors 115771=0",
+            "ts3fixes: speakersilent result (switch on): would 115769=1, fixed 115770=1, errors 115771=0",
+            "speakersilent result (switch off): would 115769=1, fixed 115770=0, errors 115771=0"
+          ]
+        },
+        "^ts3fixes: speakersilent result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: speakersilent result (switch on): would 115769=1, fixed 115770=1, errors 115771=0"
+          ],
+          "noMatch": [
+            "ts3fixes: speakersilent result (switch on): would 115769=1, fixed 115770=0, errors 115771=0",
+            "ts3fixes: speakersilent result (switch off): would 115769=1, fixed 115770=0, errors 115771=0",
+            "speakersilent result (switch on): would 115769=1, fixed 115770=1, errors 115771=0"
+          ]
+        },
+        "^ts3fixes: speakersilent result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: speakersilent result (switch on): would 115769=1, fixed 115770=1, errors 115771=2"
+          ],
+          "noMatch": [
+            "ts3fixes: speakersilent result (switch on): would 115769=1, fixed 115770=1, errors 115771=0",
+            "ts3fixes: speakersilent result (switch off): would 115769=1, fixed 115770=0, errors 115771=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

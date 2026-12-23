@@ -296,6 +296,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kJukecouples = true;  // ON by default (EA bug fix); jukecouples (docs/12264): couples stop dancing when the jukebox goes off
         [Tunable] public static bool kJukesilent = true;  // ON by default (EA bug fix); jukesilent (docs/12264): a jukebox or stereo that plays nothing does not count as music
         [Tunable] public static bool kDjsilent = true;  // ON by default (EA bug fix); djsilent (docs/12264): a DJ booth that was reset does not count as music
+        [Tunable] public static bool kSpeakerghost = true;  // ON by default (EA bug fix); speakerghost (docs/12271): a wall speaker has one music broadcast at most, and none while it is off or broken
+        [Tunable] public static bool kSpeakersparks = true;  // ON by default (EA bug fix); speakersparks (docs/12271): a broken wall speaker has one spark effect at most
+        [Tunable] public static bool kSpeakersilent = true;  // ON by default (EA bug fix); speakersilent (docs/12271): a wall speaker added during music, or reset, plays what the stereo plays
+        [Tunable] public static bool kKegvenuehome = true;  // ON by default (EA bug fix); kegvenuehome (docs/12271): when the keg of a party in town runs dry, only the guests go home
+        [Tunable] public static bool kSpeakernostereo = true;  // ON by default (EA bug fix); speakernostereo (docs/12271): wall speakers let go of a stereo that is gone
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

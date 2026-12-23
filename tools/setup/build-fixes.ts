@@ -317,6 +317,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBillputaway value="True" />
     <kPaperback value="True" />
     <kMailempty value="True" />
+    <kSpeakerghost value="True" />
+    <kSpeakersparks value="True" />
+    <kSpeakersilent value="True" />
+    <kKegvenuehome value="True" />
+    <kSpeakernostereo value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

@@ -810,6 +810,7 @@ namespace Ts3Fixes
             ApplyEvenings();           // Evenings.cs (docs/12272): selfemployedwash, bathwaiting (hooks only when on at load)
             ApplyTeenNight();          // TeenNight.cs (docs/12270): sneakcaughtlate, sneakwalkstuck, curfewparentwork, policeparentwait (counts either way)
             ApplyBillsPaper();         // BillsPaper.cs (docs/12273): billgone, billputaway, paperback, mailempty; hooks only when on at load
+            ApplySpeakers();           // SpeakerFix.cs (docs/12271): speakerghost, speakersparks, speakersilent, kegvenuehome, speakernostereo; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2183,6 +2184,7 @@ namespace Ts3Fixes
         // [115793-115798] selfemployedwash / bathwaiting (Evenings.cs, docs/12272; block 115793-115822): would / fixed / errors each, in that order.
         // [115733-115744] sneakcaughtlate / sneakwalkstuck / curfewparentwork / policeparentwait (TeenNight.cs, docs/12270; block 115733-115762): would / fixed / errors each, in that order.
         // [115823-115834] billgone / billputaway / paperback / mailempty (BillsPaper.cs, docs/12273; block 115823-115852): would / fixed / errors each, in that order.
+        // [115763-115777] speakerghost / speakersparks / speakersilent / kegvenuehome / speakernostereo (SpeakerFix.cs, docs/12271; block 115763-115792): would / fixed / errors each, in that order.
         const int kCounterSlots = 115853;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3201,6 +3203,11 @@ namespace Ts3Fixes
                 case "billputaway": return Instantiator.kBillputaway;  // BillsPaper.cs (docs/12273): a bill payment that ends early puts the bill away instead of leaving it in the hand, ON (EA bug fix)
                 case "paperback": return Instantiator.kPaperback;  // BillsPaper.cs (docs/12273): a newspaper from the pocket goes back there when the Sim can't get to his reading spot, ON (EA bug fix)
                 case "mailempty": return Instantiator.kMailempty;  // BillsPaper.cs (docs/12273): a Sim sent for the mail turns away when the mailbox is empty by the time he is there, ON (EA bug fix)
+                case "speakerghost": return Instantiator.kSpeakerghost;  // SpeakerFix.cs (docs/12271): a wall speaker has one music broadcast at most, and none while it is off or broken, ON (EA bug fix)
+                case "speakersparks": return Instantiator.kSpeakersparks;  // SpeakerFix.cs (docs/12271): a broken wall speaker has one spark effect at most, ON (EA bug fix)
+                case "speakersilent": return Instantiator.kSpeakersilent;  // SpeakerFix.cs (docs/12271): a wall speaker added during music, or reset, plays what the stereo plays, ON (EA bug fix)
+                case "kegvenuehome": return Instantiator.kKegvenuehome;  // SpeakerFix.cs (docs/12271): when the keg of a party in town runs dry, only the guests go home, ON (EA bug fix)
+                case "speakernostereo": return Instantiator.kSpeakernostereo;  // SpeakerFix.cs (docs/12271): wall speakers let go of a stereo that is gone, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
