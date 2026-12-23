@@ -1693,6 +1693,9 @@ namespace Ts3Fixes
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
+        [Tunable] public static bool kGameWonEvents = true;  // ON by default; gamewonevents (docs/12345): pool, ping pong, horseshoes and hopscotch count as games won, lost and played, as darts do
+        [Tunable] public static bool kHugHeldPetWarm = true;  // ON by default; hugheldpetwarm (docs/12345): hugging a held cat, small dog, puppy or kitten takes So Cold and the haunting ghost away, as hugging a big dog does
+
         public const string Version = "0.1.1";
 
         // True once the tuning loader has written the fields (every ts3fixes tuning sets kInstantiator True). The static
