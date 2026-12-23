@@ -251,6 +251,13 @@ footprint_ghost_op,FootprintGhostHandlers,Any,none (a [Discourage] GhostTest op)
 footprint_ghost_verdict,FootprintGhostHandlers,Any,none (reads the tally),harness,after footprint_ghost_run,handler,none
 footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the slot; EA region sequence with a route job held by a test op; RemovalFirst off and on),cheat,after stove_wall_setup,handler,live
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
+traitglowindex_force,ForceHudBitsHandlers,Live,"none (forced repro, test set-up): the Simology panel is open; uses a trait while the list and the panel are in different order",stress,,handler,none
+oppslotpick_force,ForceHudBitsHandlers,Live,"none (forced repro, test set-up): the opportunity panel is open; changes to a Sim whose only opportunity is in the second slot",stress,,handler,none
+oppcancelask_force,ForceHudBitsHandlers,Live,"none (forced repro, test set-up): the opportunity panel is open; right-clicks on an opportunity",stress,,handler,none
+rewardshopopen_force,ForceHudBitsHandlers,Live,"none (forced repro, test set-up): the shop is open and the played Sim has enough points; buys Steel Bladder",stress,,handler,none
+selfinfojob_force,ForceHudBitsHandlers,Live,"none (forced repro, test set-up): an adult NPC; asks for the info box of a retired Sim",stress,,handler,none
+pickerkeepsel_force,ForceHudBitsHandlers,Live,"none (forced repro, test set-up): a list with four rows is open; chooses two rows and changes the view",stress,,handler,none
+occultinfoshare_force,ForceHudBitsHandlers,Live,"none (forced repro, test set-up): an adult NPC without an occult; asks 1000 times for the data and compares it with what EA makes",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none
 dance_together_floor,DanceFloorHandlers,Live,"none: NPC pairs of a pool of up to 6 put on a club dance floor by setup_sims, then Dance Together pushed on them (one pair or every pair at once) (an NPC chooses it by autonomy in play); short-term context set Friendly when EA would refuse",cheat,"a lot with a dance floor and a dance object (Waylon's Haunt, BP); NPCs only: never the active household, a selectable Sim or a Sim with no household",handler,live
 career_ladder,CareerLadderHandlers,Live,none for townies (promote / demote cheat; joins a job first when the townie has none),cheat,townies only: active household skipped (issue #40 leak stress),handler,live

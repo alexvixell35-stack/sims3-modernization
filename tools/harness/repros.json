@@ -270679,6 +270679,1434 @@
     ]
   },
   {
+    "id": "traitglowindex-force",
+    "bug": "the panel puts the degree trait and the social group trait first, but the place of the used trait is counted in the unsorted list (docs/10503)",
+    "fix": "ts3fixes HudBits.cs: traitglowindex (default on, EA bug fix), docs/10503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with a university degree or a social group trait uses a trait, for example Charismatic in a talk, with the Simology panel open. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92090 up). on: 'verdict: FIXED' (fixed 92091 up). errors 92092 = 0.",
+    "switches": [
+      "traitglowindex"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitglowindex": false
+        },
+        "mustMatch": "\"traitglowindex\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "traitglowindex_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the Simology panel is open"
+      },
+      {
+        "cmd": "traitglowindex_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: uses a trait while the list and the panel are in different order"
+      },
+      {
+        "cmd": "traitglowindex_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitglowindexCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitglowindex_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitglowindex": true
+        },
+        "mustMatch": "\"traitglowindex\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "traitglowindex_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the Simology panel is open"
+      },
+      {
+        "cmd": "traitglowindex_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: uses a trait while the list and the panel are in different order"
+      },
+      {
+        "cmd": "traitglowindex_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitglowindexCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitglowindex_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitglowindex": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitglowindex": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "traitglowindex_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitglowindex force (switch off): the icon beside the used trait lights up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitglowindex force (switch on): the icon beside the used trait lights up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"traitglowindex force (switch off): the icon beside the used trait lights up True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitglowindex force (switch on): the icon beside the used trait lights up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitglowindex force (switch off): the icon beside the used trait lights up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"traitglowindex force (switch on): the icon beside the used trait lights up True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"traitglowindex\":false": {
+        "match": [
+          "{\"traitglowindex\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"traitglowindex\":true}"
+        ]
+      },
+      "\"traitglowindex\":true": {
+        "match": [
+          "{\"traitglowindex\":true}"
+        ],
+        "noMatch": [
+          "{\"traitglowindex\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitglowindex result (switch off): would 92090=1, fixed 92091=0, errors 92092=0"
+        ],
+        "noMatch": [
+          "traitglowindex result (switch on): would 92090=1, fixed 92091=1, errors 92092=0",
+          "traitglowindex result (switch off): would 92090=0, fixed 92091=0, errors 92092=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitglowindex result (switch on): would 92090=1, fixed 92091=1, errors 92092=0"
+        ],
+        "noMatch": [
+          "traitglowindex result (switch off): would 92090=1, fixed 92091=0, errors 92092=0",
+          "traitglowindex result (switch on): would 92090=1, fixed 92091=1, errors 92092=2",
+          "traitglowindex result (switch on): would 92090=1, fixed 92091=0, errors 92092=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oppslotpick-force",
+    "bug": "on a change of Sims the panel keeps the slot in view, even when it is empty for the new Sim. Opening the panel or changing the tab picks the first filled slot (docs/10503)",
+    "fix": "ts3fixes HudBits.cs: oppslotpick (default on, EA bug fix), docs/10503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player looks at the job opportunity of one Sim and clicks on another, who only has a skill opportunity: the panel says \"none\". Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92093 up). on: 'verdict: FIXED' (fixed 92094 up). errors 92095 = 0.",
+    "switches": [
+      "oppslotpick"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppslotpick": false
+        },
+        "mustMatch": "\"oppslotpick\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oppslotpick_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the opportunity panel is open"
+      },
+      {
+        "cmd": "oppslotpick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: changes to a Sim whose only opportunity is in the second slot"
+      },
+      {
+        "cmd": "oppslotpick_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppslotpickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppslotpick_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppslotpick": true
+        },
+        "mustMatch": "\"oppslotpick\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oppslotpick_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the opportunity panel is open"
+      },
+      {
+        "cmd": "oppslotpick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: changes to a Sim whose only opportunity is in the second slot"
+      },
+      {
+        "cmd": "oppslotpick_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppslotpickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppslotpick_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppslotpick": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppslotpick": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppslotpick_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"oppslotpick force (switch off): the panel shows an empty slot though the new Sim has an opportunity in the next one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppslotpick force (switch on): the panel shows an empty slot though the new Sim has an opportunity in the next one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"oppslotpick force (switch off): the panel shows an empty slot though the new Sim has an opportunity in the next one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"oppslotpick force (switch on): the panel shows an empty slot though the new Sim has an opportunity in the next one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppslotpick force (switch off): the panel shows an empty slot though the new Sim has an opportunity in the next one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"oppslotpick force (switch on): the panel shows an empty slot though the new Sim has an opportunity in the next one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"oppslotpick\":false": {
+        "match": [
+          "{\"oppslotpick\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppslotpick\":true}"
+        ]
+      },
+      "\"oppslotpick\":true": {
+        "match": [
+          "{\"oppslotpick\":true}"
+        ],
+        "noMatch": [
+          "{\"oppslotpick\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppslotpick result (switch off): would 92093=1, fixed 92094=0, errors 92095=0"
+        ],
+        "noMatch": [
+          "oppslotpick result (switch on): would 92093=1, fixed 92094=1, errors 92095=0",
+          "oppslotpick result (switch off): would 92093=0, fixed 92094=0, errors 92095=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppslotpick result (switch on): would 92093=1, fixed 92094=1, errors 92095=0"
+        ],
+        "noMatch": [
+          "oppslotpick result (switch off): would 92093=1, fixed 92094=0, errors 92095=0",
+          "oppslotpick result (switch on): would 92093=1, fixed 92094=1, errors 92095=2",
+          "oppslotpick result (switch on): would 92093=1, fixed 92094=0, errors 92095=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oppcancelask-force",
+    "bug": "only adventures ask. For all others one right click ends the opportunity at once, though the game has the question for it in all languages (\"Are you sure you want to cancel the active opportunity?\") and never uses it (docs/10503)",
+    "fix": "ts3fixes HudBits.cs: oppcancelask (default on, EA wrote the question and never used it), docs/10503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player right-clicks on an opportunity by mistake, for example to move the camera as in other panels. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92096 up). on: 'verdict: FIXED' (fixed 92097 up). errors 92098 = 0.",
+    "switches": [
+      "oppcancelask"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppcancelask": false
+        },
+        "mustMatch": "\"oppcancelask\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oppcancelask_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the opportunity panel is open"
+      },
+      {
+        "cmd": "oppcancelask_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: right-clicks on an opportunity"
+      },
+      {
+        "cmd": "oppcancelask_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppcancelaskCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppcancelask_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppcancelask": true
+        },
+        "mustMatch": "\"oppcancelask\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oppcancelask_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the opportunity panel is open"
+      },
+      {
+        "cmd": "oppcancelask_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: right-clicks on an opportunity"
+      },
+      {
+        "cmd": "oppcancelask_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppcancelaskCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppcancelask_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppcancelask": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppcancelask": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppcancelask_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"oppcancelask force (switch off): one right click cancels the opportunity without a question True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppcancelask force (switch on): one right click cancels the opportunity without a question True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"oppcancelask force (switch off): one right click cancels the opportunity without a question True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"oppcancelask force (switch on): one right click cancels the opportunity without a question True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppcancelask force (switch off): one right click cancels the opportunity without a question True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"oppcancelask force (switch on): one right click cancels the opportunity without a question True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"oppcancelask\":false": {
+        "match": [
+          "{\"oppcancelask\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppcancelask\":true}"
+        ]
+      },
+      "\"oppcancelask\":true": {
+        "match": [
+          "{\"oppcancelask\":true}"
+        ],
+        "noMatch": [
+          "{\"oppcancelask\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppcancelask result (switch off): would 92096=1, fixed 92097=0, errors 92098=0"
+        ],
+        "noMatch": [
+          "oppcancelask result (switch on): would 92096=1, fixed 92097=1, errors 92098=0",
+          "oppcancelask result (switch off): would 92096=0, fixed 92097=0, errors 92098=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppcancelask result (switch on): would 92096=1, fixed 92097=1, errors 92098=0"
+        ],
+        "noMatch": [
+          "oppcancelask result (switch off): would 92096=1, fixed 92097=0, errors 92098=0",
+          "oppcancelask result (switch on): would 92096=1, fixed 92097=1, errors 92098=2",
+          "oppcancelask result (switch on): would 92096=1, fixed 92097=0, errors 92098=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rewardshopopen-force",
+    "bug": "the shop closes after every purchase (docs/10503)",
+    "fix": "ts3fixes HudBits.cs: rewardshopopen (default on, wanted improvement), docs/10503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim has points for three rewards: the player opens the shop three times and looks for the next one from the top each time. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92099 up). on: 'verdict: FIXED' (fixed 92100 up). errors 92101 = 0.",
+    "switches": [
+      "rewardshopopen"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rewardshopopen": false
+        },
+        "mustMatch": "\"rewardshopopen\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rewardshopopen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: the shop is open and the played Sim has enough points"
+      },
+      {
+        "cmd": "rewardshopopen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: buys Steel Bladder"
+      },
+      {
+        "cmd": "rewardshopopen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RewardshopopenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rewardshopopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rewardshopopen": true
+        },
+        "mustMatch": "\"rewardshopopen\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rewardshopopen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: the shop is open and the played Sim has enough points"
+      },
+      {
+        "cmd": "rewardshopopen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: buys Steel Bladder"
+      },
+      {
+        "cmd": "rewardshopopen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RewardshopopenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rewardshopopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rewardshopopen": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rewardshopopen": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rewardshopopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rewardshopopen force (switch off): the reward shop closed after one purchase True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rewardshopopen force (switch on): the reward shop closed after one purchase True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"rewardshopopen force (switch off): the reward shop closed after one purchase True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rewardshopopen force (switch on): the reward shop closed after one purchase True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rewardshopopen force (switch off): the reward shop closed after one purchase True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"rewardshopopen force (switch on): the reward shop closed after one purchase True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"rewardshopopen\":false": {
+        "match": [
+          "{\"rewardshopopen\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rewardshopopen\":true}"
+        ]
+      },
+      "\"rewardshopopen\":true": {
+        "match": [
+          "{\"rewardshopopen\":true}"
+        ],
+        "noMatch": [
+          "{\"rewardshopopen\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rewardshopopen result (switch off): would 92099=1, fixed 92100=0, errors 92101=0"
+        ],
+        "noMatch": [
+          "rewardshopopen result (switch on): would 92099=1, fixed 92100=1, errors 92101=0",
+          "rewardshopopen result (switch off): would 92099=0, fixed 92100=0, errors 92101=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rewardshopopen result (switch on): would 92099=1, fixed 92100=1, errors 92101=0"
+        ],
+        "noMatch": [
+          "rewardshopopen result (switch off): would 92099=1, fixed 92100=0, errors 92101=0",
+          "rewardshopopen result (switch on): would 92099=1, fixed 92100=1, errors 92101=2",
+          "rewardshopopen result (switch on): would 92099=1, fixed 92100=0, errors 92101=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "selfinfojob-force",
+    "bug": "the box for the Sim himself has no case for retired Sims and roles, and shows the service title of everybody who was ever made by a service. The box for other Sims has all of it (docs/10503)",
+    "fix": "ts3fixes HudBits.cs: selfinfojob (default on, EA bug fix), docs/10503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The family tree is open and shows the Sim it was opened for: a retired doctor is \"unemployed\", a maid who married into the family still a maid. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92102 up). on: 'verdict: FIXED' (fixed 92103 up). errors 92104 = 0.",
+    "switches": [
+      "selfinfojob"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfinfojob": false
+        },
+        "mustMatch": "\"selfinfojob\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "selfinfojob_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "selfinfojob_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the info box of a retired Sim"
+      },
+      {
+        "cmd": "selfinfojob_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfinfojobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfinfojob_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfinfojob": true
+        },
+        "mustMatch": "\"selfinfojob\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "selfinfojob_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "selfinfojob_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the info box of a retired Sim"
+      },
+      {
+        "cmd": "selfinfojob_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfinfojobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfinfojob_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfinfojob": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "selfinfojob": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "selfinfojob_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"selfinfojob force (switch off): the info box does not know that the Sim is retired True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfinfojob force (switch on): the info box does not know that the Sim is retired True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"selfinfojob force (switch off): the info box does not know that the Sim is retired True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"selfinfojob force (switch on): the info box does not know that the Sim is retired True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfinfojob force (switch off): the info box does not know that the Sim is retired True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"selfinfojob force (switch on): the info box does not know that the Sim is retired True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"selfinfojob\":false": {
+        "match": [
+          "{\"selfinfojob\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"selfinfojob\":true}"
+        ]
+      },
+      "\"selfinfojob\":true": {
+        "match": [
+          "{\"selfinfojob\":true}"
+        ],
+        "noMatch": [
+          "{\"selfinfojob\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "selfinfojob result (switch off): would 92102=1, fixed 92103=0, errors 92104=0"
+        ],
+        "noMatch": [
+          "selfinfojob result (switch on): would 92102=1, fixed 92103=1, errors 92104=0",
+          "selfinfojob result (switch off): would 92102=0, fixed 92103=0, errors 92104=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "selfinfojob result (switch on): would 92102=1, fixed 92103=1, errors 92104=0"
+        ],
+        "noMatch": [
+          "selfinfojob result (switch off): would 92102=1, fixed 92103=0, errors 92104=0",
+          "selfinfojob result (switch on): would 92102=1, fixed 92103=1, errors 92104=2",
+          "selfinfojob result (switch on): would 92102=1, fixed 92103=0, errors 92104=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pickerkeepsel-force",
+    "bug": "the code goes through all chosen rows but reads the first one every time (docs/10503)",
+    "fix": "ts3fixes HudBits.cs: pickerkeepsel (default on, EA bug fix), docs/10503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Lists where more than one thing can be chosen and that have a view button, such as the gem cutter, the science station and some food stands. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92105 up). on: 'verdict: FIXED' (fixed 92106 up). errors 92107 = 0.",
+    "switches": [
+      "pickerkeepsel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pickerkeepsel": false
+        },
+        "mustMatch": "\"pickerkeepsel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pickerkeepsel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: a list with four rows is open"
+      },
+      {
+        "cmd": "pickerkeepsel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "off arm: chooses two rows and changes the view"
+      },
+      {
+        "cmd": "pickerkeepsel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PickerkeepselCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pickerkeepsel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pickerkeepsel": true
+        },
+        "mustMatch": "\"pickerkeepsel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pickerkeepsel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: a list with four rows is open"
+      },
+      {
+        "cmd": "pickerkeepsel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "on arm: chooses two rows and changes the view"
+      },
+      {
+        "cmd": "pickerkeepsel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PickerkeepselCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pickerkeepsel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pickerkeepsel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pickerkeepsel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pickerkeepsel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pickerkeepsel force (switch off): two choices before the view was changed and one after it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pickerkeepsel force (switch on): two choices before the view was changed and one after it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pickerkeepsel force (switch off): two choices before the view was changed and one after it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pickerkeepsel force (switch on): two choices before the view was changed and one after it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pickerkeepsel force (switch off): two choices before the view was changed and one after it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pickerkeepsel force (switch on): two choices before the view was changed and one after it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pickerkeepsel\":false": {
+        "match": [
+          "{\"pickerkeepsel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pickerkeepsel\":true}"
+        ]
+      },
+      "\"pickerkeepsel\":true": {
+        "match": [
+          "{\"pickerkeepsel\":true}"
+        ],
+        "noMatch": [
+          "{\"pickerkeepsel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pickerkeepsel result (switch off): would 92105=1, fixed 92106=0, errors 92107=0"
+        ],
+        "noMatch": [
+          "pickerkeepsel result (switch on): would 92105=1, fixed 92106=1, errors 92107=0",
+          "pickerkeepsel result (switch off): would 92105=0, fixed 92106=0, errors 92107=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pickerkeepsel result (switch on): would 92105=1, fixed 92106=1, errors 92107=0"
+        ],
+        "noMatch": [
+          "pickerkeepsel result (switch off): would 92105=1, fixed 92106=0, errors 92107=0",
+          "pickerkeepsel result (switch on): would 92105=1, fixed 92106=1, errors 92107=2",
+          "pickerkeepsel result (switch on): would 92105=1, fixed 92106=0, errors 92107=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "occultinfoshare-force",
+    "bug": "every change of mood or needs of a household Sim or visitor makes a new object with 24 texts, 12 hashed keys and 3 lists. It only depends on the species and the occult; the one value that changes is written afterwards (docs/10503)",
+    "fix": "ts3fixes HudBits.cs: occultinfoshare (default on, same result with less work), docs/10503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: All the time in live mode. Earlier measurements in this project put it at 1 to 3 ms per second (docs/129, docs/267). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92108 up). on: 'verdict: FIXED' (fixed 92109 up). errors 92110 = 0.",
+    "switches": [
+      "occultinfoshare"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultinfoshare": false
+        },
+        "mustMatch": "\"occultinfoshare\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "occultinfoshare_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC without an occult"
+      },
+      {
+        "cmd": "occultinfoshare_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks 1000 times for the data and compares it with what EA makes"
+      },
+      {
+        "cmd": "occultinfoshare_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultinfoshareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "occultinfoshare_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultinfoshare": true
+        },
+        "mustMatch": "\"occultinfoshare\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "occultinfoshare_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC without an occult"
+      },
+      {
+        "cmd": "occultinfoshare_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks 1000 times for the data and compares it with what EA makes"
+      },
+      {
+        "cmd": "occultinfoshare_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultinfoshareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "occultinfoshare_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultinfoshare": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occultinfoshare": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "occultinfoshare_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"occultinfoshare force (switch off): all texts are made again at every update True, microseconds for 1000 calls 90000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultinfoshare force (switch on): all texts are made again at every update True, microseconds for 1000 calls 90000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"occultinfoshare force (switch off): all texts are made again at every update True, microseconds for 1000 calls 90000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"occultinfoshare force (switch on): all texts are made again at every update True, microseconds for 1000 calls 90000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultinfoshare force (switch off): all texts are made again at every update True, microseconds for 1000 calls 90000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"occultinfoshare force (switch on): all texts are made again at every update True, microseconds for 1000 calls 90000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"occultinfoshare\":false": {
+        "match": [
+          "{\"occultinfoshare\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"occultinfoshare\":true}"
+        ]
+      },
+      "\"occultinfoshare\":true": {
+        "match": [
+          "{\"occultinfoshare\":true}"
+        ],
+        "noMatch": [
+          "{\"occultinfoshare\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "occultinfoshare result (switch off): would 92108=1, fixed 92109=0, errors 92110=0"
+        ],
+        "noMatch": [
+          "occultinfoshare result (switch on): would 92108=1, fixed 92109=1, errors 92110=0",
+          "occultinfoshare result (switch off): would 92108=0, fixed 92109=0, errors 92110=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "occultinfoshare result (switch on): would 92108=1, fixed 92109=1, errors 92110=0"
+        ],
+        "noMatch": [
+          "occultinfoshare result (switch off): would 92108=1, fixed 92109=0, errors 92110=0",
+          "occultinfoshare result (switch on): would 92108=1, fixed 92109=1, errors 92110=2",
+          "occultinfoshare result (switch on): would 92108=1, fixed 92109=0, errors 92110=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1433 +275291,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "traitglowindex-force",
-    "bug": "the panel puts the degree trait and the social group trait first, but the place of the used trait is counted in the unsorted list (docs/10503)",
-    "fix": "ts3fixes HudBits.cs: traitglowindex (default on, EA bug fix), docs/10503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with a university degree or a social group trait uses a trait, for example Charismatic in a talk, with the Simology panel open. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 92090 up). on: 'verdict: FIXED' (fixed 92091 up). errors 92092 = 0.",
-    "switches": [
-      "traitglowindex"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "traitglowindex": false
-        },
-        "mustMatch": "\"traitglowindex\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "traitglowindex_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the Simology panel is open"
-      },
-      {
-        "cmd": "traitglowindex_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: uses a trait while the list and the panel are in different order"
-      },
-      {
-        "cmd": "traitglowindex_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraitglowindexCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "traitglowindex_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "traitglowindex": true
-        },
-        "mustMatch": "\"traitglowindex\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "traitglowindex_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the Simology panel is open"
-      },
-      {
-        "cmd": "traitglowindex_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: uses a trait while the list and the panel are in different order"
-      },
-      {
-        "cmd": "traitglowindex_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraitglowindexCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "traitglowindex_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "traitglowindex": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "traitglowindex": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "traitglowindex_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"traitglowindex force (switch off): the icon beside the used trait lights up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"traitglowindex force (switch on): the icon beside the used trait lights up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"traitglowindex force (switch off): the icon beside the used trait lights up True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"traitglowindex force (switch on): the icon beside the used trait lights up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"traitglowindex force (switch off): the icon beside the used trait lights up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"traitglowindex force (switch on): the icon beside the used trait lights up True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"traitglowindex\":false": {
-        "match": [
-          "{\"traitglowindex\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"traitglowindex\":true}"
-        ]
-      },
-      "\"traitglowindex\":true": {
-        "match": [
-          "{\"traitglowindex\":true}"
-        ],
-        "noMatch": [
-          "{\"traitglowindex\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "traitglowindex result (switch off): would 92090=1, fixed 92091=0, errors 92092=0"
-        ],
-        "noMatch": [
-          "traitglowindex result (switch on): would 92090=1, fixed 92091=1, errors 92092=0",
-          "traitglowindex result (switch off): would 92090=0, fixed 92091=0, errors 92092=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "traitglowindex result (switch on): would 92090=1, fixed 92091=1, errors 92092=0"
-        ],
-        "noMatch": [
-          "traitglowindex result (switch off): would 92090=1, fixed 92091=0, errors 92092=0",
-          "traitglowindex result (switch on): would 92090=1, fixed 92091=1, errors 92092=2",
-          "traitglowindex result (switch on): would 92090=1, fixed 92091=0, errors 92092=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "oppslotpick-force",
-    "bug": "on a change of Sims the panel keeps the slot in view, even when it is empty for the new Sim. Opening the panel or changing the tab picks the first filled slot (docs/10503)",
-    "fix": "ts3fixes HudBits.cs: oppslotpick (default on, EA bug fix), docs/10503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player looks at the job opportunity of one Sim and clicks on another, who only has a skill opportunity: the panel says \"none\". Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 92093 up). on: 'verdict: FIXED' (fixed 92094 up). errors 92095 = 0.",
-    "switches": [
-      "oppslotpick"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oppslotpick": false
-        },
-        "mustMatch": "\"oppslotpick\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "oppslotpick_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the opportunity panel is open"
-      },
-      {
-        "cmd": "oppslotpick_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: changes to a Sim whose only opportunity is in the second slot"
-      },
-      {
-        "cmd": "oppslotpick_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OppslotpickCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "oppslotpick_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oppslotpick": true
-        },
-        "mustMatch": "\"oppslotpick\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "oppslotpick_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the opportunity panel is open"
-      },
-      {
-        "cmd": "oppslotpick_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: changes to a Sim whose only opportunity is in the second slot"
-      },
-      {
-        "cmd": "oppslotpick_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OppslotpickCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "oppslotpick_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oppslotpick": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "oppslotpick": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "oppslotpick_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"oppslotpick force (switch off): the panel shows an empty slot though the new Sim has an opportunity in the next one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"oppslotpick force (switch on): the panel shows an empty slot though the new Sim has an opportunity in the next one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"oppslotpick force (switch off): the panel shows an empty slot though the new Sim has an opportunity in the next one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"oppslotpick force (switch on): the panel shows an empty slot though the new Sim has an opportunity in the next one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"oppslotpick force (switch off): the panel shows an empty slot though the new Sim has an opportunity in the next one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"oppslotpick force (switch on): the panel shows an empty slot though the new Sim has an opportunity in the next one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"oppslotpick\":false": {
-        "match": [
-          "{\"oppslotpick\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"oppslotpick\":true}"
-        ]
-      },
-      "\"oppslotpick\":true": {
-        "match": [
-          "{\"oppslotpick\":true}"
-        ],
-        "noMatch": [
-          "{\"oppslotpick\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "oppslotpick result (switch off): would 92093=1, fixed 92094=0, errors 92095=0"
-        ],
-        "noMatch": [
-          "oppslotpick result (switch on): would 92093=1, fixed 92094=1, errors 92095=0",
-          "oppslotpick result (switch off): would 92093=0, fixed 92094=0, errors 92095=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "oppslotpick result (switch on): would 92093=1, fixed 92094=1, errors 92095=0"
-        ],
-        "noMatch": [
-          "oppslotpick result (switch off): would 92093=1, fixed 92094=0, errors 92095=0",
-          "oppslotpick result (switch on): would 92093=1, fixed 92094=1, errors 92095=2",
-          "oppslotpick result (switch on): would 92093=1, fixed 92094=0, errors 92095=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "oppcancelask-force",
-    "bug": "only adventures ask. For all others one right click ends the opportunity at once, though the game has the question for it in all languages (\"Are you sure you want to cancel the active opportunity?\") and never uses it (docs/10503)",
-    "fix": "ts3fixes HudBits.cs: oppcancelask (default on, EA wrote the question and never used it), docs/10503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player right-clicks on an opportunity by mistake, for example to move the camera as in other panels. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 92096 up). on: 'verdict: FIXED' (fixed 92097 up). errors 92098 = 0.",
-    "switches": [
-      "oppcancelask"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oppcancelask": false
-        },
-        "mustMatch": "\"oppcancelask\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "oppcancelask_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the opportunity panel is open"
-      },
-      {
-        "cmd": "oppcancelask_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: right-clicks on an opportunity"
-      },
-      {
-        "cmd": "oppcancelask_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OppcancelaskCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "oppcancelask_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oppcancelask": true
-        },
-        "mustMatch": "\"oppcancelask\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "oppcancelask_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the opportunity panel is open"
-      },
-      {
-        "cmd": "oppcancelask_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: right-clicks on an opportunity"
-      },
-      {
-        "cmd": "oppcancelask_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OppcancelaskCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "oppcancelask_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oppcancelask": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "oppcancelask": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "oppcancelask_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"oppcancelask force (switch off): one right click cancels the opportunity without a question True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"oppcancelask force (switch on): one right click cancels the opportunity without a question True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"oppcancelask force (switch off): one right click cancels the opportunity without a question True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"oppcancelask force (switch on): one right click cancels the opportunity without a question True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"oppcancelask force (switch off): one right click cancels the opportunity without a question True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"oppcancelask force (switch on): one right click cancels the opportunity without a question True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"oppcancelask\":false": {
-        "match": [
-          "{\"oppcancelask\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"oppcancelask\":true}"
-        ]
-      },
-      "\"oppcancelask\":true": {
-        "match": [
-          "{\"oppcancelask\":true}"
-        ],
-        "noMatch": [
-          "{\"oppcancelask\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "oppcancelask result (switch off): would 92096=1, fixed 92097=0, errors 92098=0"
-        ],
-        "noMatch": [
-          "oppcancelask result (switch on): would 92096=1, fixed 92097=1, errors 92098=0",
-          "oppcancelask result (switch off): would 92096=0, fixed 92097=0, errors 92098=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "oppcancelask result (switch on): would 92096=1, fixed 92097=1, errors 92098=0"
-        ],
-        "noMatch": [
-          "oppcancelask result (switch off): would 92096=1, fixed 92097=0, errors 92098=0",
-          "oppcancelask result (switch on): would 92096=1, fixed 92097=1, errors 92098=2",
-          "oppcancelask result (switch on): would 92096=1, fixed 92097=0, errors 92098=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "rewardshopopen-force",
-    "bug": "the shop closes after every purchase (docs/10503)",
-    "fix": "ts3fixes HudBits.cs: rewardshopopen (default on, wanted improvement), docs/10503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim has points for three rewards: the player opens the shop three times and looks for the next one from the top each time. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 92099 up). on: 'verdict: FIXED' (fixed 92100 up). errors 92101 = 0.",
-    "switches": [
-      "rewardshopopen"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rewardshopopen": false
-        },
-        "mustMatch": "\"rewardshopopen\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "rewardshopopen_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 6,
-        "note": "off arm: the shop is open and the played Sim has enough points"
-      },
-      {
-        "cmd": "rewardshopopen_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "off arm: buys Steel Bladder"
-      },
-      {
-        "cmd": "rewardshopopen_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RewardshopopenCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "rewardshopopen_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rewardshopopen": true
-        },
-        "mustMatch": "\"rewardshopopen\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "rewardshopopen_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 6,
-        "note": "on arm: the shop is open and the played Sim has enough points"
-      },
-      {
-        "cmd": "rewardshopopen_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "on arm: buys Steel Bladder"
-      },
-      {
-        "cmd": "rewardshopopen_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RewardshopopenCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "rewardshopopen_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rewardshopopen": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "rewardshopopen": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "rewardshopopen_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"rewardshopopen force (switch off): the reward shop closed after one purchase True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"rewardshopopen force (switch on): the reward shop closed after one purchase True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"rewardshopopen force (switch off): the reward shop closed after one purchase True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"rewardshopopen force (switch on): the reward shop closed after one purchase True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"rewardshopopen force (switch off): the reward shop closed after one purchase True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"rewardshopopen force (switch on): the reward shop closed after one purchase True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"rewardshopopen\":false": {
-        "match": [
-          "{\"rewardshopopen\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"rewardshopopen\":true}"
-        ]
-      },
-      "\"rewardshopopen\":true": {
-        "match": [
-          "{\"rewardshopopen\":true}"
-        ],
-        "noMatch": [
-          "{\"rewardshopopen\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "rewardshopopen result (switch off): would 92099=1, fixed 92100=0, errors 92101=0"
-        ],
-        "noMatch": [
-          "rewardshopopen result (switch on): would 92099=1, fixed 92100=1, errors 92101=0",
-          "rewardshopopen result (switch off): would 92099=0, fixed 92100=0, errors 92101=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "rewardshopopen result (switch on): would 92099=1, fixed 92100=1, errors 92101=0"
-        ],
-        "noMatch": [
-          "rewardshopopen result (switch off): would 92099=1, fixed 92100=0, errors 92101=0",
-          "rewardshopopen result (switch on): would 92099=1, fixed 92100=1, errors 92101=2",
-          "rewardshopopen result (switch on): would 92099=1, fixed 92100=0, errors 92101=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "selfinfojob-force",
-    "bug": "the box for the Sim himself has no case for retired Sims and roles, and shows the service title of everybody who was ever made by a service. The box for other Sims has all of it (docs/10503)",
-    "fix": "ts3fixes HudBits.cs: selfinfojob (default on, EA bug fix), docs/10503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The family tree is open and shows the Sim it was opened for: a retired doctor is \"unemployed\", a maid who married into the family still a maid. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 92102 up). on: 'verdict: FIXED' (fixed 92103 up). errors 92104 = 0.",
-    "switches": [
-      "selfinfojob"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "selfinfojob": false
-        },
-        "mustMatch": "\"selfinfojob\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "selfinfojob_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC"
-      },
-      {
-        "cmd": "selfinfojob_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks for the info box of a retired Sim"
-      },
-      {
-        "cmd": "selfinfojob_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SelfinfojobCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "selfinfojob_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "selfinfojob": true
-        },
-        "mustMatch": "\"selfinfojob\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "selfinfojob_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC"
-      },
-      {
-        "cmd": "selfinfojob_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks for the info box of a retired Sim"
-      },
-      {
-        "cmd": "selfinfojob_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SelfinfojobCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "selfinfojob_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "selfinfojob": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "selfinfojob": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "selfinfojob_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"selfinfojob force (switch off): the info box does not know that the Sim is retired True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"selfinfojob force (switch on): the info box does not know that the Sim is retired True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"selfinfojob force (switch off): the info box does not know that the Sim is retired True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"selfinfojob force (switch on): the info box does not know that the Sim is retired True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"selfinfojob force (switch off): the info box does not know that the Sim is retired True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"selfinfojob force (switch on): the info box does not know that the Sim is retired True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"selfinfojob\":false": {
-        "match": [
-          "{\"selfinfojob\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"selfinfojob\":true}"
-        ]
-      },
-      "\"selfinfojob\":true": {
-        "match": [
-          "{\"selfinfojob\":true}"
-        ],
-        "noMatch": [
-          "{\"selfinfojob\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "selfinfojob result (switch off): would 92102=1, fixed 92103=0, errors 92104=0"
-        ],
-        "noMatch": [
-          "selfinfojob result (switch on): would 92102=1, fixed 92103=1, errors 92104=0",
-          "selfinfojob result (switch off): would 92102=0, fixed 92103=0, errors 92104=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "selfinfojob result (switch on): would 92102=1, fixed 92103=1, errors 92104=0"
-        ],
-        "noMatch": [
-          "selfinfojob result (switch off): would 92102=1, fixed 92103=0, errors 92104=0",
-          "selfinfojob result (switch on): would 92102=1, fixed 92103=1, errors 92104=2",
-          "selfinfojob result (switch on): would 92102=1, fixed 92103=0, errors 92104=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "pickerkeepsel-force",
-    "bug": "the code goes through all chosen rows but reads the first one every time (docs/10503)",
-    "fix": "ts3fixes HudBits.cs: pickerkeepsel (default on, EA bug fix), docs/10503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Lists where more than one thing can be chosen and that have a view button, such as the gem cutter, the science station and some food stands. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 92105 up). on: 'verdict: FIXED' (fixed 92106 up). errors 92107 = 0.",
-    "switches": [
-      "pickerkeepsel"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pickerkeepsel": false
-        },
-        "mustMatch": "\"pickerkeepsel\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "pickerkeepsel_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "off arm: a list with four rows is open"
-      },
-      {
-        "cmd": "pickerkeepsel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 4,
-        "note": "off arm: chooses two rows and changes the view"
-      },
-      {
-        "cmd": "pickerkeepsel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PickerkeepselCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "pickerkeepsel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pickerkeepsel": true
-        },
-        "mustMatch": "\"pickerkeepsel\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "pickerkeepsel_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "on arm: a list with four rows is open"
-      },
-      {
-        "cmd": "pickerkeepsel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 4,
-        "note": "on arm: chooses two rows and changes the view"
-      },
-      {
-        "cmd": "pickerkeepsel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PickerkeepselCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "pickerkeepsel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pickerkeepsel": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "pickerkeepsel": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "pickerkeepsel_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"pickerkeepsel force (switch off): two choices before the view was changed and one after it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"pickerkeepsel force (switch on): two choices before the view was changed and one after it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"pickerkeepsel force (switch off): two choices before the view was changed and one after it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"pickerkeepsel force (switch on): two choices before the view was changed and one after it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"pickerkeepsel force (switch off): two choices before the view was changed and one after it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"pickerkeepsel force (switch on): two choices before the view was changed and one after it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"pickerkeepsel\":false": {
-        "match": [
-          "{\"pickerkeepsel\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"pickerkeepsel\":true}"
-        ]
-      },
-      "\"pickerkeepsel\":true": {
-        "match": [
-          "{\"pickerkeepsel\":true}"
-        ],
-        "noMatch": [
-          "{\"pickerkeepsel\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "pickerkeepsel result (switch off): would 92105=1, fixed 92106=0, errors 92107=0"
-        ],
-        "noMatch": [
-          "pickerkeepsel result (switch on): would 92105=1, fixed 92106=1, errors 92107=0",
-          "pickerkeepsel result (switch off): would 92105=0, fixed 92106=0, errors 92107=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "pickerkeepsel result (switch on): would 92105=1, fixed 92106=1, errors 92107=0"
-        ],
-        "noMatch": [
-          "pickerkeepsel result (switch off): would 92105=1, fixed 92106=0, errors 92107=0",
-          "pickerkeepsel result (switch on): would 92105=1, fixed 92106=1, errors 92107=2",
-          "pickerkeepsel result (switch on): would 92105=1, fixed 92106=0, errors 92107=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "occultinfoshare-force",
-    "bug": "every change of mood or needs of a household Sim or visitor makes a new object with 24 texts, 12 hashed keys and 3 lists. It only depends on the species and the occult; the one value that changes is written afterwards (docs/10503)",
-    "fix": "ts3fixes HudBits.cs: occultinfoshare (default on, same result with less work), docs/10503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: All the time in live mode. Earlier measurements in this project put it at 1 to 3 ms per second (docs/129, docs/267). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 92108 up). on: 'verdict: FIXED' (fixed 92109 up). errors 92110 = 0.",
-    "switches": [
-      "occultinfoshare"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "occultinfoshare": false
-        },
-        "mustMatch": "\"occultinfoshare\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "occultinfoshare_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC without an occult"
-      },
-      {
-        "cmd": "occultinfoshare_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks 1000 times for the data and compares it with what EA makes"
-      },
-      {
-        "cmd": "occultinfoshare_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OccultinfoshareCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "occultinfoshare_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "occultinfoshare": true
-        },
-        "mustMatch": "\"occultinfoshare\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "occultinfoshare_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC without an occult"
-      },
-      {
-        "cmd": "occultinfoshare_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks 1000 times for the data and compares it with what EA makes"
-      },
-      {
-        "cmd": "occultinfoshare_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OccultinfoshareCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "occultinfoshare_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "occultinfoshare": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "occultinfoshare": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "occultinfoshare_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"occultinfoshare force (switch off): all texts are made again at every update True, microseconds for 1000 calls 90000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"occultinfoshare force (switch on): all texts are made again at every update True, microseconds for 1000 calls 90000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"occultinfoshare force (switch off): all texts are made again at every update True, microseconds for 1000 calls 90000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"occultinfoshare force (switch on): all texts are made again at every update True, microseconds for 1000 calls 90000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"occultinfoshare force (switch off): all texts are made again at every update True, microseconds for 1000 calls 90000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"occultinfoshare force (switch on): all texts are made again at every update True, microseconds for 1000 calls 90000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"occultinfoshare\":false": {
-        "match": [
-          "{\"occultinfoshare\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"occultinfoshare\":true}"
-        ]
-      },
-      "\"occultinfoshare\":true": {
-        "match": [
-          "{\"occultinfoshare\":true}"
-        ],
-        "noMatch": [
-          "{\"occultinfoshare\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "occultinfoshare result (switch off): would 92108=1, fixed 92109=0, errors 92110=0"
-        ],
-        "noMatch": [
-          "occultinfoshare result (switch on): would 92108=1, fixed 92109=1, errors 92110=0",
-          "occultinfoshare result (switch off): would 92108=0, fixed 92109=0, errors 92110=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "occultinfoshare result (switch on): would 92108=1, fixed 92109=1, errors 92110=0"
-        ],
-        "noMatch": [
-          "occultinfoshare result (switch off): would 92108=1, fixed 92109=0, errors 92110=0",
-          "occultinfoshare result (switch on): would 92108=1, fixed 92109=1, errors 92110=2",
-          "occultinfoshare result (switch on): would 92108=1, fixed 92109=0, errors 92110=0"
-        ]
-      }
-    }
   }
 ]
