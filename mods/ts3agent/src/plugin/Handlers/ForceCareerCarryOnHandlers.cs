@@ -149,7 +149,8 @@ namespace Ts3Agent
         {
             InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(d, target), sFccwHired, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected);
             InteractionInstance i = d.CreateInstanceFromParameters(ref p);
-            if (!sFccwHired.InteractionQueue.Add(i)) throw new McpException("the game refused the order " + d.GetType().FullName + FrspWhy(i, sFccwHired));
+            string gone = FccwAgain(d, target);
+            if (!sFccwHired.InteractionQueue.Add(i)) throw new McpException("the game refused the order " + d.GetType().FullName + FrspWhy(i, sFccwHired) + gone);
             return i;
         }
 
@@ -164,6 +165,27 @@ namespace Ts3Agent
             sFccwMade.Add(o);
             // TryToAdd destroys what is put in the pocket of a Sim nobody plays, and still answers true
             if (!sFccwHired.Inventory.TryToAddTemporary(o) || !sFccwHired.Inventory.ContainsType(typeof(T), 1)) throw new McpException("setup: the " + typeof(T).Name + " is not in the pocket");
+        }
+
+        // EA's test of a case step wants the tool in the pocket and the step in the Sim's cases. What got lost since the setup is given again, and
+        // the answer names it.
+        static string FccwAgain(InteractionDefinition d, IGameObject target)
+        {
+            bool snoop = d is PrivateEyeInteractions.SnoopForClues.Definition, dust = d is PrivateEyeInteractions.DustForPrints.Definition;
+            if (!snoop && !dust) return "";
+            string s = "";
+            if (!(snoop ? sFccwHired.Inventory.ContainsType(typeof(IMagnifyingGlass), 1) : sFccwHired.Inventory.ContainsType(typeof(IDustingKit), 1)))
+            {
+                s += "; the tool was gone from the pocket";
+                if (snoop) FccwTool<IMagnifyingGlass>(0x989CB1); else FccwTool<IDustingKit>(0x989CF0);
+            }
+            if (sFccwHired.OpportunityManager == null || !sFccwHired.OpportunityManager.TestStillValid(sFccwHired, target, d))
+            {
+                s += "; the case was " + (sFccwHired.OpportunityManager == null ? "gone with its manager" : "not valid");
+                FccwCase(d, sFccwAll, 3);
+                if (!sFccwHired.OpportunityManager.TestStillValid(sFccwHired, target, d)) s += ", and is not after a new one";
+            }
+            return s;
         }
 
         // What keeps the second gnome or ghost from being taken: printed when the case does not show.
