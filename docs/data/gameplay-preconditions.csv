@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+arcadefx_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim plays a game to its end at an arcade table made for the test (docs/12321 repro)",stress,,handler,live
+arcadeseat_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim plays from the second seat of an arcade table made for the test (docs/12321 repro)",stress,,handler,live
+gumballexact_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim refills a gumball machine made for the test (docs/12321 repro)",stress,,handler,live
+mummybearname_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim has a display case made for the test turn metals into something else (docs/12321 repro)",stress,,handler,live
+nanitescreen_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim makes nanites at a bot station made for the test and is stopped (docs/12321 repro)",stress,,handler,live

@@ -1,0 +1,82 @@
+{
+  "note": "Forced repro gumballexact-force (2026-12-23): a Sim refills an empty gumball machine with exactly the price in the funds; funds and gumballs are read. Runtime switch, default on; off = BROKEN (would 116909), on = FIXED (fixed 116910). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-gumballexact",
+      "note": "[est 15 min] gumballexact off then on (runtime switch, default on): a Sim refills an empty gumball machine with exactly the price in the funds; funds and gumballs are read. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gumballexact-force"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGumballexact(, |$)": 1,
+        "^ts3fixes: gumballexact result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b": 1,
+        "^ts3fixes: gumballexact result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: gumballexact result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGumballexact(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGumballexact, kZzz",
+            "ts3fixes: settings on: kGumballexact"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGumballexactX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: gumballexact result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: gumballexact result (switch off): would 116909=1, fixed 116910=0, errors 116911=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gumballexact result (switch off): would 116909=0, fixed 116910=0, errors 116911=0",
+            "ts3fixes: gumballexact result (switch off): would 116909=1, fixed 116910=0, errors 116911=1",
+            "ts3fixes: gumballexact result (switch on): would 116909=2, fixed 116910=1, errors 116911=0",
+            "gumballexact result (switch off): would 116909=1, fixed 116910=0, errors 116911=0"
+          ]
+        },
+        "^ts3fixes: gumballexact result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: gumballexact result (switch on): would 116909=2, fixed 116910=1, errors 116911=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gumballexact result (switch on): would 116909=0, fixed 116910=0, errors 116911=0",
+            "ts3fixes: gumballexact result (switch on): would 116909=1, fixed 116910=1, errors 116911=1",
+            "ts3fixes: gumballexact result (switch off): would 116909=2, fixed 116910=0, errors 116911=0",
+            "gumballexact result (switch on): would 116909=2, fixed 116910=1, errors 116911=0"
+          ]
+        },
+        "^ts3fixes: gumballexact result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gumballexact result (switch on): would 116909=1, fixed 116910=0, errors 116911=1"
+          ],
+          "noMatch": [
+            "ts3fixes: gumballexact result (switch on): would 116909=1, fixed 116910=1, errors 116911=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
