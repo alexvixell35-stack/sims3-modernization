@@ -80,7 +80,7 @@ namespace Ts3Agent
             }
             if (op == "act" && part == 3)
             {
-                if (UIManager.GetModalWindow() == null) throw new McpException("setup: no window is open");
+                if (UIManager.GetModalWindow() == null) throw new McpException(FgrbNoWindow());
                 r["clicked"] = RespondDialog(new Args(new Dictionary<string, object> { { "button", "#2" } }));  // yes in the question, cancel in the move window
                 return r;
             }
@@ -150,7 +150,12 @@ namespace Ts3Agent
                 sFgrbSim.InteractionQueue.CancelAllInteractions();
             }
             else sFgrbSim = FgrbPick(part == 1, null);
-            if (part == 0) FgrbPlace(FgrbReal(typeof(MurphyBed), "murphy"), sFgrbSim.Position + new Vector3(8f, 0f, 0f));
+            if (part == 0)  // on a lot with room, and the NPC brought there as a guest who was asked in: a stranger may not lie down
+            {
+                GameObject bed = FgrbReal(typeof(MurphyBed), "murphy");
+                Lot lot = FrspPlace(bed, sFgrbSim.LotHome.EntryPoint(), false);
+                FrspStand(sFgrbSim, lot.EntryPoint());
+            }
             if (part == 1 || part == 2)
             {
                 if (part == 1) sFgrbOther = FgrbPick(true, sFgrbSim.LotCurrent);
@@ -182,7 +187,7 @@ namespace Ts3Agent
             if (!bed.IsOpen) bed.IsOpen = true;
             s.InteractionQueue.CancelAllInteractions();
             InteractionInstance i = BedRelax.Singleton.CreateInstance(bed, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!i.Test()) throw new McpException("setup: EA does not let the NPC lie down here");
+            if (!i.Test()) throw new McpException("setup: EA does not let the NPC lie down here" + FrspWhy(i, s));
             if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
             sFgrbOrder = i;
             // folded up while he walks: he has the order to lie down and no half yet
@@ -224,9 +229,12 @@ namespace Ts3Agent
         static void FgrbCleanUp()
         {
             Annex annex = FgrbMadeOne<Annex>();
-            if (sFgrbSim.LotCurrent != annex.LotCurrent) throw new McpException("setup: the first guest is not on the annex's lot any more");
-            if (sFgrbOther.LotCurrent == annex.LotCurrent) throw new McpException("setup: the second guest came to the annex's lot");
-            if (FgrbGoesHome(sFgrbSim) || FgrbGoesHome(sFgrbOther)) throw new McpException("setup: a guest goes home already");
+            // NPCs do not stand still between setup and now: the first is brought back, the second is chosen again when he will not do
+            if (sFgrbSim.HasBeenDestroyed) throw new McpException("setup: the first guest is gone");
+            if (sFgrbSim.LotCurrent != annex.LotCurrent || FgrbGoesHome(sFgrbSim)) FrspStand(sFgrbSim, annex.LotCurrent.EntryPoint());
+            if (sFgrbOther.LotCurrent == annex.LotCurrent || !FgrbFree(sFgrbOther) || sFgrbOther.LotCurrent == sFgrbOther.LotHome) sFgrbOther = FgrbPick(true, annex.LotCurrent);
+            if (sFgrbSim.LotCurrent != annex.LotCurrent) throw new McpException("setup: the first guest cannot be brought to the annex's lot");
+            if (FgrbGoesHome(sFgrbSim)) throw new McpException("setup: the first guest goes home already");
             annex.AddLocalVisitor(sFgrbSim.SimDescription);
             annex.AddLocalVisitor(sFgrbOther.SimDescription);
             FgrbVoidFn end = (FgrbVoidFn)Delegate.CreateDelegate(typeof(FgrbVoidFn), annex, typeof(Annex).GetMethod("CleanUpGraduationCeremony", kFgrbAll)); // bind-ok
@@ -276,6 +284,18 @@ namespace Ts3Agent
             sFgrbOrder = i;
         }
 
+        // Why no window is there: the call still goes on, or it ended and EA's own conditions for the window say no.
+        static string FgrbNoWindow()
+        {
+            Sim s = sFgrbSim;
+            InteractionInstance now = s.InteractionQueue.GetCurrentInteraction();
+            string at = " (he does " + (now == null ? "nothing" : now.GetType().Name) + ", window allowed " + UIUtils.IsOkayToStartModalDialog();
+            string why = null;
+            at += ", town can be edited " + Sims3.Gameplay.GameStates.IsLiveState + "/" + Sims3.Gameplay.InWorldSubState.IsEditTownValid(s.LotHome, ref why) + " " + why + ", a move goes on " + Sims3.Gameplay.Moving.MovingSituation.MovingInProgress
+                + ", roommates " + s.Household.GetNumberOfRoommates() + ")";
+            return FgrbQueued(s, sFgrbOrder) ? "setup: the call has not come to the window yet" + at : "setup: no window is open and the call is over" + at;
+        }
+
         static void FgrbMates()
         {
             if (UIManager.GetModalWindow() != null) throw new McpException("setup: a window is still open");
@@ -306,9 +326,10 @@ namespace Ts3Agent
             Newspaper paper = FgrbMadeOne<Newspaper>();
             Sim s = sFgrbSim;
             Type t = typeof(RegisterAsSelfEmployedNewspaper).GetNestedType("Definition", kFgrbAll);
-            List<SkillBasedCareer.ValidSkillBasedCareerEntry> jobs = SkillBasedCareer.GetSkillBasedCareerList(s);
-            if (jobs.Count == 0) throw new McpException("setup: no self-employed job in the list");
-            SkillBasedCareer.ValidSkillBasedCareerEntry job = jobs[0];
+            // EA's list holds only jobs the Sim has the skill for; the order itself only carries the entry, so the test makes one
+            OccupationNames[] all = SkillBasedCareer.kSkillBasedCareers;
+            SkillBasedCareer.ValidSkillBasedCareerEntry job = new SkillBasedCareer.ValidSkillBasedCareerEntry();
+            foreach (OccupationNames o in all) if (s.Occupation == null || s.Occupation.Guid != o) { job.Occupation = o; break; }
             job.SkillLevelMet = true;
             InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(t, true);
             t.GetField("OccupationEntry", kFgrbAll).SetValue(d, job);
@@ -367,6 +388,7 @@ namespace Ts3Agent
             if (sFgrbHalf != null && sFgrbSim != null && sFgrbHalf.ContainedSim == sFgrbSim) sFgrbHalf.SetContainedSim(null, sFgrbHalf.Container.PartComponent);
             foreach (Sim s in new Sim[] { sFgrbSim, sFgrbOther })
                 if (s != null && !s.HasBeenDestroyed && s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions();
+            FrspBack();
             foreach (GameObject o in sFgrbMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFgrbMade.Clear();
             if (sFgrbMate != null && SpawnedSims().Remove(sFgrbMate.SimDescriptionId))
