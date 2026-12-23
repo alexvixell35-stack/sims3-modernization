@@ -236,7 +236,7 @@ namespace Ts3Fixes
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
                 case "cleanflag": return EpJoin(EpLive(typeof(CfBasketHook), 0), EpLive(typeof(CfPitHook), 0));
-                case "cleanupvfx": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
+                case "cleanupvfx": return EpLive(typeof(B12CvHook), 0, "sCvList", sCvList, null);
                 case "cleanwishdone": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DnwArboretumHook), 1), EpLive(typeof(DnwArenaHook), 1)), EpLive(typeof(DnwCaravanHook), 1)), EpLive(typeof(DnwCityHallHook), 1)), EpLive(typeof(DnwEiffelHook), 1)), EpLive(typeof(DnwMausoleumHook), 1)), EpLive(typeof(DnwMilitaryHook), 1)), EpLive(typeof(DnwScienceHook), 1)), EpLive(typeof(DnwSinkHook), 0, "sDnwSinkUser", sDnwSinkUser, null)), EpLive(typeof(DnwStellarHook), 1)), EpLive(typeof(DnwTheatreHook), 1)), EpLive(typeof(DnwToiletHook), 0)), EpLive(typeof(DnwVaultHook), 1));
                 case "clienthold": return EpJoin(EpJoin(EpLive(typeof(JclHoldHook), 0), EpLive(typeof(JclOfferHook), 0)), EpLive(typeof(JclReviewHook), 0));
                 case "cloneopposite": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ApsCleanupHook), 0), EpLive(typeof(ApsCloneHook), 0, "sApsDesc", sApsDesc, null)), EpLive(typeof(ApsSoldHook), 0)), EpLive(typeof(ApsSpawnerHook), 0)), EpLive(typeof(ApsWhyHook), 0));
@@ -744,6 +744,7 @@ namespace Ts3Fixes
                 case "lotmgrcallbacks": return EpLive(typeof(LmcLoadHook), 2);
                 case "lotprune": return EpLive(typeof(B12LpHook), 1, "sLpMap", sLpMap, null, "sLpMap", sLpMap, "static", "sLpCount", sLpCount, "get");
                 case "lottotooltip": return EpLive(typeof(B12LtHook), 1, "sLtStart", sLtStart, typeof(float), "sLtStart", sLtStart, "static", "sLtEnd", sLtEnd, typeof(float), "sLtEnd", sLtEnd, "static", "sLtLoc", sLtLoc, 2);
+                case "loungenapsleep": return EpJoin(EpJoin(EpLive(typeof(NpsLoungeHook), 1), EpLive(typeof(NpsLoungeLoopHook), 1)), EpLive(typeof(NpsRockLoopHook), 1));
                 case "lovestoswimscuba": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrsConfHook), 1), EpLive(typeof(TrsGiftHook), 2, "sTrsTmDesc", sTrsTmDesc, null)), EpLive(typeof(TrsJogHook), 2)), EpLive(typeof(TrsPuddleHook), 2)), EpLive(typeof(TrsScopeHook), 3)), EpLive(typeof(TrsSwimHook), 1)), EpLive(typeof(TrsWeightsHook), 1));
                 case "lovestoswimscubahh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrsConfHook), 1), EpLive(typeof(TrsGiftHook), 2, "sTrsTmDesc", sTrsTmDesc, null)), EpLive(typeof(TrsJogHook), 2)), EpLive(typeof(TrsPuddleHook), 2)), EpLive(typeof(TrsScopeHook), 3)), EpLive(typeof(TrsSwimHook), 1)), EpLive(typeof(TrsWeightsHook), 1));
                 case "lovetesteroccult": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfxBallHook), 1), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacRouteHook), 1));
@@ -1148,6 +1149,7 @@ namespace Ts3Fixes
                 case "rockwithone": return EpJoin(EpLive(typeof(FgrRockHook), 0), EpLive(typeof(FgrRowsHook), 0));
                 case "rolecutagain": return EpLive(typeof(RouteBackoffHook), 4);
                 case "rolecutarrive": return EpLive(typeof(RouteBackoffHook), 4);
+                case "rocknapdone": return EpJoin(EpJoin(EpJoin(EpLive(typeof(NpsLoungeHook), 1), EpLive(typeof(NpsLoungeLoopHook), 1)), EpLive(typeof(NpsRockHook), 1)), EpLive(typeof(NpsRockLoopHook), 1));
                 case "rolenullguard": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BRnDrinkHook), 1), EpLive(typeof(BRnSnackHook), 1)), EpLive(typeof(BRnSocialHook), 1)), EpLive(typeof(BRnWaiterHook), 2));
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);
                 case "roleunprotect": return EpLive(typeof(B12RuHook), 1, "sRuSim", sRuSim, null, "sRuFlag", sRuFlag, typeof(bool), "sRuFlag", sRuFlag, null);

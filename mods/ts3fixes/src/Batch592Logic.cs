@@ -112,7 +112,7 @@ namespace Ts3Fixes
         {
             sCvM12 = SpNames("InteractionInstance.mVfxs", sCvList);
             if (sCvM12.Length > 0) { AppliedLog().Add("cleanupvfx: not found: " + sCvM12); return; }
-            Patch(typeof(InteractionInstance), "Cleanup", Type.EmptyTypes, typeof(B12CvHook), "CleanupHook", "CleanupOrig");
+            sNpsEnds = Patch(typeof(InteractionInstance), "Cleanup", Type.EmptyTypes, typeof(B12CvHook), "CleanupHook", "CleanupOrig");
         }
 
         // Pure: does Cleanup dispose the effect list? EA: only while shutting down; fixed: only in a live game.
@@ -130,6 +130,23 @@ namespace Ts3Fixes
         public class B12CvHook
         {
             public void CleanupHook()
+            {
+                NpsEnd((InteractionInstance)(object)this);  // loungenapsleep (NapSleep.cs, docs/12314): shares this swap
+                CleanupOrig();
+                AsRabbitHoleEnd((InteractionInstance)(object)this);  // alarmteardown2 (AlarmSib1205.cs, docs/907): shares this swap, no second one
+                try
+                {
+                    InteractionInstance ii = (InteractionInstance)(object)this;
+                    if (sCvList.GetValue(ii) == null || GameStates.IsGameShuttingDown) return;
+                    if (!ShortcutOn("cleanupvfx")) { PatchCounters()[3179]++; return; }
+                    if (CvDisposeList(ii, true)) PatchCounters()[3178]++;
+                }
+                catch (Exception) { PatchCounters()[3180]++; }
+            }
+
+            // B12CvHook.CleanupHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void CleanupHook_v036()
             {
                 CleanupOrig();
                 AsRabbitHoleEnd((InteractionInstance)(object)this);  // alarmteardown2 (AlarmSib1205.cs, docs/907): shares this swap, no second one

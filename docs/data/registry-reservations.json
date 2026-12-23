@@ -17485,6 +17485,26 @@
       "what": "guestfoodleak 14180 would destroy (switch off at run time), 14181-14189 spare",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12314",
+      "kind": "doc",
+      "from": 12314,
+      "to": 12314,
+      "by": "chairnap1223",
+      "what": "loungenapsleep, rocknapdone",
+      "at": "2026-12-23T20:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-116733",
+      "kind": "fixes",
+      "from": 116733,
+      "to": 116752,
+      "by": "chairnap1223",
+      "what": "loungenapsleep 116733-116738, rocknapdone 116739-116741, the rest spare",
+      "at": "2026-12-23T20:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

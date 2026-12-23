@@ -423491,5 +423491,931 @@
         ]
       }
     }
+  },
+  {
+    "id": "loungenapsleep-force",
+    "bug": "a Sim napping on a lounge chair or in a rocking chair is not counted as asleep, as he is on the sofa (docs/12314)",
+    "fix": "ts3fixes NapSleep.cs: loungenapsleep (default on, EA bug fix), docs/12314",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a Sim of the played household takes six real naps (lounge chair and rocking chair, each whole, cancelled in the queue on screen, and reset); the switch decides whether he counts as asleep during the nap. A whole nap is 120 Sim minutes, nothing shortened (about 2 real minutes at speed 1, an estimate). Needs Generations (the rocking chair). The Sim is chosen and chairs are made by the handler; its own numbers are only the waits. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (every nap 'awake, then awake', would 116733 up, 4 of the 6 because a reset ends the body). on: 'verdict: FIXED' (six times 'asleep, then awake', fixed 116734 = 6), errors 116735 = 0, 'asleep without an order' 0. A nap that never began or ends more than 5 minutes early = no verdict (NOBUG).",
+    "switches": [
+      "loungenapsleep"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday, the Sims are awake (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loungenapsleep": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"loungenapsleep\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 180,
+        "note": "off arm: a Sim of the played household and the chairs at home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: speed 3 for the naps"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 960,
+        "until": {
+          "cmd": "loungenapsleep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 900,
+          "timeoutS": 60
+        },
+        "note": "off arm: real naps, whole, cancelled in the queue on screen and reset; a whole nap is 120 Sim minutes"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "loungenapsleep force \\(switch off\\).*verdict: BROKEN",
+        "timeoutS": 60,
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoungenapsleepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "loungenapsleep result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "undo",
+          "keep": true
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off arm: end what the arm began; Sim and chairs stay for the other arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loungenapsleep": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"loungenapsleep\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 180,
+        "note": "on arm: a Sim of the played household and the chairs at home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: speed 3 for the naps"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 960,
+        "until": {
+          "cmd": "loungenapsleep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 900,
+          "timeoutS": 60
+        },
+        "note": "on arm: real naps, whole, cancelled in the queue on screen and reset; a whole nap is 120 Sim minutes"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "loungenapsleep force \\(switch on\\).*verdict: FIXED",
+        "timeoutS": 60,
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoungenapsleepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "loungenapsleep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on arm: Sim and chairs go"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loungenapsleep": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "loungenapsleep": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "Sim and chairs go"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "speed back"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"loungenapsleep\":false": {
+        "match": [
+          "{\"loungenapsleep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"loungenapsleep\":true}"
+        ]
+      },
+      "\"loungenapsleep\":true": {
+        "match": [
+          "{\"loungenapsleep\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"loungenapsleep\":false}"
+        ]
+      },
+      "loungenapsleep force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"loungenapsleep force (switch off): lounge end awake, then awake; lounge cancel awake, then awake; lounge reset awake, then awake; rocking end awake, then awake; rocking cancel awake, then awake; rocking reset awake, then awake; asleep without an order 0 before, 0 now; would 4, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"loungenapsleep force (switch on): lounge end asleep, then awake; lounge cancel asleep, then awake; lounge reset asleep, then awake; rocking end asleep, then awake; rocking cancel asleep, then awake; rocking reset asleep, then awake; asleep without an order 0 before, 0 now; would 0, fixed 6, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"loungenapsleep force (switch off): lounge end awake, then awake; lounge cancel awake, then awake; lounge reset awake, then awake; rocking end awake, then awake; rocking cancel awake, then awake; rocking reset awake, then awake; asleep without an order 0 before, 0 now; would 4, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "loungenapsleep force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"loungenapsleep force (switch on): lounge end asleep, then awake; lounge cancel asleep, then awake; lounge reset asleep, then awake; rocking end asleep, then awake; rocking cancel asleep, then awake; rocking reset asleep, then awake; asleep without an order 0 before, 0 now; would 0, fixed 6, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"loungenapsleep force (switch off): lounge end awake, then awake; lounge cancel awake, then awake; lounge reset awake, then awake; rocking end awake, then awake; rocking cancel awake, then awake; rocking reset awake, then awake; asleep without an order 0 before, 0 now; would 4, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"loungenapsleep force (switch on): lounge end asleep, then awake; lounge cancel asleep, then awake; lounge reset asleep, then awake; rocking end asleep, then awake; rocking cancel asleep, then awake; rocking reset asleep, then awake; asleep without an order 0 before, 0 now; would 0, fixed 6, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "loungenapsleep result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "loungenapsleep result (switch off): would 116733=4, fixed 116734=0, errors 116735=0, ended 6, cleanup 6, save 0"
+        ],
+        "noMatch": [
+          "loungenapsleep result (switch on): would 116733=0, fixed 116734=6, errors 116735=0, ended 6, cleanup 6, save 0",
+          "loungenapsleep result (switch off): would 116733=0, fixed 116734=0, errors 116735=0, ended 6, cleanup 6, save 0"
+        ]
+      },
+      "loungenapsleep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "loungenapsleep result (switch on): would 116733=4, fixed 116734=6, errors 116735=0, ended 6, cleanup 6, save 0"
+        ],
+        "noMatch": [
+          "loungenapsleep result (switch off): would 116733=4, fixed 116734=0, errors 116735=0, ended 6, cleanup 6, save 0",
+          "loungenapsleep result (switch on): would 116733=0, fixed 116734=0, errors 116735=0, ended 6, cleanup 6, save 0",
+          "loungenapsleep result (switch on): would 116733=0, fixed 116734=6, errors 116735=2, ended 6, cleanup 6, save 0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rocknapdone-force",
+    "bug": "a rocking chair nap that is cancelled still gives the Rocked to Sleep moodlet and the nap wish (docs/12314)",
+    "fix": "ts3fixes NapSleep.cs: rocknapdone (default OFF: it takes a moodlet away from the player), docs/12314",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a Sim of the played household naps in a rocking chair twice, once cancelled in the queue on screen after one Sim minute and once whole (120 Sim minutes, nothing shortened). Off: a cancelled nap still gives the Rocked to Sleep moodlet and the nap wish event; on: it does not, a whole nap gives both in both arms. rocknapdone is OFF by default: the queue must use a package with the switch on at load (kRocknapdone); the cleanup puts it back to OFF. Needs Generations. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (cancelled nap: moodlet yes, wish event yes; would 116739 up). on: 'verdict: FIXED' (cancelled: moodlet no, wish event no; fixed 116740 up), errors 116741 = 0. The whole nap gives both in both arms.",
+    "switches": [
+      "rocknapdone"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday, the Sims are awake (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rocknapdone": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"rocknapdone\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "rocknapdone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 180,
+        "note": "off arm: a Sim of the played household and the chairs at home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: speed 3 for the naps"
+      },
+      {
+        "cmd": "rocknapdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 660,
+        "until": {
+          "cmd": "rocknapdone_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600,
+          "timeoutS": 60
+        },
+        "note": "off arm: real naps, whole, cancelled in the queue on screen and reset; a whole nap is 120 Sim minutes"
+      },
+      {
+        "cmd": "rocknapdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "rocknapdone force \\(switch off\\).*verdict: BROKEN",
+        "timeoutS": 60,
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RocknapdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rocknapdone result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rocknapdone_force",
+        "args": {
+          "op": "undo",
+          "keep": true
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off arm: end what the arm began; Sim and chairs stay for the other arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rocknapdone": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"rocknapdone\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "rocknapdone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 180,
+        "note": "on arm: a Sim of the played household and the chairs at home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: speed 3 for the naps"
+      },
+      {
+        "cmd": "rocknapdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 660,
+        "until": {
+          "cmd": "rocknapdone_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600,
+          "timeoutS": 60
+        },
+        "note": "on arm: real naps, whole, cancelled in the queue on screen and reset; a whole nap is 120 Sim minutes"
+      },
+      {
+        "cmd": "rocknapdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "rocknapdone force \\(switch on\\).*verdict: FIXED",
+        "timeoutS": 60,
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RocknapdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "rocknapdone result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rocknapdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on arm: Sim and chairs go"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rocknapdone": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rocknapdone": false
+        },
+        "waitS": 1,
+        "note": "switch back to the default (rocknapdone is OFF by default)"
+      },
+      {
+        "cmd": "rocknapdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "Sim and chairs go"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "speed back"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"rocknapdone\":false": {
+        "match": [
+          "{\"rocknapdone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rocknapdone\":true}"
+        ]
+      },
+      "\"rocknapdone\":true": {
+        "match": [
+          "{\"rocknapdone\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rocknapdone\":false}"
+        ]
+      },
+      "rocknapdone force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"rocknapdone force (switch off): nap cancelled after a minute moodlet yes, wish event yes, then awake; whole nap moodlet yes, wish event yes, then awake; asleep without an order 0 before, 0 now; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"rocknapdone force (switch on): nap cancelled after a minute moodlet no, wish event no, then awake; whole nap moodlet yes, wish event yes, then awake; asleep without an order 0 before, 0 now; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"rocknapdone force (switch off): nap cancelled after a minute moodlet yes, wish event yes, then awake; whole nap moodlet yes, wish event yes, then awake; asleep without an order 0 before, 0 now; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "rocknapdone force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"rocknapdone force (switch on): nap cancelled after a minute moodlet no, wish event no, then awake; whole nap moodlet yes, wish event yes, then awake; asleep without an order 0 before, 0 now; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"rocknapdone force (switch off): nap cancelled after a minute moodlet yes, wish event yes, then awake; whole nap moodlet yes, wish event yes, then awake; asleep without an order 0 before, 0 now; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"rocknapdone force (switch on): nap cancelled after a minute moodlet no, wish event no, then awake; whole nap moodlet yes, wish event yes, then awake; asleep without an order 0 before, 0 now; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "rocknapdone result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rocknapdone result (switch off): would 116739=4, fixed 116740=0, errors 116741=0"
+        ],
+        "noMatch": [
+          "rocknapdone result (switch on): would 116739=0, fixed 116740=6, errors 116741=0",
+          "rocknapdone result (switch off): would 116739=0, fixed 116740=0, errors 116741=0"
+        ]
+      },
+      "rocknapdone result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "rocknapdone result (switch on): would 116739=4, fixed 116740=6, errors 116741=0"
+        ],
+        "noMatch": [
+          "rocknapdone result (switch off): would 116739=4, fixed 116740=0, errors 116741=0",
+          "rocknapdone result (switch on): would 116739=0, fixed 116740=0, errors 116741=0",
+          "rocknapdone result (switch on): would 116739=0, fixed 116740=6, errors 116741=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "loungenapsleep-load",
+    "bug": "a Sim napping on a lounge chair is marked asleep by the fix; a save made in mid nap must not bring him back marked asleep with no nap, nor leave the nap without its end (docs/12314)",
+    "fix": "ts3fixes NapSleep.cs: loungenapsleep (default on, EA bug fix), docs/12314",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test with a scratch save (Repro-h1223-chairnap, deleted at the end and in the cleanup); has to pass before the merge. Switch-on arm only: with the switch off a nap is not marked asleep, so EA has no mark that could be lost, there is nothing to compare. A Sim naps on a lounge chair, the game is saved in mid nap and loaded; after the load he either naps on and counts as asleep, or is awake and not marked; awake and marked asleep is a fault. Needs Generations. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "save: 'verdict: SAVED' (mark kept out of the save at least once). load: 'verdict: FIXED' (naps on and asleep, or no nap and awake; after the cancel awake; asleep without an order 0; errors 0). 'verdict: NOBUG' = fail.",
+    "switches": [
+      "loungenapsleep"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday, the Sims are awake (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loungenapsleep": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"loungenapsleep\":true",
+        "note": "switch on (the only arm: with the switch off a nap is not marked asleep, so there is no mark that could be saved or lost)"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 180,
+        "note": "a Sim of the played household and the chairs at home"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "nap"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "loungenapsleep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "timeoutS": 60
+        },
+        "note": "the Sim begins a real lounge chair nap and is left napping"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "loungenapsleep force \\(switch on\\): naps, asleep;",
+        "timeoutS": 60,
+        "note": "only the wait: he naps and counts as asleep (the verdict word of this line is not the proof)"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-chairnap"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-chairnap.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "timeoutS": 120,
+        "note": "save in mid nap"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "saved"
+        },
+        "mustMatch": "loungenapsleep save \\(switch on\\): naps, asleep, kept out of the save [1-9]\\d*; verdict: SAVED",
+        "timeoutS": 60,
+        "note": "right after the save: still napping, still asleep, the mark was kept out of the save"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-chairnap.sims3",
+          "reload": true
+        },
+        "waitS": 20,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-chairnap.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "timeoutS": 900,
+        "note": "the save made in mid nap is loaded"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups of the load are cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "time must run after the load"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loungenapsleep": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"loungenapsleep\":true",
+        "note": "the switch is still on after the load"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "loaded"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "loungenapsleep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "timeoutS": 60
+        },
+        "note": "after the load: naps on and counts as asleep, or is awake and not marked; then the click cancels the nap"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "loungenapsleep load \\(switch on\\).*verdict: FIXED",
+        "timeoutS": 60,
+        "note": "verdict after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoungenapsleepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "loungenapsleep result \\(switch on\\): .*errors \\d+=0\\b",
+        "note": "counters after the load (also written to ts3native.log)"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-chairnap"
+          ]
+        },
+        "optional": true,
+        "note": "the scratch save goes"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "loungenapsleep": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "loungenapsleep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "Sim and chairs go"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-chairnap"
+          ]
+        },
+        "optional": true,
+        "note": "the scratch save goes (also after a failed step)"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"loungenapsleep\":true": {
+        "match": [
+          "{\"loungenapsleep\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"loungenapsleep\":false}"
+        ]
+      },
+      "loungenapsleep force \\(switch on\\): naps, asleep;": {
+        "match": [
+          "{\"done\": true, \"line\": \"loungenapsleep force (switch on): naps, asleep; asleep without an order 0 before, 0 now; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"loungenapsleep force (switch on): naps, awake; asleep without an order 0 before, 0 now; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"done\": true, \"line\": \"loungenapsleep force (switch on): the nap never began; asleep without an order 0 before, 0 now; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "loungenapsleep save \\(switch on\\): naps, asleep, kept out of the save [1-9]\\d*; verdict: SAVED": {
+        "match": [
+          "{\"line\": \"loungenapsleep save (switch on): naps, asleep, kept out of the save 1; verdict: SAVED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"loungenapsleep save (switch on): naps, asleep, kept out of the save 0; verdict: NOSAVE\"}",
+          "{\"line\": \"loungenapsleep save (switch on): naps, awake, kept out of the save 1; verdict: NOSAVE\"}",
+          "{\"line\": \"loungenapsleep save (switch off): naps, asleep, kept out of the save 0; verdict: NOSAVE\"}"
+        ]
+      },
+      "loungenapsleep load \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"loungenapsleep load (switch on): naps on, asleep; after the cancel awake; asleep without an order 0, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"loungenapsleep load (switch on): no nap, awake; after the cancel awake; asleep without an order 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"loungenapsleep load (switch on): no nap, asleep; after the cancel awake; asleep without an order 0, errors 0; verdict: NOBUG\"}",
+          "{\"done\": true, \"line\": \"loungenapsleep load (switch on): naps on, asleep; after the cancel awake; asleep without an order 1, errors 0; verdict: NOBUG\"}",
+          "{\"done\": true, \"line\": \"loungenapsleep load (switch off): naps on, asleep; after the cancel awake; asleep without an order 0, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "loungenapsleep result \\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "loungenapsleep result (switch on): would 116733=0, fixed 116734=1, errors 116735=0, ended 1, cleanup 1, save 1"
+        ],
+        "noMatch": [
+          "loungenapsleep result (switch on): would 116733=0, fixed 116734=1, errors 116735=2, ended 1, cleanup 1, save 1"
+        ]
+      }
+    }
   }
 ]

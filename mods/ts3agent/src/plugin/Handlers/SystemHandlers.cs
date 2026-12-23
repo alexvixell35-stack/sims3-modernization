@@ -211,6 +211,7 @@ namespace Ts3Agent
             RegisterForceBedTakeover(); // ForceBedTakeoverHandlers.cs, repros bedtakenover-force, woohoosleepowner-force, partnerbed-force, bedtakenover-saveload (docs/12303)
             RegisterForceEvRemove(); // ForceEvRemoveHandlers.cs, repros evremoveskip-force / evthrowkeep-force (docs/3100)
             RegisterReproLocKeyRemap(); // ReproLocKeyRemapHandlers.cs, repro lockeyremap-forced (docs/2202)
+            RegisterForceNapSleep(); // ForceNapSleepHandlers.cs, docs/12314
         }
 
         static object Ping(Args a)

@@ -960,3 +960,5 @@ examskipped_force,ForceTermFixesHandlers,Live,none: EA's end of an exam that is 
 classtoolate_force,ForceTermFixesHandlers,Live,none: EA's class and exam orders for a test Sim with EA's enrolment; the end hour is called early (docs/8500 repro),stress,,handler,live
 repro_earlyconsign,ReproEarlyConsignHandlers,Live,none: a household Sim is taken out of the household for one call and EA's trip-home handlers are called (docs/12308 repro),stress,,handler,none
 repro_consignreturnhh,ReproConsignReturnHandlers,Live,none: an item is consigned and EA's trip-home handler is called (docs/2099 repro),stress,,handler,live
+loungenapsleep_force,ForceNapSleepHandlers,Live,"none: a Sim of the played household takes real naps on a lounge chair and a rocking chair made for the test (whole, cancelled in the queue on screen, reset); needs are set, the chairs are removed (docs/12314 repro and save test)",stress,,handler,none
+rocknapdone_force,ForceNapSleepHandlers,Live,"none: as loungenapsleep_force, one rocking chair nap cancelled after a Sim minute and one whole nap (docs/12314 repro)",stress,,handler,none

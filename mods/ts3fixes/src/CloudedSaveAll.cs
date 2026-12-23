@@ -82,6 +82,7 @@ namespace Ts3Fixes
         // after EA wrote the save: queue the lots for re-cloud (game saves only)
         static void ScAfterSave(List<ulong> done, bool travel, uint result, double flushMs)
         {
+            NpsAfterSave();  // loungenapsleep (NapSleep.cs, docs/12314); both of EA's save calls end here
             if (!ScOn() || sScLots == 0) return;
             sScPageMs = flushMs;   // page-in plus the check drain: what the save waited for
             sScSave = (travel ? "travel" : "game") + ":" + result;

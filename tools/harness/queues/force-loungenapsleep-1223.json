@@ -1,0 +1,82 @@
+{
+  "note": "Forced repro loungenapsleep-force (2026-12-23): loungenapsleep off then on (runtime switch, default on): a Sim of the played household takes six real naps (lounge chair and rocking chair; whole, cancelled in the queue on screen, reset), each nap whole is 120 Sim minutes; off = BROKEN (would 116733), on = FIXED (fixed 116734). Needs Generations. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-loungenapsleep",
+      "note": "[est 25 min] Forced repro loungenapsleep-force (2026-12-23): loungenapsleep off then on (runtime switch, default on): a Sim of the played household takes six real naps (lounge chair and rocking chair; whole, cancelled in the queue on screen, reset), each nap whole is 120 Sim minutes; off = BROKEN (would 116733), on = FIXED (fixed 116734). Needs Generations. Built from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "loungenapsleep-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLoungenapsleep(, |$)": 1,
+        "^ts3fixes: loungenapsleep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: loungenapsleep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: loungenapsleep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLoungenapsleep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLoungenapsleep, kZzz",
+            "ts3fixes: settings on: kLoungenapsleep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLoungenapsleepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: loungenapsleep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: loungenapsleep result (switch off): would 116733=4, fixed 116734=0, errors 116735=0, ended 6, cleanup 6, save 0"
+          ],
+          "noMatch": [
+            "ts3fixes: loungenapsleep result (switch off): would 116733=0, fixed 116734=0, errors 116735=0, ended 6, cleanup 6, save 0",
+            "ts3fixes: loungenapsleep result (switch on): would 116733=4, fixed 116734=6, errors 116735=0, ended 6, cleanup 6, save 0",
+            "loungenapsleep result (switch off): would 116733=4, fixed 116734=0, errors 116735=0, ended 6, cleanup 6, save 0"
+          ]
+        },
+        "^ts3fixes: loungenapsleep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: loungenapsleep result (switch on): would 116733=4, fixed 116734=6, errors 116735=0, ended 6, cleanup 6, save 0"
+          ],
+          "noMatch": [
+            "ts3fixes: loungenapsleep result (switch on): would 116733=4, fixed 116734=0, errors 116735=0, ended 6, cleanup 6, save 0",
+            "ts3fixes: loungenapsleep result (switch off): would 116733=4, fixed 116734=6, errors 116735=0, ended 6, cleanup 6, save 0",
+            "ts3fixes: loungenapsleep result (switch on): would 116733=4, fixed 116734=6, errors 116735=2, ended 6, cleanup 6, save 0",
+            "loungenapsleep result (switch on): would 116733=4, fixed 116734=6, errors 116735=0, ended 6, cleanup 6, save 0"
+          ]
+        },
+        "^ts3fixes: loungenapsleep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: loungenapsleep result (switch on): would 116733=1, fixed 116734=1, errors 116735=2, ended 6, cleanup 6, save 0"
+          ],
+          "noMatch": [
+            "ts3fixes: loungenapsleep result (switch on): would 116733=1, fixed 116734=1, errors 116735=0, ended 6, cleanup 6, save 0",
+            "ts3fixes: loungenapsleep result (switch off): would 116733=1, fixed 116734=0, errors 116735=0, ended 6, cleanup 6, save 0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -399,6 +399,7 @@ namespace Ts3Fixes
             ApplyLeaveConvNull();   // docs/592 S2 B12 §37
             ApplyVacationAlarms();   // docs/592 S3 B12 §38
             ApplyCleanupVfx();   // docs/592 S5 B12 §39
+            ApplyNapSleep();     // docs/12314 (NapSleep.cs): loungenapsleep, rocknapdone; the hooks always go in and read the switch per call; after ApplyCleanupVfx, whose hook on Cleanup calls NpsEnd
             ApplyLookAtCopy();   // docs/592 S6 B12 §40
             ApplyLottoTooltip();   // docs/592 S8 B12 §41
             ApplyTraitIconDislike();   // docs/592 S9 B12 §42
@@ -2339,7 +2340,8 @@ namespace Ts3Fixes
         // [72000-72020] gradestuck / techgown / latestgown / gradfinale / gradcleanup / degreeage / examskipped (TermFixes.cs, docs/8500; block 72000-72029): would / fixed / errors each, in that order.
         // [13425-13427] guestfoodleak (GuestFoodLeak.cs, docs/2543): 13425 undelivered party food destroyed, 13426 kept (definition still queued), 13427 errors.
         // [14180-14189] guestfoodleak (GuestFoodLeak.cs, docs/2543): 14180 would destroy (switch off at run time), 14181-14189 spare.
-        const int kCounterSlots = 116643;
+        // [116733-116741] loungenapsleep, rocknapdone (NapSleep.cs, docs/12314; block 116733-116752).
+        const int kCounterSlots = 116753;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2576,6 +2578,8 @@ namespace Ts3Fixes
             switch (name)
             {
                 case "svcleavealarm": return Instantiator.kSvcLeaveAlarm;  // EA bug fix, off (SvcLeaveAlarm.cs, docs/12100)
+                case "loungenapsleep": return Instantiator.kLoungenapsleep;  // NapSleep.cs (docs/12314): a Sim napping on a lounge chair or in a rocking chair counts as asleep, ON (EA bug fix)
+                case "rocknapdone": return Instantiator.kRocknapdone;  // NapSleep.cs (docs/12314): a broken-off rocking chair nap gives no moodlet and fulfils no wish, OFF (takes a moodlet the player gets today)
                 case "savestackmap": return false;  // SaveStackHooks.cs (docs/1016 §9): off until its game tests have passed
                 case "mindcontrolfx": return Instantiator.kMindcontrolfx;  // LostSocials.cs (docs/12266): Mind Control hands its two light effects to the animation, ON (EA bug fix)
                 case "theoryballoon": return Instantiator.kTheoryballoon;  // LostSocials.cs (docs/12266): the listener to Postulate Theory answers with the like or dislike balloon, ON (EA bug fix)

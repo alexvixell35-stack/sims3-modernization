@@ -632,3 +632,6 @@ reachmemofirehh
 # consignreturnhh (docs/2099): built from code 2026-12-19, not yet run in game
 # guestfoodleak (docs/2543), built 2026-12-21, not yet run in game:
 #   guestfoodleak
+# loungenapsleep (docs/12314), built 2026-12-23: default ON, so not listed.
+# rocknapdone (docs/12314): takes the Rocked to Sleep moodlet away from the player, OFF by choice, never ran:
+#   rocknapdone

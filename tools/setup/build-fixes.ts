@@ -2328,6 +2328,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFireGreet value="False" />
     <kInUseSweepLog value="False" />
     <kResetCleanupLog value="False" />
+    <kLoungenapsleep value="True" />
+    <kRocknapdone value="False" />
   </Current_Tuning>
 </base>
 `;
