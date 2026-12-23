@@ -13,7 +13,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Naps on a lounge chair and in a rocking chair (docs/12314). Two switches, both ON by default. No tuning value changes.
+    // Naps on a lounge chair and in a rocking chair (docs/12314). Two switches: loungenapsleep ON, rocknapdone OFF by default. No tuning value changes.
     // [verified, decompiled]
     //
     //   loungenapsleep  [116733-116738] the napping Sim counts as asleep, as on a sofa, bed, beach towel and pool lounger:

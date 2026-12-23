@@ -1693,7 +1693,7 @@ namespace Ts3Fixes
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
         [Tunable] public static bool kLoungenapsleep = true;  // ON by default (EA bug fix); loungenapsleep (docs/12314): a Sim napping on a lounge chair or in a rocking chair counts as asleep
-        [Tunable] public static bool kRocknapdone = true;  // ON by default (EA bug fix); rocknapdone (docs/12314): a broken-off rocking chair nap gives no moodlet and fulfils no wish
+        [Tunable] public static bool kRocknapdone = false;  // OFF by default (takes a moodlet the player gets today); rocknapdone (docs/12314): a broken-off rocking chair nap gives no moodlet and fulfils no wish
 
         public const string Version = "0.1.1";
 

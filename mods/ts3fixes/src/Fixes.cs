@@ -2289,7 +2289,7 @@ namespace Ts3Fixes
             switch (name)
             {
                 case "loungenapsleep": return Instantiator.kLoungenapsleep;  // NapSleep.cs (docs/12314): a Sim napping on a lounge chair or in a rocking chair counts as asleep, ON (EA bug fix)
-                case "rocknapdone": return Instantiator.kRocknapdone;  // NapSleep.cs (docs/12314): a broken-off rocking chair nap gives no moodlet and fulfils no wish, ON (EA bug fix)
+                case "rocknapdone": return Instantiator.kRocknapdone;  // NapSleep.cs (docs/12314): a broken-off rocking chair nap gives no moodlet and fulfils no wish, OFF (takes a moodlet the player gets today)
                 case "savestackmap": return false;  // SaveStackHooks.cs (docs/1016 §9): off until its game tests have passed
                 case "gohome": return Instantiator.kGoHomeShortcut;
                 case "visitarrive": return Instantiator.kVisitArrive;

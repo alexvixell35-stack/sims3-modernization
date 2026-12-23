@@ -1673,7 +1673,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
     <kLoungenapsleep value="True" />
-    <kRocknapdone value="True" />
+    <kRocknapdone value="False" />
   </Current_Tuning>
 </base>
 `;
