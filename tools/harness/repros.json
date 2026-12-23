@@ -270679,6 +270679,166 @@
     ]
   },
   {
+    "id": "skintandup-force",
+    "bug": "SimTemperature.AddGetSkinColorChangeInteraction (every 2 sim-minutes per Sim out in strong sun or frost) builds a Definition, an instance and three posture preconditions that AddAfterCheckingForDuplicates then drops while a GetSkinColorChange is already queued",
+    "fix": "ts3fixes: skintandup (default ON), docs/4705",
+    "save": "Baseline-BP",
+    "note": "The check takes the active Sim, removes the Suntanned moodlet, calls EA's AddGetSkinColorChangeInteraction(Suntanned) once (queues one: EA's own interaction, it runs as in play), then three more times: each is a duplicate EA drops. NOBUG when the Sim is heat immune or nothing got queued.",
+    "expect": "off: 'verdict: BROKEN' (would 41851 +3). on: 'verdict: FIXED' (early 41850 +3), one queued interaction either way, errors 41852 = 0.",
+    "switches": [
+      "skintandup"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "popups answered (speed none: never touches the clock)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skintandup": false
+        },
+        "mustMatch": "\"skintandup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkinTanDupCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkinTanDupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skintandup": true
+        },
+        "mustMatch": "\"skintandup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkinTanDupCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkinTanDupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skintandup": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\"skintandup\":false": {
+        "match": [
+          "{\"skintandup\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"skintandup\":true}",
+          "{\"skintandupx\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "skintandup force (switch off): Ann Lee, queued 1 (first call queued one), early +0, would +3, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "skintandup force (switch on): Ann Lee, queued 1 (first call queued one), early +0, would +3, errors +0; verdict: BROKEN",
+          "skintandup force (switch off): Ann Lee, queued 1 (first call queued one), early +0, would +3, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skintandup result (switch off): would 41851=3, fixed 41850=0, errors 41852=0"
+        ],
+        "noMatch": [
+          "skintandup result (switch on): would 41851=3, fixed 41850=0, errors 41852=0",
+          "skintandup result (switch off): would 41851=0, fixed 41850=0, errors 41852=0"
+        ]
+      },
+      "\"skintandup\":true": {
+        "match": [
+          "{\"skintandup\":true,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"skintandup\":false}",
+          "{\"skintandupx\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "skintandup force (switch on): Ann Lee, queued 1 (first call queued one), early +3, would +0, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "skintandup force (switch off): Ann Lee, queued 1 (first call queued one), early +3, would +0, errors +0; verdict: FIXED",
+          "skintandup force (switch on): Ann Lee, queued 1 (first call queued one), early +3, would +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skintandup result (switch on): would 41851=3, fixed 41850=3, errors 41852=0"
+        ],
+        "noMatch": [
+          "skintandup result (switch off): would 41851=3, fixed 41850=3, errors 41852=0",
+          "skintandup result (switch on): would 41851=0, fixed 41850=0, errors 41852=0",
+          "skintandup result (switch on): would 41851=3, fixed 41850=3, errors 41852=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,165 +274023,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "skintandup-force",
-    "bug": "SimTemperature.AddGetSkinColorChangeInteraction (every 2 sim-minutes per Sim out in strong sun or frost) builds a Definition, an instance and three posture preconditions that AddAfterCheckingForDuplicates then drops while a GetSkinColorChange is already queued",
-    "fix": "ts3fixes: skintandup (default ON), docs/4705",
-    "save": "Baseline-BP",
-    "note": "The check takes the active Sim, removes the Suntanned moodlet, calls EA's AddGetSkinColorChangeInteraction(Suntanned) once (queues one: EA's own interaction, it runs as in play), then three more times: each is a duplicate EA drops. NOBUG when the Sim is heat immune or nothing got queued.",
-    "expect": "off: 'verdict: BROKEN' (would 41851 +3). on: 'verdict: FIXED' (early 41850 +3), one queued interaction either way, errors 41852 = 0.",
-    "switches": [
-      "skintandup"
-    ],
-    "steps": [
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "popups answered (speed none: never touches the clock)"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 2
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skintandup": false
-        },
-        "mustMatch": "\"skintandup\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SkinTanDupCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: forced case"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SkinTanDupCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skintandup": true
-        },
-        "mustMatch": "\"skintandup\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SkinTanDupCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: forced case"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SkinTanDupCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "skintandup": true
-        },
-        "note": "switches back to the default (on)"
-      }
-    ],
-    "regexCases": {
-      "\"skintandup\":false": {
-        "match": [
-          "{\"skintandup\":false,\"other\":true}"
-        ],
-        "noMatch": [
-          "{\"skintandup\":true}",
-          "{\"skintandupx\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "skintandup force (switch off): Ann Lee, queued 1 (first call queued one), early +0, would +3, errors +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "skintandup force (switch on): Ann Lee, queued 1 (first call queued one), early +0, would +3, errors +0; verdict: BROKEN",
-          "skintandup force (switch off): Ann Lee, queued 1 (first call queued one), early +0, would +3, errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "skintandup result (switch off): would 41851=3, fixed 41850=0, errors 41852=0"
-        ],
-        "noMatch": [
-          "skintandup result (switch on): would 41851=3, fixed 41850=0, errors 41852=0",
-          "skintandup result (switch off): would 41851=0, fixed 41850=0, errors 41852=0"
-        ]
-      },
-      "\"skintandup\":true": {
-        "match": [
-          "{\"skintandup\":true,\"other\":true}"
-        ],
-        "noMatch": [
-          "{\"skintandup\":false}",
-          "{\"skintandupx\":true}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "skintandup force (switch on): Ann Lee, queued 1 (first call queued one), early +3, would +0, errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "skintandup force (switch off): Ann Lee, queued 1 (first call queued one), early +3, would +0, errors +0; verdict: FIXED",
-          "skintandup force (switch on): Ann Lee, queued 1 (first call queued one), early +3, would +0, errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "skintandup result (switch on): would 41851=3, fixed 41850=3, errors 41852=0"
-        ],
-        "noMatch": [
-          "skintandup result (switch off): would 41851=3, fixed 41850=3, errors 41852=0",
-          "skintandup result (switch on): would 41851=0, fixed 41850=0, errors 41852=0",
-          "skintandup result (switch on): would 41851=3, fixed 41850=3, errors 41852=3"
-        ]
-      }
-    }
   }
 ]
