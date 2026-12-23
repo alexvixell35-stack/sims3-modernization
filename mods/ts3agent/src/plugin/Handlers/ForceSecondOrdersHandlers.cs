@@ -161,17 +161,18 @@ namespace Ts3Agent
                     bool has = false;
                     foreach (InteractionObjectPair iop in x.Interactions) if (iop.InteractionDefinition.GetType().FullName.IndexOf(k) >= 0) { has = true; break; }
                     if (!has) continue;
-                    if (SorfCount(s, x, k, x.LotCurrent, SorfAs.Home) > 0) { o = x; break; }
+                    // some orders of a machine ask for no home at all: only those count that a house of others refuses
+                    if (SorfCount(s, x, k, x.LotCurrent, SorfAs.Home) > SorfCount(s, x, k, x.LotCurrent, SorfAs.Stranger)) { o = x; break; }
                     if (++tried == 40) break;
                 }
                 string name = k.Substring(k.IndexOf('+') + 1);
                 if (name == "") name = k.TrimEnd('+');
                 if (o == null) { none.Add(name); continue; }
                 Lot lot = o.LotCurrent;
-                SorfControl(SorfCount(s, o, k, lot, SorfAs.Stranger) == 0, name + " is offered in a house that is not theirs");
-                SorfControl(SorfCount(s, o, k, lot, SorfAs.Community) == 0, name + " is offered on a community lot");
+                int others = SorfCount(s, o, k, lot, SorfAs.Stranger);
+                SorfControl(SorfCount(s, o, k, lot, SorfAs.Community) <= others, name + " is offered on a community lot");
                 SorfControl(SorfCount(guest, o, k, lot, SorfAs.Second) == SorfCount(guest, o, k, lot, SorfAs.Stranger), name + ": the guest's answer changed");
-                if (SorfCount(s, o, k, lot, SorfAs.Second) > 0) yes.Add(name); else no.Add(name);
+                if (SorfCount(s, o, k, lot, SorfAs.Second) > others) yes.Add(name); else no.Add(name);
             }
             text = "offered in the second home: " + (yes.Count == 0 ? "none" : string.Join(" ", yes.ToArray())) + "; refused there: " + (no.Count == 0 ? "none" : string.Join(" ", no.ToArray()))
                 + "; nothing in this world offers it at home: " + (none.Count == 0 ? "none" : string.Join(" ", none.ToArray()));
