@@ -60,6 +60,7 @@ namespace Ts3Fixes
             if (ShortcutOn("groupcarsecond") && CstHave("groupcarsecond", sCstDest, "GoHereWithSituation.GetRouteDestination") && CstHave("groupcarsecond", sCstAsk, "GoToPointState.ShouldAddInteraction")
                 && CstHave("groupcarsecond", sCstClock, "GoHereWithSituation.TimeoutTimerCallback"))
             {
+                CstWorld();
                 Patch(typeof(GetInCarPassenger), "Run", Type.EmptyTypes, typeof(CstRideHook), "RideHook", "RideOrig");
                 Patch(typeof(SimRoutingComponent), "TriggerOnPreCarFollowRouteEvent", Type.EmptyTypes, typeof(CstLeaveHook), "LeaveHook", "LeaveOrig");
                 Patch(sCstState, "ShouldAddInteraction", new Type[] { typeof(Sim) }, typeof(CstAskHook), "AskHook", "AskOrig");
@@ -67,6 +68,7 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("groupfollowback") && CstHave("groupfollowback", sCstDest, "GoHereWithSituation.GetRouteDestination"))
             {
+                CstWorld();
                 ApplyPlayerClick();
                 Patch(typeof(GoHereWithSituation), "RemoveFollower", new Type[] { typeof(Sim), typeof(bool) }, typeof(CstLostHook), "LostHook", "LostOrig");
             }
@@ -558,9 +560,19 @@ namespace Ts3Fixes
             public Lot To;
             public int Tries;
             public InteractionInstance Order;
+            public InteractionInstance Trip, Carried;  // the leader's and the owner's order for the trip itself
         }
         static readonly List<CstLost> sCstLost = new List<CstLost>();
         static AlarmHandle sCstLook = AlarmHandle.kInvalidHandle;
+        static bool sCstWorld;
+
+        // Nothing of one world may reach the next: there the old alarm's number can belong to another alarm, which RemoveAlarm would end.
+        static void CstWorld()
+        {
+            if (sCstWorld) return;
+            sCstWorld = true;
+            World.OnWorldQuitEventHandler += delegate { sCstLost.Clear(); sCstPlans.Clear(); sCstLook = AlarmHandle.kInvalidHandle; };
+        }
         const float kCstLookEvery = 5f;  // sim-minutes, as EA's own look at a trip (GoHereWithSituation's alarm)
 
         // Pure (also used by the check). What to do for a lost rider: 0 = nothing yet, 1 = tell him to come, 2 = forget him.
@@ -586,7 +598,7 @@ namespace Ts3Fixes
                     bool alive = l.Who != null && !l.Who.HasBeenDestroyed && l.Who.InWorld && !l.Who.IsDying() && l.Leader != null && !l.Leader.HasBeenDestroyed && l.To != null;
                     bool open = false;
                     if (alive && l.Order != null) foreach (InteractionInstance i in l.Who.InteractionQueue.InteractionList) open |= i == l.Order;
-                    int step = CstLostStep(alive, alive && l.Who.LotCurrent == l.To, l.Sit.IsRunning, alive && l.Leader.LotCurrent == l.To, PlcByPlayer(l.Order), open, alive && CstBusy(l.Who), l.Tries, GoHereWithSituation.NumberOfTimesToRoute);
+                    int step = CstLostStep(alive, alive && l.Who.LotCurrent == l.To, l.Sit.IsRunning, alive && l.Leader.LotCurrent == l.To, PlcByPlayer(l.Order) || PlcByPlayer(l.Trip) || PlcByPlayer(l.Carried), open, alive && CstBusy(l.Who), l.Tries, GoHereWithSituation.NumberOfTimesToRoute);
                     if (step == 0) continue;
                     if (step == 2) { CstSay(CstName(l.Who) + ": not looked after any more" + (alive && l.Who.LotCurrent == l.To ? ", he is there" : "")); sCstLost.Remove(l); continue; }
                     l.Tries++;
@@ -618,13 +630,15 @@ namespace Ts3Fixes
                         InteractionInstance now = s.CurrentInteraction;
                         // his order to go along is still known here. Not by the exit reason: EA's own CancelAllInteractions leaves UserCanceled too (PlayerClick.cs)
                         FollowerMeetUpAtPoint along;
-                        bool player = sit.FollowerInteractions.TryGetValue(s, out along) && PlcByPlayer(along) || PlcByPlayer(now);
+                        bool player = sit.FollowerInteractions.TryGetValue(s, out along) && PlcByPlayer(along) || PlcByPlayer(now)
+                            || PlcByPlayer(sit.LeaderInteraction) || PlcByPlayer(sit.OwnerInteraction);  // the whole trip clicked away: EA then drops the riders one by one while it still runs, also when the leader has arrived
                         CstSay(CstName(s) + ": out of the group, exit reason " + s.ExitReason + ", by the player " + player + ", doing " + (now != null ? now.GetType().Name : "nothing") + ", queue " + s.InteractionQueue.Count);
                         if (to != null && !to.IsWorldLot && !player && s.LotCurrent != to)
                         {
                             sCstLost.RemoveAll(delegate(CstLost o) { return o.Who == s; });
                             CstLost l = new CstLost();
                             l.Who = s; l.Leader = sit.Leader; l.Sit = sit; l.To = to;
+                            l.Trip = sit.LeaderInteraction; l.Carried = sit.OwnerInteraction;
                             sCstLost.Add(l);
                             AlarmManager.Global.RemoveAlarm(sCstLook);
                             sCstLook = AlarmManager.Global.AddAlarmRepeating(kCstLookEvery, TimeUnit.Minutes, CstLook, kCstLookEvery, TimeUnit.Minutes, "Lost rider", AlarmType.NeverPersisted, null);
