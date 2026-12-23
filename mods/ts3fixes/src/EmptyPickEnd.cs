@@ -238,6 +238,8 @@ namespace Ts3Fixes
             public bool RunOrig() { return false; } // receives ResortBuffetTable.DineHere.Run
         }
 
+        delegate bool PeAdultFn(GameObject o);
+
         public class EpeAdoptHook
         {
             public void DoneHook(Sim actor, float x)
@@ -251,7 +253,7 @@ namespace Ts3Fixes
                     {
                         bool none = true;
                         foreach (Sim s in me.Lot.GetObjects<Sim>())
-                            if ((bool)sPeIsAdult.Invoke(parent, new object[] { s })) { none = false; break; }
+                            if (((PeAdultFn)Bind(typeof(PeAdultFn), parent, sPeIsAdult))(s)) { none = false; break; }  // hooked by petadoptcaller: Invoke would throw
                         fail = none && PeTake(3, true, true);  // always the household's adoption
                     }
                 }

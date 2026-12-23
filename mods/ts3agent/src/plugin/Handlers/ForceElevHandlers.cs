@@ -85,13 +85,16 @@ namespace Ts3Agent
             return r;
         }
 
+        delegate bool FelLaneFn(Sim s, Vector3 pos, bool checkForSims, Route.RouteOption options, out PortalComponent.LaneInfo info, out bool preferred);
+
         static bool FelFreeLane(PortalComponent pc, Sim s, Vector3 pos, out string outcome)
         {
             MethodInfo mFree = typeof(PortalComponent).GetMethod("GetFreeRoutingLane", BindingFlags.Instance | BindingFlags.NonPublic);
             if (mFree == null) throw new McpException("elevator force: PortalComponent.GetFreeRoutingLane not found");
-            object[] args = new object[] { s, pos, false, Route.RouteOption.None, null, null };
-            try { bool got = (bool)mFree.Invoke(pc, args); outcome = got ? "lane given" : "lane refused"; return got; }
-            catch (TargetInvocationException e) { outcome = "threw " + (e.InnerException != null ? e.InnerException.GetType().Name : e.GetType().Name); return false; }
+            FelLaneFn free = (FelLaneFn)Delegate.CreateDelegate(typeof(FelLaneFn), pc, mFree);  // bind-ok: concrete; hooked, so Invoke would throw
+            PortalComponent.LaneInfo info; bool preferred;
+            try { bool got = free(s, pos, false, Route.RouteOption.None, out info, out preferred); outcome = got ? "lane given" : "lane refused"; return got; }
+            catch (Exception e) { outcome = "threw " + e.GetType().Name; return false; }
         }
 
         static string FelCounterText(int[] c, int would, int fixd, int exempt, out int dW, out int dF, out int dX, out int dE)
