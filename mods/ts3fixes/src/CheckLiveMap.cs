@@ -268,8 +268,6 @@ namespace Ts3Fixes
                 case "eventrouteretry": return EpJoin(EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1)), EpLive(typeof(EventRouteRetryHook), 1));
                 case "evilfirelaugh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "evilfirelaughhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
-                case "evremoveskip": return EpLive(typeof(ErsHook), 0);
-                case "evthrowkeep": return EpLive(typeof(ErsHook), 0);
                 case "facialidleweight": return EpLive(typeof(BFiHook), 1, "sFiSim", sFiSim, null);
                 case "facilityplanlog": return EpJoin(EpLive(typeof(FfHaveHook), 1, "sFfThing", sFfThing, null), EpLive(typeof(FfLeftHook), 0, "sFfChosen", sFfChosen, null));
                 case "failrepeat": return EpLive(typeof(RouteBackoffHook), 4);

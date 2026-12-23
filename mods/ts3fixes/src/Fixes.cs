@@ -462,6 +462,7 @@ namespace Ts3Fixes
             ApplyLifeEventIdFirst();   // docs/622 §5 (Hitch622.cs)
             ApplyBuffPausedTimeout();   // docs/622 §7 (Hitch622.cs)
             ApplyTimerAlarmLeak();   // docs/623 §1 (Wishes86.cs)
+            ApplyEvRemoveHooks();  // EvRemove.cs (docs/3100): both RemoveListener overloads, before EA's start-up calls them
             ApplyWishFeedbackKeep();   // docs/623 §2 (Wishes86.cs)
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
@@ -744,7 +745,7 @@ namespace Ts3Fixes
             ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
-            ApplyEvRemove();  // EvRemove.cs (docs/3100): evremoveskip (on), evthrowkeep (off); swaps EventTracker.RemoveListener (both overloads) only when one of them is on at load
+            ApplyEvRemove();  // EvRemove.cs (docs/3100): evremoveskip (on), evthrowkeep (off); arms the hooks ApplyEvRemoveHooks put in
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 §7; tools/probe-swap-order.ts checks)
             ApplyEmptyPick2();    // docs/957 (EmptyPick2.cs): emptypick2 / emptypick2hh, empty picks EA null-checks end on its null path (swaps Violin.Serenade.PerformSetup, PingPongTable.PlayPingPong.Run, UnderwaterCave.WoohooInCave.Run, PetBed.SnugglePetPicker.Run, DrillHole.TriggerConvictEscape), off by default

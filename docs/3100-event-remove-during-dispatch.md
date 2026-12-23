@@ -52,7 +52,7 @@ cannot see a call that did not throw.
 Risk, the reason it is off: a callback that throws half way has already done part of its work and now does it up to
 three times; a listener whose owner is gone throws three times instead of once. It needs a census of which listeners
 throw in normal play (counter 32208 counts them while the switch is off) before it goes on. The switch is read at run
-time once the hooks are in, and they are in whenever `evremoveskip` (on) or this switch is on at load.
+time once the hooks are armed, which they are whenever `evremoveskip` (on) or this switch is on at load.
 
 Overlap: `wishfeedbackkeep` (docs/623 §2) and `hudselectkeep` catch the throw inside their own callbacks, so those
 listeners never reach the walk's catch; the three switches do not interact. `dnpdisposelistener` / `seasondup`
@@ -103,3 +103,11 @@ Not covered: a real owner (wish node, opportunity) on either path.
 ## Larger worlds
 
 The hooks run per listener removal, not per event or per Sim; nothing scales with the world.
+
+## Install order of the hooks (2026-12-23)
+
+Both `EventTracker.RemoveListener` overloads used to be hooked from `ApplyTuned`. In the logged load `Patch` refused them as "already
+compiled": something calls them before that point (who does was not looked for; EA's start-up runs before our `ApplyTuned`). So neither
+switch did anything. The hooks now go in from `Apply`, always, and pass every removal on to EA until `ApplyEvRemove` arms them; `AddListener`
+is hooked from there too and was accepted in all 267 logged loads. Not run in game since this change; the applied log must say
+`EventTracker.RemoveListener: ok` twice, and the check line `hooked True`.

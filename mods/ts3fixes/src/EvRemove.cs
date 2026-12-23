@@ -27,7 +27,7 @@ namespace Ts3Fixes
     // outside the public RemoveListener (the hook on the public overload counts its depth); those two facts name the
     // catch. With the switch on the removal is refused for a listener's first kEtkMax - 1 throws (EA's "Keep" answer)
     // and one line names the listener; the kEtkMax-th throw removes it as EA does. Both switches are read at run time
-    // once the hooks are in (they go in when either is on at load).
+    // once the hooks are armed (when either is on at load).
     //
     // Counters: evremoveskip [32200] would (removed by other code during a walk, runtime switch off), [32201] the same
     // tombed (on), [32202] calls EA would have made to a removed listener (the tomb was reached), [32203] errors,
@@ -48,10 +48,20 @@ namespace Ts3Fixes
         static Dictionary<EventListener, int> sEtkThrows;
         static int sEtkLines;
 
+        static bool sErsIn;                   // both hooks are in; they pass everything on to EA until sErsHooked
+
+        // From Apply: from ApplyTuned both were refused as "already compiled" in the logged load, so something calls them before that.
+        // The tuning is not read yet, so the hooks go in always and ApplyEvRemove arms them.
+        static void ApplyEvRemoveHooks()
+        {
+            bool pub = Patch(typeof(EventTracker), "RemoveListener", new Type[] { typeof(EventListener) }, typeof(ErsHook), "PubHook", "PubOrig");
+            sErsIn = pub && Patch(typeof(EventTracker), "RemoveListener", new Type[] { typeof(List<EventListener>), typeof(EventListener) }, typeof(ErsHook), "ListHook", "ListOrig");
+        }
+
         static void ApplyEvRemove()
         {
             sErsSkipAtLoad = ShortcutOn("evremoveskip");
-            if (!sErsSkipAtLoad && !ShortcutOn("evthrowkeep")) return;   // the hooks go in when either switch is on at load
+            if (!sErsSkipAtLoad && !ShortcutOn("evthrowkeep")) return;   // the hooks stay EA's when both are off at load
             sErsActiveField = typeof(EventTracker).GetField("mActiveList", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             if (sErsActiveField == null || sErsActiveField.FieldType != typeof(Stack<List<EventListener>>))
             {
@@ -60,8 +70,7 @@ namespace Ts3Fixes
             }
             sErsTomb = new ErsTomb();
             sEtkThrows = new Dictionary<EventListener, int>();
-            bool pub = Patch(typeof(EventTracker), "RemoveListener", new Type[] { typeof(EventListener) }, typeof(ErsHook), "PubHook", "PubOrig");
-            sErsHooked = pub && Patch(typeof(EventTracker), "RemoveListener", new Type[] { typeof(List<EventListener>), typeof(EventListener) }, typeof(ErsHook), "ListHook", "ListOrig");
+            sErsHooked = sErsIn;   // from here on the hooks act
         }
 
         // The no-op listener that holds a removed listener's place until EA's queue takes it out.
