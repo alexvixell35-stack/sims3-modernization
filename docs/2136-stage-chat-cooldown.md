@@ -49,8 +49,9 @@ the fix only repairs the stage's counters before the player's or the NPC's chat 
 
 ## Proof status
 
-Forced repro `stagechatcooldown-force`, queue `tools/harness/queues/force-stagechatcooldown-1222.json`. The repro buys a
-ShowStage; the agent step `stagechatcooldown_force` gives it a dead cooldown handle and one chat left, then calls EA's own
+Forced repro `stagechatcooldown-force`, queue `tools/harness/queues/force-stagechatcooldown-1222.json`. The agent
+step `stagechatcooldown_force` makes a ShowStage by its key if the town has none (the buy catalogue does not list it; undo
+removes it), gives it a dead cooldown handle and one chat left, then calls EA's own
 `ChatWithAudience.Run` for an NPC with no performance career (EA's body returns false at its career check, before any animation
 or use of the cooldown). Off must show `would` 28622 up and the handle still set; on `fixed` 28620 up, handle invalid and 2
 chats left; errors 28623 at 0. `StageChatCooldownCheck result` logs that line. Built from code, not yet run in game.

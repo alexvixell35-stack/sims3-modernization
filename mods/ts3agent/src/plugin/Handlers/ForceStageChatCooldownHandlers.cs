@@ -15,7 +15,7 @@ namespace Ts3Agent
 {
     // stagechatcooldown_force (repro stagechatcooldown-force, docs/2136): a ShowStage whose Chat With Audience cooldown handle
     // names an alarm AlarmManager no longer holds (the performer's Sim object went inside the 15 minutes) keeps the handle for good.
-    //   {op: "setup"}   picks a ShowStage in the world (the repro buys one first) and an NPC Sim (not selectable, not in the active
+    //   {op: "setup"}   picks a ShowStage in the world (or makes one) and an NPC Sim (not selectable, not in the active
     //                   household). Gives the stage the state a lost performer alarm leaves: a handle of an alarm that was added and
     //                   removed again (so no timer is under it) and one chat left. Remembers the stage's own state and the counters.
     //   {op: "trigger"} EA's own ShowStage+ChatWithAudience.Run on a new instance (NPC actor, the stage as target). The fix runs at
@@ -24,12 +24,14 @@ namespace Ts3Agent
     //   {op: "read"}    line "stagechatcooldown force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" from the trigger's counter
     //                   deltas and the stage state after it. BROKEN = stale state seen and kept (would up, handle still set);
     //                   FIXED = repaired (stale counter up, handle invalid, count kNumChatWithAudience).
-    //   {op: "undo"}    puts the stage's own handle and count back, ends the instance's commodity updates, removes its buff.
+    //   {op: "undo"}    puts the stage's own handle and count back, ends the instance's commodity updates, removes its buff,
+    //                   destroys the stage the setup made.
     public static partial class Handlers
     {
         static void RegisterForceStageChatCooldown() { Dispatcher.Register("stagechatcooldown_force", ForceStageChatCooldown); }
 
         static ShowStage sScfxStage;
+        static readonly List<Sims3.Gameplay.Abstracts.GameObject> sScfxMade = new List<Sims3.Gameplay.Abstracts.GameObject>();
         static Sim sScfxSim;
         static AlarmHandle sScfxOrigHandle = AlarmHandle.kInvalidHandle;
         static int sScfxOrigCount;
@@ -56,10 +58,11 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 ScfxUndo();
+                Dictionary<string, object> r = Util.Obj();
                 ShowStage stage = null;
                 foreach (ShowStage s in Sims3.Gameplay.Queries.GetObjects<ShowStage>())
                     if (s != null && !s.HasBeenDestroyed && s.InWorld) { stage = s; break; }
-                if (stage == null) throw new McpException("stagechatcooldown_force: no ShowStage in the world (buy_object type ShowStage first)");
+                if (stage == null) stage = ForceShowStageMake(sScfxMade, false, r);
                 Sim pick = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
@@ -77,7 +80,6 @@ namespace Ts3Agent
                 stage.SimChatCount = 1;
                 sScfxBase = (int[])ScfxCounters().Clone();
                 sScfxAfter = null; sScfxRun = "";
-                Dictionary<string, object> r = Util.Obj();
                 r["stage"] = stage.GetType().Name + " " + stage.ObjectId.Value; r["sim"] = pick.FullName; r["dead_handle"] = dead.ToString();
                 return r;
             }
@@ -130,6 +132,9 @@ namespace Ts3Agent
                 sScfxStage.SimChatCount = sScfxOrigCount;
             }
             sScfxSaved = false;
+            foreach (Sims3.Gameplay.Abstracts.GameObject g in sScfxMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sScfxMade.Clear();
+            sScfxStage = null; sScfxSim = null; sScfxBase = null;
         }
     }
 }
