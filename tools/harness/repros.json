@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "groupkidsalong-force",
+    "bug": "after an outing the Sims who came along become a group. Children and pets cannot be in a group, so it is made of the teens and adults only. While it lasts, \"with group\" shows no list to choose from and takes only the members (docs/12172)",
+    "fix": "ts3fixes FamilyGroup.cs: groupkidsalong (default on, EA test missing in other callers), docs/12172",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A mother takes father, son and dog to the park with one order. The next order takes only the father along; son and dog stay in the park, and each needs an order of his own. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113100 up). on: 'verdict: FIXED' (fixed 113101 up). errors 113102 = 0.",
+    "switches": [
+      "groupkidsalong"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupkidsalong": false
+        },
+        "mustMatch": "\"groupkidsalong\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "groupkidsalong_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a test adult and a test child in the household of the active Sim, beside him"
+      },
+      {
+        "cmd": "groupkidsalong_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own step after an outing: the group of those who came along"
+      },
+      {
+        "cmd": "groupkidsalong_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupkidsalongCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "groupkidsalong_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupkidsalong": true
+        },
+        "mustMatch": "\"groupkidsalong\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "groupkidsalong_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a test adult and a test child in the household of the active Sim, beside him"
+      },
+      {
+        "cmd": "groupkidsalong_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own step after an outing: the group of those who came along"
+      },
+      {
+        "cmd": "groupkidsalong_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupkidsalongCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "groupkidsalong_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupkidsalong": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupkidsalong": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "groupkidsalong_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"groupkidsalong force (switch off): an outing with an adult and a child has arrived: group True, child in it False; the next order for both takes 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"groupkidsalong force (switch on): an outing with an adult and a child has arrived: group True, child in it False; the next order for both takes 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"groupkidsalong force (switch off): an outing with an adult and a child has arrived: group True, child in it False; the next order for both takes 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"groupkidsalong force (switch on): an outing with an adult and a child has arrived: group True, child in it False; the next order for both takes 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"groupkidsalong force (switch off): an outing with an adult and a child has arrived: group True, child in it False; the next order for both takes 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"groupkidsalong force (switch on): an outing with an adult and a child has arrived: group True, child in it False; the next order for both takes 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"groupkidsalong\":false": {
+        "match": [
+          "{\"groupkidsalong\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"groupkidsalong\":true}"
+        ]
+      },
+      "\"groupkidsalong\":true": {
+        "match": [
+          "{\"groupkidsalong\":true}"
+        ],
+        "noMatch": [
+          "{\"groupkidsalong\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "groupkidsalong result (switch off): would 113100=1, fixed 113101=0, errors 113102=0"
+        ],
+        "noMatch": [
+          "groupkidsalong result (switch on): would 113100=1, fixed 113101=1, errors 113102=0",
+          "groupkidsalong result (switch off): would 113100=0, fixed 113101=0, errors 113102=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "groupkidsalong result (switch on): would 113100=1, fixed 113101=1, errors 113102=0"
+        ],
+        "noMatch": [
+          "groupkidsalong result (switch off): would 113100=1, fixed 113101=0, errors 113102=0",
+          "groupkidsalong result (switch on): would 113100=1, fixed 113101=1, errors 113102=2",
+          "groupkidsalong result (switch on): would 113100=1, fixed 113101=0, errors 113102=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lonerfamily-force",
+    "bug": "every 15 minutes a group is checked. The tests for work, energy and mood ask first whether the Sim is one the player does not control; the Loner test stands before them and does not ask (docs/12172)",
+    "fix": "ts3fixes FamilyGroup.cs: lonerfamily (default on, EA bug fix), docs/12172",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A household of five with one Loner goes out together: at the first check he drops out, and later orders to the group leave him behind. When he leads the group, somebody else becomes the leader. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113103 up). on: 'verdict: FIXED' (fixed 113104 up). errors 113105 = 0.",
+    "switches": [
+      "lonerfamily"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lonerfamily": false
+        },
+        "mustMatch": "\"lonerfamily\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lonerfamily_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: the active Sim, a Loner of his household and three others"
+      },
+      {
+        "cmd": "lonerfamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a group of the five is made and EA's own check of the group runs once"
+      },
+      {
+        "cmd": "lonerfamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LonerfamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lonerfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lonerfamily": true
+        },
+        "mustMatch": "\"lonerfamily\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lonerfamily_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: the active Sim, a Loner of his household and three others"
+      },
+      {
+        "cmd": "lonerfamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a group of the five is made and EA's own check of the group runs once"
+      },
+      {
+        "cmd": "lonerfamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LonerfamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lonerfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lonerfamily": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lonerfamily": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lonerfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lonerfamily force (switch off): a Loner of the household in a group of 5 (limit 4), one check of the group later: still with his family False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lonerfamily force (switch on): a Loner of the household in a group of 5 (limit 4), one check of the group later: still with his family False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lonerfamily force (switch off): a Loner of the household in a group of 5 (limit 4), one check of the group later: still with his family False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lonerfamily force (switch on): a Loner of the household in a group of 5 (limit 4), one check of the group later: still with his family False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lonerfamily force (switch off): a Loner of the household in a group of 5 (limit 4), one check of the group later: still with his family False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lonerfamily force (switch on): a Loner of the household in a group of 5 (limit 4), one check of the group later: still with his family False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lonerfamily\":false": {
+        "match": [
+          "{\"lonerfamily\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lonerfamily\":true}"
+        ]
+      },
+      "\"lonerfamily\":true": {
+        "match": [
+          "{\"lonerfamily\":true}"
+        ],
+        "noMatch": [
+          "{\"lonerfamily\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lonerfamily result (switch off): would 113103=1, fixed 113104=0, errors 113105=0"
+        ],
+        "noMatch": [
+          "lonerfamily result (switch on): would 113103=1, fixed 113104=1, errors 113105=0",
+          "lonerfamily result (switch off): would 113103=0, fixed 113104=0, errors 113105=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lonerfamily result (switch on): would 113103=1, fixed 113104=1, errors 113105=0"
+        ],
+        "noMatch": [
+          "lonerfamily result (switch off): would 113103=1, fixed 113104=0, errors 113105=0",
+          "lonerfamily result (switch on): would 113103=1, fixed 113104=1, errors 113105=2",
+          "lonerfamily result (switch on): would 113103=1, fixed 113104=0, errors 113105=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rockwithone-force",
+    "bug": "the list to choose from leaves out little ones who may not be picked up, and is not shown when one is left. But the order remembers a child only when he is the only one on the lot, so here it knows nobody and ends at once without a word (docs/12172)",
+    "fix": "ts3fixes FamilyGroup.cs: rockwithone (default on, EA bug fix), docs/12172",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Your toddler and the toddler of a guest whom your Sim does not know well are on the lot. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113106 up). on: 'verdict: FIXED' (fixed 113107 up). errors 113108 = 0.",
+    "switches": [
+      "rockwithone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockwithone": false
+        },
+        "mustMatch": "\"rockwithone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rockwithone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: two toddlers on the lot, one of whom the active Sim may pick up"
+      },
+      {
+        "cmd": "rockwithone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the menu of \"Rock with...\" is filled the way the game does it"
+      },
+      {
+        "cmd": "rockwithone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockwithoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rockwithone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockwithone": true
+        },
+        "mustMatch": "\"rockwithone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rockwithone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: two toddlers on the lot, one of whom the active Sim may pick up"
+      },
+      {
+        "cmd": "rockwithone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the menu of \"Rock with...\" is filled the way the game does it"
+      },
+      {
+        "cmd": "rockwithone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockwithoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rockwithone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockwithone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rockwithone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rockwithone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rockwithone force (switch off): 2 little ones on the lot, 1 of them free: list to choose from False, the order knows whom to rock False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rockwithone force (switch on): 2 little ones on the lot, 1 of them free: list to choose from False, the order knows whom to rock False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"rockwithone force (switch off): 2 little ones on the lot, 1 of them free: list to choose from False, the order knows whom to rock False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rockwithone force (switch on): 2 little ones on the lot, 1 of them free: list to choose from False, the order knows whom to rock False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rockwithone force (switch off): 2 little ones on the lot, 1 of them free: list to choose from False, the order knows whom to rock False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"rockwithone force (switch on): 2 little ones on the lot, 1 of them free: list to choose from False, the order knows whom to rock False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"rockwithone\":false": {
+        "match": [
+          "{\"rockwithone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rockwithone\":true}"
+        ]
+      },
+      "\"rockwithone\":true": {
+        "match": [
+          "{\"rockwithone\":true}"
+        ],
+        "noMatch": [
+          "{\"rockwithone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rockwithone result (switch off): would 113106=1, fixed 113107=0, errors 113108=0"
+        ],
+        "noMatch": [
+          "rockwithone result (switch on): would 113106=1, fixed 113107=1, errors 113108=0",
+          "rockwithone result (switch off): would 113106=0, fixed 113107=0, errors 113108=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rockwithone result (switch on): would 113106=1, fixed 113107=1, errors 113108=0"
+        ],
+        "noMatch": [
+          "rockwithone result (switch off): would 113106=1, fixed 113107=0, errors 113108=0",
+          "rockwithone result (switch on): would 113106=1, fixed 113107=1, errors 113108=2",
+          "rockwithone result (switch on): would 113106=1, fixed 113107=0, errors 113108=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "homeworkall-force",
+    "bug": "the menu text of the order is the one for several Sims and the class has a list for them, but the menu allows one tick and the order goes to that one only (docs/12172)",
+    "fix": "ts3fixes FamilyGroup.cs: homeworkall (default on, unfinished EA feature), docs/12172",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Three brothers and sisters of one age do their homework: two or three orders each evening. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113109 up). on: 'verdict: FIXED' (fixed 113110 up). errors 113111 = 0.",
+    "switches": [
+      "homeworkall"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkall": false
+        },
+        "mustMatch": "\"homeworkall\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "homeworkall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: three pupils of one age with homework to do"
+      },
+      {
+        "cmd": "homeworkall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: the first one asks the others; as many are ticked as the menu allows"
+      },
+      {
+        "cmd": "homeworkall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeworkallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "homeworkall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkall": true
+        },
+        "mustMatch": "\"homeworkall\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "homeworkall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: three pupils of one age with homework to do"
+      },
+      {
+        "cmd": "homeworkall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: the first one asks the others; as many are ticked as the menu allows"
+      },
+      {
+        "cmd": "homeworkall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeworkallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "homeworkall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkall": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkall": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "homeworkall_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"homeworkall force (switch off): three pupils at home, the first asks the others: may tick 1, second one told True, third one told False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homeworkall force (switch on): three pupils at home, the first asks the others: may tick 1, second one told True, third one told False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"homeworkall force (switch off): three pupils at home, the first asks the others: may tick 1, second one told True, third one told False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"homeworkall force (switch on): three pupils at home, the first asks the others: may tick 1, second one told True, third one told False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homeworkall force (switch off): three pupils at home, the first asks the others: may tick 1, second one told True, third one told False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"homeworkall force (switch on): three pupils at home, the first asks the others: may tick 1, second one told True, third one told False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"homeworkall\":false": {
+        "match": [
+          "{\"homeworkall\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"homeworkall\":true}"
+        ]
+      },
+      "\"homeworkall\":true": {
+        "match": [
+          "{\"homeworkall\":true}"
+        ],
+        "noMatch": [
+          "{\"homeworkall\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "homeworkall result (switch off): would 113109=1, fixed 113110=0, errors 113111=0"
+        ],
+        "noMatch": [
+          "homeworkall result (switch on): would 113109=1, fixed 113110=1, errors 113111=0",
+          "homeworkall result (switch off): would 113109=0, fixed 113110=0, errors 113111=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "homeworkall result (switch on): would 113109=1, fixed 113110=1, errors 113111=0"
+        ],
+        "noMatch": [
+          "homeworkall result (switch off): would 113109=1, fixed 113110=0, errors 113111=0",
+          "homeworkall result (switch on): would 113109=1, fixed 113110=1, errors 113111=2",
+          "homeworkall result (switch on): would 113109=1, fixed 113110=0, errors 113111=0"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro homeworkall-force (2026-12-23): homeworkall off then on (runtime switch, default on): the first one asks the others; as many are ticked as the menu allows; off = BROKEN (would 113109), on = FIXED (fixed 113110). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-homeworkall",
+      "note": "[est 8 min] homeworkall off then on (runtime switch, default on): the first one asks the others; as many are ticked as the menu allows; off = BROKEN (would 113109), on = FIXED (fixed 113110).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "homeworkall-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHomeworkall(, |$)": 1,
+        "^ts3fixes: homeworkall result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: homeworkall result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: homeworkall result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHomeworkall(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHomeworkall, kZzz",
+            "ts3fixes: settings on: kHomeworkall"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHomeworkallX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: homeworkall result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homeworkall result (switch off): would 113109=1, fixed 113110=0, errors 113111=0"
+          ],
+          "noMatch": [
+            "ts3fixes: homeworkall result (switch off): would 113109=0, fixed 113110=0, errors 113111=0",
+            "ts3fixes: homeworkall result (switch on): would 113109=1, fixed 113110=1, errors 113111=0",
+            "homeworkall result (switch off): would 113109=1, fixed 113110=0, errors 113111=0"
+          ]
+        },
+        "^ts3fixes: homeworkall result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homeworkall result (switch on): would 113109=1, fixed 113110=1, errors 113111=0"
+          ],
+          "noMatch": [
+            "ts3fixes: homeworkall result (switch on): would 113109=1, fixed 113110=0, errors 113111=0",
+            "ts3fixes: homeworkall result (switch off): would 113109=1, fixed 113110=0, errors 113111=0",
+            "homeworkall result (switch on): would 113109=1, fixed 113110=1, errors 113111=0"
+          ]
+        },
+        "^ts3fixes: homeworkall result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homeworkall result (switch on): would 113109=1, fixed 113110=1, errors 113111=2"
+          ],
+          "noMatch": [
+            "ts3fixes: homeworkall result (switch on): would 113109=1, fixed 113110=1, errors 113111=0",
+            "ts3fixes: homeworkall result (switch off): would 113109=1, fixed 113110=0, errors 113111=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

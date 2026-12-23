@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kGroupkidsalong = true;  // ON by default (EA test missing in other callers); groupkidsalong (docs/12172): after an outing with children or pets no group of the adults alone is made, so the next order can take all of them
+        [Tunable] public static bool kLonerfamily = true;  // ON by default (EA bug fix); lonerfamily (docs/12172): a Loner of the household stays with his own family in a group of five or more
+        [Tunable] public static bool kRockwithone = true;  // ON by default (EA bug fix); rockwithone (docs/12172): "Rock with..." on a rocking chair takes the one little one who is free
+        [Tunable] public static bool kHomeworkall = true;  // ON by default (unfinished EA feature); homeworkall (docs/12172): "Do Homework With..." lets you tick everybody in its list, and all of them come
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
