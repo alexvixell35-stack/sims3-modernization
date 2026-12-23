@@ -89,6 +89,7 @@ namespace Ts3Agent
             RegisterForceMoodlets2(); // ForceMoodlets2Handlers.cs, repros massagebackache-force, vibrateamused-force (docs/12245)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
+            RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
             RegisterOutfitStress(); // OutfitStressHandlers.cs
             RegisterForceWorkLeadClamp(); // ForceWorkLeadClampHandlers.cs, repro workleadclamp-force (docs/2815)

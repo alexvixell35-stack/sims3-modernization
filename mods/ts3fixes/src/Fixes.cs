@@ -2753,6 +2753,7 @@ namespace Ts3Fixes
                 case "vehprotestcar": return Instantiator.kVehProtestCar;
                 case "buyiconleak": return Instantiator.kBuyIconLeak;
                 case "unseentraffic": return Instantiator.kUnseenTraffic;
+                case "shuffleorder": case "slotretryend": case "visitfamily": case "trashorder": case "toiletorder": case "facilityhhwait": return true;  // PlayerOrders.cs (docs/12238): repairs of released switches, no player setting; off only by a forced repro, to show v0.3.6
                 case "trashoutsidefallback": return Instantiator.kTrashOutsideFallback;  // ON (TrashOutsideFallback.cs, docs/646 §2)
                 case "shuffleboardnpccap": return Instantiator.kShuffleboardNpcCap;  // ON (ShuffleboardNpcCap.cs, docs/647)
                 case "paparazzicooldown": return Instantiator.kPaparazziCooldown;  // ON (PaparazziCooldown.cs, docs/648)
@@ -5459,9 +5460,9 @@ namespace Ts3Fixes
 
         // Visits to community lots (PLAN fix b3): parks, beaches, venues. An unseen townie going alone to an unseen lot far
         // away is placed at a safe spot on that lot, then VisitCommunityLot.Run runs as usual: its route to the front door
-        // is now a few metres, and arrival (success count, "do something after arriving") is the game's own. The follower
-        // list is preset empty so the random "bring a pet or housemate" pick, whose followers would start far away, is
-        // skipped for that trip. Resorts, diving lots, houseboats and apartment shells keep their own code.
+        // is now a few metres, and arrival (success count, "do something after arriving") is the game's own. EA's own
+        // pick of family who come along is asked first (PordVisit in PlayerOrders.cs, docs/12238): nobody = he goes alone as before,
+        // unseen family are placed with him. Resorts, diving lots, houseboats and apartment shells keep their own code.
         // Counters: [7] runs, [8] shortcuts, [9] no safe spot.
         public class VisitCommunityLotHook : VisitCommunityLot
         {
@@ -5500,6 +5501,34 @@ namespace Ts3Fixes
                 finally { VisitTripEnd(actor, trip); }
             }
             public bool RunHook()
+            {
+                // visitonlot (default ON, townies only; nothing is moved): a townie already standing on the lot it visits arrives
+                // without EA's route to the front door. EA's Run routes there anyway (RouteToFrontDoor, then PlanToLotEx); on a lot whose
+                // front door cannot be reached from inside every such visit fails, idles and is picked again. Arrive() is the game's own
+                // arrival. Household, selected Sims, followers, apartment shells, resorts and diving lots keep EA's Run.
+                if (ShortcutOn("visitonlot") && (mFollowers == null || mFollowers.Count == 0) && Actor.LotCurrent == Target && VisitOnLotOk(Actor, Target))
+                {
+                    PatchCounters()[1293]++;
+                    mFollowers = PordCompany(this, mFollowers);
+                    return Arrive() && PordArrived(this, mFollowers);
+                }
+                if (mFollowers == null || mFollowers.Count == 0) PlhBefore(Actor, Target, null, "visit");  // petlongvisit (PetLongHome.cs, docs/656 §4.3)
+                if ((mFollowers == null || mFollowers.Count == 0) && PordVisit(this, Actor, Target, ref mFollowers))
+                {
+                    if (ShortcutOn("visitarrive")) return Arrive() && PordArrived(this, mFollowers);
+                }
+                Sims3.Gameplay.Actors.Sim actor = Actor;
+                // The trip record stays in SaveHold (SaveStackHooks, docs/873): a record of our class in this sleeping frame fails the Sim's save.
+                long hold = SaveHold.Put(VisitTripBegin(actor, Target, Autonomous));  // visitcar / visitwalkfinish (UnseenVisitTrip.cs); 0 when both are off
+                bool r;
+                bool ran = false;
+                try { r = RunOrig(); ran = true; }
+                finally { if (!ran) VisitTripDone(actor, hold); }
+                return VisitTail(actor, hold, r);
+            }
+
+            // RunHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool RunHook_v036()
             {
                 // visitonlot (default ON, townies only; nothing is moved): a townie already standing on the lot it visits arrives
                 // without EA's route to the front door. EA's Run routes there anyway (RouteToFrontDoor, then PlanToLotEx); on a lot whose
@@ -5604,8 +5633,8 @@ namespace Ts3Fixes
                 // [7]-[9]) instead of the opt-in unseenfbtrip path (CompatResolveCore.VisitEaShortcut)
                 Type t = GetType();
                 bool ea = CompatResolveCore.VisitEaShortcut(t.Assembly.GetName().Name, t.FullName, GameUtils.IsUniversityWorld(), ShortcutOn("unseenfbgohere"));
-                if (ea ? ShortcutToLot(Actor, Target, "visit", 7) : ShortcutToLot(Actor, Target, "unseenfbtrip", 341, true))
-                    mFollowers = new List<Sims3.Gameplay.Actors.Sim>();
+                if (ea) PordVisit(this, Actor, Target, ref mFollowers);
+                else if (ShortcutToLot(Actor, Target, "unseenfbtrip", 341, true)) mFollowers = new List<Sims3.Gameplay.Actors.Sim>();
             }
         }
         public class VclSubHook0 : VclSubBase { public bool RunHook() { Shortcut(); return RunOrig(); } public bool RunOrig() { return false; } }

@@ -15527,6 +15527,26 @@
       "what": "massagebackache 115050-115052, vibrateamused 115053-115055, the rest spare",
       "at": "2026-12-23T14:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12238",
+      "kind": "doc",
+      "from": 12238,
+      "to": 12238,
+      "by": "player-orders-1223",
+      "what": "player orders: repairs of released switches",
+      "at": "2026-12-23T18:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-114860",
+      "kind": "fixes",
+      "from": 114860,
+      "to": 114889,
+      "by": "player-orders-1223",
+      "what": "shuffleorder, slotretryend, visitfamily, trashorder, toiletorder, facilityhhwait; 114878-114889 spare",
+      "at": "2026-12-23T18:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

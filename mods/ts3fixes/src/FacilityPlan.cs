@@ -322,7 +322,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             c[kFpChecks]++;
             if (!w.FpSeen) { w.FpSeen = true; c[kFpWaits]++; }
-            bool on = ShortcutOn("facilityplan"), human = LswHuman(sim), auto = !HhDirected(w.Ia);  // an ordered action keeps its object (HhShared.cs)
+            bool on = ShortcutOn("facilityplan"), human = LswHuman(sim), auto = !HhDirected(w.Ia) && !PordOrdered(w.Ia);  // an ordered action keeps its object (HhShared.cs), also one that an order pushed as "autonomous" (docs/12238)
             bool scope = ShlScope(sim, ShortcutOn("facilityplanhh"));
             bool joinUnused; Sim user;
             float cur = FpBusy(w.Target, sim, kind, out joinUnused, out user);
@@ -343,6 +343,7 @@ namespace Ts3Fixes
                     {
                         if (kind != FacilityPlanCore.kToilet || !ShortcutOn("showerpeeplan") || !ShlScope(sim, ShortcutOn("showerpeeplanhh")) || !ShpSimOk(sim)
                             || sim.Motives.GetValue(CommodityKind.Hygiene) >= FacilityPlanCore.kQuickHygiene) break;
+                        if (PordNoShower(!auto, FpIaKind(w.Ia) == kind)) break;  // docs/12238: never for a player's order or a nauseous Sim
                         k = FacilityPlanCore.kShower;
                     }
                     GameObject[] objs = FpObjects(lot, k);
@@ -359,7 +360,7 @@ namespace Ts3Fixes
                 }
             }
             int why;
-            int d = FacilityPlanCore.Decide(on, human, auto, scope, FpCoolOk(sim), cur, bestEta, bestFree, mtu, acc, out why);
+            int d = FacilityPlanCore.Decide(on, human, auto, scope, FpCoolOk(sim), cur, bestEta, bestFree, mtu, acc, PordWaited(!auto, OjsMinutes(w.Start), cur, bestEta, bestFree), out why);
             string head = BuWho(sim) + " " + sim.FullName + ", " + w.Ia.GetType().Name + " " + FpObjName(w.Target) + " eta " + cur.ToString("0.0") + " sim-min"
                 + (user != null ? " (user " + user.FullName + ")" : "") + ", " + FpMotive(kind) + " " + value.ToString("0") + " (urgent in " + FpMin(mtu) + ", accident in " + FpMin(acc) + "), waited " + OjsMinutes(w.Start).ToString("0.0");
             string to = best == null ? "" : " -> " + (bestCross ? "TakeShower " : "") + FpObjName(best) + " eta " + bestEta.ToString("0.0");
@@ -654,16 +655,16 @@ namespace Ts3Fixes
             int why;
             const float inf = FacilityPlanCore.kInfinite;
             bool fixedNow = on
-                && FacilityPlanCore.Decide(true, true, true, true, true, 12f, 4f, false, 300f, inf, out why) == FacilityPlanCore.kSwitch
-                && FacilityPlanCore.Decide(true, true, true, true, true, 12f, inf, false, 300f, inf, out why) == FacilityPlanCore.kDefer
+                && FacilityPlanCore.Decide(true, true, true, true, true, 12f, 4f, false, 300f, inf, 0f, out why) == FacilityPlanCore.kSwitch
+                && FacilityPlanCore.Decide(true, true, true, true, true, 12f, inf, false, 300f, inf, 0f, out why) == FacilityPlanCore.kDefer
                 && FacilityPlanCore.PickFactor(12f, 2f, 0f, false) == FacilityPlanCore.kPickLow
                 && FacilityPlanCore.QuickEnd(FacilityPlanCore.kShower, 75f, 6f, true);
-            bool controls = FacilityPlanCore.Decide(true, false, true, true, true, 12f, 4f, false, 300f, inf, out why) == FacilityPlanCore.kWait
-                && FacilityPlanCore.Decide(true, true, false, true, true, 12f, 4f, false, 300f, inf, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyPlayer
-                && FacilityPlanCore.Decide(true, true, true, true, true, 12f, 11f, false, 300f, inf, out why) != FacilityPlanCore.kSwitch
-                && FacilityPlanCore.Decide(true, true, true, true, true, 12f, inf, false, 300f, 5f, out why) == FacilityPlanCore.kKeepEa
-                && FacilityPlanCore.Decide(true, true, true, true, false, 12f, 4f, false, 300f, inf, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyCooldown
-                && FacilityPlanCore.Decide(false, true, true, true, true, 12f, 4f, false, 300f, inf, out why) == FacilityPlanCore.kWouldSwitch
+            bool controls = FacilityPlanCore.Decide(true, false, true, true, true, 12f, 4f, false, 300f, inf, 0f, out why) == FacilityPlanCore.kWait
+                && FacilityPlanCore.Decide(true, true, false, true, true, 30f, 4f, true, 300f, inf, 9f, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyPlayer
+                && FacilityPlanCore.Decide(true, true, true, true, true, 12f, 11f, false, 300f, inf, 0f, out why) != FacilityPlanCore.kSwitch
+                && FacilityPlanCore.Decide(true, true, true, true, true, 12f, inf, false, 300f, 5f, 0f, out why) == FacilityPlanCore.kKeepEa
+                && FacilityPlanCore.Decide(true, true, true, true, false, 12f, 4f, false, 300f, inf, 0f, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyCooldown
+                && FacilityPlanCore.Decide(false, true, true, true, true, 12f, 4f, false, 300f, inf, 0f, out why) == FacilityPlanCore.kWouldSwitch
                 && !FacilityPlanCore.QuickEnd(FacilityPlanCore.kShower, 75f, 6f, false) && !FacilityPlanCore.QuickEnd(FacilityPlanCore.kShower, 60f, 6f, true);
             return "facilityplan check (switch " + (on ? "on" : "off") + ", hh " + (ShortcutOn("facilityplanhh") ? "on" : "off") + ", facilityquick " + (ShortcutOn("facilityquick") ? "on" : "off")
                 + ", facilitychain " + (ShortcutOn("facilitychain") ? "on" : "off") + "): a waiting Sim moves to a sooner object or does something else first=" + fixedNow

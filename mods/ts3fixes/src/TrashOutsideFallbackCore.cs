@@ -3,11 +3,11 @@ using System.Collections.Generic;
 namespace Ts3Fixes
 {
     // Game-independent rule of trashoutsidefallback (TrashOutsideFallback.cs, docs/646 §2). Self-check:
-    // tools/selftest/trashoutsidefallback. A lot (lot id) is remembered for `span` sim ticks after an NPC's forced outdoor
+    // tools/selftest/trashoutsidefallback. A lot (lot id) is remembered for `span` sim ticks after a Sim's forced outdoor
     // disposal (TrashPile.DisposeOutside -> PutHeldTrashInCan(forceOutdoor: true)) failed with no path to the outdoor can.
-    // While it is remembered, a non-exempt NPC's DisposeOutside on that lot runs EA's non-forced disposal (indoor can, chute,
-    // recycle bin) instead, or puts the pile down as EA does on failure when the lot has nothing else to take it; and NPC
-    // autonomy does not pick EmptyTrash on an indoor can there (the pick that pushes DisposeOutside). Exempt Sims always get EA.
+    // While it is remembered, a non-exempt Sim's DisposeOutside on that lot runs EA's non-forced disposal (indoor can, chute,
+    // recycle bin) instead, or puts the pile down as EA does on failure when the lot has nothing else to take it; and
+    // autonomy does not pick EmptyTrash on an indoor can there (the pick that pushes DisposeOutside). Exempt (always EA): a player's order.
     public sealed class TrashOutsideFallbackCore
     {
         public const int kMax = 128;
@@ -65,7 +65,7 @@ namespace Ts3Fixes
             return on && disposeOutside && !exempt && !ok && sawNoPath;
         }
 
-        // EmptyTrash.Definition.Test: refuse EA's true for an autonomous non-exempt NPC on an indoor can of a remembered lot
+        // EmptyTrash.Definition.Test: refuse EA's true for an autonomous Sim on an indoor can of a remembered lot
         public static bool Refuse(bool on, bool eaTrue, bool autonomous, bool exempt, bool indoorCan, bool known)
         {
             return on && eaTrue && autonomous && !exempt && indoorCan && known;

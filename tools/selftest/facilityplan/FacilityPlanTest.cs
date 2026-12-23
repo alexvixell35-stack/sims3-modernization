@@ -35,22 +35,23 @@ static class FacilityPlanTest
         Check(!FacilityPlanCore.Better(12f, 12f) && !FacilityPlanCore.Better(Inf, 5f), "equal or none: not better");
 
         // the wait decision: on, human, autonomous, inScope, cooldownOk, curEta, bestEta, bestFree, minutesToUrgent, minutesToAccident
-        Check(FacilityPlanCore.Decide(true, true, true, true, true, 12f, 4f, false, 300f, Inf, out why) == FacilityPlanCore.kSwitch, "a sooner object (busy or not): switch");
-        Check(FacilityPlanCore.Decide(false, true, true, true, true, 12f, 4f, false, 300f, Inf, out why) == FacilityPlanCore.kWouldSwitch, "off: would switch");
-        Check(FacilityPlanCore.Decide(true, true, true, false, true, 12f, 4f, false, 300f, Inf, out why) == FacilityPlanCore.kExempt, "household without facilityplanhh: exempt");
-        Check(FacilityPlanCore.Decide(true, true, true, true, true, 12f, 10f, false, 300f, Inf, out why) == FacilityPlanCore.kDefer, "small gain, not urgent, long wait: something else first");
-        Check(FacilityPlanCore.Decide(true, true, true, true, true, 12f, Inf, false, 300f, Inf, out why) == FacilityPlanCore.kDefer, "only object, not urgent: something else first");
-        Check(FacilityPlanCore.Decide(false, true, true, true, true, 12f, Inf, false, 300f, Inf, out why) == FacilityPlanCore.kWouldDefer, "off: would defer");
-        Check(FacilityPlanCore.Decide(true, true, true, true, true, 6f, Inf, false, 300f, Inf, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyShort, "short wait: stay");
-        Check(FacilityPlanCore.Decide(true, true, true, true, true, 12f, Inf, false, 20f, Inf, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyUrgent, "urgent, nothing better: stay in the line");
-        Check(FacilityPlanCore.Decide(true, true, true, true, true, 12f, Inf, false, 0f, 5f, out why) == FacilityPlanCore.kKeepEa && why == FacilityPlanCore.kWhyUrgentNoBetter, "accident before the turn, nothing better: EA's way");
-        Check(FacilityPlanCore.Decide(true, true, true, true, true, 12f, 3f, false, 0f, 5f, out why) == FacilityPlanCore.kSwitch, "accident close but a sooner object: go there");
-        Check(FacilityPlanCore.Decide(true, false, true, true, true, 12f, 4f, true, 300f, Inf, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyNotHuman, "pets: EA's");
-        Check(FacilityPlanCore.Decide(true, true, false, true, true, 12f, 4f, true, 300f, Inf, out why) == FacilityPlanCore.kSwitch, "player's order: free twin after 10 sim-min (lineswitch's rule)");
-        Check(FacilityPlanCore.Decide(true, true, false, true, true, 8f, 1f, true, 300f, Inf, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyPlayer, "player's order, short wait: kept");
-        Check(FacilityPlanCore.Decide(true, true, false, true, true, 20f, 4f, false, 300f, Inf, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyPlayer, "player's order, the other one busy: kept");
-        Check(FacilityPlanCore.Decide(true, true, false, true, true, 20f, Inf, false, 300f, Inf, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyPlayer, "player's order is never deferred");
-        Check(FacilityPlanCore.Decide(true, true, true, true, false, 12f, 4f, false, 300f, Inf, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyCooldown, "cooldown: no second move");
+        Check(FacilityPlanCore.Decide(true, true, true, true, true, 12f, 4f, false, 300f, Inf, 0f, out why) == FacilityPlanCore.kSwitch, "a sooner object (busy or not): switch");
+        Check(FacilityPlanCore.Decide(false, true, true, true, true, 12f, 4f, false, 300f, Inf, 0f, out why) == FacilityPlanCore.kWouldSwitch, "off: would switch");
+        Check(FacilityPlanCore.Decide(true, true, true, false, true, 12f, 4f, false, 300f, Inf, 0f, out why) == FacilityPlanCore.kExempt, "household without facilityplanhh: exempt");
+        Check(FacilityPlanCore.Decide(true, true, true, true, true, 12f, 10f, false, 300f, Inf, 0f, out why) == FacilityPlanCore.kDefer, "small gain, not urgent, long wait: something else first");
+        Check(FacilityPlanCore.Decide(true, true, true, true, true, 12f, Inf, false, 300f, Inf, 0f, out why) == FacilityPlanCore.kDefer, "only object, not urgent: something else first");
+        Check(FacilityPlanCore.Decide(false, true, true, true, true, 12f, Inf, false, 300f, Inf, 0f, out why) == FacilityPlanCore.kWouldDefer, "off: would defer");
+        Check(FacilityPlanCore.Decide(true, true, true, true, true, 6f, Inf, false, 300f, Inf, 0f, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyShort, "short wait: stay");
+        Check(FacilityPlanCore.Decide(true, true, true, true, true, 12f, Inf, false, 20f, Inf, 0f, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyUrgent, "urgent, nothing better: stay in the line");
+        Check(FacilityPlanCore.Decide(true, true, true, true, true, 12f, Inf, false, 0f, 5f, 0f, out why) == FacilityPlanCore.kKeepEa && why == FacilityPlanCore.kWhyUrgentNoBetter, "accident before the turn, nothing better: EA's way");
+        Check(FacilityPlanCore.Decide(true, true, true, true, true, 12f, 3f, false, 0f, 5f, 0f, out why) == FacilityPlanCore.kSwitch, "accident close but a sooner object: go there");
+        Check(FacilityPlanCore.Decide(true, false, true, true, true, 12f, 4f, true, 300f, Inf, 0f, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyNotHuman, "pets: EA's");
+        Check(FacilityPlanCore.Decide(true, true, false, true, true, 12f, 4f, true, 300f, Inf, 10f, out why) == FacilityPlanCore.kSwitch, "player's order: free twin after 10 sim-min (lineswitch's rule)");
+        Check(FacilityPlanCore.Decide(true, true, false, true, true, 30f, 4f, true, 300f, Inf, 9f, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyPlayer, "player's order: a long predicted wait is no reason, 9 minutes waited: keeps");
+        Check(FacilityPlanCore.Decide(true, true, false, true, true, 8f, 1f, true, 300f, Inf, 5f, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyPlayer, "player's order, short wait: kept");
+        Check(FacilityPlanCore.Decide(true, true, false, true, true, 20f, 4f, false, 300f, Inf, 20f, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyPlayer, "player's order, the other one busy: kept");
+        Check(FacilityPlanCore.Decide(true, true, false, true, true, 20f, Inf, false, 300f, Inf, 20f, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyPlayer, "player's order is never deferred");
+        Check(FacilityPlanCore.Decide(true, true, true, true, false, 12f, 4f, false, 300f, Inf, 0f, out why) == FacilityPlanCore.kWait && why == FacilityPlanCore.kWhyCooldown, "cooldown: no second move");
         Check(FacilityPlanCore.Urgent(20f, 10f) && !FacilityPlanCore.Urgent(26f, 10f), "urgent: within the wait plus 15");
 
         // pick factor: eta, bestEta, urgent

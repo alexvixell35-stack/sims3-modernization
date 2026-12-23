@@ -27,6 +27,9 @@ namespace Ts3Fixes
     // planned to) and a free slot or part is left: up to 2 retries, the slot or part the failed walk led to dropped when
     // the Sim moved, else after 15 ticks from the same spot. The last retry has the Sim's own route-fail behaviour, so
     // a case nothing helps ends as in the game.
+    // docs/12238 (PlayerOrders.cs): v0.3.6 did not keep that promise. When no retry was allowed (all seats taken, object in use,
+    // another exit reason) nothing played EA's balloon and shrug, and the last retry never ran, because ExitReason.Default holds
+    // RouteFailed. Now: all seats taken at the start = EA's own call, untouched; every other quiet failure ends with EA's behaviour.
     // Scope: one switch for every human Sim (the result is a real walk). Off = compare mode: counted, nothing changed.
     // slotretrylog writes one line per case. Counters 4602-4609. Check: SlotRetryCheck. Swaps: RoutingComponent.RouteToSlot
     // (Slot[] core overload), SimRoutingComponent.RouteToUnusedPart (both with a stub).
@@ -120,6 +123,71 @@ namespace Ts3Fixes
                     GameObject go = destObj as GameObject;
                     bool other = go != null && go.InUse && !go.IsActorUsingMe(s);
                     head = SlrHead(s, destObj) + " (" + slotNames.Length + " slots" + (moved ? ", walked " + BuFlat(from, s.Position).ToString("0.0") + " m" : ", plan failed") + ")";
+                    if (SlrDecide(s, destObj, other, left.Length, head) != SlotRetryCore.kGo)
+                    {
+                        if (on) PordSeatFail(s);  // the try above was quiet: EA's answer to a failed walk follows here
+                        return false;
+                    }
+                    PatchCounters()[kSlrCases]++;
+                    if (!moved) Simulator.Sleep(SlotRetryCore.Wait(false));
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { SlrError(e); if (on) PordSeatFail(s); return false; }
+                // No catch round the walks: a reset must unwind the Sim's stack.
+                bool loud = false;  // did a try run with the Sim's own route-fail behaviour?
+                for (int t = 1; t <= SlotRetryCore.kTries; t++)
+                {
+                    if (s.HasBeenDestroyed || PordSeatGone(s, destObj) || PordSeatStop(s)) break;
+                    bool quiet = SlotRetryCore.Quiet(t);
+                    loud = !quiet;
+                    if (quiet) s.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;
+                    int idx;
+                    sSlrBusy = true;
+                    try { ok = SlotsOrig(destObj, left, preferredSlot, out idx, ignorePetFacingTest, objectToIgnoreForRoute); }
+                    finally { sSlrBusy = false; if (quiet) s.PlayRouteFailFrequency = freq; }
+                    chosenSlotIndex = -1;
+                    if (idx >= 0 && idx < left.Length) for (int i = 0; i < slotNames.Length; i++) if (slotNames[i] == left[idx]) { chosenSlotIndex = i; break; }
+                    if (ok)
+                    {
+                        PatchCounters()[t == 1 ? kSlrOk1 : kSlrOk2]++;
+                        SlrLine("retry " + t + " worked: " + head);
+                        return true;
+                    }
+                }
+                if (!loud) PordSeatFail(s);  // the loop ended before the last retry
+                PatchCounters()[kSlrFailed]++;
+                SlrLine("retries failed, the game's answer: " + head);
+                return false;
+            }
+
+            // SlotsHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool SlotsHook_v036(IGameObject destObj, Slot[] slotNames, Slot preferredSlot, out int chosenSlotIndex, bool ignorePetFacingTest, ObjectGuid objectToIgnoreForRoute)
+            {
+                SimRoutingComponent src = (object)this as SimRoutingComponent;
+                Sim s = src != null ? src.OwnerSim : null;
+                if (s == null || sSlrBusy || slotNames == null || slotNames.Length == 0 || destObj == null || !SlrHuman(s) || Simulator.CurrentTask != s.ObjectId)
+                    return SlotsOrig(destObj, slotNames, preferredSlot, out chosenSlotIndex, ignorePetFacingTest, objectToIgnoreForRoute);
+                bool on = ShortcutOn("slotretry");
+                Sim.RouteFailFrequency freq = s.PlayRouteFailFrequency;
+                Vector3 from = s.Position;
+                if (on) s.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;
+                bool ok;
+                try { ok = SlotsOrig(destObj, slotNames, preferredSlot, out chosenSlotIndex, ignorePetFacingTest, objectToIgnoreForRoute); }
+                finally { if (on) s.PlayRouteFailFrequency = freq; }
+                if (ok) return true;
+                Slot[] left = slotNames;
+                string head = "";
+                try
+                {
+                    bool moved = BuFlat(from, s.Position) >= SlotRetryCore.kMoved;
+                    if (SlotRetryCore.Drop(moved, chosenSlotIndex, slotNames.Length))
+                    {
+                        left = new Slot[slotNames.Length - 1];
+                        for (int i = 0, j = 0; i < slotNames.Length; i++) if (i != chosenSlotIndex) left[j++] = slotNames[i];
+                    }
+                    GameObject go = destObj as GameObject;
+                    bool other = go != null && go.InUse && !go.IsActorUsingMe(s);
+                    head = SlrHead(s, destObj) + " (" + slotNames.Length + " slots" + (moved ? ", walked " + BuFlat(from, s.Position).ToString("0.0") + " m" : ", plan failed") + ")";
                     if (SlrDecide(s, destObj, other, left.Length, head) != SlotRetryCore.kGo) return false;
                     PatchCounters()[kSlrCases]++;
                     if (!moved) Simulator.Sleep(SlotRetryCore.Wait(false));
@@ -158,6 +226,79 @@ namespace Ts3Fixes
         public class SlrPartsHook : SimRoutingComponent
         {
             public bool PartsHook(List<PartData> parts, PartData preferredPart, bool ignoreSlotObstruction, out Slot slotRoutedTo, out PartData partRoutedTo, out bool reachedObject)
+            {
+                Sim s = OwnerSim;
+                if (s == null || sSlrBusy || parts == null || parts.Count == 0 || !SlrHuman(s) || Simulator.CurrentTask != s.ObjectId || PordAllTaken(parts))
+                    return PartsOrig(parts, preferredPart, ignoreSlotObstruction, out slotRoutedTo, out partRoutedTo, out reachedObject);
+                bool on = ShortcutOn("slotretry");
+                Sim.RouteFailFrequency freq = s.PlayRouteFailFrequency;
+                Vector3 from = s.Position;
+                if (on) s.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;
+                bool ok;
+                try { ok = PartsOrig(parts, preferredPart, ignoreSlotObstruction, out slotRoutedTo, out partRoutedTo, out reachedObject); }
+                finally { if (on) s.PlayRouteFailFrequency = freq; }
+                if (ok) return true;
+                List<PartData> left = new List<PartData>();
+                IGameObject obj = null;
+                string head = "";
+                try
+                {
+                    bool moved = BuFlat(from, s.Position) >= SlotRetryCore.kMoved;
+                    // the part the failed walk led to: the nearest part with the plan's slot
+                    PartData failed = null;
+                    if (moved && slotRoutedTo != Slot.None)
+                    {
+                        float best = float.MaxValue;
+                        foreach (PartData p in parts)
+                        {
+                            if (p == null || p.RoutingSlot == null || p.RouteTarget == null) continue;
+                            if (Array.IndexOf(p.RoutingSlot, slotRoutedTo) < 0) continue;
+                            float d = BuFlat(p.RouteTarget.GetPositionOfSlot(slotRoutedTo), s.Position);
+                            if (d < best) { best = d; failed = p; }
+                        }
+                    }
+                    int free = 0;
+                    foreach (PartData p in parts) if (p != null && !p.InUse && p.Container != null && !p.Container.HasBeenDestroyed) free++;
+                    foreach (PartData p in parts) if (p != null && (p != failed || free <= 1)) left.Add(p);
+                    if (failed != null && free > 1 && !failed.InUse) free--;
+                    obj = parts[0] != null ? parts[0].Container : null;
+                    head = SlrHead(s, obj) + " (" + parts.Count + " parts, " + free + " free" + (moved ? ", walked " + BuFlat(from, s.Position).ToString("0.0") + " m" : ", plan failed") + ")";
+                    if (SlrDecide(s, obj, false, free, head) != SlotRetryCore.kGo)
+                    {
+                        if (on) PordSeatFail(s);  // as in SlotsHook
+                        return false;
+                    }
+                    int[] c = PatchCounters();
+                    c[kSlrCases]++; c[kSlrParts]++;
+                    if (!moved) Simulator.Sleep(SlotRetryCore.Wait(false));
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { SlrError(e); if (on) PordSeatFail(s); return false; }
+                bool loud = false;  // did a try run with the Sim's own route-fail behaviour?
+                for (int t = 1; t <= SlotRetryCore.kTries; t++)
+                {
+                    if (s.HasBeenDestroyed || PordSeatGone(s, obj) || PordSeatStop(s)) break;
+                    bool quiet = SlotRetryCore.Quiet(t);
+                    loud = !quiet;
+                    if (quiet) s.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;
+                    sSlrBusy = true;
+                    try { ok = PartsOrig(left, preferredPart, ignoreSlotObstruction, out slotRoutedTo, out partRoutedTo, out reachedObject); }
+                    finally { sSlrBusy = false; if (quiet) s.PlayRouteFailFrequency = freq; }
+                    if (ok)
+                    {
+                        PatchCounters()[t == 1 ? kSlrOk1 : kSlrOk2]++;
+                        SlrLine("retry " + t + " worked: " + head);
+                        return true;
+                    }
+                }
+                if (!loud) PordSeatFail(s);  // the loop ended before the last retry
+                PatchCounters()[kSlrFailed]++;
+                SlrLine("retries failed, the game's answer: " + head);
+                return false;
+            }
+
+            // PartsHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool PartsHook_v036(List<PartData> parts, PartData preferredPart, bool ignoreSlotObstruction, out Slot slotRoutedTo, out PartData partRoutedTo, out bool reachedObject)
             {
                 Sim s = OwnerSim;
                 if (s == null || sSlrBusy || parts == null || parts.Count == 0 || !SlrHuman(s) || Simulator.CurrentTask != s.ObjectId)
