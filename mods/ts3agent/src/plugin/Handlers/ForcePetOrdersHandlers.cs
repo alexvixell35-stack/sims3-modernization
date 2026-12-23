@@ -19,7 +19,7 @@ using Sims3.SimIFace.CAS;
 namespace Ts3Agent
 {
     // Forced repros for docs/12316, one agent step per switch: ops setup {case} | trigger | state | read | undo.
-    //   state  {"ready": true} when setup or trigger is through (a task waits for EA's steps); throws what went wrong
+    //   state  {"ready": true} when setup or trigger is through (a task waits for EA's steps); "error": what went wrong
     //   read   "<switch> force <case> (switch off|on): ...; verdict: BROKEN|FIXED|CONTROL|NOBUG", counters since trigger
     // Every case: a family made for the test in a free furnished house, one adult and its pets, without autonomy.
     // guardasleep {case: asleep|awake}: two cats and a kitty bag; EA's list of pets that can guard it. The sleep is only the state
@@ -33,11 +33,17 @@ namespace Ts3Agent
     {
         static void RegisterForcePetOrders()
         {
-            Dispatcher.Register("guardasleep_force", delegate (Args a) { return FporRun(a, 0); });
-            Dispatcher.Register("borrowhorse_force", delegate (Args a) { return FporRun(a, 1); });
-            Dispatcher.Register("lureempty_force", delegate (Args a) { return FporRun(a, 2); });
-            Dispatcher.Register("guardhouseroute_force", delegate (Args a) { return FporRun(a, 3); });
+            Dispatcher.Register("guardasleep_force", FporGuard);
+            Dispatcher.Register("borrowhorse_force", FporBorrow);
+            Dispatcher.Register("lureempty_force", FporLureRun);
+            Dispatcher.Register("guardhouseroute_force", FporDoor);
         }
+
+        // one method each with its own RequireLive: realism.ts reads the gate from there
+        static object FporGuard(Args a) { RequireLive(); return FporRun(a, 0); }
+        static object FporBorrow(Args a) { RequireLive(); return FporRun(a, 1); }
+        static object FporLureRun(Args a) { RequireLive(); return FporRun(a, 2); }
+        static object FporDoor(Args a) { RequireLive(); return FporRun(a, 3); }
 
         static readonly string[] kFporSwitch = { "guardasleep", "borrowhorse", "lureempty", "guardhouseroute" };
         static readonly int[] kFporWould = { 116790, 116783, 116800, 116795 };  // fixed and errors are the next two
@@ -63,7 +69,6 @@ namespace Ts3Agent
 
         static object FporRun(Args a, int part)
         {
-            RequireLive();
             string sw = kFporSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
             if (op == "undo") { r["undone"] = sFporPart >= 0; FporUndo(); return r; }
@@ -77,8 +82,8 @@ namespace Ts3Agent
                 return r;
             }
             if (sFporPart != part) throw new McpException(sw + "_force: run op setup first");
-            if (sFporErr != null) throw new McpException("setup: " + sFporErr);
-            if (op == "state") { r["ready"] = sFporReady; return r; }
+            if (op == "state") { r["ready"] = sFporReady && sFporErr == null; r["error"] = sFporErr; return r; }
+            if (sFporErr != null) throw new McpException(sFporErr);
             if (!sFporReady) throw new McpException(sw + "_force: not ready yet (op state)");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 116802) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -231,16 +236,36 @@ namespace Ts3Agent
             return s;
         }
 
-        static void FporBuyBag()  // the way of the buy_object step
+        // The way of the buy_object step; when that makes none, the bag of Pets by its key.
+        static void FporBuyBag()
         {
             Vector3 at = sFporLot.EntryPoint();
             Dictionary<string, object> b = Util.Obj();
             b["type"] = "KittyBag"; b["name"] = "bag"; b["free"] = true; b["must_place"] = true; b["max_tries"] = 5000L;
             b["x"] = (double)at.x; b["y"] = (double)at.y; b["z"] = (double)at.z;
-            BuyObject(new Args(b));
+            string why = "it was put on another lot";
+            try { BuyObject(new Args(b)); }
+            catch (McpException e) { why = e.Message; }
             KittyBag[] all = sFporLot.GetObjects<KittyBag>();
-            if (all.Length == 0) throw new McpException("setup: the kitty bag is not on the test family's lot");
-            sFporBag = all[all.Length - 1];
+            sFporBag = all.Length > 0 ? all[all.Length - 1] : FporMakeBag(why);
+        }
+
+        static KittyBag FporMakeBag(string why)
+        {
+            KittyBag bag = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98AE06, 0x319E4F1D, 0x48000000)) as KittyBag;
+            if (bag == null) throw new McpException("setup: no kitty bag, neither bought (" + why + ") nor made by its key (Pets not installed?)");
+            Vector3 at = sFporLot.EntryPoint(), fwd = Vector3.UnitZ;
+            if ((!GlobalFunctions.FindGoodLocationNearby(bag, ref at, ref fwd) || LotManager.GetLotAtPoint(at) != sFporLot) && !NearLotCorner(bag, sFporLot, ref at, ref fwd))
+            {
+                bag.Destroy();
+                throw new McpException("setup: no room for the kitty bag on the test family's lot (buying: " + why + ")");
+            }
+            bag.SetPosition(at);
+            bag.SetForward(fwd);
+            bag.AddToWorld();
+            if (bag.LotCurrent == sFporLot) return bag;
+            bag.Destroy();
+            throw new McpException("setup: the kitty bag is not on the test family's lot (buying: " + why + ")");
         }
 
         static void FporWaitHome()
