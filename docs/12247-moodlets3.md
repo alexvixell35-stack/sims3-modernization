@@ -47,7 +47,7 @@ otherwise; no player report is known for any of them.
 
 ## Looked at and left alone
 
-- The Moon Dial's horoscope moodlets promise luck, romance or betrayal, and no code was found that reads them. Not built: EA gives no number, so any effect would be ours.
+- The Moon Dial's horoscope moodlets promise luck, romance or betrayal, and the only code that names them is the list the dial draws from. Not built: EA gives no number, so any effect would be ours.
 - The Cure elixir needs nothing: its recipe removes the plague after Sick and Tired.
 
 ## Repros
