@@ -251,6 +251,8 @@ namespace Ts3Fixes
                 case "eatpostonce": return EpLive(typeof(BEpHook), 3);
                 case "eatpreycancel": return EpLive(typeof(B12EpHook), 2, "sEpDestroy", sEpDestroy, typeof(bool), "sEpDestroy", sEpDestroy, null);
                 case "efficientchip": return EpLive(typeof(EfficientChipHook), 0);
+                case "eggcancelkeep": return EpJoin(EpLive(typeof(EghCleanupHook), 1), EpLive(typeof(EghDestroyHook), 0));
+                case "egghuntlate": return EpJoin(EpLive(typeof(EghCleanupHook), 1), EpLive(typeof(EghDestroyHook), 0));
                 case "eggspot": return EpLive(typeof(EggSpotHook), 1);
                 case "elevatorkitten": return EpLive(typeof(BEkHook), 1);
                 case "elevatorlightrig": return EpLive(typeof(ElrHook), 3, "sErAssigned", sErAssigned, null);
