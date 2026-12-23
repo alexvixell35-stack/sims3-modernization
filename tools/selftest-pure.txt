@@ -229,6 +229,9 @@ tools/selftest/viewlenient/run.ts
 tools/selftest/weddingcleanup/run.ts
 tools/selftest/datingfix/run.ts
 tools/selftest/deadtuning/run.ts
+tools/wish-tree-audit.ts
+tools/wish-pick-model.ts
+tools/selftest/wishengine/run.ts
 tools/selftest/familyfix/run.ts
 tools/selftest/wildlotskip/run.ts
 tools/selftest/woohoosnap/run.ts
