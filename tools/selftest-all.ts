@@ -244,6 +244,8 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/doorseat/run.ts': CSC,
   'tools/selftest/nextplan/run.ts': CSC,
   'tools/selftest/hhshared/run.ts': CSC,
+  'tools/selftest/cloudedtimestatue/run.ts': CSC,
+  'tools/selftest/cloudedworldtypes/run.ts': CSC,
 };
 
 // No self-check, on purpose (the gap stays visible here). A new script needs a self-check or an entry with its reason.
