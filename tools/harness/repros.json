@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "mermaidgohome-force",
+    "bug": "NPCMermaidManager.BringMermaidTowniesToDiveLot instantiates Mermaid household members outside a dive lot and queues GoHereAndScubaDive; when the Add is refused (empty else branch) or the trip fails (the SwimHere / BoatHere it pushes has no failure callback), the mermaid stands outside the lot for good: no role, no home lot (GoHome motive set to 100 for homeless Sims), and the lot's request count keeps the failed trip (docs/2164)",
+    "fix": "ts3fixes MermaidGoHome.cs: mermaidgohome (default ON), docs/2164",
+    "save": "Baseline-IP-Spring (Isla Paradiso: dive lots and the Mermaid household)",
+    "note": "Case trace: HandleNPCMermaidRequests -> BringMermaidTowniesToDiveLot: InstantiateMermaidOutsideLot (FindPlaceOutsideLot), GoHereAndScubaDive (RequiredNPCBehavior, not player-cancellable) to the lot centre; InteractionQueue.Add false -> nothing. GoHereAndScubaDive.Run -> CreateInstanceWithCallbacks(SwimHere or BoatHere, started null, Completed, failed null) + TryPushAsContinuation; only Completed (success) pushes ScubaDive, whose Run calls ClearNPCMermaidToDiveLotRequest. A failed or cancelled trip runs InteractionInstance.CallCallbackOnFailure with no EA callback; Sim.InternalOnSetLotCurrent sets GoHome to 100 when LotHome is null, so autonomy never sends her home; no situation holds her. The force step picks a dive lot with fewer than two mermaid townies, calls EA's BringMermaidTowniesToDiveLot (the hooked body notes the trips) and cancels each brought mermaid's GoHereAndScubaDive at once (CancelInteraction, not succeeded: EA's failure path). Off = would 28706 up and she stays; on = sent home 28704 up (EA's MakeSimGoHome -> GoToVirtualHome, the request count lowered by EA's ClearNPCMermaidToDiveLotRequest). NPC only (the Mermaid household is never played). The refused-Add case (28705) is not forced: no script call makes the queue refuse a fresh RequiredNPCBehavior push. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28706 up; on fixed trip 28704 up; errors 28707 = 0.",
+    "switches": [
+      "mermaidgohome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidgohome": false
+        },
+        "mustMatch": "\"mermaidgohome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mermaidgohome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a dive lot with fewer than two mermaid townies and a free Mermaid household member"
+      },
+      {
+        "cmd": "mermaidgohome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: EA's BringMermaidTowniesToDiveLot once, each brought mermaid's trip cancelled (EA's failure path); the fix acts on the next tick"
+      },
+      {
+        "cmd": "mermaidgohome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidGoHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidgohome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup did"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidgohome": true
+        },
+        "mustMatch": "\"mermaidgohome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mermaidgohome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a dive lot with fewer than two mermaid townies and a free Mermaid household member"
+      },
+      {
+        "cmd": "mermaidgohome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: EA's BringMermaidTowniesToDiveLot once, each brought mermaid's trip cancelled (EA's failure path); the fix acts on the next tick"
+      },
+      {
+        "cmd": "mermaidgohome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidGoHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed trip \\d+=[1-9],.*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidgohome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup did"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidgohome": true
+        },
+        "note": "switch back to the default (ON)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidgohome": true
+        },
+        "note": "switch back to the default (ON)"
+      },
+      {
+        "cmd": "mermaidgohome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo what setup did"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"mermaidgohome force (switch off): lot Dive Spot, brought 2 (instantiated 2), trips cancelled 2, trips noted 2; left behind and would send home 2, sent home 0 (leaving 0, standing 2), errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"mermaidgohome force (switch on): lot Dive Spot, brought 2 (instantiated 2), trips cancelled 2, trips noted 2; left behind and would send home 0, sent home 2 (leaving 2, standing 0), errors 0; verdict: FIXED\"}",
+          "{\"line\":\"mermaidgohome force (switch off): x; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"mermaidgohome force (switch on): lot Dive Spot, brought 2 (instantiated 2), trips cancelled 2, trips noted 2; left behind and would send home 0, sent home 2 (leaving 2, standing 0), errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"mermaidgohome force (switch off): lot Dive Spot, brought 2 (instantiated 2), trips cancelled 2, trips noted 2; left behind and would send home 2, sent home 0 (leaving 0, standing 2), errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"mermaidgohome force (switch on): x; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mermaidgohome result (switch off): would 28706=2, fixed trip 28704=0, fixed add 28705=0, noted 28708=2, errors 28707=0"
+        ],
+        "noMatch": [
+          "mermaidgohome result (switch off): would 28706=0, fixed trip 28704=0, fixed add 28705=0, noted 28708=2, errors 28707=0",
+          "mermaidgohome result (switch on): would 28706=2, fixed trip 28704=2, fixed add 28705=0, noted 28708=4, errors 28707=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed trip \\d+=[1-9],.*errors \\d+=0\\b": {
+        "match": [
+          "mermaidgohome result (switch on): would 28706=2, fixed trip 28704=2, fixed add 28705=0, noted 28708=4, errors 28707=0"
+        ],
+        "noMatch": [
+          "mermaidgohome result (switch on): would 28706=2, fixed trip 28704=0, fixed add 28705=0, noted 28708=4, errors 28707=0",
+          "mermaidgohome result (switch on): would 28706=2, fixed trip 28704=2, fixed add 28705=0, noted 28708=4, errors 28707=1",
+          "mermaidgohome result (switch off): would 28706=2, fixed trip 28704=2, fixed add 28705=0, noted 28708=4, errors 28707=0"
+        ]
+      },
+      "\"mermaidgohome\":false": {
+        "match": [
+          "{\"mermaidgohome\":false}"
+        ],
+        "noMatch": [
+          "{\"mermaidgohome\":true}"
+        ]
+      },
+      "\"mermaidgohome\":true": {
+        "match": [
+          "{\"mermaidgohome\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidgohome\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,209 +274067,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "mermaidgohome-force",
-    "bug": "NPCMermaidManager.BringMermaidTowniesToDiveLot instantiates Mermaid household members outside a dive lot and queues GoHereAndScubaDive; when the Add is refused (empty else branch) or the trip fails (the SwimHere / BoatHere it pushes has no failure callback), the mermaid stands outside the lot for good: no role, no home lot (GoHome motive set to 100 for homeless Sims), and the lot's request count keeps the failed trip (docs/2164)",
-    "fix": "ts3fixes MermaidGoHome.cs: mermaidgohome (default ON), docs/2164",
-    "save": "Baseline-IP-Spring (Isla Paradiso: dive lots and the Mermaid household)",
-    "note": "Case trace: HandleNPCMermaidRequests -> BringMermaidTowniesToDiveLot: InstantiateMermaidOutsideLot (FindPlaceOutsideLot), GoHereAndScubaDive (RequiredNPCBehavior, not player-cancellable) to the lot centre; InteractionQueue.Add false -> nothing. GoHereAndScubaDive.Run -> CreateInstanceWithCallbacks(SwimHere or BoatHere, started null, Completed, failed null) + TryPushAsContinuation; only Completed (success) pushes ScubaDive, whose Run calls ClearNPCMermaidToDiveLotRequest. A failed or cancelled trip runs InteractionInstance.CallCallbackOnFailure with no EA callback; Sim.InternalOnSetLotCurrent sets GoHome to 100 when LotHome is null, so autonomy never sends her home; no situation holds her. The force step picks a dive lot with fewer than two mermaid townies, calls EA's BringMermaidTowniesToDiveLot (the hooked body notes the trips) and cancels each brought mermaid's GoHereAndScubaDive at once (CancelInteraction, not succeeded: EA's failure path). Off = would 28706 up and she stays; on = sent home 28704 up (EA's MakeSimGoHome -> GoToVirtualHome, the request count lowered by EA's ClearNPCMermaidToDiveLotRequest). NPC only (the Mermaid household is never played). The refused-Add case (28705) is not forced: no script call makes the queue refuse a fresh RequiredNPCBehavior push. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28706 up; on fixed trip 28704 up; errors 28707 = 0.",
-    "switches": [
-      "mermaidgohome"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 11
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidgohome": false
-        },
-        "mustMatch": "\"mermaidgohome\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "mermaidgohome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a dive lot with fewer than two mermaid townies and a free Mermaid household member"
-      },
-      {
-        "cmd": "mermaidgohome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "off arm: EA's BringMermaidTowniesToDiveLot once, each brought mermaid's trip cancelled (EA's failure path); the fix acts on the next tick"
-      },
-      {
-        "cmd": "mermaidgohome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MermaidGoHomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mermaidgohome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo what setup did"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidgohome": true
-        },
-        "mustMatch": "\"mermaidgohome\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "mermaidgohome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a dive lot with fewer than two mermaid townies and a free Mermaid household member"
-      },
-      {
-        "cmd": "mermaidgohome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "on arm: EA's BringMermaidTowniesToDiveLot once, each brought mermaid's trip cancelled (EA's failure path); the fix acts on the next tick"
-      },
-      {
-        "cmd": "mermaidgohome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MermaidGoHomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed trip \\d+=[1-9],.*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mermaidgohome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo what setup did"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidgohome": true
-        },
-        "note": "switch back to the default (ON)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidgohome": true
-        },
-        "note": "switch back to the default (ON)"
-      },
-      {
-        "cmd": "mermaidgohome_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo what setup did"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"mermaidgohome force (switch off): lot Dive Spot, brought 2 (instantiated 2), trips cancelled 2, trips noted 2; left behind and would send home 2, sent home 0 (leaving 0, standing 2), errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"mermaidgohome force (switch on): lot Dive Spot, brought 2 (instantiated 2), trips cancelled 2, trips noted 2; left behind and would send home 0, sent home 2 (leaving 2, standing 0), errors 0; verdict: FIXED\"}",
-          "{\"line\":\"mermaidgohome force (switch off): x; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"mermaidgohome force (switch on): lot Dive Spot, brought 2 (instantiated 2), trips cancelled 2, trips noted 2; left behind and would send home 0, sent home 2 (leaving 2, standing 0), errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"mermaidgohome force (switch off): lot Dive Spot, brought 2 (instantiated 2), trips cancelled 2, trips noted 2; left behind and would send home 2, sent home 0 (leaving 0, standing 2), errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"mermaidgohome force (switch on): x; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "mermaidgohome result (switch off): would 28706=2, fixed trip 28704=0, fixed add 28705=0, noted 28708=2, errors 28707=0"
-        ],
-        "noMatch": [
-          "mermaidgohome result (switch off): would 28706=0, fixed trip 28704=0, fixed add 28705=0, noted 28708=2, errors 28707=0",
-          "mermaidgohome result (switch on): would 28706=2, fixed trip 28704=2, fixed add 28705=0, noted 28708=4, errors 28707=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed trip \\d+=[1-9],.*errors \\d+=0\\b": {
-        "match": [
-          "mermaidgohome result (switch on): would 28706=2, fixed trip 28704=2, fixed add 28705=0, noted 28708=4, errors 28707=0"
-        ],
-        "noMatch": [
-          "mermaidgohome result (switch on): would 28706=2, fixed trip 28704=0, fixed add 28705=0, noted 28708=4, errors 28707=0",
-          "mermaidgohome result (switch on): would 28706=2, fixed trip 28704=2, fixed add 28705=0, noted 28708=4, errors 28707=1",
-          "mermaidgohome result (switch off): would 28706=2, fixed trip 28704=2, fixed add 28705=0, noted 28708=4, errors 28707=0"
-        ]
-      },
-      "\"mermaidgohome\":false": {
-        "match": [
-          "{\"mermaidgohome\":false}"
-        ],
-        "noMatch": [
-          "{\"mermaidgohome\":true}"
-        ]
-      },
-      "\"mermaidgohome\":true": {
-        "match": [
-          "{\"mermaidgohome\":true}"
-        ],
-        "noMatch": [
-          "{\"mermaidgohome\":false}"
-        ]
-      }
-    }
   }
 ]
