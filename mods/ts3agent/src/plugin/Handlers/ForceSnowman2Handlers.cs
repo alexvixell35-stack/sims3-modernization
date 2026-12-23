@@ -8,6 +8,7 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Environment;
+using Sims3.Gameplay.Seasons;
 using Sims3.Gameplay.Situations;
 using Sims3.SimIFace;
 
@@ -15,7 +16,8 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12237 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // The snowman is put beside one of two idle residents and removed by undo; no snow is needed for the part that is judged.
+    // The snowman is put beside one of two idle residents and removed by undo; snowtogether gets snow on the ground for EA's check of the order
+    // (the repro's test_env step makes it), snowhelper does not.
     // partychairs asks a party of the test's own without a host: EA's method ends at the missing host, right after the bonus.
     public static partial class Handlers
     {
@@ -37,6 +39,7 @@ namespace Ts3Agent
         static Snowman.MakeSnowman sFsnMake, sFsnHelp;
         static Snowman.SnowmanFlagType sFsnKnewA, sFsnKnewB;
         static Lot sFsnLot;
+        static readonly List<Sim> sFsnGreeted = new List<Sim>();
 
         delegate void FsnLoop(StateMachineClient smc, InteractionInstance.LoopData d);
         delegate void FsnVoid();
@@ -57,10 +60,10 @@ namespace Ts3Agent
         static Delegate FsnFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFsnAll)); }  // bind-ok: EA's concrete method
 
         // An idle adult human NPC on a lot; his actions are cancelled.
-        static Sim FsnPick(Sim not)
+        static Sim FsnPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
                     && !s.IsSleeping && s.Household != null && s.Parent == null)
                 {
@@ -101,6 +104,44 @@ namespace Ts3Agent
             return r;
         }
 
+        // Beside the helper when he is outdoors, else before his lot's door: the one who asked has the longer way. Indoors there is often no
+        // room, and under a roof EA's order never sees snow; then the next resident is tried.
+        static void FsnPlace()
+        {
+            List<Sim> tried = new List<Sim>();
+            tried.Add(sFsnMaker);
+            for (int n = 0; n < 12; n++)
+            {
+                Sim s = FsnPick(tried.ToArray());
+                tried.Add(s);
+                foreach (Vector3 at in new Vector3[] { s.Position, s.LotCurrent.EntryPoint() })
+                {
+                    if (!World.IsPositionOutside(at)) continue;
+                    Snowman m;
+                    if (!Snowman.MakeSnowman.CreateAndPlaceSnowman(Snowman.SnowmanType.Hockey, at, s.ForwardVector, out m, false)) continue;
+                    if (m.IsOutside && !SeasonsManager.IsShelteredFromPrecipitation(m)) { sFsnHelper = s; sFsnSnow = m; return; }
+                    m.Destroy();
+                }
+            }
+            throw new McpException("setup: no open place for a snowman beside 12 residents");
+        }
+
+        // EA takes the order on somebody else's lot only from a Sim who has been greeted there.
+        static void FsnGreet(Sim s)
+        {
+            Lot l = sFsnSnow.LotCurrent;
+            if (l == null || !l.IsResidentialLot || l == s.LotHome || s.IsGreetedOnLot(l)) return;
+            s.GreetSimOnLot(l);
+            sFsnGreeted.Add(s);
+        }
+
+        static string FsnWhy(InteractionInstance i)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            return i.InteractionDefinition.Test(ref p, ref tip) + ", snow " + SeasonsManager.CurrentSnowLevel;
+        }
+
         static void FsnSetup(int part, Dictionary<string, object> r)
         {
             if (part == 2)
@@ -110,12 +151,13 @@ namespace Ts3Agent
                 if (sFsnLot == null) throw new McpException("no chair on any lot");
                 return;
             }
-            sFsnMaker = FsnPick(null);
-            sFsnHelper = FsnPick(sFsnMaker);
+            sFsnMaker = FsnPick();
             sFsnKnewA = sFsnMaker.SimDescription.KnownSnowmanTypes;
+            FsnPlace();
             sFsnKnewB = sFsnHelper.SimDescription.KnownSnowmanTypes;
-            // Beside the helper: the one who asked has the longer way.
-            if (!Snowman.MakeSnowman.CreateAndPlaceSnowman(Snowman.SnowmanType.Hockey, sFsnHelper.Position, sFsnHelper.ForwardVector, out sFsnSnow, false)) throw new McpException("no place for a snowman (Seasons needed)");
+            FsnGreet(sFsnMaker);
+            FsnGreet(sFsnHelper);
+            r["snow"] = SeasonsManager.CurrentSnowLevel.ToString();
             sFsnMake = FsnOrder(sFsnMaker, false);
             sFsnHelp = FsnOrder(sFsnHelper, true);
             FsnSet(sFsnHelp, typeof(Snowman.MakeSnowman), "mSnowman", sFsnSnow);  // what the start of Run does
@@ -136,7 +178,7 @@ namespace Ts3Agent
             sFsnHelper.InteractionQueue.CancelAllInteractions();
             sFsnHelper.ClearExitReasons();
             if (!alone) throw new McpException("the invited Sim waits although nobody is on the way");
-            if (!sFsnMaker.InteractionQueue.AddNext(sFsnMake)) throw new McpException("the order for the one who asked was refused");
+            if (!sFsnMaker.InteractionQueue.AddNext(sFsnMake)) throw new McpException("setup: the order for the one who asked was refused: " + FsnWhy(sFsnMake));
             loop(null, one);
             sFsnBug = sFsnHelper.HasExitReason(ExitReason.Finished);
             if (sFsnBug) sFsnHelper.InteractionQueue.CancelAllInteractions();
@@ -201,7 +243,12 @@ namespace Ts3Agent
                 if (sFsnSnow != null && !sFsnSnow.HasBeenDestroyed && sFsnSnow.ActorsUsingMe.Contains(s)) sFsnSnow.RemoveFromUseList(s);
                 s.SimDescription.KnownSnowmanTypes = s == sFsnMaker ? sFsnKnewA : sFsnKnewB;
             }
-            if (sFsnSnow != null && !sFsnSnow.HasBeenDestroyed) sFsnSnow.Destroy();
+            if (sFsnSnow != null && !sFsnSnow.HasBeenDestroyed)
+            {
+                foreach (Sim s in sFsnGreeted) if (!s.HasBeenDestroyed) s.RemoveSimGreetedOnLot(sFsnSnow.LotCurrent);
+                sFsnSnow.Destroy();
+            }
+            sFsnGreeted.Clear();
             sFsnMaker = sFsnHelper = null; sFsnSnow = null; sFsnMake = sFsnHelp = null; sFsnLot = null;
             sFsnBase = null; sFsnWhat = null; sFsnBug = false; sFsnSet = false;
         }
