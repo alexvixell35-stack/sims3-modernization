@@ -343,3 +343,5 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+repro_stagelightstuck,ReproStageLightHandlers,Live,"none (forced repro or check, test set-up)",stress,,handler,none
+repro_magicvolunteerwait,ReproStageLightHandlers,Live,"none (forced repro or check, test set-up)",stress,,handler,none

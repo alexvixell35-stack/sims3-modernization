@@ -270679,6 +270679,378 @@
     ]
   },
   {
+    "id": "stagelightstuck-forced",
+    "bug": "A stage light's mTransitioning stays true when a Sim reset interrupts StartSequence while its SetMotion state request is yielded (no finally; DoReset does not clear it; the field is saved): TurnOnOff stays greyed ('light is transitioning') and every later StartSequence spins in `while (mTransitioning) Sleep(1)` for good (docs/2365)",
+    "fix": "ts3fixes ShowtimeLeads.cs: stagelightstuck (default on, EA intent), docs/2365",
+    "save": "Baseline-BP (home lot with room for a stage light; Showtime installed for the stage light objects)",
+    "note": "Case trace (ilspycmd Sims3GameplayObjects StageLightObject): StartSequence() (public override, called by FireFirstEvent / FireSecondEvent and the Set* interactions) calls StartSequence(false), which waits `while (mTransitioning) Simulator.Sleep(1)` with no exit, then sets the flag and clears it only at its end. The bug state (flag true, no sequence of this session running) is what a reset mid-sequence leaves; the step sets it with reflect_set on a freshly bought light (no ts3fixes state is touched), then repro_stagelightstuck runs EA's StartSequence() on a one-shot task of its own. The hook (StlLightHook.SeqHook, prefix of StartSequence(bool)) sees the flag with no owner: OFF counts would ([16336] stagelightstuck_would) and EA's wait spins on that task until the next step clears the flag (EA's endless wait, released by the repro); ON clears the stale flag ([12760] stagelightstuck_stale_cleared) and EA's sequence runs. Errors of the entry test: [16337]. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: stagelightstuck_would >= 1, EA's behaviour kept; ON arm: stagelightstuck_stale_cleared >= 1; stagelightstuck_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "stagelightstuck_would>=1,stagelightstuck_stale_cleared>=1,stagelightstuck_errors<1",
+    "regexCases": {
+      "\"stagelightstuck\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"stagelightstuck\":false,\"stagelightstuck_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"stagelightstuck\":true,\"stagelightstuck_errors\":0}"
+        ]
+      },
+      "\"transitioning\":true": {
+        "match": [
+          "{\"scheduled\":true,\"light\":\"GoboStageLight\",\"transitioning\":true}"
+        ],
+        "noMatch": [
+          "{\"scheduled\":true,\"light\":\"GoboStageLight\",\"transitioning\":false}"
+        ]
+      },
+      "\"stagelightstuck_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"stagelightstuck_would\":1,\"stagelightstuck_errors\":0}",
+          "{\"stagelightstuck_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"stagelightstuck_would\":0,\"stagelightstuck_errors\":0}"
+        ]
+      },
+      "\"stagelightstuck\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"stagelightstuck\":true,\"stagelightstuck_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"stagelightstuck\":false,\"stagelightstuck_errors\":0}"
+        ]
+      },
+      "\"stagelightstuck_stale_cleared\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"stagelightstuck_stale_cleared\":1,\"stagelightstuck_errors\":0}",
+          "{\"stagelightstuck_stale_cleared\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"stagelightstuck_stale_cleared\":0,\"stagelightstuck_errors\":0}"
+        ]
+      },
+      "\"stagelightstuck_errors\":0[,}]": {
+        "match": [
+          "{\"stagelightstuck_stale_cleared\":1,\"stagelightstuck_errors\":0,\"x\":1}",
+          "{\"stagelightstuck_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"stagelightstuck_stale_cleared\":1,\"stagelightstuck_errors\":3}",
+          "{\"stagelightstuck_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelightstuck": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"stagelightstuck\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "StageLightObject",
+          "free": true,
+          "must_place": true,
+          "label": "stl"
+        },
+        "waitS": 2,
+        "max": 300,
+        "note": "a fresh stage light on the home lot (Showtime; the job FAILs here if no stage light can be bought)"
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "@label:stl.mTransitioning",
+          "value": true
+        },
+        "note": "OFF arm: stale transition flag on the light (the state a reset mid-sequence leaves)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_stagelightstuck",
+        "args": {
+          "target": "@label:stl"
+        },
+        "waitS": 3,
+        "note": "OFF arm: EA's StartSequence() on its own task",
+        "mustMatch": "\"transitioning\":true",
+        "hollow": "the stale flag was not set before the call",
+        "max": 300
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "@label:stl.mTransitioning",
+          "value": false
+        },
+        "waitS": 2,
+        "note": "OFF arm: flag cleared, so a wait left spinning (OFF arm) finishes",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"stagelightstuck_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelightstuck": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"stagelightstuck\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "@label:stl.mTransitioning",
+          "value": true
+        },
+        "note": "ON arm: stale transition flag on the light (the state a reset mid-sequence leaves) (fresh state)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_stagelightstuck",
+        "args": {
+          "target": "@label:stl"
+        },
+        "waitS": 3,
+        "note": "ON arm: EA's StartSequence() on its own task (fresh state)",
+        "mustMatch": "\"transitioning\":true",
+        "hollow": "the stale flag was not set before the call",
+        "max": 300
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "@label:stl.mTransitioning",
+          "value": false
+        },
+        "waitS": 2,
+        "note": "ON arm: flag cleared, so a wait left spinning (OFF arm) finishes (fresh state)",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"stagelightstuck_stale_cleared\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"stagelightstuck_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelightstuck": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "switches": [
+      "stagelightstuck"
+    ]
+  },
+  {
+    "id": "magicvolunteerwait-forced",
+    "bug": "MagicianCareer+MagicianStageTricks.Run waits `while (!VolunteerSim.InteractionQueue.IsInteractionQueueEmpty()) { Sleep(0); CancelAllInteractions(); }` with no exit and no cap: it throws when the volunteer is destroyed (InteractionQueue null) and waits on for good when the volunteer's queue never empties (docs/2365)",
+    "fix": "ts3fixes ShowtimeLeads.cs: magicvolunteerwait (default on, EA intent), docs/2365",
+    "save": "Baseline-BP (any lot with the selected Sim; Showtime installed for MagicianCareer)",
+    "note": "Case trace (ilspycmd Sims3GameplaySystems MagicianCareer+MagicianStageTricks.Run): with VolunteerSim set, Run skips its own pick, adds StageComplete to the volunteer and enters the wait, which reads VolunteerSim.InteractionQueue each pass; Sim.Destroy nulls mInteractionQueue. repro_magicvolunteerwait makes a townie of another household next to the selected Sim, destroys it, makes the trick from EA's Singleton definition with that VolunteerSim and calls EA's Run on a one-shot task of its own. The hook (StlTrickHook.RunHook, swapped at load since the switch is on by default): OFF at run time counts would ([16040] magicvolunteerwait_would: volunteer gone at entry) and EA's Run throws NullReferenceException on the task (caught by the step); ON exits at the first frame ([12764] magicvolunteerwait_volunteer_gone) and Run returns false. Errors of the hook's own checks: [16041]. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: magicvolunteerwait_would >= 1, EA's behaviour kept (Run throws on the gone volunteer); ON arm: magicvolunteerwait_volunteer_gone >= 1; magicvolunteerwait_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "magicvolunteerwait_would>=1,magicvolunteerwait_volunteer_gone>=1,magicvolunteerwait_errors<1",
+    "regexCases": {
+      "\"magicvolunteerwait\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"magicvolunteerwait\":false,\"magicvolunteerwait_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"magicvolunteerwait\":true,\"magicvolunteerwait_errors\":0}"
+        ]
+      },
+      "\"magicvolunteerwait\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"magicvolunteerwait\":true,\"magicvolunteerwait_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"magicvolunteerwait\":false,\"magicvolunteerwait_errors\":0}"
+        ]
+      },
+      "\"volunteerGone\":true": {
+        "match": [
+          "{\"scheduled\":true,\"volunteerGone\":true}"
+        ],
+        "noMatch": [
+          "{\"scheduled\":true,\"volunteerGone\":false}"
+        ]
+      },
+      "\"done\":true": {
+        "match": [
+          "{\"done\":true,\"returned\":false,\"threw\":\"NullReferenceException\"}"
+        ],
+        "noMatch": [
+          "{\"done\":false,\"returned\":false,\"threw\":\"\"}"
+        ]
+      },
+      "\"magicvolunteerwait_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"magicvolunteerwait_would\":1,\"magicvolunteerwait_errors\":0}",
+          "{\"magicvolunteerwait_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"magicvolunteerwait_would\":0,\"magicvolunteerwait_errors\":0}"
+        ]
+      },
+      "\"magicvolunteerwait_volunteer_gone\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"magicvolunteerwait_volunteer_gone\":1,\"magicvolunteerwait_errors\":0}",
+          "{\"magicvolunteerwait_volunteer_gone\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"magicvolunteerwait_volunteer_gone\":0,\"magicvolunteerwait_errors\":0}"
+        ]
+      },
+      "\"magicvolunteerwait_errors\":0[,}]": {
+        "match": [
+          "{\"magicvolunteerwait_volunteer_gone\":1,\"magicvolunteerwait_errors\":0,\"x\":1}",
+          "{\"magicvolunteerwait_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"magicvolunteerwait_volunteer_gone\":1,\"magicvolunteerwait_errors\":3}",
+          "{\"magicvolunteerwait_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "magicvolunteerwait": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"magicvolunteerwait\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_magicvolunteerwait",
+        "args": {
+          "phase": "run"
+        },
+        "waitS": 3,
+        "mustMatch": "\"volunteerGone\":true",
+        "hollow": "the volunteer made for the trick was not gone",
+        "max": 300,
+        "note": "OFF arm: a gone volunteer, EA's MagicianStageTricks.Run on its own task"
+      },
+      {
+        "cmd": "repro_magicvolunteerwait",
+        "args": {
+          "phase": "result"
+        },
+        "waitS": 1,
+        "mustMatch": "\"done\":true",
+        "hollow": "EA's Run did not finish on its task",
+        "max": 300,
+        "note": "OFF arm: EA's Run finished (OFF: it throws on the gone volunteer's queue; ON: returns false)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"magicvolunteerwait_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magicvolunteerwait": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"magicvolunteerwait\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_magicvolunteerwait",
+        "args": {
+          "phase": "run"
+        },
+        "waitS": 3,
+        "mustMatch": "\"volunteerGone\":true",
+        "hollow": "the volunteer made for the trick was not gone",
+        "max": 300,
+        "note": "ON arm: a gone volunteer, EA's MagicianStageTricks.Run on its own task (fresh state)"
+      },
+      {
+        "cmd": "repro_magicvolunteerwait",
+        "args": {
+          "phase": "result"
+        },
+        "waitS": 1,
+        "mustMatch": "\"done\":true",
+        "hollow": "EA's Run did not finish on its task",
+        "max": 300,
+        "note": "ON arm: EA's Run finished (OFF: it throws on the gone volunteer's queue; ON: returns false) (fresh state)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"magicvolunteerwait_volunteer_gone\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"magicvolunteerwait_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "magicvolunteerwait": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "switches": [
+      "magicvolunteerwait"
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,377 +274235,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "stagelightstuck-forced",
-    "bug": "A stage light's mTransitioning stays true when a Sim reset interrupts StartSequence while its SetMotion state request is yielded (no finally; DoReset does not clear it; the field is saved): TurnOnOff stays greyed ('light is transitioning') and every later StartSequence spins in `while (mTransitioning) Sleep(1)` for good (docs/2365)",
-    "fix": "ts3fixes ShowtimeLeads.cs: stagelightstuck (default on, EA intent), docs/2365",
-    "save": "Baseline-BP (home lot with room for a stage light; Showtime installed for the stage light objects)",
-    "note": "Case trace (ilspycmd Sims3GameplayObjects StageLightObject): StartSequence() (public override, called by FireFirstEvent / FireSecondEvent and the Set* interactions) calls StartSequence(false), which waits `while (mTransitioning) Simulator.Sleep(1)` with no exit, then sets the flag and clears it only at its end. The bug state (flag true, no sequence of this session running) is what a reset mid-sequence leaves; the step sets it with reflect_set on a freshly bought light (no ts3fixes state is touched), then repro_stagelightstuck runs EA's StartSequence() on a one-shot task of its own. The hook (StlLightHook.SeqHook, prefix of StartSequence(bool)) sees the flag with no owner: OFF counts would ([16336] stagelightstuck_would) and EA's wait spins on that task until the next step clears the flag (EA's endless wait, released by the repro); ON clears the stale flag ([12760] stagelightstuck_stale_cleared) and EA's sequence runs. Errors of the entry test: [16337]. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "OFF arm: stagelightstuck_would >= 1, EA's behaviour kept; ON arm: stagelightstuck_stale_cleared >= 1; stagelightstuck_errors 0. Built from code (repro-1221), not yet run in game.",
-    "fixesRequire": "stagelightstuck_would>=1,stagelightstuck_stale_cleared>=1,stagelightstuck_errors<1",
-    "regexCases": {
-      "\"stagelightstuck\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"stagelightstuck\":false,\"stagelightstuck_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"stagelightstuck\":true,\"stagelightstuck_errors\":0}"
-        ]
-      },
-      "\"transitioning\":true": {
-        "match": [
-          "{\"scheduled\":true,\"light\":\"GoboStageLight\",\"transitioning\":true}"
-        ],
-        "noMatch": [
-          "{\"scheduled\":true,\"light\":\"GoboStageLight\",\"transitioning\":false}"
-        ]
-      },
-      "\"stagelightstuck_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"stagelightstuck_would\":1,\"stagelightstuck_errors\":0}",
-          "{\"stagelightstuck_would\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"stagelightstuck_would\":0,\"stagelightstuck_errors\":0}"
-        ]
-      },
-      "\"stagelightstuck\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"stagelightstuck\":true,\"stagelightstuck_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"stagelightstuck\":false,\"stagelightstuck_errors\":0}"
-        ]
-      },
-      "\"stagelightstuck_stale_cleared\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"stagelightstuck_stale_cleared\":1,\"stagelightstuck_errors\":0}",
-          "{\"stagelightstuck_stale_cleared\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"stagelightstuck_stale_cleared\":0,\"stagelightstuck_errors\":0}"
-        ]
-      },
-      "\"stagelightstuck_errors\":0[,}]": {
-        "match": [
-          "{\"stagelightstuck_stale_cleared\":1,\"stagelightstuck_errors\":0,\"x\":1}",
-          "{\"stagelightstuck_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"stagelightstuck_stale_cleared\":1,\"stagelightstuck_errors\":3}",
-          "{\"stagelightstuck_errors\":10}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "stagelightstuck": false
-        },
-        "note": "OFF arm: switch read-back",
-        "mustMatch": "\"stagelightstuck\":false",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "StageLightObject",
-          "free": true,
-          "must_place": true,
-          "label": "stl"
-        },
-        "waitS": 2,
-        "max": 300,
-        "note": "a fresh stage light on the home lot (Showtime; the job FAILs here if no stage light can be bought)"
-      },
-      {
-        "cmd": "reflect_set",
-        "args": {
-          "path": "@label:stl.mTransitioning",
-          "value": true
-        },
-        "note": "OFF arm: stale transition flag on the light (the state a reset mid-sequence leaves)",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_stagelightstuck",
-        "args": {
-          "target": "@label:stl"
-        },
-        "waitS": 3,
-        "note": "OFF arm: EA's StartSequence() on its own task",
-        "mustMatch": "\"transitioning\":true",
-        "hollow": "the stale flag was not set before the call",
-        "max": 300
-      },
-      {
-        "cmd": "reflect_set",
-        "args": {
-          "path": "@label:stl.mTransitioning",
-          "value": false
-        },
-        "waitS": 2,
-        "note": "OFF arm: flag cleared, so a wait left spinning (OFF arm) finishes",
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "OFF: would-fix counted, EA's behaviour kept",
-        "mustMatch": "\"stagelightstuck_would\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stagelightstuck": true
-        },
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"stagelightstuck\":true",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "reflect_set",
-        "args": {
-          "path": "@label:stl.mTransitioning",
-          "value": true
-        },
-        "note": "ON arm: stale transition flag on the light (the state a reset mid-sequence leaves) (fresh state)",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_stagelightstuck",
-        "args": {
-          "target": "@label:stl"
-        },
-        "waitS": 3,
-        "note": "ON arm: EA's StartSequence() on its own task (fresh state)",
-        "mustMatch": "\"transitioning\":true",
-        "hollow": "the stale flag was not set before the call",
-        "max": 300
-      },
-      {
-        "cmd": "reflect_set",
-        "args": {
-          "path": "@label:stl.mTransitioning",
-          "value": false
-        },
-        "waitS": 2,
-        "note": "ON arm: flag cleared, so a wait left spinning (OFF arm) finishes (fresh state)",
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: fixed counted",
-        "mustMatch": "\"stagelightstuck_stale_cleared\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: errors 0",
-        "mustMatch": "\"stagelightstuck_errors\":0[,}]",
-        "waitS": 1,
-        "max": 300
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "stagelightstuck": true
-        },
-        "note": "back to the branch defaults (Instantiator.cs)",
-        "waitS": 1,
-        "max": 300
-      }
-    ],
-    "switches": [
-      "stagelightstuck"
-    ]
-  },
-  {
-    "id": "magicvolunteerwait-forced",
-    "bug": "MagicianCareer+MagicianStageTricks.Run waits `while (!VolunteerSim.InteractionQueue.IsInteractionQueueEmpty()) { Sleep(0); CancelAllInteractions(); }` with no exit and no cap: it throws when the volunteer is destroyed (InteractionQueue null) and waits on for good when the volunteer's queue never empties (docs/2365)",
-    "fix": "ts3fixes ShowtimeLeads.cs: magicvolunteerwait (default on, EA intent), docs/2365",
-    "save": "Baseline-BP (any lot with the selected Sim; Showtime installed for MagicianCareer)",
-    "note": "Case trace (ilspycmd Sims3GameplaySystems MagicianCareer+MagicianStageTricks.Run): with VolunteerSim set, Run skips its own pick, adds StageComplete to the volunteer and enters the wait, which reads VolunteerSim.InteractionQueue each pass; Sim.Destroy nulls mInteractionQueue. repro_magicvolunteerwait makes a townie of another household next to the selected Sim, destroys it, makes the trick from EA's Singleton definition with that VolunteerSim and calls EA's Run on a one-shot task of its own. The hook (StlTrickHook.RunHook, swapped at load since the switch is on by default): OFF at run time counts would ([16040] magicvolunteerwait_would: volunteer gone at entry) and EA's Run throws NullReferenceException on the task (caught by the step); ON exits at the first frame ([12764] magicvolunteerwait_volunteer_gone) and Run returns false. Errors of the hook's own checks: [16041]. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "OFF arm: magicvolunteerwait_would >= 1, EA's behaviour kept (Run throws on the gone volunteer); ON arm: magicvolunteerwait_volunteer_gone >= 1; magicvolunteerwait_errors 0. Built from code (repro-1221), not yet run in game.",
-    "fixesRequire": "magicvolunteerwait_would>=1,magicvolunteerwait_volunteer_gone>=1,magicvolunteerwait_errors<1",
-    "regexCases": {
-      "\"magicvolunteerwait\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"magicvolunteerwait\":false,\"magicvolunteerwait_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"magicvolunteerwait\":true,\"magicvolunteerwait_errors\":0}"
-        ]
-      },
-      "\"magicvolunteerwait\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"magicvolunteerwait\":true,\"magicvolunteerwait_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"magicvolunteerwait\":false,\"magicvolunteerwait_errors\":0}"
-        ]
-      },
-      "\"volunteerGone\":true": {
-        "match": [
-          "{\"scheduled\":true,\"volunteerGone\":true}"
-        ],
-        "noMatch": [
-          "{\"scheduled\":true,\"volunteerGone\":false}"
-        ]
-      },
-      "\"done\":true": {
-        "match": [
-          "{\"done\":true,\"returned\":false,\"threw\":\"NullReferenceException\"}"
-        ],
-        "noMatch": [
-          "{\"done\":false,\"returned\":false,\"threw\":\"\"}"
-        ]
-      },
-      "\"magicvolunteerwait_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"magicvolunteerwait_would\":1,\"magicvolunteerwait_errors\":0}",
-          "{\"magicvolunteerwait_would\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"magicvolunteerwait_would\":0,\"magicvolunteerwait_errors\":0}"
-        ]
-      },
-      "\"magicvolunteerwait_volunteer_gone\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"magicvolunteerwait_volunteer_gone\":1,\"magicvolunteerwait_errors\":0}",
-          "{\"magicvolunteerwait_volunteer_gone\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"magicvolunteerwait_volunteer_gone\":0,\"magicvolunteerwait_errors\":0}"
-        ]
-      },
-      "\"magicvolunteerwait_errors\":0[,}]": {
-        "match": [
-          "{\"magicvolunteerwait_volunteer_gone\":1,\"magicvolunteerwait_errors\":0,\"x\":1}",
-          "{\"magicvolunteerwait_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"magicvolunteerwait_volunteer_gone\":1,\"magicvolunteerwait_errors\":3}",
-          "{\"magicvolunteerwait_errors\":10}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "magicvolunteerwait": false
-        },
-        "note": "OFF arm: switch read-back",
-        "mustMatch": "\"magicvolunteerwait\":false",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_magicvolunteerwait",
-        "args": {
-          "phase": "run"
-        },
-        "waitS": 3,
-        "mustMatch": "\"volunteerGone\":true",
-        "hollow": "the volunteer made for the trick was not gone",
-        "max": 300,
-        "note": "OFF arm: a gone volunteer, EA's MagicianStageTricks.Run on its own task"
-      },
-      {
-        "cmd": "repro_magicvolunteerwait",
-        "args": {
-          "phase": "result"
-        },
-        "waitS": 1,
-        "mustMatch": "\"done\":true",
-        "hollow": "EA's Run did not finish on its task",
-        "max": 300,
-        "note": "OFF arm: EA's Run finished (OFF: it throws on the gone volunteer's queue; ON: returns false)"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "OFF: would-fix counted, EA's behaviour kept",
-        "mustMatch": "\"magicvolunteerwait_would\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "magicvolunteerwait": true
-        },
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"magicvolunteerwait\":true",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_magicvolunteerwait",
-        "args": {
-          "phase": "run"
-        },
-        "waitS": 3,
-        "mustMatch": "\"volunteerGone\":true",
-        "hollow": "the volunteer made for the trick was not gone",
-        "max": 300,
-        "note": "ON arm: a gone volunteer, EA's MagicianStageTricks.Run on its own task (fresh state)"
-      },
-      {
-        "cmd": "repro_magicvolunteerwait",
-        "args": {
-          "phase": "result"
-        },
-        "waitS": 1,
-        "mustMatch": "\"done\":true",
-        "hollow": "EA's Run did not finish on its task",
-        "max": 300,
-        "note": "ON arm: EA's Run finished (OFF: it throws on the gone volunteer's queue; ON: returns false) (fresh state)"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: fixed counted",
-        "mustMatch": "\"magicvolunteerwait_volunteer_gone\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: errors 0",
-        "mustMatch": "\"magicvolunteerwait_errors\":0[,}]",
-        "waitS": 1,
-        "max": 300
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "magicvolunteerwait": true
-        },
-        "note": "back to the branch defaults (Instantiator.cs)",
-        "waitS": 1,
-        "max": 300
-      }
-    ],
-    "switches": [
-      "magicvolunteerwait"
-    ]
   }
 ]
