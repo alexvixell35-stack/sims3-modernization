@@ -1,0 +1,37 @@
+{
+  "note": "ghostsleep-watch (2026-12-23): A test ghost is called next to a sleeping Sim. A second broadcaster with EA's own range, pulse and line of sight counts for whom the engine calls, asleep and awake. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "ghostsleep-watch",
+      "note": "[est 20 min] A test ghost is called next to a sleeping Sim. A second broadcaster with EA's own range, pulse and line of sight counts for whom the engine calls, asleep and awake. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ghostsleep-watch"
+      },
+      "timeoutMin": 45,
+      "logRequire": {},
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

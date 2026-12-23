@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kGhosthomeagain = true;  // ON by default (EA bug fix); ghosthomeagain (docs/12223): a ghost whose way home was interrupted is asked again every hour and after a load, so his grave can haunt again
+        [Tunable] public static bool kProtectedcoward = true;  // ON by default (EA bug fix); protectedcoward (docs/12223): a Coward under a promise of protection reacts to a ghost, a mummy or an angry ghost without a script error
+        [Tunable] public static bool kGnomehauntload = true;  // ON by default (EA bug fix); gnomehauntload (docs/12223): the haunted gnome keeps the time it has waited over a load and a reset, and rests while it is in a pocket
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
