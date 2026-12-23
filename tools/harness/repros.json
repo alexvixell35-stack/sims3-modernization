@@ -270679,6 +270679,265 @@
     ]
   },
   {
+    "id": "oceanplayquiet-force",
+    "bug": "An NPC's autonomous Play in Ocean (GoAndPlayInOcean -> PlayInOcean with mAutonomyCall) whose jig cannot be placed or whose plan fails still plays EA's route-fail balloon and animation, and the beach is offered again at once, so the NPC retries the same shore (docs/2691)",
+    "fix": "ts3fixes OceanPlayQuiet.cs: oceanplayquiet (default on, water rule 12-22), docs/2691",
+    "save": "Baseline-IP-Spring (a beach community lot, kBeach subtype)",
+    "note": "Case trace: PlayInOcean.Run with mAutonomyCall skips only the TNS on a null TryPlaceJig / GetSucceededPlanRouteToOcean and calls Actor.PlayRouteFailure(); GoAndPlayInOcean's test checks only the lot type, so nothing remembers the failure. The force step builds the same definition GoAndPlayInOcean builds (mAutonomyCall true, autonomous) and aims it at a point inland where EA's own TryPlaceJig finds no spot (checked first), the branch a steep shore takes; EA's own Run then fails at the jig.",
+    "expect": "off: 'verdict: BROKEN' (would 28963 up, EA's route failure played). on: 'verdict: FIXED' (fixed 28960 up, route failure skipped, lot remembered; GoAndPlayInOcean refused, 28961). errors 28964 = 0.",
+    "switches": [
+      "oceanplayquiet"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "oceanplayquiet_force",
+        "args": {
+          "op": "setup"
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "an NPC teleported (EA's Teleport Me Here) to the first community lot of subtype kBeach, autonomy off"
+      },
+      {
+        "cmd": "oceanplayquiet_force",
+        "args": {
+          "op": "status"
+        },
+        "setup": true,
+        "waitS": 1,
+        "until": {
+          "cmd": "oceanplayquiet_force",
+          "args": {
+            "op": "status"
+          },
+          "all": [
+            {
+              "path": "on_lot",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90
+        },
+        "note": "wait until the NPC stands on the beach lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OceanPlayQuietCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "setup": true,
+        "note": "forget lots remembered from natural play before the arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oceanplayquiet": false
+        },
+        "mustMatch": "\"oceanplayquiet\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oceanplayquiet_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's autonomous PlayInOcean aimed inland (no jig spot)"
+      },
+      {
+        "cmd": "oceanplayquiet_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "oceanplayquiet_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        },
+        "note": "off arm: wait until the play left the queue"
+      },
+      {
+        "cmd": "oceanplayquiet_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OceanPlayQuietCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oceanplayquiet": true
+        },
+        "mustMatch": "\"oceanplayquiet\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oceanplayquiet_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's autonomous PlayInOcean aimed inland (no jig spot)"
+      },
+      {
+        "cmd": "oceanplayquiet_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "oceanplayquiet_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        },
+        "note": "on arm: wait until the play left the queue"
+      },
+      {
+        "cmd": "oceanplayquiet_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OceanPlayQuietCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oceanplayquiet": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oceanplayquiet": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "note": "autonomy back for the Sim setup turned off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\":true,\"line\":\"oceanplayquiet force (switch off): Ann Lee on Sparkling Sands Beach, autonomous PlayInOcean aimed 60 m inland, ended; would 1, fixed 0, run refused 0, GoAndPlayInOcean test now Pass (refused 0), errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\":true,\"line\":\"oceanplayquiet force (switch on): Ann Lee on Sparkling Sands Beach, autonomous PlayInOcean aimed 60 m inland, ended; would 0, fixed 1, run refused 0, GoAndPlayInOcean test now GenericFail (refused 1), errors 0; verdict: FIXED\"}",
+          "{\"done\":false,\"line\":\"oceanplayquiet force (switch off): Ann Lee on Sparkling Sands Beach, autonomous PlayInOcean aimed 60 m inland, still queued; would 0, fixed 0, run refused 0, GoAndPlayInOcean test now Pass (refused 0), errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\":true,\"line\":\"oceanplayquiet force (switch on): Ann Lee on Sparkling Sands Beach, autonomous PlayInOcean aimed 60 m inland, ended; would 0, fixed 1, run refused 0, GoAndPlayInOcean test now GenericFail (refused 1), errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\":true,\"line\":\"oceanplayquiet force (switch off): Ann Lee on Sparkling Sands Beach, autonomous PlayInOcean aimed 60 m inland, ended; would 1, fixed 0, run refused 0, GoAndPlayInOcean test now Pass (refused 0), errors 0; verdict: BROKEN\"}",
+          "{\"done\":true,\"line\":\"oceanplayquiet force (switch on): Ann Lee on Sparkling Sands Beach, autonomous PlayInOcean aimed 60 m inland, ended; would 0, fixed 0, run refused 1, GoAndPlayInOcean test now GenericFail (refused 1), errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"oceanplayquiet\":false": {
+        "match": [
+          "{\"oceanplayquiet\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oceanplayquiet\":true}"
+        ]
+      },
+      "\"oceanplayquiet\":true": {
+        "match": [
+          "{\"oceanplayquiet\":true}"
+        ],
+        "noMatch": [
+          "{\"oceanplayquiet\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oceanplayquiet result (switch off): would 28963=1, fixed 28960=0, test refused 28961=0, run refused 28962=0, errors 28964=0"
+        ],
+        "noMatch": [
+          "oceanplayquiet result (switch on): would 28963=1, fixed 28960=1, test refused 28961=1, run refused 28962=0, errors 28964=0",
+          "oceanplayquiet result (switch off): would 28963=0, fixed 28960=0, test refused 28961=0, run refused 28962=0, errors 28964=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oceanplayquiet result (switch on): would 28963=1, fixed 28960=1, test refused 28961=1, run refused 28962=0, errors 28964=0"
+        ],
+        "noMatch": [
+          "oceanplayquiet result (switch off): would 28963=1, fixed 28960=0, test refused 28961=0, run refused 28962=0, errors 28964=0",
+          "oceanplayquiet result (switch on): would 28963=1, fixed 28960=1, test refused 28961=1, run refused 28962=0, errors 28964=2",
+          "oceanplayquiet result (switch on): would 28963=1, fixed 28960=0, test refused 28961=0, run refused 28962=0, errors 28964=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,264 +274122,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "oceanplayquiet-force",
-    "bug": "An NPC's autonomous Play in Ocean (GoAndPlayInOcean -> PlayInOcean with mAutonomyCall) whose jig cannot be placed or whose plan fails still plays EA's route-fail balloon and animation, and the beach is offered again at once, so the NPC retries the same shore (docs/2691)",
-    "fix": "ts3fixes OceanPlayQuiet.cs: oceanplayquiet (default on, water rule 12-22), docs/2691",
-    "save": "Baseline-IP-Spring (a beach community lot, kBeach subtype)",
-    "note": "Case trace: PlayInOcean.Run with mAutonomyCall skips only the TNS on a null TryPlaceJig / GetSucceededPlanRouteToOcean and calls Actor.PlayRouteFailure(); GoAndPlayInOcean's test checks only the lot type, so nothing remembers the failure. The force step builds the same definition GoAndPlayInOcean builds (mAutonomyCall true, autonomous) and aims it at a point inland where EA's own TryPlaceJig finds no spot (checked first), the branch a steep shore takes; EA's own Run then fails at the jig.",
-    "expect": "off: 'verdict: BROKEN' (would 28963 up, EA's route failure played). on: 'verdict: FIXED' (fixed 28960 up, route failure skipped, lot remembered; GoAndPlayInOcean refused, 28961). errors 28964 = 0.",
-    "switches": [
-      "oceanplayquiet"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 11
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "oceanplayquiet_force",
-        "args": {
-          "op": "setup"
-        },
-        "setup": true,
-        "waitS": 3,
-        "note": "an NPC teleported (EA's Teleport Me Here) to the first community lot of subtype kBeach, autonomy off"
-      },
-      {
-        "cmd": "oceanplayquiet_force",
-        "args": {
-          "op": "status"
-        },
-        "setup": true,
-        "waitS": 1,
-        "until": {
-          "cmd": "oceanplayquiet_force",
-          "args": {
-            "op": "status"
-          },
-          "all": [
-            {
-              "path": "on_lot",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 90
-        },
-        "note": "wait until the NPC stands on the beach lot"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OceanPlayQuietCheck",
-          "args": [
-            "clear"
-          ]
-        },
-        "setup": true,
-        "note": "forget lots remembered from natural play before the arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oceanplayquiet": false
-        },
-        "mustMatch": "\"oceanplayquiet\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "oceanplayquiet_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "note": "off arm: EA's autonomous PlayInOcean aimed inland (no jig spot)"
-      },
-      {
-        "cmd": "oceanplayquiet_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "oceanplayquiet_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 120
-        },
-        "note": "off arm: wait until the play left the queue"
-      },
-      {
-        "cmd": "oceanplayquiet_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OceanPlayQuietCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oceanplayquiet": true
-        },
-        "mustMatch": "\"oceanplayquiet\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "oceanplayquiet_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "note": "on arm: EA's autonomous PlayInOcean aimed inland (no jig spot)"
-      },
-      {
-        "cmd": "oceanplayquiet_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "oceanplayquiet_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 120
-        },
-        "note": "on arm: wait until the play left the queue"
-      },
-      {
-        "cmd": "oceanplayquiet_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OceanPlayQuietCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oceanplayquiet": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "oceanplayquiet": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        },
-        "note": "autonomy back for the Sim setup turned off"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"done\":true,\"line\":\"oceanplayquiet force (switch off): Ann Lee on Sparkling Sands Beach, autonomous PlayInOcean aimed 60 m inland, ended; would 1, fixed 0, run refused 0, GoAndPlayInOcean test now Pass (refused 0), errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"done\":true,\"line\":\"oceanplayquiet force (switch on): Ann Lee on Sparkling Sands Beach, autonomous PlayInOcean aimed 60 m inland, ended; would 0, fixed 1, run refused 0, GoAndPlayInOcean test now GenericFail (refused 1), errors 0; verdict: FIXED\"}",
-          "{\"done\":false,\"line\":\"oceanplayquiet force (switch off): Ann Lee on Sparkling Sands Beach, autonomous PlayInOcean aimed 60 m inland, still queued; would 0, fixed 0, run refused 0, GoAndPlayInOcean test now Pass (refused 0), errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"done\":true,\"line\":\"oceanplayquiet force (switch on): Ann Lee on Sparkling Sands Beach, autonomous PlayInOcean aimed 60 m inland, ended; would 0, fixed 1, run refused 0, GoAndPlayInOcean test now GenericFail (refused 1), errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"done\":true,\"line\":\"oceanplayquiet force (switch off): Ann Lee on Sparkling Sands Beach, autonomous PlayInOcean aimed 60 m inland, ended; would 1, fixed 0, run refused 0, GoAndPlayInOcean test now Pass (refused 0), errors 0; verdict: BROKEN\"}",
-          "{\"done\":true,\"line\":\"oceanplayquiet force (switch on): Ann Lee on Sparkling Sands Beach, autonomous PlayInOcean aimed 60 m inland, ended; would 0, fixed 0, run refused 1, GoAndPlayInOcean test now GenericFail (refused 1), errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"oceanplayquiet\":false": {
-        "match": [
-          "{\"oceanplayquiet\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"oceanplayquiet\":true}"
-        ]
-      },
-      "\"oceanplayquiet\":true": {
-        "match": [
-          "{\"oceanplayquiet\":true}"
-        ],
-        "noMatch": [
-          "{\"oceanplayquiet\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "oceanplayquiet result (switch off): would 28963=1, fixed 28960=0, test refused 28961=0, run refused 28962=0, errors 28964=0"
-        ],
-        "noMatch": [
-          "oceanplayquiet result (switch on): would 28963=1, fixed 28960=1, test refused 28961=1, run refused 28962=0, errors 28964=0",
-          "oceanplayquiet result (switch off): would 28963=0, fixed 28960=0, test refused 28961=0, run refused 28962=0, errors 28964=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "oceanplayquiet result (switch on): would 28963=1, fixed 28960=1, test refused 28961=1, run refused 28962=0, errors 28964=0"
-        ],
-        "noMatch": [
-          "oceanplayquiet result (switch off): would 28963=1, fixed 28960=0, test refused 28961=0, run refused 28962=0, errors 28964=0",
-          "oceanplayquiet result (switch on): would 28963=1, fixed 28960=1, test refused 28961=1, run refused 28962=0, errors 28964=2",
-          "oceanplayquiet result (switch on): would 28963=1, fixed 28960=0, test refused 28961=0, run refused 28962=0, errors 28964=0"
-        ]
-      }
-    }
   }
 ]
