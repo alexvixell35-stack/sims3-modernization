@@ -499,6 +499,7 @@ namespace Ts3Fixes
                 case "harplasers": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SmlAskHook), 0, "sSmlSocialSim", sSmlSocialSim, null), EpLive(typeof(SmlCouponHook), 0)), EpLive(typeof(SmlHarpHook), 0, "sSmlInstrument", sSmlInstrument, null, "sSmlJig", sSmlJig, null)), EpLive(typeof(SmlLargeDogHook), 0)), EpLive(typeof(SmlSmallPetHook), 0)), EpLive(typeof(SmlTubHook), 0));
                 case "harvestextras": return EpLive(typeof(B13HeHook), 2, "sHeHarvest", sHeHarvest, 3);
                 case "harvestquality": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GrdAskHook), 0), EpLive(typeof(GrdBlessHook), 0)), EpLive(typeof(GrdDormHook), 0)), EpLive(typeof(GrdFertDefHook), 0)), EpLive(typeof(GrdFertTestHook), 0)), EpLive(typeof(GrdMateHook), 0)), EpLive(typeof(GrdNearHook), 0)), EpLive(typeof(GrdQualHook), 0)), EpLive(typeof(GrdRainHook), 0)), EpLive(typeof(GrdReserveHook), 0)), EpLive(typeof(GrdSeedHook), 0)), EpLive(typeof(GrdStationHook), 0)), EpLive(typeof(GrdWaterDefHook), 0)), EpLive(typeof(GrdWaterRunHook), 0)), EpLive(typeof(GrdWetHook), 0));
+                case "harpcolorkeep": return EpLive(typeof(HmuHarpHook), 0);
                 case "harvestregion": return EpLive(typeof(B13HrHook), 1);
                 case "hauntedbothsides": return EpLive(typeof(LtuHook), 0);
                 case "hauntedumbrella": return EpLive(typeof(HauntedUmbrellaHook), 0, "sHuFlag", sHuFlag, typeof(bool));
@@ -576,6 +577,7 @@ namespace Ts3Fixes
                 case "invnotyet": return EpLive(typeof(InvNotYetHook), 1);
                 case "jamstereohours": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BhrCloseHook), 0), EpLive(typeof(BhrOpenHook), 0)), EpLive(typeof(BhrStartHook), 0)), EpLive(typeof(BhrToggleHook), 0));
                 case "jamcancelstay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DtbBeginHook), 0), EpLive(typeof(DtbHostHook), 0, "sDtbOutdoor", sDtbOutdoor, null)), EpLive(typeof(DtbJamHook), 0, "sDtbJamFails", sDtbJamFails, null)), EpLive(typeof(DtbLateHook), 0)), EpLive(typeof(DtbPulseHook), 0)), EpLive(typeof(DtbWellHook), 0));
+                case "jamstereofree": return EpLive(typeof(HmuStereoHook), 0, "sHmuJammers", sHmuJammers, typeof(int), "sHmuJammers", sHmuJammers, null);
                 case "jazzparam": return EpLive(typeof(JazzParamHook), 1);
                 case "jetpackflyingbuff": return EpLive(typeof(JetpackBuffHook), 1);
                 case "jiltbreakup": return EpLive(typeof(WcHook), 1, "sWcJilter", sWcJilter, null, "sWcAlarm", sWcAlarm, null, "sWcWait", sWcWait, typeof(float), "sWcWait", sWcWait, "static");
@@ -610,6 +612,7 @@ namespace Ts3Fixes
                 case "lanewaitlog": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "laptopmouse": return EpJoin(EpJoin(EpJoin(EpLive(typeof(RpwMouseHook), 0), EpLive(typeof(RpwReportHook), 0)), EpLive(typeof(RpwReviewHook), 0)), EpLive(typeof(RpwStakeoutHook), 0));
                 case "lastsimhomelot": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(UrkCleanHook), 0), EpLive(typeof(UrkGhostHook), 0, "sUrkGhostHouse", sUrkGhostHouse, null)), EpLive(typeof(UrkHouseHook), 0)), EpLive(typeof(UrkKidHook), 0)), EpLive(typeof(UrkLastHook), 0));
+                case "lasttip": return EpLive(typeof(HmuTipHook), 0);
                 case "lasttriptime": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrvCarHook), 2), EpLive(typeof(TrvCountHook), 2)), EpLive(typeof(TrvDayHook), 1)), EpLive(typeof(TrvDeedsHook), 1)), EpLive(typeof(TrvMergeHook), 1)), EpLive(typeof(TrvPortalHook), 1)), EpLive(typeof(TrvVanHook), 2));
                 case "lasturnkeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(UrkCleanHook), 0), EpLive(typeof(UrkGhostHook), 0, "sUrkGhostHouse", sUrkGhostHouse, null)), EpLive(typeof(UrkHouseHook), 0)), EpLive(typeof(UrkKidHook), 0)), EpLive(typeof(UrkLastHook), 0));
                 case "lazyracing": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
@@ -946,6 +949,7 @@ namespace Ts3Fixes
                 case "reachuse2log": return EpJoin(EpJoin(EpLive(typeof(RaFridgeHook), 0), EpLive(typeof(RaSynthHook), 0)), EpLive(typeof(RpCatchHook), 0));
                 case "reactioncopy": return EpLive(typeof(BRcHook), 1);
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
+                case "readsleepgain": return EpLive(typeof(HmuSleepHook), 0);
                 case "readyowndone": return EpLive(typeof(RouteBackoffHook), 4);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
                 case "recitalalone": return EpLive(typeof(PsyRecitalHook), 0);
@@ -1065,6 +1069,7 @@ namespace Ts3Fixes
                 case "servicesloopguard": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServicesHook), 0));
                 case "sharelanes": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "sharelaneshh": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
+                case "sheetrelearn": return EpLive(typeof(HmuSheetHook), 0);
                 case "shelldoorsummon": return EpLive(typeof(BSdHook), 1);
                 case "shelllighting": return EpLive(typeof(ShHook), 0);
                 case "shoodef": return EpLive(typeof(B12SdHook), 1);
@@ -1372,6 +1377,7 @@ namespace Ts3Fixes
                 case "vibrateamused": return EpLive(typeof(MduBedHook), 0);
                 case "viewerridehooks": return EpJoin(EpLive(typeof(RideRunHook), 0), EpLive(typeof(RideStartHook), 0));
                 case "viewerridehookshadow": return EpJoin(EpLive(typeof(RideRunHook), 0), EpLive(typeof(RideStartHook), 0));
+                case "violinsoundstop": return EpLive(typeof(HmuViolinHook), 0, "sHmuViolinSound", sHmuViolinSound, null);
                 case "viproomrefresh": return EpLive(typeof(VipRefreshHook), 1);
                 case "virtualhome": return EpLive(typeof(VirtualHomeHook), 1);
                 case "virtualhomeshare": return EpLive(typeof(BVhHook), 1, "sVhShare", sVhShare, typeof(float), "sVhShare", sVhShare, "static");

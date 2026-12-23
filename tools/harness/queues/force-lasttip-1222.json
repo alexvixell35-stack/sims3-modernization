@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro lasttip-force (2026-12-22): lasttip off then on (runtime switch, default on): has one play for tips and the other watch, decides the tip and ends the music; off = BROKEN (would 69100), on = FIXED (fixed 69101). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lasttip",
+      "note": "[est 8 min] lasttip off then on (runtime switch, default on): has one play for tips and the other watch, decides the tip and ends the music; off = BROKEN (would 69100), on = FIXED (fixed 69101).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lasttip-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLasttip(, |$)": 1,
+        "^ts3fixes: lasttip result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lasttip result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lasttip result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLasttip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLasttip, kZzz",
+            "ts3fixes: settings on: kLasttip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLasttipX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lasttip result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lasttip result (switch off): would 69100=1, fixed 69101=0, errors 69102=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lasttip result (switch off): would 69100=0, fixed 69101=0, errors 69102=0",
+            "ts3fixes: lasttip result (switch on): would 69100=1, fixed 69101=1, errors 69102=0",
+            "lasttip result (switch off): would 69100=1, fixed 69101=0, errors 69102=0"
+          ]
+        },
+        "^ts3fixes: lasttip result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lasttip result (switch on): would 69100=1, fixed 69101=1, errors 69102=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lasttip result (switch on): would 69100=1, fixed 69101=0, errors 69102=0",
+            "ts3fixes: lasttip result (switch off): would 69100=1, fixed 69101=0, errors 69102=0",
+            "lasttip result (switch on): would 69100=1, fixed 69101=1, errors 69102=0"
+          ]
+        },
+        "^ts3fixes: lasttip result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lasttip result (switch on): would 69100=1, fixed 69101=1, errors 69102=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lasttip result (switch on): would 69100=1, fixed 69101=1, errors 69102=0",
+            "ts3fixes: lasttip result (switch off): would 69100=1, fixed 69101=0, errors 69102=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

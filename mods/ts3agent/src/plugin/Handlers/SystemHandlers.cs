@@ -135,6 +135,7 @@ namespace Ts3Agent
             RegisterForceSkillReturn(); // ForceSkillReturnHandlers.cs, repros skillreturn-force (docs/10102)
             RegisterForceCalledOff(); // ForceCalledOffHandlers.cs, repros babymachineleft-force, mealguestleft-force (docs/12285)
             RegisterForceRummageAgain(); // ForceRummageAgainHandlers.cs, repros recyclerummagereset-force, futurerummagecancel-force, homeworkhelpwait-force, playlistkeep-force, nanitejarleak-force (docs/12286)
+            RegisterForceHobbyMusic(); // ForceHobbyMusicHandlers.cs, repros lasttip-force, harpcolorkeep-force, jamstereofree-force, violinsoundstop-force, readsleepgain-force, sheetrelearn-force (docs/8204)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

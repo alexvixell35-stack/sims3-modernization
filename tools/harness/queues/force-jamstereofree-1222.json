@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro jamstereofree-force (2026-12-22): jamstereofree off then on (runtime switch, default on): leaves the count of a player who was reset and asks EA's AutoTurnOnOffEnabled; off = BROKEN (would 69106), on = FIXED (fixed 69107). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-jamstereofree",
+      "note": "[est 8 min] jamstereofree off then on (runtime switch, default on): leaves the count of a player who was reset and asks EA's AutoTurnOnOffEnabled; off = BROKEN (would 69106), on = FIXED (fixed 69107).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "jamstereofree-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kJamstereofree(, |$)": 1,
+        "^ts3fixes: jamstereofree result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: jamstereofree result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: jamstereofree result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kJamstereofree(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kJamstereofree, kZzz",
+            "ts3fixes: settings on: kJamstereofree"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kJamstereofreeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: jamstereofree result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jamstereofree result (switch off): would 69106=1, fixed 69107=0, errors 69108=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jamstereofree result (switch off): would 69106=0, fixed 69107=0, errors 69108=0",
+            "ts3fixes: jamstereofree result (switch on): would 69106=1, fixed 69107=1, errors 69108=0",
+            "jamstereofree result (switch off): would 69106=1, fixed 69107=0, errors 69108=0"
+          ]
+        },
+        "^ts3fixes: jamstereofree result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jamstereofree result (switch on): would 69106=1, fixed 69107=1, errors 69108=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jamstereofree result (switch on): would 69106=1, fixed 69107=0, errors 69108=0",
+            "ts3fixes: jamstereofree result (switch off): would 69106=1, fixed 69107=0, errors 69108=0",
+            "jamstereofree result (switch on): would 69106=1, fixed 69107=1, errors 69108=0"
+          ]
+        },
+        "^ts3fixes: jamstereofree result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jamstereofree result (switch on): would 69106=1, fixed 69107=1, errors 69108=2"
+          ],
+          "noMatch": [
+            "ts3fixes: jamstereofree result (switch on): would 69106=1, fixed 69107=1, errors 69108=0",
+            "ts3fixes: jamstereofree result (switch off): would 69106=1, fixed 69107=0, errors 69108=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

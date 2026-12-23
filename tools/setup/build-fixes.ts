@@ -403,6 +403,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFuturerummagecancel value="False" />
     <kPlaylistkeep value="True" />
     <kNanitejarleak value="True" />
+    <kLasttip value="True" />
+    <kHarpcolorkeep value="True" />
+    <kJamstereofree value="True" />
+    <kViolinsoundstop value="True" />
+    <kReadsleepgain value="True" />
+    <kSheetrelearn value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

@@ -730,3 +730,9 @@ futurerummagecancel_force,ForceRummageAgainHandlers,Live,the active Sim runs EA'
 homeworkhelpwait_force,ForceRummageAgainHandlers,Live,a pupil NPC gets the order for homework help twice and the waiting one is cancelled (docs/12286 repro),stress,,handler,none
 playlistkeep_force,ForceRummageAgainHandlers,Live,two NPCs run EA's order to play one piano and the walk of the second is cancelled (docs/12286 repro),stress,,handler,none
 nanitejarleak_force,ForceRummageAgainHandlers,Live,an NPC runs EA's order to clean a future trash pile with nanites (docs/12286 repro),stress,,handler,none
+lasttip_force,ForceHobbyMusicHandlers,Live,"none (forced repro, test set-up): an adult NPC plays the guitar for tips and is broken off while another one watches",stress,,handler,none
+harpcolorkeep_force,ForceHobbyMusicHandlers,Live,"none (forced repro, test set-up): a laser harp with two picked colours; runs its start-up code as at a load",stress,,handler,none
+jamstereofree_force,ForceHobbyMusicHandlers,Live,"none (forced repro, test set-up): a community stereo with the state a player who was reset leaves behind",stress,,handler,none
+violinsoundstop_force,ForceHobbyMusicHandlers,Live,"none (forced repro, test set-up): a violin with a running sound; cleans up an order that only waited and then the one that plays",stress,,handler,none
+readsleepgain_force,ForceHobbyMusicHandlers,Live,"none (forced repro, test set-up): cleans up a reading to sleep that has begun while the listener's skill gain runs",stress,,handler,none
+sheetrelearn_force,ForceHobbyMusicHandlers,Live,"none (forced repro, test set-up): a song sheet that was read to its end without the song being taught",stress,,handler,none

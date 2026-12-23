@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro sheetrelearn-force (2026-12-22): sheetrelearn off then on (runtime switch, default on): marks the sheet of an unknown song as finished and asks EA's HasSimFinishedBook; off = BROKEN (would 69115), on = FIXED (fixed 69116). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-sheetrelearn",
+      "note": "[est 8 min] sheetrelearn off then on (runtime switch, default on): marks the sheet of an unknown song as finished and asks EA's HasSimFinishedBook; off = BROKEN (would 69115), on = FIXED (fixed 69116).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "sheetrelearn-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSheetrelearn(, |$)": 1,
+        "^ts3fixes: sheetrelearn result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: sheetrelearn result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: sheetrelearn result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSheetrelearn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSheetrelearn, kZzz",
+            "ts3fixes: settings on: kSheetrelearn"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSheetrelearnX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: sheetrelearn result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sheetrelearn result (switch off): would 69115=1, fixed 69116=0, errors 69117=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sheetrelearn result (switch off): would 69115=0, fixed 69116=0, errors 69117=0",
+            "ts3fixes: sheetrelearn result (switch on): would 69115=1, fixed 69116=1, errors 69117=0",
+            "sheetrelearn result (switch off): would 69115=1, fixed 69116=0, errors 69117=0"
+          ]
+        },
+        "^ts3fixes: sheetrelearn result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sheetrelearn result (switch on): would 69115=1, fixed 69116=1, errors 69117=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sheetrelearn result (switch on): would 69115=1, fixed 69116=0, errors 69117=0",
+            "ts3fixes: sheetrelearn result (switch off): would 69115=1, fixed 69116=0, errors 69117=0",
+            "sheetrelearn result (switch on): would 69115=1, fixed 69116=1, errors 69117=0"
+          ]
+        },
+        "^ts3fixes: sheetrelearn result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sheetrelearn result (switch on): would 69115=1, fixed 69116=1, errors 69117=2"
+          ],
+          "noMatch": [
+            "ts3fixes: sheetrelearn result (switch on): would 69115=1, fixed 69116=1, errors 69117=0",
+            "ts3fixes: sheetrelearn result (switch off): would 69115=1, fixed 69116=0, errors 69117=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

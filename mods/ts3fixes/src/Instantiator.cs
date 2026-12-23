@@ -382,6 +382,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kGroupfollowback = true;  // ON by default (better car logic); groupfollowback (docs/9300): a rider who loses the trip on the way is told to come after the group
         [Tunable] public static bool kSkillreturn = true;  // ON by default (less clicking); skillreturn (docs/10102): skill work the player ordered goes on after the Sim has looked after a need or was interrupted, as long as nothing else is queued
         [Tunable] public static bool kBaitremember = true;  // ON by default (EA bug fix); baitremember (docs/10102): a Sim who runs out of bait remembers it, so "Fish" uses it again once there is new bait
+        [Tunable] public static bool kLasttip = true;  // ON by default (EA bug fix); lasttip (docs/8204): a watcher who has decided to tip does it when the performance ends
+        [Tunable] public static bool kHarpcolorkeep = true;  // ON by default (EA bug fix); harpcolorkeep (docs/8204): the laser harp keeps the colours its owner picked
+        [Tunable] public static bool kJamstereofree = true;  // ON by default (EA bug fix); jamstereofree (docs/8204): community stereos play again when the player who silenced them was reset
+        [Tunable] public static bool kViolinsoundstop = true;  // ON by default (EA bug fix); violinsoundstop (docs/8204): the Store violin falls silent when its player is cut off
+        [Tunable] public static bool kReadsleepgain = true;  // ON by default (EA bug fix); readsleepgain (docs/8204): a child stops learning when the reading at the bed is cut off
+        [Tunable] public static bool kSheetrelearn = true;  // ON by default (EA bug fix); sheetrelearn (docs/8204): a song whose lesson was cut off at the very end can be learned from its sheet
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
