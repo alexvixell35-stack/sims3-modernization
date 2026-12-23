@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro woohoobathboth-force (2026-12-23): woohoobathboth off then on (runtime switch, default on): one of them has WooHoo with the other in an all-in-one bathroom placed for the test; off = BROKEN (would 115190), on = FIXED (fixed 115191). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-woohoobathboth",
+      "note": "[est 12 min] woohoobathboth off then on (runtime switch, default on): one of them has WooHoo with the other in an all-in-one bathroom placed for the test; off = BROKEN (would 115190), on = FIXED (fixed 115191).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "woohoobathboth-force"
+      },
+      "timeoutMin": 28,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWoohoobathboth(, |$)": 1,
+        "^ts3fixes: woohoobathboth result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: woohoobathboth result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: woohoobathboth result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWoohoobathboth(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWoohoobathboth, kZzz",
+            "ts3fixes: settings on: kWoohoobathboth"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWoohoobathbothX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: woohoobathboth result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: woohoobathboth result (switch off): would 115190=1, fixed 115191=0, errors 115192=0"
+          ],
+          "noMatch": [
+            "ts3fixes: woohoobathboth result (switch off): would 115190=0, fixed 115191=0, errors 115192=0",
+            "ts3fixes: woohoobathboth result (switch on): would 115190=1, fixed 115191=1, errors 115192=0",
+            "woohoobathboth result (switch off): would 115190=1, fixed 115191=0, errors 115192=0"
+          ]
+        },
+        "^ts3fixes: woohoobathboth result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: woohoobathboth result (switch on): would 115190=1, fixed 115191=1, errors 115192=0"
+          ],
+          "noMatch": [
+            "ts3fixes: woohoobathboth result (switch on): would 115190=1, fixed 115191=0, errors 115192=0",
+            "ts3fixes: woohoobathboth result (switch off): would 115190=1, fixed 115191=0, errors 115192=0",
+            "woohoobathboth result (switch on): would 115190=1, fixed 115191=1, errors 115192=0"
+          ]
+        },
+        "^ts3fixes: woohoobathboth result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: woohoobathboth result (switch on): would 115190=1, fixed 115191=1, errors 115192=2"
+          ],
+          "noMatch": [
+            "ts3fixes: woohoobathboth result (switch on): would 115190=1, fixed 115191=1, errors 115192=0",
+            "ts3fixes: woohoobathboth result (switch off): would 115190=1, fixed 115191=0, errors 115192=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -92,6 +92,7 @@ namespace Ts3Agent
             RegisterForceComplaints4(); // ForceComplaints4Handlers.cs, repros roachunreachable-force, snackpaid-force, famekeep-force (docs/12244)
             RegisterForceTraitCancel(); // ForceTraitCancelHandlers.cs, repros traitcancel-force, fundraiserhost-force (docs/12246)
             RegisterForceTripGrow(); // ForceTripGrowHandlers.cs, repros tripgrowwish-force, tripgrowpreg-force, tripgrowbed-force (docs/12248)
+            RegisterForceSharedCredit(); // ForceSharedCreditHandlers.cs, repros woohoobathboth-force, photoboothboth-force, fireworkcancel-force, routinegnome-force, boothrefund-force (docs/12250)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

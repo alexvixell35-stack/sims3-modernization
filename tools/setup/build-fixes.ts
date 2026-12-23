@@ -237,6 +237,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTripgrowwish value="True" />
     <kTripgrowpreg value="True" />
     <kTripgrowbed value="True" />
+    <kWoohoobathboth value="True" />
+    <kPhotoboothboth value="True" />
+    <kFireworkcancel value="True" />
+    <kRoutinegnome value="True" />
+    <kBoothrefund value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

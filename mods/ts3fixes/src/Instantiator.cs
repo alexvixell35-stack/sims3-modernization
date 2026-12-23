@@ -11,6 +11,11 @@ namespace Ts3Fixes
     {
         [Tunable] public static bool kStayfamily = true;  // ON by default (EA bug fix); stayfamily (docs/12240): who may stay the night stays when the visit of a relative ends by the hour or by distress
         [Tunable] public static bool kRudeasleep = true;  // ON by default (EA bug fix); rudeasleep (docs/12240): a host who sleeps is not sent to a guest who misbehaves
+        [Tunable] public static bool kWoohoobathboth = true;  // ON by default (EA bug fix); woohoobathboth (docs/12250): WooHoo in the all-in-one bathroom counts for the partner too
+        [Tunable] public static bool kPhotoboothboth = true;  // ON by default (EA bug fix); photoboothboth (docs/12250): a photo for two and Try for Baby in the photo booth count for the partner too
+        [Tunable] public static bool kFireworkcancel = true;  // ON by default (EA bug fix); fireworkcancel (docs/12250): a firework show whose order is cancelled is not booked and not paid
+        [Tunable] public static bool kRoutinegnome = true;  // ON by default (EA bug fix); routinegnome (docs/12250): the Egyptian gnome from the routine machine is really made
+        [Tunable] public static bool kBoothrefund = true;  // ON by default (EA bug fix); boothrefund (docs/12250): the fee comes back when the partner does not join in (photo booth, love tester)
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

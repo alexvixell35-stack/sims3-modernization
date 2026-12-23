@@ -15657,6 +15657,26 @@
       "what": "repairs of our own released fixes: paparazzicooldown, route memories, servicefadewalk and the Reaper",
       "at": "2026-12-23T16:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12250",
+      "kind": "doc",
+      "from": 12250,
+      "to": 12250,
+      "by": "sharedcredit-build-1223",
+      "what": "woohoobathboth, photoboothboth, fireworkcancel, routinegnome, boothrefund",
+      "at": "2026-12-23T10:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-115190",
+      "kind": "fixes",
+      "from": 115190,
+      "to": 115219,
+      "by": "sharedcredit-build-1223",
+      "what": "woohoobathboth 115190-115192, photoboothboth 115193-115195, fireworkcancel 115196-115198, routinegnome 115199-115201, boothrefund 115202-115204, the rest spare",
+      "at": "2026-12-23T10:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

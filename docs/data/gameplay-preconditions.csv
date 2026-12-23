@@ -432,3 +432,8 @@ worktripmeasure_force,ForceWorkTripMeasureHandlers,Live,"none: a Sim's EA trip h
 binsplitpockets_force,ForceEditTownMovesHandlers,Live,none: a made family is stored in the clipboard and split with EA's window model (docs/11600 repro),stress,,handler,none
 mergeproperties_force,ForceEditTownMovesHandlers,Live,none: a made family with properties is merged into a household with EA's window model (docs/11600 repro),stress,,handler,none
 mergeguard_force,ForceEditTownMovesHandlers,Live,none: an Edit Town move is made to fail in the middle (docs/11600 repro),stress,,handler,none
+woohoobathboth_force,ForceSharedCreditHandlers,Live,none: two NPCs are placed at a bathroom and given the WooHoo order (docs/12250 repro),stress,,handler,none
+photoboothboth_force,ForceSharedCreditHandlers,Live,none: two NPCs are placed at a photo booth and given its orders (docs/12250 repro),stress,,handler,none
+fireworkcancel_force,ForceSharedCreditHandlers,Live,none: EA's firework order is started at city hall and cancelled (docs/12250 repro),stress,,handler,none
+routinegnome_force,ForceSharedCreditHandlers,Live,none: EA's gnome choice of the routine machine is called (docs/12250 repro),stress,,handler,none
+boothrefund_force,ForceSharedCreditHandlers,Live,none: a love tester order is started and its partner drops out (docs/12250 repro),stress,,handler,none
