@@ -26,42 +26,42 @@ namespace Ts3Agent
     {
         static void RegisterForceSocialTestPure()
         {
-            Dispatcher.Register("socialtestpure_force", delegate (Args a) { return StfRun(a, 0); });
-            Dispatcher.Register("mermaidtestfirst_force", delegate (Args a) { return StfRun(a, 1); });
+            Dispatcher.Register("socialtestpure_force", delegate (Args a) { return StfqRun(a, 0); });
+            Dispatcher.Register("mermaidtestfirst_force", delegate (Args a) { return StfqRun(a, 1); });
         }
 
-        static readonly string[] kStfSwitch = { "socialtestpure", "mermaidtestfirst" };
-        static readonly int[] kStfWould = { 59080, 59083 };
-        const BindingFlags kStfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sStfBase;
-        static bool sStfSet;
-        static Sim sStfA, sStfB;
-        static bool sStfBug;
-        static string sStfWhat;
+        static readonly string[] kStfqSwitch = { "socialtestpure", "mermaidtestfirst" };
+        static readonly int[] kStfqWould = { 59080, 59083 };
+        const BindingFlags kStfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sStfqBase;
+        static bool sStfqSet;
+        static Sim sStfqA, sStfqB;
+        static bool sStfqBug;
+        static string sStfqWhat;
 
-        static bool StfFits(Sim s)
+        static bool StfqFits(Sim s)
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.SimDescription.IsValidDescription
                 && s.OccultManager.CurrentOccultTypes == OccultTypes.None && s.LotCurrent != null && !s.LotCurrent.IsWorldLot;
         }
 
-        static object StfRun(Args a, int part)
+        static object StfqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kStfSwitch[part], op = a.Str("op", "read");
+            string sw = kStfqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { StfUndo(); sStfSet = true; StfSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sStfSet; StfUndo(); return r; }
-            if (!sStfSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { StfqUndo(); sStfqSet = true; StfqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sStfqSet; StfqUndo(); return r; }
+            if (!sStfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 59085) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sStfBase = (int[])c.Clone(); StfTrigger(part, r); return r; }
+            if (op == "trigger") { sStfqBase = (int[])c.Clone(); StfqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sStfBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kStfWould[part];
-            int would = c[ws] - sStfBase[ws], fixd = c[ws + 1] - sStfBase[ws + 1], err = c[ws + 2] - sStfBase[ws + 2];
+            if (sStfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kStfqWould[part];
+            int would = c[ws] - sStfqBase[ws], fixd = c[ws + 1] - sStfqBase[ws + 1], err = c[ws + 2] - sStfqBase[ws + 2];
             bool bug;
-            string detail = StfRead(part, out bug);
+            string detail = StfqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -69,55 +69,55 @@ namespace Ts3Agent
             return r;
         }
 
-        static void StfSetup(int part, Dictionary<string, object> r)
+        static void StfqSetup(int part, Dictionary<string, object> r)
         {
             foreach (Sim a in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (!StfFits(a)) continue;
+                if (!StfqFits(a)) continue;
                 foreach (Sim b in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    if (b != a && StfFits(b) && Relationship.Get(a, b, false) == null) { sStfA = a; sStfB = b; break; }
-                if (sStfB != null) break;
+                    if (b != a && StfqFits(b) && Relationship.Get(a, b, false) == null) { sStfqA = a; sStfqB = b; break; }
+                if (sStfqB != null) break;
             }
-            if (sStfB == null) throw new McpException("no two NPC adults on lots who do not know each other");
-            r["sim"] = sStfA.FullName; r["other"] = sStfB.FullName;
+            if (sStfqB == null) throw new McpException("no two NPC adults on lots who do not know each other");
+            r["sim"] = sStfqA.FullName; r["other"] = sStfqB.FullName;
         }
 
-        static void StfTrigger(int part, Dictionary<string, object> r)
+        static void StfqTrigger(int part, Dictionary<string, object> r)
         {
             GreyedOutTooltipCallback cb = null;
             if (part == 0)
             {
-                bool fine = SocialTest.SimsAreNotEnemies(sStfA, sStfB, null, false, ref cb);
-                sStfBug = Relationship.Get(sStfA, sStfB, false) != null;
-                sStfWhat = "strangers not enemies " + fine + ", know each other after the test " + sStfBug;
+                bool fine = SocialTest.SimsAreNotEnemies(sStfqA, sStfqB, null, false, ref cb);
+                sStfqBug = Relationship.Get(sStfqA, sStfqB, false) != null;
+                sStfqWhat = "strangers not enemies " + fine + ", know each other after the test " + sStfqBug;
                 return;
             }
-            int before = sStfBase[59084];
+            int before = sStfqBase[59084];
             bool any = false;
             StopWatch w = StopWatch.Create(StopWatch.TickStyles.Microseconds);
             w.Start();
-            for (int i = 0; i < 200; i++) any |= SocialTest.MermaidLandBeAskedAboutSecretSocialProcTest(sStfA, sStfB, null, true, ref cb);
+            for (int i = 0; i < 200; i++) any |= SocialTest.MermaidLandBeAskedAboutSecretSocialProcTest(sStfqA, sStfqB, null, true, ref cb);
             int us = (int)w.GetElapsedTime();
             w.Stop(); w.Dispose();
-            sStfBug = (AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[])[59084] == before;
-            sStfWhat = "200 mermaid tests for two humans: answer " + any + ", " + us + " us, world searched " + sStfBug;
+            sStfqBug = (AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[])[59084] == before;
+            sStfqWhat = "200 mermaid tests for two humans: answer " + any + ", " + us + " us, world searched " + sStfqBug;
         }
 
-        static string StfRead(int part, out bool bug)
+        static string StfqRead(int part, out bool bug)
         {
-            bug = sStfBug;
-            return sStfWhat;
+            bug = sStfqBug;
+            return sStfqWhat;
         }
 
-        static void StfUndo()
+        static void StfqUndo()
         {
-            if (sStfA != null && sStfB != null && !sStfA.HasBeenDestroyed && !sStfB.HasBeenDestroyed)
+            if (sStfqA != null && sStfqB != null && !sStfqA.HasBeenDestroyed && !sStfqB.HasBeenDestroyed)
             {
-                Relationship made = Relationship.Get(sStfA, sStfB, false);
+                Relationship made = Relationship.Get(sStfqA, sStfqB, false);
                 if (made != null) Relationship.RemoveRelationship(made);
             }
-            sStfA = null; sStfB = null; sStfBug = false; sStfWhat = null;
-            sStfSet = false; sStfBase = null;
+            sStfqA = null; sStfqB = null; sStfqBug = false; sStfqWhat = null;
+            sStfqSet = false; sStfqBase = null;
         }
     }
 }
