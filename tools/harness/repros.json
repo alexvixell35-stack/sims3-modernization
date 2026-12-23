@@ -303068,5 +303068,617 @@
         ]
       }
     }
+  },
+  {
+    "id": "finalsdaysunday-force",
+    "bug": "EA takes the days from today to Friday and adds a week up to day 7 of the term. A term starts on a Monday, so day 7 is a Sunday; Sunday counts as the first day of the calendar week, so the week is added once too often (docs/12192)",
+    "fix": "ts3fixes SmallSchool.cs: finalsdaysunday (default on, EA bug fix), docs/12192",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The first Sunday of every two-week term. The tooltip goes 11, 10, 9, 8, 7, 6, 12, 4. The exam and the end of the term are not affected. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112950 up). on: 'verdict: FIXED' (fixed 112951 up). errors 112952 = 0.",
+    "switches": [
+      "finalsdaysunday"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "finalsdaysunday": false
+        },
+        "mustMatch": "\"finalsdaysunday\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "finalsdaysunday_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing but the type of the trip record"
+      },
+      {
+        "cmd": "finalsdaysunday_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own number is read for the Saturday, Sunday and Monday in the middle of a two-week term, with the clock and a trip record set for that one call"
+      },
+      {
+        "cmd": "finalsdaysunday_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FinalsdaysundayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "finalsdaysunday_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "finalsdaysunday": true
+        },
+        "mustMatch": "\"finalsdaysunday\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "finalsdaysunday_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing but the type of the trip record"
+      },
+      {
+        "cmd": "finalsdaysunday_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own number is read for the Saturday, Sunday and Monday in the middle of a two-week term, with the clock and a trip record set for that one call"
+      },
+      {
+        "cmd": "finalsdaysunday_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FinalsdaysundayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "finalsdaysunday_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "finalsdaysunday": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "finalsdaysunday": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "finalsdaysunday_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"finalsdaysunday force (switch off): days until finals in a two-week term: Saturday 6, Sunday 12, Monday 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"finalsdaysunday force (switch on): days until finals in a two-week term: Saturday 6, Sunday 12, Monday 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"finalsdaysunday force (switch off): days until finals in a two-week term: Saturday 6, Sunday 12, Monday 4; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"finalsdaysunday force (switch on): days until finals in a two-week term: Saturday 6, Sunday 12, Monday 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"finalsdaysunday force (switch off): days until finals in a two-week term: Saturday 6, Sunday 12, Monday 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"finalsdaysunday force (switch on): days until finals in a two-week term: Saturday 6, Sunday 12, Monday 4; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"finalsdaysunday\":false": {
+        "match": [
+          "{\"finalsdaysunday\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"finalsdaysunday\":true}"
+        ]
+      },
+      "\"finalsdaysunday\":true": {
+        "match": [
+          "{\"finalsdaysunday\":true}"
+        ],
+        "noMatch": [
+          "{\"finalsdaysunday\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "finalsdaysunday result (switch off): would 112950=1, fixed 112951=0, errors 112952=0"
+        ],
+        "noMatch": [
+          "finalsdaysunday result (switch on): would 112950=1, fixed 112951=1, errors 112952=0",
+          "finalsdaysunday result (switch off): would 112950=0, fixed 112951=0, errors 112952=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "finalsdaysunday result (switch on): would 112950=1, fixed 112951=1, errors 112952=0"
+        ],
+        "noMatch": [
+          "finalsdaysunday result (switch off): would 112950=1, fixed 112951=0, errors 112952=0",
+          "finalsdaysunday result (switch on): would 112950=1, fixed 112951=1, errors 112952=2",
+          "finalsdaysunday result (switch on): would 112950=1, fixed 112951=0, errors 112952=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fieldtripempty-force",
+    "bug": "at the start of a trip EA takes every child who is not at school off the list, and makes the trip without asking whether anybody is left (docs/12192)",
+    "fix": "ts3fixes SmallSchool.cs: fieldtripempty (default on, EA bug fix), docs/12192",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A field trip was allowed and all children concerned stay away from school that day. A random adult in town loses his orders and is sent to the school, up to four other pupils are taken out of class, and the bus is ordered, for a trip nobody of the household is on. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112953 up). on: 'verdict: FIXED' (fixed 112954 up). errors 112955 = 0.",
+    "switches": [
+      "fieldtripempty"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fieldtripempty": false
+        },
+        "mustMatch": "\"fieldtripempty\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fieldtripempty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a child who is not at school, and a place for a trip"
+      },
+      {
+        "cmd": "fieldtripempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the trip is planned for this child only and EA's own start of the trip runs"
+      },
+      {
+        "cmd": "fieldtripempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FieldtripemptyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fieldtripempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fieldtripempty": true
+        },
+        "mustMatch": "\"fieldtripempty\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fieldtripempty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a child who is not at school, and a place for a trip"
+      },
+      {
+        "cmd": "fieldtripempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the trip is planned for this child only and EA's own start of the trip runs"
+      },
+      {
+        "cmd": "fieldtripempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FieldtripemptyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fieldtripempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fieldtripempty": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fieldtripempty": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fieldtripempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fieldtripempty force (switch off): the only child with permission is not at school: a trip was made True, an adult is on it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fieldtripempty force (switch on): the only child with permission is not at school: a trip was made True, an adult is on it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fieldtripempty force (switch off): the only child with permission is not at school: a trip was made True, an adult is on it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fieldtripempty force (switch on): the only child with permission is not at school: a trip was made True, an adult is on it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fieldtripempty force (switch off): the only child with permission is not at school: a trip was made True, an adult is on it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fieldtripempty force (switch on): the only child with permission is not at school: a trip was made True, an adult is on it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fieldtripempty\":false": {
+        "match": [
+          "{\"fieldtripempty\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fieldtripempty\":true}"
+        ]
+      },
+      "\"fieldtripempty\":true": {
+        "match": [
+          "{\"fieldtripempty\":true}"
+        ],
+        "noMatch": [
+          "{\"fieldtripempty\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fieldtripempty result (switch off): would 112953=1, fixed 112954=0, errors 112955=0"
+        ],
+        "noMatch": [
+          "fieldtripempty result (switch on): would 112953=1, fixed 112954=1, errors 112955=0",
+          "fieldtripempty result (switch off): would 112953=0, fixed 112954=0, errors 112955=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fieldtripempty result (switch on): would 112953=1, fixed 112954=1, errors 112955=0"
+        ],
+        "noMatch": [
+          "fieldtripempty result (switch off): would 112953=1, fixed 112954=0, errors 112955=0",
+          "fieldtripempty result (switch on): would 112953=1, fixed 112954=1, errors 112955=2",
+          "fieldtripempty result (switch on): would 112953=1, fixed 112954=0, errors 112955=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "phonewitness-force",
+    "bug": "after a call EA asks only whether anybody of the household is on the same lot. A baby, a sleeping Sim and a Sim three floors up count, and out in the streets, which are one single lot, a Sim at the other end of town counts too (docs/12192)",
+    "fix": "ts3fixes SmallSchool.cs: phonewitness (default on, EA bug fix), docs/12192",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Calls between lovers in a full house, also at night when all sleep. The romance becomes more visible, and with it the accusations and the reputation. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112956 up). on: 'verdict: FIXED' (fixed 112957 up). errors 112958 = 0.",
+    "switches": [
+      "phonewitness"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phonewitness": false
+        },
+        "mustMatch": "\"phonewitness\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "phonewitness_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: somebody at home whose house mates sleep or are in another room, and a second Sim who is alone"
+      },
+      {
+        "cmd": "phonewitness_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own update after a phone call runs for a romance that exists for this call only"
+      },
+      {
+        "cmd": "phonewitness_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhonewitnessCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "phonewitness_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phonewitness": true
+        },
+        "mustMatch": "\"phonewitness\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "phonewitness_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: somebody at home whose house mates sleep or are in another room, and a second Sim who is alone"
+      },
+      {
+        "cmd": "phonewitness_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own update after a phone call runs for a romance that exists for this call only"
+      },
+      {
+        "cmd": "phonewitness_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhonewitnessCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "phonewitness_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phonewitness": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "phonewitness": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "phonewitness_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"phonewitness force (switch off): a call to a lover from home, the others there sleep or are in another room: romance more visible True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"phonewitness force (switch on): a call to a lover from home, the others there sleep or are in another room: romance more visible True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"phonewitness force (switch off): a call to a lover from home, the others there sleep or are in another room: romance more visible True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"phonewitness force (switch on): a call to a lover from home, the others there sleep or are in another room: romance more visible True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"phonewitness force (switch off): a call to a lover from home, the others there sleep or are in another room: romance more visible True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"phonewitness force (switch on): a call to a lover from home, the others there sleep or are in another room: romance more visible True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"phonewitness\":false": {
+        "match": [
+          "{\"phonewitness\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"phonewitness\":true}"
+        ]
+      },
+      "\"phonewitness\":true": {
+        "match": [
+          "{\"phonewitness\":true}"
+        ],
+        "noMatch": [
+          "{\"phonewitness\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "phonewitness result (switch off): would 112956=1, fixed 112957=0, errors 112958=0"
+        ],
+        "noMatch": [
+          "phonewitness result (switch on): would 112956=1, fixed 112957=1, errors 112958=0",
+          "phonewitness result (switch off): would 112956=0, fixed 112957=0, errors 112958=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "phonewitness result (switch on): would 112956=1, fixed 112957=1, errors 112958=0"
+        ],
+        "noMatch": [
+          "phonewitness result (switch off): would 112956=1, fixed 112957=0, errors 112958=0",
+          "phonewitness result (switch on): would 112956=1, fixed 112957=1, errors 112958=2",
+          "phonewitness result (switch on): would 112956=1, fixed 112957=0, errors 112958=0"
+        ]
+      }
+    }
   }
 ]

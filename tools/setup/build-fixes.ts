@@ -144,6 +144,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStuffback value="True" />
     <kStolenputback value="False" />
     <kPuddlestep value="True" />
+    <kFinalsdaysunday value="True" />
+    <kFieldtripempty value="True" />
+    <kPhonewitness value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

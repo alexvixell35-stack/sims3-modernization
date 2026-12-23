@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro phonewitness-force (2026-12-22): phonewitness off then on (runtime switch, default on): EA's own update after a phone call runs for a romance that exists for this call only; off = BROKEN (would 112956), on = FIXED (fixed 112957). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-phonewitness",
+      "note": "[est 8 min] phonewitness off then on (runtime switch, default on): EA's own update after a phone call runs for a romance that exists for this call only; off = BROKEN (would 112956), on = FIXED (fixed 112957).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "phonewitness-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPhonewitness(, |$)": 1,
+        "^ts3fixes: phonewitness result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: phonewitness result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: phonewitness result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPhonewitness(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPhonewitness, kZzz",
+            "ts3fixes: settings on: kPhonewitness"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPhonewitnessX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: phonewitness result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: phonewitness result (switch off): would 112956=1, fixed 112957=0, errors 112958=0"
+          ],
+          "noMatch": [
+            "ts3fixes: phonewitness result (switch off): would 112956=0, fixed 112957=0, errors 112958=0",
+            "ts3fixes: phonewitness result (switch on): would 112956=1, fixed 112957=1, errors 112958=0",
+            "phonewitness result (switch off): would 112956=1, fixed 112957=0, errors 112958=0"
+          ]
+        },
+        "^ts3fixes: phonewitness result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: phonewitness result (switch on): would 112956=1, fixed 112957=1, errors 112958=0"
+          ],
+          "noMatch": [
+            "ts3fixes: phonewitness result (switch on): would 112956=1, fixed 112957=0, errors 112958=0",
+            "ts3fixes: phonewitness result (switch off): would 112956=1, fixed 112957=0, errors 112958=0",
+            "phonewitness result (switch on): would 112956=1, fixed 112957=1, errors 112958=0"
+          ]
+        },
+        "^ts3fixes: phonewitness result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: phonewitness result (switch on): would 112956=1, fixed 112957=1, errors 112958=2"
+          ],
+          "noMatch": [
+            "ts3fixes: phonewitness result (switch on): would 112956=1, fixed 112957=1, errors 112958=0",
+            "ts3fixes: phonewitness result (switch off): would 112956=1, fixed 112957=0, errors 112958=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

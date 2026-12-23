@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro finalsdaysunday-force (2026-12-22): finalsdaysunday off then on (runtime switch, default on): EA's own number is read for the Saturday, Sunday and Monday in the middle of a two-week term, with the clock and a trip record set for that one call; off = BROKEN (would 112950), on = FIXED (fixed 112951). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-finalsdaysunday",
+      "note": "[est 8 min] finalsdaysunday off then on (runtime switch, default on): EA's own number is read for the Saturday, Sunday and Monday in the middle of a two-week term, with the clock and a trip record set for that one call; off = BROKEN (would 112950), on = FIXED (fixed 112951).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "finalsdaysunday-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFinalsdaysunday(, |$)": 1,
+        "^ts3fixes: finalsdaysunday result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: finalsdaysunday result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: finalsdaysunday result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFinalsdaysunday(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFinalsdaysunday, kZzz",
+            "ts3fixes: settings on: kFinalsdaysunday"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFinalsdaysundayX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: finalsdaysunday result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: finalsdaysunday result (switch off): would 112950=1, fixed 112951=0, errors 112952=0"
+          ],
+          "noMatch": [
+            "ts3fixes: finalsdaysunday result (switch off): would 112950=0, fixed 112951=0, errors 112952=0",
+            "ts3fixes: finalsdaysunday result (switch on): would 112950=1, fixed 112951=1, errors 112952=0",
+            "finalsdaysunday result (switch off): would 112950=1, fixed 112951=0, errors 112952=0"
+          ]
+        },
+        "^ts3fixes: finalsdaysunday result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: finalsdaysunday result (switch on): would 112950=1, fixed 112951=1, errors 112952=0"
+          ],
+          "noMatch": [
+            "ts3fixes: finalsdaysunday result (switch on): would 112950=1, fixed 112951=0, errors 112952=0",
+            "ts3fixes: finalsdaysunday result (switch off): would 112950=1, fixed 112951=0, errors 112952=0",
+            "finalsdaysunday result (switch on): would 112950=1, fixed 112951=1, errors 112952=0"
+          ]
+        },
+        "^ts3fixes: finalsdaysunday result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: finalsdaysunday result (switch on): would 112950=1, fixed 112951=1, errors 112952=2"
+          ],
+          "noMatch": [
+            "ts3fixes: finalsdaysunday result (switch on): would 112950=1, fixed 112951=1, errors 112952=0",
+            "ts3fixes: finalsdaysunday result (switch off): would 112950=1, fixed 112951=0, errors 112952=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

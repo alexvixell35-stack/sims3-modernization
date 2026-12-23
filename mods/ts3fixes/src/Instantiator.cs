@@ -127,6 +127,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kStuffback = true;  // ON by default (EA bug fix); stuffback (docs/12190): "Stuff Taken" goes when everything the burglar took is back
         [Tunable] public static bool kStolenputback = false;  // off by default; stolenputback (docs/12190): returned goods stand where they stood, when the place is still free
         [Tunable] public static bool kPuddlestep = true;  // ON by default (EA bug fix); puddlestep (docs/12190): a leak on a blocked tile tries each tile beside it from the right place
+        [Tunable] public static bool kFinalsdaysunday = true;  // ON by default (EA bug fix); finalsdaysunday (docs/12192): the days until finals on the first Sunday of a two-week term are 5, not 12
+        [Tunable] public static bool kFieldtripempty = true;  // ON by default (EA bug fix); fieldtripempty (docs/12192): no field trip is started when no child of the household comes along
+        [Tunable] public static bool kPhonewitness = true;  // ON by default (EA bug fix); phonewitness (docs/12192): a call to a lover is overheard only by somebody awake, old enough and near, at home
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

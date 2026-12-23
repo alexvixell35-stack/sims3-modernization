@@ -751,6 +751,7 @@ namespace Ts3Fixes
             ApplyHomeRepairs();        // HomeRepairs.cs (docs/12191): electricianshock, bonerepair, troughleak, botrepaironce, handyself; hooks only when on at load
             ApplyLastSimUrns();        // LastSimUrns.cs (docs/12221): lasturnkeep, swurnkeep, lastsimhomelot, swabsentkids, swkin; hooks only when on at load
             ApplyHomeEmergency();      // HomeEmergency.cs (docs/12190): partybreak, malepregsafe, stuffback, stolenputback, puddlestep; hooks only when on at load
+            ApplySmallSchool();        // SmallSchool.cs (docs/12192): finalsdaysunday, fieldtripempty, phonewitness; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2141,6 +2142,7 @@ namespace Ts3Fixes
         // [112900-112914] electricianshock / bonerepair / troughleak / botrepaironce / handyself (HomeRepairs.cs, docs/12191; block 112900-112929): would / fixed / errors each, in that order.
         // [112700-112714] lasturnkeep / swurnkeep / lastsimhomelot / swabsentkids / swkin (LastSimUrns.cs, docs/12221; block 112700-112729): would / fixed / errors each, in that order.
         // [112200-112214] partybreak / malepregsafe / stuffback / stolenputback / puddlestep (HomeEmergency.cs, docs/12190; block 112200-112229): would / fixed / errors each, in that order.
+        // [112950-112958] finalsdaysunday / fieldtripempty / phonewitness (SmallSchool.cs, docs/12192; block 112950-112999): would / fixed / errors each, in that order.
         const int kCounterSlots = 113720;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2980,6 +2982,9 @@ namespace Ts3Fixes
                 case "stuffback": return Instantiator.kStuffback;  // HomeEmergency.cs (docs/12190): "Stuff Taken" goes when everything the burglar took is back, ON (EA bug fix)
                 case "stolenputback": return Instantiator.kStolenputback;  // HomeEmergency.cs (docs/12190): returned goods stand where they stood, when the place is still free, off
                 case "puddlestep": return Instantiator.kPuddlestep;  // HomeEmergency.cs (docs/12190): a leak on a blocked tile tries each tile beside it from the right place, ON (EA bug fix)
+                case "finalsdaysunday": return Instantiator.kFinalsdaysunday;  // SmallSchool.cs (docs/12192): the days until finals on the first Sunday of a two-week term are 5, not 12, ON (EA bug fix)
+                case "fieldtripempty": return Instantiator.kFieldtripempty;  // SmallSchool.cs (docs/12192): no field trip is started when no child of the household comes along, ON (EA bug fix)
+                case "phonewitness": return Instantiator.kPhonewitness;  // SmallSchool.cs (docs/12192): a call to a lover is overheard only by somebody awake, old enough and near, at home, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
