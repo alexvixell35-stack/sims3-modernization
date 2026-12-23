@@ -270679,6 +270679,403 @@
     ]
   },
   {
+    "id": "disarmskill-force",
+    "bug": "TombTrap.Disarm.Run calls Skill.GetSkillLevel(Actor, Handiness), drops the result and interpolates the failure chance at the constant 2, so every Sim gets the Handiness-2 chance (docs/2062)",
+    "fix": "ts3fixes TombFix1215.cs: disarmskill (+ disarmskillhh), default on, docs/2062",
+    "save": "Baseline-BP-Spring (World Adventures loaded; any world with instantiated NPC Sims)",
+    "note": "Case trace: Disarm.Run reads the Sim's Handiness and then calls MathHelpers.LinearInterpolate(0, max, kChanceToFailDisarmingForHandinessLevel0, ...Level10, 2f); nothing else reads the skill, and the Sands of Understanding multiplier applies on top of that chance. A whole Disarm.Run needs an armed tomb trap, so the force step does what the fix's Run pre-hook does (Fixes.Tb15Claim for an NPC with Handiness not 2), then EA's own Skill.GetSkillLevel(Sim, Handiness) (the dropped call, hooked), reads the chance EA's interpolation at x = 2 gives from the two tunables, and releases the registration (EA's numbers back). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23960 up; on fixed 23961 up; errors 23962 = 0.",
+    "switches": [
+      "disarmskill",
+      "disarmskillhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "disarmskill": false,
+          "disarmskillhh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"disarmskill\":false",
+        "note": "arm off (base and hh switch)"
+      },
+      {
+        "cmd": "disarmskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: pick the Sims"
+      },
+      {
+        "cmd": "disarmskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "disarmskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TombFix1215Check",
+          "args": [
+            "result disarmskill"
+          ]
+        },
+        "mustMatch": "result, switch off: would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "disarmskill": true,
+          "disarmskillhh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"disarmskill\":true",
+        "note": "arm on (base and hh switch)"
+      },
+      {
+        "cmd": "disarmskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: pick the Sims"
+      },
+      {
+        "cmd": "disarmskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "disarmskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TombFix1215Check",
+          "args": [
+            "result disarmskill"
+          ]
+        },
+        "mustMatch": "result, switch on: .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "disarmskill": true,
+          "disarmskillhh": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "disarmskill": true,
+          "disarmskillhh": true
+        },
+        "note": "default"
+      }
+    ],
+    "regexCases": {
+      "\"disarmskill\":false": {
+        "match": [
+          "{\"disarmskill\":false,\"disarmskillhh\":false}"
+        ],
+        "noMatch": [
+          "{\"disarmskill\":true,\"disarmskillhh\":false}",
+          "{\"disarmskillhh\":false,\"disarmskillx\":true}"
+        ]
+      },
+      "\"disarmskill\":true": {
+        "match": [
+          "{\"disarmskill\":true,\"disarmskillhh\":true}"
+        ],
+        "noMatch": [
+          "{\"disarmskill\":false,\"disarmskillhh\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"disarmskill force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"disarmskill force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"disarmskill force (switch off): facts; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"disarmskill force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"disarmskill force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"disarmskill force (switch on): facts; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "result, switch off: would \\d+=[1-9]": {
+        "match": [
+          "disarmskill result, switch off: would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2"
+        ],
+        "noMatch": [
+          "disarmskill result, switch off: would 23960=0, fixed 23961=0, errors 23962=0, registered 23963=2",
+          "disarmskill result, switch on: x 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2"
+        ]
+      },
+      "result, switch on: .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "disarmskill result, switch on: would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2"
+        ],
+        "noMatch": [
+          "disarmskill result, switch on: would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2",
+          "disarmskill result, switch on: would 23960=1, fixed 23961=1, errors 23962=2",
+          "disarmskill result, switch off: would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "canopicjars-force",
+    "bug": "Sarcophagus.GetMummyIngredients keeps adding canopic jars past 5 and sets only the first 5 in use; Run aborts on Count != 5 and Cleanup releases only on == 5, so with 6+ jars 5 stay in use for good and Summon Playable Mummy disappears (docs/2062)",
+    "fix": "ts3fixes TombFix1215.cs: canopicjars (+ canopicjarshh), default on, docs/2062",
+    "save": "Baseline-BP-Spring (World Adventures loaded; any world with a selected Sim)",
+    "note": "Case trace: GetMummyIngredients walks every free CollectableRelic of type ConopicJars in the Sim's inventory, adds each, and calls SetInUse on the list only when Count hits exactly 5; with 6 jars it returns 6 with 5 in use, and the summon's Run (Count != 5) and Cleanup (== 5) then never release them. The force step gives the selected Sim 6 canopic jars made by EA's Relic.CreateCollectableRelic(ConopicJars, Egypt), one seed each, with Sim.TryAddObjectToInventory (m1221d: an NPC's Inventory.TryToAdd refused them; the mummyjarcount repro's active-Sim path works), and calls EA's GetMummyIngredients(sim, setInUse: true) once through a bound delegate (Sarcophagus made without a constructor: the method reads only the Sim). canopicjarshh stays on in the off arm so the household Sim is in scope. With mummyjarcount in the same build (shared hook, SarcJarsShared.cs) the off arm's list may already be cut to five by that step; the off verdict reads EA's free jars and the five in use. Cleanup sets the jars not in use and destroys them.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23964 up; on fixed 23965 up; errors 23966 = 0.",
+    "switches": [
+      "canopicjars",
+      "canopicjarshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "canopicjars": false,
+          "canopicjarshh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"canopicjars\":false",
+        "note": "arm off (base switch; hh stays on so the selected Sim is in the fix's scope and the would counter reads)"
+      },
+      {
+        "cmd": "canopicjars_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: six canopic jars on the selected Sim"
+      },
+      {
+        "cmd": "canopicjars_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "canopicjars_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "canopicjars_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "jars out and destroyed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TombFix1215Check",
+          "args": [
+            "result canopicjars"
+          ]
+        },
+        "mustMatch": "result, switch off: would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "canopicjars": true,
+          "canopicjarshh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"canopicjars\":true",
+        "note": "arm on (base and hh switch)"
+      },
+      {
+        "cmd": "canopicjars_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: six canopic jars on the selected Sim"
+      },
+      {
+        "cmd": "canopicjars_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "canopicjars_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "canopicjars_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "jars out and destroyed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TombFix1215Check",
+          "args": [
+            "result canopicjars"
+          ]
+        },
+        "mustMatch": "result, switch on: .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "canopicjars": true,
+          "canopicjarshh": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "canopicjars": true,
+          "canopicjarshh": true
+        },
+        "note": "default"
+      },
+      {
+        "cmd": "canopicjars_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "jars out and destroyed"
+      }
+    ],
+    "regexCases": {
+      "\"canopicjars\":false": {
+        "match": [
+          "{\"canopicjars\":false,\"canopicjarshh\":false}"
+        ],
+        "noMatch": [
+          "{\"canopicjars\":true,\"canopicjarshh\":false}",
+          "{\"canopicjarshh\":false,\"canopicjarsx\":true}"
+        ]
+      },
+      "\"canopicjars\":true": {
+        "match": [
+          "{\"canopicjars\":true,\"canopicjarshh\":true}"
+        ],
+        "noMatch": [
+          "{\"canopicjars\":false,\"canopicjarshh\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"canopicjars force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"canopicjars force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"canopicjars force (switch off): facts; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"canopicjars force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"canopicjars force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"canopicjars force (switch on): facts; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "result, switch off: would \\d+=[1-9]": {
+        "match": [
+          "canopicjars result, switch off: would 23964=1, fixed 23965=0, errors 23966=0"
+        ],
+        "noMatch": [
+          "canopicjars result, switch off: would 23964=0, fixed 23965=0, errors 23966=0",
+          "canopicjars result, switch on: x 23964=1, fixed 23965=1, errors 23966=0"
+        ]
+      },
+      "result, switch on: .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "canopicjars result, switch on: would 23964=1, fixed 23965=1, errors 23966=0"
+        ],
+        "noMatch": [
+          "canopicjars result, switch on: would 23964=1, fixed 23965=0, errors 23966=0",
+          "canopicjars result, switch on: would 23964=1, fixed 23965=1, errors 23966=2",
+          "canopicjars result, switch off: would 23964=1, fixed 23965=0, errors 23966=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,402 +274260,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "disarmskill-force",
-    "bug": "TombTrap.Disarm.Run calls Skill.GetSkillLevel(Actor, Handiness), drops the result and interpolates the failure chance at the constant 2, so every Sim gets the Handiness-2 chance (docs/2062)",
-    "fix": "ts3fixes TombFix1215.cs: disarmskill (+ disarmskillhh), default on, docs/2062",
-    "save": "Baseline-BP-Spring (World Adventures loaded; any world with instantiated NPC Sims)",
-    "note": "Case trace: Disarm.Run reads the Sim's Handiness and then calls MathHelpers.LinearInterpolate(0, max, kChanceToFailDisarmingForHandinessLevel0, ...Level10, 2f); nothing else reads the skill, and the Sands of Understanding multiplier applies on top of that chance. A whole Disarm.Run needs an armed tomb trap, so the force step does what the fix's Run pre-hook does (Fixes.Tb15Claim for an NPC with Handiness not 2), then EA's own Skill.GetSkillLevel(Sim, Handiness) (the dropped call, hooked), reads the chance EA's interpolation at x = 2 gives from the two tunables, and releases the registration (EA's numbers back). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23960 up; on fixed 23961 up; errors 23962 = 0.",
-    "switches": [
-      "disarmskill",
-      "disarmskillhh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "disarmskill": false,
-          "disarmskillhh": false
-        },
-        "waitS": 1,
-        "mustMatch": "\"disarmskill\":false",
-        "note": "arm off (base and hh switch)"
-      },
-      {
-        "cmd": "disarmskill_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: pick the Sims"
-      },
-      {
-        "cmd": "disarmskill_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's method, one synchronous call"
-      },
-      {
-        "cmd": "disarmskill_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TombFix1215Check",
-          "args": [
-            "result disarmskill"
-          ]
-        },
-        "mustMatch": "result, switch off: would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "disarmskill": true,
-          "disarmskillhh": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"disarmskill\":true",
-        "note": "arm on (base and hh switch)"
-      },
-      {
-        "cmd": "disarmskill_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: pick the Sims"
-      },
-      {
-        "cmd": "disarmskill_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's method, one synchronous call"
-      },
-      {
-        "cmd": "disarmskill_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TombFix1215Check",
-          "args": [
-            "result disarmskill"
-          ]
-        },
-        "mustMatch": "result, switch on: .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "disarmskill": true,
-          "disarmskillhh": true
-        },
-        "waitS": 1,
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "disarmskill": true,
-          "disarmskillhh": true
-        },
-        "note": "default"
-      }
-    ],
-    "regexCases": {
-      "\"disarmskill\":false": {
-        "match": [
-          "{\"disarmskill\":false,\"disarmskillhh\":false}"
-        ],
-        "noMatch": [
-          "{\"disarmskill\":true,\"disarmskillhh\":false}",
-          "{\"disarmskillhh\":false,\"disarmskillx\":true}"
-        ]
-      },
-      "\"disarmskill\":true": {
-        "match": [
-          "{\"disarmskill\":true,\"disarmskillhh\":true}"
-        ],
-        "noMatch": [
-          "{\"disarmskill\":false,\"disarmskillhh\":true}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"disarmskill force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"disarmskill force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"disarmskill force (switch off): facts; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"disarmskill force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"disarmskill force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"disarmskill force (switch on): facts; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "result, switch off: would \\d+=[1-9]": {
-        "match": [
-          "disarmskill result, switch off: would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2"
-        ],
-        "noMatch": [
-          "disarmskill result, switch off: would 23960=0, fixed 23961=0, errors 23962=0, registered 23963=2",
-          "disarmskill result, switch on: x 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2"
-        ]
-      },
-      "result, switch on: .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "disarmskill result, switch on: would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2"
-        ],
-        "noMatch": [
-          "disarmskill result, switch on: would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2",
-          "disarmskill result, switch on: would 23960=1, fixed 23961=1, errors 23962=2",
-          "disarmskill result, switch off: would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2"
-        ]
-      }
-    }
-  },
-  {
-    "id": "canopicjars-force",
-    "bug": "Sarcophagus.GetMummyIngredients keeps adding canopic jars past 5 and sets only the first 5 in use; Run aborts on Count != 5 and Cleanup releases only on == 5, so with 6+ jars 5 stay in use for good and Summon Playable Mummy disappears (docs/2062)",
-    "fix": "ts3fixes TombFix1215.cs: canopicjars (+ canopicjarshh), default on, docs/2062",
-    "save": "Baseline-BP-Spring (World Adventures loaded; any world with a selected Sim)",
-    "note": "Case trace: GetMummyIngredients walks every free CollectableRelic of type ConopicJars in the Sim's inventory, adds each, and calls SetInUse on the list only when Count hits exactly 5; with 6 jars it returns 6 with 5 in use, and the summon's Run (Count != 5) and Cleanup (== 5) then never release them. The force step gives the selected Sim 6 canopic jars made by EA's Relic.CreateCollectableRelic(ConopicJars, Egypt), one seed each, with Sim.TryAddObjectToInventory (m1221d: an NPC's Inventory.TryToAdd refused them; the mummyjarcount repro's active-Sim path works), and calls EA's GetMummyIngredients(sim, setInUse: true) once through a bound delegate (Sarcophagus made without a constructor: the method reads only the Sim). canopicjarshh stays on in the off arm so the household Sim is in scope. With mummyjarcount in the same build (shared hook, SarcJarsShared.cs) the off arm's list may already be cut to five by that step; the off verdict reads EA's free jars and the five in use. Cleanup sets the jars not in use and destroys them.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23964 up; on fixed 23965 up; errors 23966 = 0.",
-    "switches": [
-      "canopicjars",
-      "canopicjarshh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "canopicjars": false,
-          "canopicjarshh": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"canopicjars\":false",
-        "note": "arm off (base switch; hh stays on so the selected Sim is in the fix's scope and the would counter reads)"
-      },
-      {
-        "cmd": "canopicjars_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: six canopic jars on the selected Sim"
-      },
-      {
-        "cmd": "canopicjars_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's method, one synchronous call"
-      },
-      {
-        "cmd": "canopicjars_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "canopicjars_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "jars out and destroyed"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TombFix1215Check",
-          "args": [
-            "result canopicjars"
-          ]
-        },
-        "mustMatch": "result, switch off: would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "canopicjars": true,
-          "canopicjarshh": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"canopicjars\":true",
-        "note": "arm on (base and hh switch)"
-      },
-      {
-        "cmd": "canopicjars_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: six canopic jars on the selected Sim"
-      },
-      {
-        "cmd": "canopicjars_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's method, one synchronous call"
-      },
-      {
-        "cmd": "canopicjars_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "canopicjars_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "jars out and destroyed"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TombFix1215Check",
-          "args": [
-            "result canopicjars"
-          ]
-        },
-        "mustMatch": "result, switch on: .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "canopicjars": true,
-          "canopicjarshh": true
-        },
-        "waitS": 1,
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "canopicjars": true,
-          "canopicjarshh": true
-        },
-        "note": "default"
-      },
-      {
-        "cmd": "canopicjars_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "jars out and destroyed"
-      }
-    ],
-    "regexCases": {
-      "\"canopicjars\":false": {
-        "match": [
-          "{\"canopicjars\":false,\"canopicjarshh\":false}"
-        ],
-        "noMatch": [
-          "{\"canopicjars\":true,\"canopicjarshh\":false}",
-          "{\"canopicjarshh\":false,\"canopicjarsx\":true}"
-        ]
-      },
-      "\"canopicjars\":true": {
-        "match": [
-          "{\"canopicjars\":true,\"canopicjarshh\":true}"
-        ],
-        "noMatch": [
-          "{\"canopicjars\":false,\"canopicjarshh\":true}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"canopicjars force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"canopicjars force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"canopicjars force (switch off): facts; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"canopicjars force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"canopicjars force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"canopicjars force (switch on): facts; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "result, switch off: would \\d+=[1-9]": {
-        "match": [
-          "canopicjars result, switch off: would 23964=1, fixed 23965=0, errors 23966=0"
-        ],
-        "noMatch": [
-          "canopicjars result, switch off: would 23964=0, fixed 23965=0, errors 23966=0",
-          "canopicjars result, switch on: x 23964=1, fixed 23965=1, errors 23966=0"
-        ]
-      },
-      "result, switch on: .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "canopicjars result, switch on: would 23964=1, fixed 23965=1, errors 23966=0"
-        ],
-        "noMatch": [
-          "canopicjars result, switch on: would 23964=1, fixed 23965=0, errors 23966=0",
-          "canopicjars result, switch on: would 23964=1, fixed 23965=1, errors 23966=2",
-          "canopicjars result, switch off: would 23964=1, fixed 23965=0, errors 23966=0"
-        ]
-      }
-    }
   }
 ]
