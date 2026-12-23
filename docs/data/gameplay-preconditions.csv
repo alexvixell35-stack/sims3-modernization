@@ -345,3 +345,4 @@ save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 bakesalecancel_force,ForceVenueOrdersHandlers,Live,"none: EA's bake sale purchase between a Sim of the player and a townsperson, an order is clicked away during the look (docs/12317 repro)",stress,,handler,live
 bakesalepoor_force,ForceVenueOrdersHandlers,Live,"none: EA's bake sale purchase between a Sim of the player and a townsperson, the buyer's money is one short during the look (docs/12317 repro)",stress,,handler,live
+contestplaces_force,ForceVenueOrdersHandlers,Live,"none: the guest menu and the invitation at a contest stand made for the test, four or five Sims (docs/12317 repro)",stress,,handler,live

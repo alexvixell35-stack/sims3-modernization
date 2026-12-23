@@ -30,14 +30,17 @@ namespace Ts3Agent
         {
             Dispatcher.Register("bakesalecancel_force", FvnoCancelRun);
             Dispatcher.Register("bakesalepoor_force", FvnoPoorRun);
+            Dispatcher.Register("contestplaces_force", FvnoContestRun);
         }
 
         static object FvnoCancelRun(Args a) { RequireLive(); return FvnoRun(a, 0); }
         static object FvnoPoorRun(Args a) { RequireLive(); return FvnoRun(a, 1); }
+        static object FvnoContestRun(Args a) { RequireLive(); return FvnoRun(a, 2); }
 
-        static readonly string[] kFvnoSwitch = { "bakesalecancel", "bakesalepoor" };
-        static readonly int[] kFvnoWould = { 116816, 116819 };  // would, fixed, errors
-        static readonly string[][] kFvnoCases = { new string[] { "buyer", "seller", "auto", "control" }, new string[] { "player", "auto", "control" } };
+        static readonly string[] kFvnoSwitch = { "bakesalecancel", "bakesalepoor", "contestplaces" };
+        static readonly int[] kFvnoWould = { 116816, 116819, 116813 };  // would, fixed, errors
+        static readonly string[][] kFvnoCases = { new string[] { "buyer", "seller", "auto", "control" }, new string[] { "player", "auto", "control" },
+            new string[] { "eating", "tank", "control" } };
         const BindingFlags kFvnoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         const int kFvnoPrice = 2;       // not above any of EA's low price points: a townsperson never refuses by chance
         const int kFvnoFunds = 1000;
@@ -76,7 +79,7 @@ namespace Ts3Agent
                 FvnoUndo();
                 sFvnoPart = part;
                 sFvnoCase = kind;
-                FvnoSaleSetup(part, kind);
+                if (part == 2) FvnoContestSetup(kind); else FvnoSaleSetup(part, kind);
                 r["ready"] = true;
                 return r;
             }
@@ -110,7 +113,7 @@ namespace Ts3Agent
 
         static void FvnoTask(int run, int part)
         {
-            try { FvnoSale(run, part); }
+            try { if (part == 2) FvnoContest(run); else FvnoSale(run, part); }
             catch (ResetException) { throw; }
             catch (Exception e) { if (run == sFvnoRunId) sFvnoVoidWhy = e is FvnoVoid ? e.Message : e.GetType().Name + " " + e.Message; }
             if (run == sFvnoRunId) sFvnoOver = true;
@@ -163,7 +166,7 @@ namespace Ts3Agent
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (!FvnoFit(s) || !s.IsSelectable || s.Household != Household.ActiveHousehold || !s.LotCurrent.IsResidentialLot) continue;
+                if (!FvnoFit(s) || sFvnoPart == 2 && !FvnoCanPlay(s) || !s.IsSelectable || s.Household != Household.ActiveHousehold || !s.LotCurrent.IsResidentialLot) continue;
                 sFvnoSelected = Sim.ActiveActor;
                 if (sFvnoSelected != s && !PlumbBob.SelectActor(s)) continue;
                 return FvnoTake(s);
@@ -171,11 +174,11 @@ namespace Ts3Agent
             throw new McpException("setup: no awake adult of the player's household on a residential lot");
         }
 
-        static Sim FvnoNpc(Sim near)
+        static Sim FvnoNpc(GameObject near)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (!FvnoFit(s) || s.IsSelectable || s.LotCurrent.IsWorldLot || s.Household == Household.ActiveHousehold || s.SimDescription.Elder) continue;
+                if (!FvnoFit(s) || sFvnoPart == 2 && !FvnoCanPlay(s) || s.IsSelectable || s.LotCurrent.IsWorldLot || s.Household == Household.ActiveHousehold || s.SimDescription.Elder) continue;
                 FvnoTake(s);
                 FvnoBeside(s, near);
                 return s;
@@ -183,7 +186,7 @@ namespace Ts3Agent
             throw new McpException("setup: no idle adult townsperson on a lot");
         }
 
-        static void FvnoBeside(GameObject o, Sim s)
+        static void FvnoBeside(GameObject o, GameObject s)
         {
             if (!GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(s.Position), false)) throw new McpException("setup: no room for " + o.GetType().Name);
         }
@@ -324,6 +327,137 @@ namespace Ts3Agent
             sFvnoGood = again;
         }
 
+        // ---- contests (contestplaces) --------------------------------------------------------------------------------------
+
+        const int kFvnoPlaces = 4;  // EA's, at both contests
+
+        // Both contest classes are internal in EA's code: the type that declares the orders and the places
+        static Type FvnoContestType(object stand)
+        {
+            Type t = stand.GetType();
+            while (t != null && t.GetField("mEaters", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly) == null) t = t.BaseType;
+            if (t == null) throw new McpException("setup: no contest object: " + stand.GetType().FullName);
+            return t;
+        }
+
+        // What EA asks of a guest, for both contests
+        static bool FvnoCanPlay(Sim s)
+        {
+            return !s.IsEP11Bot && s.CurrentOutfitCategory != Sims3.SimIFace.CAS.OutfitCategories.Special && !s.BuffManager.HasElement(BuffNames.Stuffed) && !s.BuffManager.HasElement(BuffNames.Nauseous)
+                && !s.MoodManager.StressInteractionTest() && !s.Motives.StressInteractionTest();
+        }
+
+        static bool FvnoPlays(Sim s) { return FvnoQueued(s, FvnoContestType(sFvnoMade[0]).GetNestedType("ParticipateInContest", kFvnoAll)); }
+
+        static bool FvnoHasPlace(Sim s)
+        {
+            Sim[] all = (Sim[])FvnoContestType(sFvnoMade[0]).GetField("mEaters", kFvnoAll).GetValue(sFvnoMade[0]);
+            return all != null && Array.IndexOf(all, s) >= 0;
+        }
+
+        // Sims of the test: the host (player's Sim), then in the bug cases one who has joined already, then three guests
+        static void FvnoContestSetup(string kind)
+        {
+            Sim host = FvnoMine();
+            bool tank = kind == "tank";
+            // Seasons' own objects; the buy catalogue does not list them, so by key
+            GameObject g = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(tank ? 0x98B048ul : 0x98B058ul, 0x319E4F1D, 0x78000000)) as GameObject;
+            string want = tank ? "AppleBobbingContestTank" : "PieEatingContestStand";
+            if (g == null || g.GetType().Name != want)
+            {
+                if (g != null) g.Destroy();
+                throw new McpException("setup: the game makes no " + want + " (Seasons is not installed)");
+            }
+            sFvnoMade.Add(g);
+            FvnoPlaceOnLot(g, host.LotCurrent);
+            FvnoBeside(host, g);
+            for (int i = kind == "control" ? 1 : 0; i < 4; i++) FvnoNpc(g);
+        }
+
+        static void FvnoPlaceOnLot(GameObject g, Lot first)
+        {
+            List<Lot> lots = new List<Lot>();
+            lots.Add(first);
+            foreach (Lot l in LotManager.AllLots) if (l != first && !l.IsWorldLot) lots.Add(l);
+            foreach (Lot l in lots)
+            {
+                Vector3 pos = l.GetCenterPosition(), fwd = Vector3.UnitZ;
+                if (!GlobalFunctions.FindGoodLocationNearby(g, ref pos, ref fwd) && !NearLotCorner(g, l, ref pos, ref fwd)) continue;
+                if (LotManager.GetLotAtPoint(pos) != l) continue;
+                g.SetPosition(pos);
+                g.SetForward(fwd);
+                g.AddToWorld();
+                if (g.LotCurrent != l) throw new McpException("setup: the new " + g.GetType().Name + " is not on its lot");
+                return;
+            }
+            throw new McpException("setup: no lot has room for " + g.GetType().Name);
+        }
+
+        static void FvnoContest(int run)
+        {
+            GameObject g = sFvnoMade[0];
+            Type contest = FvnoContestType(g);
+            bool control = sFvnoCase == "control";
+            List<Sim> all = new List<Sim>(), guests = new List<Sim>(), asked = new List<Sim>();
+            foreach (FvnoWas w in sFvnoSims) all.Add(w.Sim);
+            Sim host = all[0], first = control ? null : all[1];
+            for (int i = control ? 1 : 2; i < all.Count; i++) guests.Add(all[i]);
+            FvnoUntil(run, 0.5f, "all Sims of the test on the lot", delegate { return all.TrueForAll(delegate(Sim s) { return s.LotCurrent == g.LotCurrent; }); });
+            if (first != null)
+            {
+                FvnoOrder(contest, "ParticipateInContest", g, first, false);
+                FvnoUntil(run, 1f, "the first contestant at his place", delegate { return FvnoHasPlace(first) && !first.IsRouting; });
+            }
+
+            // the menu, as the click on the order builds it
+            Type invite = contest.GetNestedType(sFvnoCase == "tank" ? "InviteToAppleBobbingContest" : "InviteToEatingContest", kFvnoAll);
+            InteractionDefinition menu = (InteractionDefinition)invite.GetField("Singleton", kFvnoAll).GetValue(null);
+            InteractionPriority prio = new InteractionPriority(InteractionPriorityLevel.UserDirected);
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(menu, g), host, prio, false, true);
+            List<ObjectPicker.TabInfo> tabs;
+            List<ObjectPicker.HeaderInfo> headers;
+            int rows;
+            menu.PopulatePieMenuPicker(ref p, out tabs, out headers, out rows);
+            List<object> listed = new List<object>();
+            foreach (ObjectPicker.TabInfo t in tabs) foreach (ObjectPicker.RowInfo row in t.RowInfo) listed.Add(row.Item);
+            foreach (Sim s in guests) if (asked.Count < rows && listed.Contains(s)) asked.Add(s);
+            if (asked.Count < Math.Min(rows, guests.Count)) throw new FvnoVoid("the menu does not list the guests of the test: " + asked.Count + " of " + guests.Count);
+
+            InteractionInstance order = menu.CreateInstance(g, host, prio, false, true);
+            List<object> picked = new List<object>();
+            foreach (Sim s in asked) picked.Add(s);
+            order.SelectedObjects = picked;
+            if (!host.InteractionQueue.Add(order)) throw new FvnoVoid("the host does not take the order to invite");
+            FvnoUntil(run, 1f, "the invitation", delegate { return FvnoPlays(asked[0]); });
+
+            // Everybody invited, and the host, takes a place or loses the order. Who has a place keeps it until the contest is over.
+            List<Sim> wanted = new List<Sim>(asked);
+            wanted.Add(host);
+            List<Sim> seated = new List<Sim>();
+            FvnoUntil(run, 2f, "a place or none for everybody", delegate
+            {
+                bool open = false;
+                foreach (Sim s in wanted)
+                {
+                    if (FvnoHasPlace(s)) { if (!seated.Contains(s)) seated.Add(s); }
+                    else if (seated.Contains(s)) throw new FvnoVoid("a Sim found no way to his place");
+                    else if (FvnoPlays(s) || host.InteractionQueue.HasInteraction(order)) open = true;
+                }
+                if (first != null && !FvnoHasPlace(first)) throw new FvnoVoid("the first contestant has left");
+                foreach (Sim s in (Sim[])contest.GetField("mEaters", kFvnoAll).GetValue(g) ?? new Sim[0]) if (s != null && !all.Contains(s)) throw new FvnoVoid("another Sim has joined on his own");
+                return !open;
+            });
+            int left = wanted.Count - seated.Count, places = kFvnoPlaces - (first == null ? 0 : 1);
+            sFvnoWhat = (sFvnoCase == "tank" ? "apple bobbing" : "pie eating") + ", contestants before " + (first == null ? 0 : 1) + ": the menu lets the host pick " + rows + " guests, invited " + asked.Count
+                + ", places for them and the host " + places + ", took a place " + seated.Count + ", order lost for want of a place " + left;
+            sFvnoBug = left > 0 && seated.Count == places;  // every place taken and still somebody asked in vain
+            sFvnoGood = left == 0 && seated.Count == places;  // no guest too many, no place left empty
+
+            foreach (Sim s in all) s.InteractionQueue.CancelAllInteractions();
+            try { FvnoUntil(run, 1f, "the end of the contest", delegate { return !all.Exists(FvnoPlays); }); }
+            catch (FvnoVoid) { }  // undo resets who is still there
+        }
+
         // ---- undo --------------------------------------------------------------------------------------------------------
 
         static void FvnoUndo()
@@ -334,7 +468,7 @@ namespace Ts3Agent
                 Sim s = w.Sim;
                 if (s == null || s.HasBeenDestroyed) continue;
                 s.InteractionQueue.CancelAllInteractions();
-                bool busy = s.Posture is BakeSaleTable.TendTablePosture || FvnoQueued(s, typeof(Eat));
+                bool busy = s.Posture is BakeSaleTable.TendTablePosture || FvnoQueued(s, typeof(Eat)) || sFvnoPart == 2 && sFvnoMade.Count > 0 && FvnoPlays(s);
                 foreach (GameObject f in sFvnoFood) if (!f.HasBeenDestroyed && f.IsActorUsingMe(s)) busy = true;
                 if (busy) s.SetObjectToReset();  // ends his posture without the table
                 if (s.Household != null && s.Household.FamilyFunds != w.Funds) s.Household.SetFamilyFunds(w.Funds);
@@ -349,6 +483,7 @@ namespace Ts3Agent
                 if (g == null || g.HasBeenDestroyed) continue;
                 BakeSaleTable t = g as BakeSaleTable;
                 if (t != null) { t.SetSeller(null); t.CleanupTable(null); }
+                else FvnoContestType(g).GetMethod("ResetContest", kFvnoAll).Invoke(g, null);  // EA's own: ends the contest, takes the food away
                 g.Destroy();
             }
             foreach (GameObject f in sFvnoFood) if (!f.HasBeenDestroyed) f.Destroy();
