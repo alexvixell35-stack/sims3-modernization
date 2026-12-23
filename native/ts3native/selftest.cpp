@@ -661,18 +661,13 @@ static LONG TpRun(LONG mode, int passes) {
 // --- [RouteAsync] CutOnWaitAgain (plandeadline.cpp): the real worker and the real +0x918 path. A job the sim thread waits for ends
 // at its next deadline check and is planned again after; its caller only ever sees the finished plan ---
 static volatile LONG g_caWorkMs, g_caRuns, g_caCuts, g_caLoop;  // g_caLoop: the checks are those of a running cell A* (plancand.cpp)
-static bool CaLoopCut() {  // 32 turns of the search loop: one real check
-    for (int i = 0; i < 32; i++)
-        if (PccCellLoopCut(0)) return true;
-    return false;
-}
 static u8* __cdecl CaIc(u8* out, DWORD handle) {  // a search of g_caWorkMs with a deadline check every ms
     FakeIc(out, handle);
     InterlockedIncrement(&g_caRuns);
     LARGE_INTEGER t0;
     QueryPerformanceCounter(&t0);
     while (UsSince(t0) < g_caWorkMs * 1000) {
-        if (g_caLoop ? CaLoopCut() : PdWorkerSkip(0) != 0) {
+        if (g_caLoop ? PccCellLoopCut(0) : PdWorkerSkip(0)) {  // one turn of the loop is enough to see the ask
             *(DWORD*)out = 16;
             InterlockedIncrement(&g_caCuts);
             break;

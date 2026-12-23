@@ -346,7 +346,8 @@ static __declspec(thread) LONG t_pccCellTick;
 static bool g_pccCellLoop;
 // eax / ecx / edx and the flags are dead at all three targets (each writes them before a read), so the C call may clobber them
 static int __cdecl PccCellLoopCut(DWORD /*node*/) {  // the popped node (esi), pushed by the stub
-    if (++t_pccCellTick & 31) return 0;
+    // a pending ask is looked at every turn: one expansion is about 0.5 ms in a crowded room, 32 of them held the sim 15 to 20 ms
+    if ((++t_pccCellTick & 31) && !CowAsked()) return 0;
     if (ts3native_plancand.cutMode != 1) return 0;
     return PccCutNow(PCC_CELL, PCC_IN(0x0061E500, 0x26E)) ? 1 : 0;
 }
