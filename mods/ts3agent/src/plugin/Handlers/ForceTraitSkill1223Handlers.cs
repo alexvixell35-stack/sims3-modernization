@@ -167,6 +167,11 @@ namespace Ts3Agent
             {
                 BtsfGain(d, virtuoso);
                 BtsfControl("given again, each has it once", BtsfIs(BtsfSum(d, piano), share) && BtsfIs(BtsfSum(d, bass), share) && BtsfIs(BtsfSum(d, guitar), share));
+                // NRaas's reset of a Sim: all sums to 0, every trait's step, then the learning step of every skill he has
+                foreach (SkillNames n in new SkillNames[] { piano, bass, drums, guitar }) d.SkillManager.DebugSetSkillGainModifier(n, 0f);
+                d.TraitManager.AddTraitSkillGainModifiers(d, virtuoso);
+                foreach (SkillNames n in new SkillNames[] { piano, bass }) d.SkillManager.GetElement(n).OnSkillAddition(true);
+                BtsfControl("sums built anew, piano and bass have it once", BtsfIs(BtsfSum(d, piano), share) && BtsfIs(BtsfSum(d, bass), share) && BtsfSum(d, drums) == 0f);
                 BtsfLose(d, virtuoso);
                 BtsfControl("taken again, the sums are as before", BtsfIs(BtsfSum(d, piano), 0f) && BtsfIs(BtsfSum(d, bass), 0f) && BtsfIs(BtsfSum(d, guitar), 0f) && BtsfIs(BtsfSum(d, drums), 0f));
             }
@@ -215,7 +220,8 @@ namespace Ts3Agent
         static object BtsfSaved(Args a)
         {
             RequireLive();
-            const SkillNames piano = SkillNames.Piano, bass = SkillNames.BassGuitar, drums = SkillNames.Drums;
+            const SkillNames piano = SkillNames.Piano, bass = SkillNames.BassGuitar, drums = SkillNames.Drums, harp = SkillNames.LaserHarp;
+            bool harps = SkillManager.GetStaticSkill(harp) != null;
             Dictionary<string, object> r = Util.Obj();
             float share = TraitTuning.VirtuosoTraitSimGuitarSkillMultiplier - 1f;
             string op = a.Str("op", "");
@@ -223,15 +229,19 @@ namespace Ts3Agent
             {
                 if (ModOn("bandtraitskill") == true) throw new McpException("setup: the switch must be off, so that EA's code makes the sums");
                 BtsfUndo();
-                SkillNames[] none = { piano, bass, drums };
+                SkillNames[] none = { piano, bass, drums, harp };
                 SimDescription g = BtsfPick(TraitNames.Virtuoso, none, null), l = BtsfPick(TraitNames.Virtuoso, none, g);
                 BtsfLearn(g, piano);
                 BtsfLearn(g, bass);
                 BtsfGain(g, TraitNames.Virtuoso);
                 g.SkillManager.ChangeSkillGainModifier(bass, 0.7f);  // something else on it: must stay
+                float steps = 3 * LogicSkill.SkillGainModPerLevelUp;  // what three levels of Logic leave: close to Artistic's share, must stay
                 BtsfGain(l, TraitNames.Virtuoso);
                 BtsfLearn(l, piano);
                 BtsfLose(l, TraitNames.Virtuoso);
+                BtsfLearn(l, bass);
+                l.SkillManager.ChangeSkillGainModifier(bass, steps);
+                if (harps) BtsfLearn(g, harp);  // EA gives the share once: right, must stay
                 if (BtsfSum(g, piano) != 0f || !BtsfIs(BtsfSum(l, piano), share)) throw new McpException("setup: EA's sums are not wrong");
                 sBtsfGained = g.SimDescriptionId; sBtsfLost = l.SimDescriptionId;
                 sBtsfBack.Clear();  // the world is loaded anew: nothing to take back
@@ -242,8 +252,9 @@ namespace Ts3Agent
             SimDescription x = SimDescription.Find(sBtsfGained), y = SimDescription.Find(sBtsfLost);
             if (x == null || y == null || x.CreatedSim == null || y.CreatedSim == null) throw new McpException("setup: the Sims of the test are not there");
             float p = BtsfSum(x, piano) - BtsfSum(x, drums), b = BtsfSum(x, bass) - BtsfSum(x, drums), q = BtsfSum(y, piano) - BtsfSum(y, drums);
-            string verdict = !x.TraitManager.HasElement(TraitNames.Virtuoso) || y.TraitManager.HasElement(TraitNames.Virtuoso) ? "UNCLEAR" : !BtsfIs(b, 0.7f) ? "WRONG SUM CHANGED" : BtsfIs(p, share) && BtsfIs(q, 0f) ? "HEALED" : "NOT HEALED";
-            r["line"] = "after the load: Virtuoso's piano +" + p.ToString("0.##") + ", his bass with something else on it +" + b.ToString("0.##") + ", the piano of the one who lost the trait +" + q.ToString("0.##") + "; verdict: " + verdict;
+            float h = harps ? BtsfSum(x, harp) - BtsfSum(x, drums) : share, c = BtsfSum(y, bass) - BtsfSum(y, drums);
+            string verdict = !x.TraitManager.HasElement(TraitNames.Virtuoso) || y.TraitManager.HasElement(TraitNames.Virtuoso) ? "UNCLEAR" : !BtsfIs(b, 0.7f) || !BtsfIs(h, share) || !BtsfIs(c, 3 * LogicSkill.SkillGainModPerLevelUp) ? "WRONG SUM CHANGED" : BtsfIs(p, share) && BtsfIs(q, 0f) ? "HEALED" : "NOT HEALED";
+            r["line"] = "after the load: Virtuoso's piano +" + p.ToString("0.##") + ", his bass with something else on it +" + b.ToString("0.##") + ", his laser harp " + (harps ? "+" + h.ToString("0.##") : "not there") + ", the bass of the other with three levels of Logic +" + c.ToString("0.###") + ", the piano of the one who lost the trait +" + q.ToString("0.##") + "; verdict: " + verdict;
             return r;
         }
     }

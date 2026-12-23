@@ -9,13 +9,15 @@ namespace Ts3Fixes
         {
             if (what == "result") return BtskLine("bandtraitskill", kBtskBand) + "\n" + BtskLine("avantgardeskill", kBtskArt);
             if (what != "run") return "traitskill <run|result>";
-            string gone = BtskMissing(typeof(BtskGainHook)) + BtskMissing(typeof(BtskLoseHook)) + BtskMissing(typeof(BtskReadHook));
+            string gone = BtskMissing(typeof(BtskGainHook)) + BtskMissing(typeof(BtskLoseHook)) + BtskMissing(typeof(BtskLearnHook)) + BtskMissing(typeof(BtskReadHook));
             const float a = 0.1f, v = 0.25f;
-            bool rules = BtskIs(BtskStep(true, 0f, v, a), v) && BtskIs(BtskStep(true, a, v, a), v) && BtskStep(true, v, v, a) == 0f && BtskStep(true, a + v, v, a) == 0f
-                && BtskIs(BtskStep(true, 0.7f, v, a), v) && BtskIs(BtskStep(true, float.NaN, v, a), v)
-                && BtskIs(BtskStep(false, v, v, a), -v) && BtskIs(BtskStep(false, a + v, v, a), -v) && BtskStep(false, 0f, v, a) == 0f && BtskStep(false, a, v, a) == 0f && BtskIs(BtskStep(false, 0.7f, v, a), -v)
-                && BtskIs(BtskRepair(0f, false, true, a, v), v) && BtskIs(BtskRepair(v, false, false, a, v), -v) && BtskIs(BtskRepair(v, true, false, a, v), a - v) && BtskRepair(a + v, true, true, a, v) == 0f
-                && BtskRepair(0.7f, false, true, a, v) == 0f && BtskRepair(float.NaN, false, true, a, v) == 0f && BtskRepair(0f, false, false, a, v) == 0f
+            const float l = 0.033f;  // a level of Logic, as shipped
+            bool rules = BtskHas(0f, a, v, l, -1) == 0 && BtskHas(a, a, v, l, 10) == 1 && BtskHas(v, a, v, l, 10) == 2 && BtskHas(a + v, a, v, l, 10) == 3
+                && BtskHas(3 * l, a, v, l, 10) == 0 && BtskHas(v + 3 * l, a, v, l, 10) == 2 && BtskHas(v + 3 * l, a, v, l, 2) == -1 && BtskHas(0.7f, a, v, l, 10) == -1 && BtskHas(float.NaN, a, v, l, 10) == -1
+                && BtskHas(v, a, v, v, 1) == -1 && BtskHas(v, v, v, l, 0) == -1 && BtskHas(1.5f, a, v, l, 10) == -1
+                && BtskIs(BtskStep(true, 0, 2, v), v) && BtskIs(BtskStep(true, 1, 2, v), v) && BtskStep(true, 2, 2, v) == 0f && BtskStep(true, 3, 2, v) == 0f && BtskIs(BtskStep(true, -1, 2, v), v)
+                && BtskIs(BtskStep(false, 2, 2, v), -v) && BtskIs(BtskStep(false, 3, 2, v), -v) && BtskStep(false, 0, 2, v) == 0f && BtskStep(false, 1, 2, v) == 0f && BtskIs(BtskStep(false, -1, 2, v), -v)
+                && BtskIs(BtskRepair(0, 2, a, v), v) && BtskIs(BtskRepair(2, 0, a, v), -v) && BtskIs(BtskRepair(2, 1, a, v), a - v) && BtskRepair(3, 3, a, v) == 0f && BtskRepair(0, 0, a, v) == 0f && BtskRepair(-1, 2, a, v) == 0f
                 && BtskIs(BtskPercent(14f, 15f), 0.15f) && BtskIs(BtskPercent(14.25f, 15f), 0.4f) && BtskPercent(1f, 15f) == 1f && BtskPercent(0.15f, 1.15f) == 0.15f && BtskPercent(2f, 3f) == 2f;
             return "traitskill check: hooks missing:" + (gone.Length == 0 ? " none" : gone) + "; rules " + (rules ? "right" : "WRONG") + "; verdict: " + (gone.Length == 0 && rules ? "OK" : "UNEXPECTED");
         }

@@ -55,7 +55,7 @@ namespace Ts3Fixes
                 case "bakesaleseller": return EpLive(typeof(BakeSaleHook), 3, "sBstNpc", sBstNpc, null);
                 case "balloondepth": return EpLive(typeof(BdHook), 1);
                 case "bandjam": return EpLive(typeof(BjHook), 1);
-                case "bandtraitskill": return EpJoin(EpLive(typeof(BtskGainHook), 1), EpLive(typeof(BtskLoseHook), 1));
+                case "bandtraitskill": return EpJoin(EpJoin(EpLive(typeof(BtskGainHook), 1), EpLive(typeof(BtskLearnHook), 1)), EpLive(typeof(BtskLoseHook), 1));
                 case "barcloseorphan": return EpLive(typeof(BarCloseOrphanHook), 1);
                 case "barorderlog": return EpLive(typeof(BarOrderLogHook), 1);
                 case "barputdownwait": return EpLive(typeof(BpwWaitHook), 1, "sBpwDone", sBpwDone, typeof(bool), "sBpwHandler", sBpwHandler, null);

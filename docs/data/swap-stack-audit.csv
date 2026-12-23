@@ -1787,4 +1787,5 @@ FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOri
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
 BtskGainHook.Hook,TraitManager,AddTraitSkillGainModifiers,TraitSkill1223.cs,Orig,no,no yield read in code (sums only),TraitSkill1223,keep
 BtskLoseHook.Hook,TraitManager,RemoveTraitSkillGainModifiers,TraitSkill1223.cs,Orig,no,no yield read in code (sums only),TraitSkill1223,keep
+BtskLearnHook.Hook,BandSkill,OnSkillAddition,TraitSkill1223.cs,Orig,no,no yield read in code (sums and an inventory item),TraitSkill1223,keep
 BtskReadHook.Hook,SkillManager,GetSkillGainModifier,TraitSkill1223.cs,Orig,no,no yield read in code (one table read),TraitSkill1223,keep

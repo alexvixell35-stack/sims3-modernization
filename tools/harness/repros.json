@@ -270683,7 +270683,7 @@
     "bug": "a Sim who becomes a Virtuoso learns no faster on the instruments he plays already except the guitar, and keeps the bonus on them when he loses the trait (docs/12350)",
     "fix": "ts3fixes TraitSkill1223.cs: bandtraitskill (default on, EA bug fix), docs/12350",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: needs Late Night. A resident who plays the piano gains Virtuoso by EA's AddTrait, learns the bass and loses the trait by EA's RemoveTrait. Controls: the piano learned without the trait, the guitar (EA's own bonus, once), the drums that are not learned, the bass learned with the trait (once); with the switch on the trait is given and taken a second time and every sum is as before. An error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: needs Late Night. A resident who plays the piano gains Virtuoso by EA's AddTrait, learns the bass and loses the trait by EA's RemoveTrait. Controls: the piano learned without the trait, the guitar (EA's own bonus, once), the drums that are not learned, the bass learned with the trait (once); with the switch on the trait is given a second time, the sums are built anew as NRaas's reset does it (once each), it is taken, and every sum is as before. An error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117991 up). on: 'verdict: FIXED' (117992 up).",
     "switches": [
       "bandtraitskill"
@@ -271113,7 +271113,7 @@
     "bug": "saved sums that EA left wrong (docs/12350)",
     "fix": "ts3fixes TraitSkill1223.cs: bandtraitskill (default on, EA bug fix), docs/12350",
     "save": "Baseline-BP-Spring",
-    "note": "One real save and one load, needs Late Night: with the switch off EA's code leaves one resident's piano without the bonus of Virtuoso and another's with a bonus he should have lost; the switch goes on, the game is saved and loaded, both are right. A bass with something else on it stays as it is. Built 2026-12-23 from code, not yet run in game.",
+    "note": "One real save and one load, needs Late Night: with the switch off EA's code leaves one resident's piano without the bonus of Virtuoso and another's with a bonus he should have lost; the switch goes on, the game is saved and loaded, both are right. A bass with something else on it, a laser harp that is right and a bass with three levels of Logic stay as they are. Built 2026-12-23 from code, not yet run in game.",
     "expect": "after the load: verdict HEALED.",
     "switches": [
       "bandtraitskill"
@@ -271223,7 +271223,7 @@
         },
         "timeoutS": 60,
         "mustMatch": "after the load: .*verdict: HEALED",
-        "note": "both pianos are right, the bass is untouched"
+        "note": "both pianos are right, the other instruments are untouched"
       },
       {
         "cmd": "delete_scratch",
@@ -271256,10 +271256,10 @@
       },
       "after the load: .*verdict: HEALED": {
         "match": [
-          "after the load: Virtuoso's piano +0.25, his bass with something else on it +0.7, the piano of the one who lost the trait +0; verdict: HEALED"
+          "after the load: Virtuoso's piano +0.25, his bass with something else on it +0.7, his laser harp +0.25, the bass of the other with three levels of Logic +0.099, the piano of the one who lost the trait +0; verdict: HEALED"
         ],
         "noMatch": [
-          "after the load: Virtuoso's piano +0, his bass with something else on it +0.7, the piano of the one who lost the trait +0.25; verdict: NOT HEALED"
+          "after the load: Virtuoso's piano +0, his bass with something else on it +0.7, his laser harp +0.25, the bass of the other with three levels of Logic +0.099, the piano of the one who lost the trait +0.25; verdict: NOT HEALED"
         ]
       },
       "\"bandtraitskill\":true": {
