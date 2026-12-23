@@ -270679,6 +270679,1049 @@
     ]
   },
   {
+    "id": "eggcancelkeep-force",
+    "bug": "when the player clicks away from the walk to an Easter egg (or something else stops the walk), the egg is destroyed and the hunt loses it (docs/12311)",
+    "fix": "ts3fixes EggHunt1223.cs: eggcancelkeep (default on, EA bug fix), docs/12311",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: an active Sim walks to an egg 12-25 m away and is cancelled after 2 m of walk; the egg is read afterwards. Our own numbers: egg distance, 2 m of walk, 60 polls (10 in the off arm). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116663 up, the egg gone from the hunt). on: 'verdict: FIXED' (fixed 116664 up, the egg still there and on the hunt's list). errors 116665 = 0. The egg nobody can reach is gone in both arms.",
+    "switches": [
+      "eggcancelkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eggcancelkeep": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"eggcancelkeep\":false"
+      },
+      {
+        "cmd": "eggcancelkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: an egg on a lot with a hunt, an active Sim"
+      },
+      {
+        "cmd": "eggcancelkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: the Sim starts the walk, the click cancels it",
+        "until": {
+          "cmd": "eggcancelkeep_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "eggcancelkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "eggcancelkeep force \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EggCancelKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "eggcancelkeep result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "eggcancelkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eggcancelkeep": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"eggcancelkeep\":true"
+      },
+      {
+        "cmd": "eggcancelkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: an egg on a lot with a hunt, an active Sim"
+      },
+      {
+        "cmd": "eggcancelkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: the Sim starts the walk, the click cancels it",
+        "until": {
+          "cmd": "eggcancelkeep_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "eggcancelkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "eggcancelkeep force \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EggCancelKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "eggcancelkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "eggcancelkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eggcancelkeep": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "eggcancelkeep": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "eggcancelkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"eggcancelkeep\":false": {
+        "match": [
+          "{\"eggcancelkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"eggcancelkeep\":true}"
+        ]
+      },
+      "\"eggcancelkeep\":true": {
+        "match": [
+          "{\"eggcancelkeep\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"eggcancelkeep\":false}"
+        ]
+      },
+      "eggcancelkeep force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"eggcancelkeep force (switch off): walk clicked away: the egg is still there False, on the hunt's list False, in use False, eggs of the hunt 1 -> 0; an egg nobody can reach, not cancelled: gone True, the Sim got to it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"eggcancelkeep force (switch on): walk clicked away: the egg is still there True, on the hunt's list True, in use False, eggs of the hunt 1 -> 1; an egg nobody can reach, not cancelled: gone True, the Sim got to it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"eggcancelkeep force (switch off): walk clicked away: the egg is still there False, on the hunt's list False, in use False, eggs of the hunt 1 -> 0; an egg nobody can reach, not cancelled: gone True, the Sim got to it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "eggcancelkeep result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "eggcancelkeep result (switch off): would 116663=1, fixed 116664=0, errors 116665=0"
+        ],
+        "noMatch": [
+          "eggcancelkeep result (switch on): would 116663=0, fixed 116664=1, errors 116665=0",
+          "eggcancelkeep result (switch off): would 116663=0, fixed 116664=0, errors 116665=0"
+        ]
+      },
+      "eggcancelkeep force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"eggcancelkeep force (switch on): walk clicked away: the egg is still there True, on the hunt's list True, in use False, eggs of the hunt 1 -> 1; an egg nobody can reach, not cancelled: gone True, the Sim got to it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"eggcancelkeep force (switch off): walk clicked away: the egg is still there False, on the hunt's list False, in use False, eggs of the hunt 1 -> 0; an egg nobody can reach, not cancelled: gone True, the Sim got to it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"eggcancelkeep force (switch on): walk clicked away: the egg is still there True, on the hunt's list True, in use False, eggs of the hunt 1 -> 1; an egg nobody can reach, not cancelled: gone True, the Sim got to it False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "eggcancelkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "eggcancelkeep result (switch on): would 116663=0, fixed 116664=1, errors 116665=0"
+        ],
+        "noMatch": [
+          "eggcancelkeep result (switch off): would 116663=1, fixed 116664=0, errors 116665=0",
+          "eggcancelkeep result (switch on): would 116663=0, fixed 116664=0, errors 116665=0",
+          "eggcancelkeep result (switch on): would 116663=0, fixed 116664=1, errors 116665=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "egghuntlate-force",
+    "bug": "a lot that became a spring festival after the season began has no egg hunt: EA starts it only at the lot change at the beginning of spring, so no egg is ever laid (docs/12311)",
+    "fix": "ts3fixes EggHunt1223.cs: egghuntlate (default on, EA bug fix), docs/12311",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: an empty community lot is made a spring festival lot; the clock goes to 2, 3 (EA's daily clean-up) and 5 (the hour of EA's refill). Same lot in both arms; the clock is not put back (rewind auto). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116666 up, no hunt, no eggs). on: 'verdict: FIXED' (fixed 116667 up, a hunt, eggs, one refill alarm). errors 116668 = 0.",
+    "switches": [
+      "egghuntlate"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "egghuntlate": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"egghuntlate\":false"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: a spring festival lot with a marker and one spring object"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: the clock goes through EA's clean-up and the hour of the refill",
+        "until": {
+          "cmd": "egghuntlate_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EggHuntLatePass",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "egghuntlate result \\(switch off\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=\\d+",
+        "note": "off arm: the pass after a load once more, with the switch as it is"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "egghuntlate force \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EggHuntLateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "egghuntlate result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "egghuntlate": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"egghuntlate\":true"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: a spring festival lot with a marker and one spring object"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: the clock goes through EA's clean-up and the hour of the refill",
+        "until": {
+          "cmd": "egghuntlate_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EggHuntLatePass",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "egghuntlate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=\\d+",
+        "note": "on arm: the pass after a load once more, with the switch as it is"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "egghuntlate force \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EggHuntLateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "egghuntlate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "egghuntlate": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "egghuntlate": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"egghuntlate\":false": {
+        "match": [
+          "{\"egghuntlate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"egghuntlate\":true}"
+        ]
+      },
+      "\"egghuntlate\":true": {
+        "match": [
+          "{\"egghuntlate\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"egghuntlate\":false}"
+        ]
+      },
+      "egghuntlate result \\(switch off\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=\\d+": {
+        "match": [
+          "egghuntlate result (switch off): would 116666=1, fixed 116667=0, errors 116668=0"
+        ],
+        "noMatch": [
+          "egghuntlate result (switch on): would 116666=1, fixed 116667=0, errors 116668=0",
+          "eggcancelkeep result (switch off): would 116663=1, fixed 116664=0, errors 116665=0"
+        ]
+      },
+      "egghuntlate force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"egghuntlate force (switch off): a lot made a spring festival in spring, after the daily clean-up and the hour of the refill: it has a hunt False, eggs on it 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"egghuntlate force (switch on): a lot made a spring festival in spring, after the daily clean-up and the hour of the refill: it has a hunt True, eggs on it 14; after one more pass: the same hunt True, refill alarms 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"egghuntlate force (switch off): a lot made a spring festival in spring, after the daily clean-up and the hour of the refill: it has a hunt False, eggs on it 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "egghuntlate result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "egghuntlate result (switch off): would 116666=1, fixed 116667=0, errors 116668=0"
+        ],
+        "noMatch": [
+          "egghuntlate result (switch on): would 116666=0, fixed 116667=1, errors 116668=0",
+          "egghuntlate result (switch off): would 116666=0, fixed 116667=0, errors 116668=0"
+        ]
+      },
+      "egghuntlate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=\\d+": {
+        "match": [
+          "egghuntlate result (switch on): would 116666=1, fixed 116667=0, errors 116668=0"
+        ],
+        "noMatch": [
+          "egghuntlate result (switch off): would 116666=1, fixed 116667=0, errors 116668=0",
+          "eggcancelkeep result (switch on): would 116663=1, fixed 116664=0, errors 116665=0"
+        ]
+      },
+      "egghuntlate force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"egghuntlate force (switch on): a lot made a spring festival in spring, after the daily clean-up and the hour of the refill: it has a hunt True, eggs on it 14; after one more pass: the same hunt True, refill alarms 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"egghuntlate force (switch off): a lot made a spring festival in spring, after the daily clean-up and the hour of the refill: it has a hunt False, eggs on it 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"egghuntlate force (switch on): a lot made a spring festival in spring, after the daily clean-up and the hour of the refill: it has a hunt True, eggs on it 14; after one more pass: the same hunt True, refill alarms 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "egghuntlate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "egghuntlate result (switch on): would 116666=0, fixed 116667=1, errors 116668=0"
+        ],
+        "noMatch": [
+          "egghuntlate result (switch off): would 116666=1, fixed 116667=0, errors 116668=0",
+          "egghuntlate result (switch on): would 116666=0, fixed 116667=0, errors 116668=0",
+          "egghuntlate result (switch on): would 116666=0, fixed 116667=1, errors 116668=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "egghuntlate-saveload",
+    "bug": "a lot that became a spring festival after the season began has no egg hunt: EA starts it only at the lot change at the beginning of spring, so no egg is ever laid (docs/12311)",
+    "fix": "ts3fixes EggHunt1223.cs: egghuntlate load pass (default on, EA bug fix), docs/12311",
+    "save": "Baseline-BP-Spring",
+    "note": "One real save, loaded off, then on, then saved again with eggs and loaded. Risk: without a season marker in town the marker of the made lot is EA's class on an egg's model; whether that survives a save is not known. Then afterload says NOBUG, which is no pass. The scratch save is deleted. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off load: verdict BROKEN. on load: verdict FIXED (hunt, one refill alarm). After the refill and a second save and load: FIXED with the same number of eggs. Season end: 'hunt over: YES'. errors 116668 = 0.",
+    "switches": [
+      "egghuntlate"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "egghuntlate": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch off",
+        "mustMatch": "\"egghuntlate\":false"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "a spring festival lot with a marker and one spring object (no trigger: no hunt yet)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "no time between the note and the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-egghunt"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-egghunt.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "save: until the save is written"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "egghuntlate": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch still off before the load",
+        "mustMatch": "\"egghuntlate\":false"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-egghunt.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-egghunt.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed again after the load"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"egghuntlate\":false",
+        "note": "the runtime switch survived the load (read only)"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "afterload"
+        },
+        "waitS": 1,
+        "mustMatch": "egghuntlate afterload \\(switch off\\): .*verdict: BROKEN",
+        "note": "off: no hunt, no alarm, no egg after the load"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "egghuntlate": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch on",
+        "mustMatch": "\"egghuntlate\":true"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-egghunt.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-egghunt.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the same save again"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed again after the load"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"egghuntlate\":true",
+        "note": "the runtime switch survived the load (read only)"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "afterload"
+        },
+        "waitS": 1,
+        "mustMatch": "egghuntlate afterload \\(switch on\\): .*verdict: FIXED",
+        "note": "on: the load pass has given the lot its hunt and one refill alarm (NOBUG here = no pass: the season marker did not survive the save)"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "refill"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "egghuntlate_force",
+          "args": {
+            "op": "refill"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "EA's refill hour: the hunt lays its eggs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "no time between the note and the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-egghunt"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-egghunt.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "save again with the eggs"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-egghunt.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-egghunt.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the second save"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed again after the load"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "afterload"
+        },
+        "waitS": 1,
+        "mustMatch": "egghuntlate afterload \\(switch on\\): .*verdict: FIXED",
+        "note": "on: the same hunt, one alarm, as many eggs as were saved"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "season_end"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "mustMatch": "hunt over: YES",
+        "until": {
+          "cmd": "egghuntlate_force",
+          "args": {
+            "op": "season_end"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "the season ends: EA ends the hunt and its alarm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EggHuntLateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "egghuntlate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "counters: errors 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "egghuntlate": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-egghunt"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "egghuntlate": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-egghunt"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "regexCases": {
+      "\"egghuntlate\":false": {
+        "match": [
+          "{\"egghuntlate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"egghuntlate\":true}"
+        ]
+      },
+      "\"egghuntlate\":true": {
+        "match": [
+          "{\"egghuntlate\":true}"
+        ],
+        "noMatch": [
+          "{\"egghuntlate\":false}"
+        ]
+      },
+      "egghuntlate afterload \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"egghuntlate afterload (switch off): spring festival True, it has a hunt False, refill alarms 0, eggs 0 (before the save none), on the hunt's list 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"egghuntlate afterload (switch on): spring festival True, it has a hunt True, refill alarms 1, eggs 0 (before the save none), on the hunt's list 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"egghuntlate afterload (switch off): spring festival True, it has a hunt False, refill alarms 0, eggs 0 (before the save none), on the hunt's list 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "egghuntlate afterload \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"egghuntlate afterload (switch on): spring festival True, it has a hunt True, refill alarms 1, eggs 0 (before the save none), on the hunt's list 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"egghuntlate afterload (switch on): spring festival True, it has a hunt True, refill alarms 1, eggs 14 (before the save 14), on the hunt's list 14; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"egghuntlate afterload (switch off): spring festival True, it has a hunt False, refill alarms 0, eggs 0 (before the save none), on the hunt's list 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"egghuntlate afterload (switch on): spring festival True, it has a hunt True, refill alarms 1, eggs 0 (before the save none), on the hunt's list 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "hunt over: YES": {
+        "match": [
+          "{\"line\": \"egghuntlate season end (switch on): season Summer, it has a hunt False, refill alarms 0, eggs 0; hunt over: YES\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"egghuntlate season end (switch on): season Spring, it has a hunt True, refill alarms 1, eggs 14; hunt over: NO\", \"x\": 1}"
+        ]
+      },
+      "egghuntlate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "egghuntlate result (switch on): would 116666=0, fixed 116667=1, errors 116668=0"
+        ],
+        "noMatch": [
+          "egghuntlate result (switch on): would 116666=0, fixed 116667=1, errors 116668=2",
+          "egghuntlate result (switch off): would 116666=1, fixed 116667=0, errors 116668=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

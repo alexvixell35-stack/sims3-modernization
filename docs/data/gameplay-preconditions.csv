@@ -343,3 +343,5 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+eggcancelkeep_force,ForceEggHuntHandlers,Live,"none: the active Sim is sent to an egg of the Easter hunt and the walk is cancelled (docs/12311 repro)",stress,,handler,none
+egghuntlate_force,ForceEggHuntHandlers,Live,"none: an empty community lot is made a spring festival lot and the clock is moved through the daily clean-up and the hour of the refill (docs/12311 repro)",stress,,handler,none
