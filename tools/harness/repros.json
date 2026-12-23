@@ -270679,6 +270679,178 @@
     ]
   },
   {
+    "id": "renolistenend-force",
+    "bug": "InteriorDesigner.Renovation adds JobBecameInvalid listeners on its clients and removes them only in Cleanup; OnCompletion leaves them, so a later client event runs LeaveJob -> Cleanup -> a second ShutDown, whose Occupation.RemoveJob(job.Lot) can drop a newer job at the same lot (docs/4811)",
+    "fix": "ts3fixes RenoListenEnd.cs (switch renolistenend, tuning kRenoListenEnd, default on): after EA's Renovation.OnCompletion the listeners are removed with EA's EventTracker.RemoveListener and the list cleared; counters 42510 would, 42511 fixed, 42512 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Pure-check repro (a forced repro is not possible: completing a real renovation needs an Architect with an accepted, finished job; EA's OnCompletion then pays, shows effects and pushes a photo interaction). Fixes.RenoListenEndCheck(\"probe\") builds a renovation object holding two real EventTracker listeners (kSimDied, kMovedHousehold, no-op callbacks), then runs the fix's step (RnlDrop): EA's OnCompletion has no removal, so EA leaves 2; the fixed step leaves 0. The temporary listeners are always removed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm renolistenend_would (42510) +1; on arm renolistenend_fixed (42511) +1.",
+    "switches": [
+      "renolistenend"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renolistenend": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off",
+        "mustMatch": "\"renolistenend\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenoListenEndCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: pure check on constructed state (a renovation holding two of EA's client listeners): EA result and fixed result",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenoListenEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renolistenend": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"renolistenend\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenoListenEndCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: pure check on constructed state (a renovation holding two of EA's client listeners): EA result and fixed result",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenoListenEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renolistenend": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "renolistenend": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"renolistenend\":false": {
+        "match": [
+          "{\"renolistenend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"renolistenend\":true,\"x\":false}"
+        ]
+      },
+      "\"renolistenend\":true": {
+        "match": [
+          "{\"renolistenend\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"renolistenend\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "\"renolistenend probe (switch off): renovation with 2 client listeners completed; EA left 2, fixed left 0; verdict: BROKEN\""
+        ],
+        "noMatch": [
+          "\"renolistenend probe (switch on): renovation with 2 client listeners completed; EA left 2, fixed left 0; verdict: FIXED\"",
+          "\"renolistenend probe (switch off): renovation with 2 client listeners completed; EA left 2, fixed left 0; verdict: UNEXPECTED\""
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "\"renolistenend probe (switch on): renovation with 2 client listeners completed; EA left 2, fixed left 0; verdict: FIXED\""
+        ],
+        "noMatch": [
+          "\"renolistenend probe (switch off): renovation with 2 client listeners completed; EA left 2, fixed left 0; verdict: BROKEN\"",
+          "\"renolistenend probe (switch on): renovation with 2 client listeners completed; EA left 2, fixed left 0; verdict: UNEXPECTED\""
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "renolistenend result (switch off): would 42510=1, fixed 42511=0, errors 42512=0, removed 42513=0",
+          "\"renolistenend result (switch off): would 42510=1, fixed 42511=0, errors 42512=0, removed 42513=0\""
+        ],
+        "noMatch": [
+          "renolistenend result (switch off): would 42510=0, fixed 42511=0, errors 42512=0, removed 42513=0",
+          "renolistenend result (switch on): would 42510=1, fixed 42511=2, errors 42512=0, removed 42513=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "renolistenend result (switch on): would 42510=1, fixed 42511=2, errors 42512=0, removed 42513=0",
+          "\"renolistenend result (switch on): would 42510=1, fixed 42511=2, errors 42512=0, removed 42513=0\""
+        ],
+        "noMatch": [
+          "renolistenend result (switch on): would 42510=1, fixed 42511=0, errors 42512=0, removed 42513=0",
+          "renolistenend result (switch on): would 42510=1, fixed 42511=2, errors 42512=1, removed 42513=0",
+          "renolistenend result (switch off): would 42510=1, fixed 42511=0, errors 42512=0, removed 42513=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,177 +274035,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "renolistenend-force",
-    "bug": "InteriorDesigner.Renovation adds JobBecameInvalid listeners on its clients and removes them only in Cleanup; OnCompletion leaves them, so a later client event runs LeaveJob -> Cleanup -> a second ShutDown, whose Occupation.RemoveJob(job.Lot) can drop a newer job at the same lot (docs/4811)",
-    "fix": "ts3fixes RenoListenEnd.cs (switch renolistenend, tuning kRenoListenEnd, default on): after EA's Renovation.OnCompletion the listeners are removed with EA's EventTracker.RemoveListener and the list cleared; counters 42510 would, 42511 fixed, 42512 errors",
-    "save": "Baseline-BP-Spring",
-    "note": "Pure-check repro (a forced repro is not possible: completing a real renovation needs an Architect with an accepted, finished job; EA's OnCompletion then pays, shows effects and pushes a photo interaction). Fixes.RenoListenEndCheck(\"probe\") builds a renovation object holding two real EventTracker listeners (kSimDied, kMovedHousehold, no-op callbacks), then runs the fix's step (RnlDrop): EA's OnCompletion has no removal, so EA leaves 2; the fixed step leaves 0. The temporary listeners are always removed. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm renolistenend_would (42510) +1; on arm renolistenend_fixed (42511) +1.",
-    "switches": [
-      "renolistenend"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "setup": true,
-        "args": {
-          "enabled": false,
-          "sim": "household"
-        },
-        "waitS": 5,
-        "note": "household still, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renolistenend": false
-        },
-        "waitS": 1,
-        "note": "off arm: runtime switch off",
-        "mustMatch": "\"renolistenend\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenoListenEndCheck",
-          "args": [
-            "probe"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: pure check on constructed state (a renovation holding two of EA's client listeners): EA result and fixed result",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenoListenEndCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: would counter rose",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renolistenend": true
-        },
-        "waitS": 1,
-        "note": "on arm",
-        "mustMatch": "\"renolistenend\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenoListenEndCheck",
-          "args": [
-            "probe"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: pure check on constructed state (a renovation holding two of EA's client listeners): EA result and fixed result",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenoListenEndCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: fixed counter rose, no errors",
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renolistenend": true
-        },
-        "waitS": 1,
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "renolistenend": true
-        },
-        "waitS": 1,
-        "note": "default"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        },
-        "waitS": 1,
-        "note": "autonomy back on"
-      }
-    ],
-    "regexCases": {
-      "\"renolistenend\":false": {
-        "match": [
-          "{\"renolistenend\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"renolistenend\":true,\"x\":false}"
-        ]
-      },
-      "\"renolistenend\":true": {
-        "match": [
-          "{\"renolistenend\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"renolistenend\":false,\"x\":true}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "\"renolistenend probe (switch off): renovation with 2 client listeners completed; EA left 2, fixed left 0; verdict: BROKEN\""
-        ],
-        "noMatch": [
-          "\"renolistenend probe (switch on): renovation with 2 client listeners completed; EA left 2, fixed left 0; verdict: FIXED\"",
-          "\"renolistenend probe (switch off): renovation with 2 client listeners completed; EA left 2, fixed left 0; verdict: UNEXPECTED\""
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "\"renolistenend probe (switch on): renovation with 2 client listeners completed; EA left 2, fixed left 0; verdict: FIXED\""
-        ],
-        "noMatch": [
-          "\"renolistenend probe (switch off): renovation with 2 client listeners completed; EA left 2, fixed left 0; verdict: BROKEN\"",
-          "\"renolistenend probe (switch on): renovation with 2 client listeners completed; EA left 2, fixed left 0; verdict: UNEXPECTED\""
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "renolistenend result (switch off): would 42510=1, fixed 42511=0, errors 42512=0, removed 42513=0",
-          "\"renolistenend result (switch off): would 42510=1, fixed 42511=0, errors 42512=0, removed 42513=0\""
-        ],
-        "noMatch": [
-          "renolistenend result (switch off): would 42510=0, fixed 42511=0, errors 42512=0, removed 42513=0",
-          "renolistenend result (switch on): would 42510=1, fixed 42511=2, errors 42512=0, removed 42513=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "renolistenend result (switch on): would 42510=1, fixed 42511=2, errors 42512=0, removed 42513=0",
-          "\"renolistenend result (switch on): would 42510=1, fixed 42511=2, errors 42512=0, removed 42513=0\""
-        ],
-        "noMatch": [
-          "renolistenend result (switch on): would 42510=1, fixed 42511=0, errors 42512=0, removed 42513=0",
-          "renolistenend result (switch on): would 42510=1, fixed 42511=2, errors 42512=1, removed 42513=0",
-          "renolistenend result (switch off): would 42510=1, fixed 42511=0, errors 42512=0, removed 42513=0"
-        ]
-      }
-    }
   }
 ]
