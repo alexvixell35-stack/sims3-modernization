@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
@@ -24,6 +25,7 @@ namespace Ts3Agent
         static Household sQssHome;
         static OpportunityNames sQssQuest = OpportunityNames.Undefined;
         static bool sQssAgingWasOff;
+        static string sQssUndoErr;
 
         static int QssCounter(int slot) { return ((int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters"))[slot]; }
         static object QssLine(string s) { Dictionary<string, object> r = Util.Obj(); r["line"] = s; return r; }
@@ -41,7 +43,7 @@ namespace Ts3Agent
                     if (d.CreatedSim != null) d.CreatedSim.Destroy();
                     if (d.Household != null) { d.Household.Remove(d); d.Dispose(true, false, false); }
                 }
-                catch (Exception e) { Util.Log("questsimsafe_force undo: " + e.Message); }
+                catch (Exception e) { sQssUndoErr = e.GetType().Name + ": " + e.Message; }
             }
             sQssMade.Clear();
             sQssHome = null;
@@ -60,7 +62,7 @@ namespace Ts3Agent
             if (d.Instantiate(at) == null) throw new McpException("setup: the test Sim did not come into the world");
             if (age != CASAgeGenderFlags.Elder) return d;
             if (d.AgingState == null) throw new McpException("setup: the test elder has no aging state");
-            d.AgingState.AgingYearsPassedSinceLastTransition = 1000f; // EA's own number in its "make everybody old" test command
+            d.AgingYearsSinceLastAgeTransition = 1000f; // EA's own number in its "make everybody old" test command
             return d;
         }
 
@@ -84,7 +86,7 @@ namespace Ts3Agent
         {
             RequireLive();
             QssUndo();
-            if (a.Str("op", "run") == "undo") return QssLine("undone");
+            if (a.Str("op", "run") == "undo") return QssLine(sQssUndoErr == null ? "undone" : "undone, one error: " + sQssUndoErr);
             Sim me = Sim.ActiveActor;
             if (me == null || me.OpportunityManager == null) throw new McpException("setup: no played Sim");
             OpportunityManager m = me.OpportunityManager;
@@ -132,14 +134,14 @@ namespace Ts3Agent
                 int w0 = QssCounter(119481), f0 = QssCounter(119482), e0 = QssCounter(119483);
                 int askNeeded = QssAsk(needed), askOther = QssAsk(other);
                 if (askOther == 0) throw new McpException("control failed: EA never finds the elder without a quest old enough");
-                float years = needed.AgingState.AgingYearsPassedSinceLastTransition;
+                float years = needed.AgingYearsSinceLastAgeTransition;
 
                 // the case, and control 1: the elder without a quest
                 QssAlarm(needed);
                 QssAlarm(other);
                 bool lives = !QssDead(needed);
                 if (!QssDead(other)) throw new McpException("control failed: the elder without a quest did not die");
-                bool sameAge = lives && needed.AgingState.AgingYearsPassedSinceLastTransition == years;
+                bool sameAge = lives && needed.AgingYearsSinceLastAgeTransition == years;
                 int w = QssCounter(119481) - w0, f = QssCounter(119482) - f0;
 
                 // control 2: EA's own end of the quest, then EA's next check and death

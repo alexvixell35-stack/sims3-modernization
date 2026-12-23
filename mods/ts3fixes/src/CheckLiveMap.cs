@@ -692,7 +692,7 @@ namespace Ts3Fixes
                 case "putdownplace": return EpLive(typeof(PdHook), 1);
                 case "putdownplaced": return EpJoin(EpLive(typeof(B12PpHook), 1), EpLive(typeof(B12PpTrigger), 1));
                 case "putdownsurfaceuse": return EpLive(typeof(PduSurfaceHook), 1);
-                case "questsimsafe": return EpJoin(EpLive(typeof(QssHook), 1), EpJoin(EpLive(typeof(QssMiniHook), 1), EpLive(typeof(QssDeathHook), 1)));
+                case "questsimsafe": return EpJoin(EpJoin(EpLive(typeof(QssDeathHook), 1), EpLive(typeof(QssHook), 1)), EpLive(typeof(QssMiniHook), 1));
                 case "queueproximity": return EpLive(typeof(SqPlaceHook), 1);
                 case "rainsheltercheap": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
                 case "randposbasement": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
@@ -86,6 +87,8 @@ namespace Ts3Fixes
             return false;
         }
 
+        static SimDescription QssOwner(AgingState s) { return (SimDescription)sAuDesc.GetValue(s); } // sAuDesc: AgeUpAbort.cs
+
         static bool QssHold(SimDescription d)
         {
             return d != null && d.Elder && !d.IsGhost && d.DeathStyle == SimDescription.DeathType.None && QssNeeded(d.SimDescriptionId);
@@ -110,7 +113,7 @@ namespace Ts3Fixes
             {
                 bool old = OldOrig(self, state);
                 if (!old) return false;
-                try { if (state != null && QssHold(state.SimDescription)) return !QssCount(kQss + 3); }
+                try { if (state != null && QssHold(QssOwner(state))) return !QssCount(kQss + 3); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { QssError(e); }
                 return old;
@@ -144,7 +147,7 @@ namespace Ts3Fixes
                 try
                 {
                     AgingManager am = AgingManager.Singleton;
-                    SimDescription d = self.SimDescription;
+                    SimDescription d = QssOwner(self);
                     if (am != null && am.Enabled && d != null && d.CreatedSim != null && QssHold(d) && QssCount(kQss + 1))
                     {
                         held = true;
