@@ -69,6 +69,7 @@ namespace Ts3Fixes
 
         static void ApplyUniWeek()
         {
+            World.OnWorldQuitEventHandler += delegate { sUwkStudied.Clear(); };  // an earlier save of the same day asks again
             if (ShortcutOn("firstclassnotice") && UwkHave("firstclassnotice", sUwkPlan, "AcademicCareer.mCourseSchedule") && UwkHave("firstclassnotice", sUwkWarn, "AcademicCareer.mFirstClassWarningAlarm") && UwkHave("firstclassnotice", sUwkLead, "AcademicCareer.kHoursBeforeFirstCourseToDisplayTNS") && UwkHave("firstclassnotice", sUwkTell, "AcademicCareer.ShowCoursesStartingSoonTNS"))
                 Patch(typeof(AcademicCareer), "CreateCoursesForToday", Type.EmptyTypes, typeof(UwkDayHook), "DayHook", "DayOrig");
             if (ShortcutOn("groupstudyseats") && UwkHave("groupstudyseats", sUwkSit, "StudyWithGroup.SitAndStudyInChair"))
