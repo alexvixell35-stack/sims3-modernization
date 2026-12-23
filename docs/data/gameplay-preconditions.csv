@@ -258,7 +258,7 @@ carschoolnull_force,ForceCarFixesHandlers,Live,"none (forced repro, test set-up)
 oppworkplacenull_force,ForceCarFixesHandlers,Live,"none (forced repro, test set-up): a resident; looks up an opportunity at the workplace for a Sim whose job has none",stress,,handler,none
 ecocarpool_force,ForceCarFixesHandlers,Live,"none (forced repro, test set-up): two residents, one of them eco-friendly; puts both into one car",stress,,handler,none
 svcleavenow_force,ForceCarFixesHandlers,Live,"none (forced repro, test set-up): a resident; lets him leave in a car beside him",stress,,handler,none
-svcarrivesmooth_force,ForceCarFixesHandlers,Live,"none (forced repro, test set-up): the camera on the road in front of the home; drives a cab in view from as far away as EA starts one for a 10-minute trip",stress,,handler,none
+svcarrivesmooth_force,ForceCarFixesHandlers,Live,"none (forced repro, test set-up): the camera above the road in front of the home; drives a cab from as far away as EA starts one for a 10-minute trip, the camera on the end of the way",stress,,handler,none
 npcteencab_force,ForceCarFixesHandlers,Live,"none (forced repro, test set-up): a resident teen without a licence out of view; asks for his vehicle",stress,,handler,none
 labortrip_force,ForceCarFixesHandlers,Live,"none (forced repro, test set-up): a resident at the wheel; gives the order for the first contraction",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none

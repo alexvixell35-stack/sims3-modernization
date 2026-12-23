@@ -239,7 +239,7 @@ namespace Ts3Agent
                 case "svcarrivesmooth":
                 {
                     Vector3 dir, at = FcxRoad(Sim.ActiveActor.LotHome, out dir);
-                    Camera.FocusOnGivenPosition(at, 0f);
+                    FcxEye(at, dir);
                     break;
                 }
                 case "npcteencab":
@@ -358,104 +358,7 @@ namespace Ts3Agent
                     }, "svcleavenow test", AlarmType.NeverPersisted, null);
                     break;
                 }
-                case "svcarrivesmooth":
-                {
-                    Vector3 dir, curb = FcxRoad(Sim.ActiveActor.LotHome, out dir);
-                    CarNpc car = CarNpcManager.Singleton.CreateNpcCar(CarNpcManager.NpcCars.Taxi);
-                    sFcxMade.Add(car);
-                    FcxTimeFn drive = (FcxTimeFn)FcxFn(typeof(FcxTimeFn), CarNpcManager.Singleton, typeof(CarNpcManager), "DriveFromPointToMatrixWithinTime");
-                    const float limit = 10f;  // sim-minutes, what most of EA's callers give
-                    float t = SimClock.ElapsedTime(TimeUnit.Minutes), far = limit * car.CarSpeed, way = 0f;  // EA's distance for the start
-                    sFcxWhat = "setup: the search for a start has not ended"; sFcxBug = false;
-                    sFcxBusy = true;
-                    Simulator.AddObject(new OneShotFunctionTask(delegate
-                    {
-                        try
-                        {
-                            // EA's own search for the start gives one answer per curb. The home first, then other lots, until the road is 0.9 to 1.5 x
-                            // the straight line: on a longer one the car is not there in twice the time either, which is all the fix gives it.
-                            List<Lot> lots = new List<Lot>();
-                            lots.Add(Sim.ActiveActor.LotHome);
-                            foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && !l.IsHouseboatLot() && l != lots[0] && lots.Count < 40) lots.Add(l);
-                            int asked = 0, noCurb = 0, noStart = 0, noRoute = 0, noFit = 0;
-                            string first = "";
-                            Vector3 from = Vector3.Empty;
-                            Matrix44 to = new Matrix44();
-                            foreach (Lot l in lots)
-                            {
-                                asked++;
-                                Vector3 c, d;
-                                try { c = FcxRoad(l, out d); } catch (McpException) { noCurb++; continue; }
-                                Vector3[] at;
-                                Quaternion[] turn;
-                                if (!World.FindPlaceOnRoadOffScreen(car.Proxy, c, FindPlaceOnRoadOption.Road, far, out at, out turn)) { noStart++; continue; }
-                                to = Quaternion.MakeFromForwardVector(d).ToMatrix();
-                                to.pos = c.P4;
-                                Route plan = car.CarRoutingComponent.CreateRoute();
-                                plan.PlanToMatrixFromPoint(ref at[0], ref to);
-                                if (!plan.PlanResult.Succeeded()) { noRoute++; continue; }
-                                float m = plan.GetRouteLength();  // not GetDistanceRemaining: that one takes off how far the car is along the way, and this car is not in the world yet
-                                if (first == "") first = m.ToString("0") + " m by road, distance remaining " + plan.GetDistanceRemaining().ToString("0") + " m";
-                                if (m < 0.9f * far || m > 1.5f * far) { noFit++; Simulator.Sleep(0u); continue; }
-                                way = m; from = at[0]; curb = c;
-                                break;
-                            }
-                            sFcxFound = "lots asked " + asked + ": no curb " + noCurb + ", no start " + noStart + ", no route " + noRoute + ", road too short or too long " + noFit + "; first start: " + (first == "" ? "none" : first);
-                            if (way == 0f) { sFcxWhat = "setup: no start for the car was found (" + sFcxFound + ")"; return; }
-                            sFcxWhat = "setup: the car has not arrived";
-                            t = SimClock.ElapsedTime(TimeUnit.Minutes);
-                            drive(car, from, to, limit);
-                        }
-                        catch (ResetException) { throw; }
-                        catch (Exception e) { sFcxWhat = "setup: the drive failed: " + e.GetType().Name + " " + e.Message; }
-                        finally { sFcxBusy = false; }
-                    }));
-                    // watches the way: the camera stays on the car, and a step it can't have driven at the speed it had is a jump
-                    Simulator.AddObject(new OneShotFunctionTask(delegate
-                    {
-                        while (sFcxBusy && !car.HasBeenDestroyed && !(car.InWorld && car.RoutingComponent.IsRouting)) Simulator.Sleep(0u);
-                        if (car.HasBeenDestroyed || way == 0f) return;
-                        Vector3 last = car.Position;
-                        float was = SimClock.ElapsedTime(TimeUnit.Minutes), now = was, jump = 0f, left = 0f, top = 0f, dtWas = 0f;
-                        float[] v = new float[3];  // speed in the last three ticks: a tick without a new position doesn't count as standing
-                        int ticks = 0, seen = 0;
-                        try { CameraController.DisableObjectFollow(); CameraController.Untether(); } catch (Exception) { }  // else the view goes back to the selected Sim
-                        bool seenLast = false, go = true;
-                        while (go && !car.HasBeenDestroyed)
-                        {
-                            go = sFcxBusy;  // one look more after the drive: EA sets the car down and ends the drive in the same moment
-                            if (go)
-                            {
-                                Vector3 c = car.Position;
-                                CameraController.SetPositionAndTarget(new Vector3(c.x + 12f, c.y + 10f, c.z + 12f), c);
-                                Simulator.Sleep(0u);
-                                if (car.HasBeenDestroyed) return;
-                            }
-                            now = SimClock.ElapsedTime(TimeUnit.Minutes);
-                            Vector3 p = car.Position;
-                            float step = (p - last).Length(), dt = now - was, d2 = Math.Max(dt, dtWas);
-                            // seenLast: the player saw it at the place it jumps from
-                            if (seenLast && step > 2f * Math.Max(v[0], Math.Max(v[1], v[2])) * d2 + car.CarAcceleration * d2 * d2 + 2f)
-                            {
-                                if (step > jump) { jump = step; left = (last - curb).Length(); }
-                            }
-                            else if (dt > 0f)
-                            {
-                                v[ticks % 3] = step / dt;
-                                if (step / dt > top) top = step / dt;
-                            }
-                            last = p; was = now;
-                            if (dt > 0f) dtWas = dt;
-                            seenLast = car.InWorld && World.IsObjectOnScreen(car.ObjectId);
-                            if (!car.InWorld || !car.RoutingComponent.IsRouting) continue;
-                            ticks++;
-                            if (seenLast) seen++;
-                        }
-                        sFcxBug = jump > 0f;
-                        sFcxWhat = "a late car in view jumps to the curb " + sFcxBug + " (" + jump.ToString("0.0") + " m in one go from " + left.ToString("0.0") + " m away, driven at most " + top.ToString("0.0") + " m per sim-minute, in view " + seen + " of " + ticks + " ticks, ended after " + (now - t).ToString("0.00") + " of " + limit + " sim-minutes, " + (car.Position - curb).Length().ToString("0.0") + " m from the curb; the start is " + far.ToString("0") + " m away, " + way.ToString("0") + " m by road; " + sFcxFound + ")";
-                    }));
-                    break;
-                }
+                case "svcarrivesmooth": FcxLateCar(); break;
                 case "npcteencab":
                 {
                     Vehicle v = ((FcxCabFn)FcxFn(typeof(FcxCabFn), sFcxSims[0], typeof(Sim), "GetNpcVehicle"))();
@@ -478,6 +381,200 @@ namespace Ts3Agent
                     break;
                 }
             }
+        }
+
+        // ---- svcarrivesmooth: a timed drive that is late in view ----------------------------------------------------------
+
+        const int kFcxTries = 3;          // cars per arm, each a new one
+        const float kFcxLimit = 10f;      // sim-minutes for the trip, what most of EA's callers give
+        const float kFcxLateLook = 1.5f;  // the alarm came up to 0.93 sim-minutes after its time in the runs so far: this long the car must stay in view
+        // The trip of the off arm; the on arm drives the same one with the same camera. EA's search for the start asks what is in view, so a second search can give another start.
+        static Vector3 sFcxFrom, sFcxCurb, sFcxDir, sFcxAim;
+        static Matrix44 sFcxTo;
+        static float sFcxWay;
+        static ulong sFcxWayHome;
+
+        // The camera beside and above this place (75 m away, our number: the last 35 m of the way and the curb are in one picture). It stands still, so a
+        // long frame can't leave it behind the car. Follow, tether, lock and map view each keep SetPositionAndTarget from having an effect.
+        static void FcxEye(Vector3 at, Vector3 dir)
+        {
+            CameraController.DisableObjectFollow();
+            CameraController.Untether();
+            CameraController.Unlock();
+            if (CameraController.IsMapViewModeEnabled()) CameraController.DisableMapViewMode();
+            CameraController.SetPositionAndTarget(new Vector3(at.x - 50f * dir.z, at.y + 55f, at.z + 50f * dir.x), at);
+        }
+
+        static float FcxEyeOff(Vector3 at) { Vector3 d = CameraController.GetTarget() - at; d.y = 0f; return d.Length(); }
+
+        static CarNpc FcxCab()
+        {
+            CarNpc car = CarNpcManager.Singleton.CreateNpcCar(CarNpcManager.NpcCars.Taxi);
+            if (car == null) throw new McpException("svcarrivesmooth_force: no cab");
+            sFcxMade.Add(car);
+            return car;
+        }
+
+        static float FcxWayLength(CarNpc car, Vector3 from, Matrix44 to, out string left)
+        {
+            Route plan = car.CarRoutingComponent.CreateRoute();
+            plan.PlanToMatrixFromPoint(ref from, ref to);
+            left = "";
+            if (!plan.PlanResult.Succeeded()) return 0f;
+            left = plan.GetDistanceRemaining().ToString("0");
+            return plan.GetRouteLength();  // not GetDistanceRemaining: that one takes off how far the car is along the way, and this car is not in the world yet
+        }
+
+        // EA's own search for the start gives one answer per curb. The home first, then other lots, until the road is 0.9 to 1.5 x
+        // the straight line: on a longer one the car is not there in twice the time either, which is all the fix gives it.
+        static bool FcxFindTrip(CarNpc car, float far)
+        {
+            sFcxWay = 0f;
+            List<Lot> lots = new List<Lot>();
+            lots.Add(Sim.ActiveActor.LotHome);
+            foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && !l.IsHouseboatLot() && l != lots[0] && lots.Count < 40) lots.Add(l);
+            int asked = 0, noCurb = 0, noStart = 0, noRoute = 0, noFit = 0;
+            string first = "";
+            foreach (Lot l in lots)
+            {
+                asked++;
+                Vector3 c, d;
+                try { c = FcxRoad(l, out d); } catch (McpException) { noCurb++; continue; }
+                Vector3[] at;
+                Quaternion[] turn;
+                if (!World.FindPlaceOnRoadOffScreen(car.Proxy, c, FindPlaceOnRoadOption.Road, far, out at, out turn)) { noStart++; continue; }
+                Matrix44 to = Quaternion.MakeFromForwardVector(d).ToMatrix();
+                to.pos = c.P4;
+                string left;
+                float m = FcxWayLength(car, at[0], to, out left);
+                if (m == 0f) { noRoute++; continue; }
+                if (first == "") first = m.ToString("0") + " m by road, distance remaining " + left + " m";
+                if (m < 0.9f * far || m > 1.5f * far) { noFit++; Simulator.Sleep(0u); continue; }
+                sFcxFrom = at[0]; sFcxTo = to; sFcxCurb = c; sFcxDir = d; sFcxWay = m;
+                sFcxAim = c - d * 15f;  // the car comes from there
+                break;
+            }
+            sFcxFound = "lots asked " + asked + ": no curb " + noCurb + ", no start " + noStart + ", no route " + noRoute + ", road too short or too long " + noFit + "; first start: " + (first == "" ? "none" : first);
+            return sFcxWay > 0f;
+        }
+
+        // One drive per try. A try counts only when the car was late and in view while its time was over: that is the fix's case.
+        static void FcxLateCar()
+        {
+            CarNpc car = FcxCab();
+            bool same = ModOn("svcarrivesmooth") == true && sFcxWay > 0f && sFcxWayHome == Sim.ActiveActor.LotHome.LotId;
+            sFcxWhat = "setup: the search for a start has not ended"; sFcxBug = false;
+            sFcxBusy = true;
+            Simulator.AddObject(new OneShotFunctionTask(delegate
+            {
+                try
+                {
+                    float far = kFcxLimit * car.CarSpeed;  // EA's distance for the start
+                    if (!same)
+                    {
+                        if (!FcxFindTrip(car, far)) { sFcxWhat = "setup: no start for the car was found (" + sFcxFound + ")"; return; }
+                        sFcxWayHome = Sim.ActiveActor.LotHome.LotId;
+                    }
+                    string tries = "";
+                    for (int n = 1; n <= kFcxTries && sFcxSet; n++)
+                    {
+                        if (n > 1) { if (!car.HasBeenDestroyed) car.Destroy(); car = FcxCab(); }
+                        string left, why;
+                        float way = FcxWayLength(car, sFcxFrom, sFcxTo, out left);
+                        if (Math.Abs(way - sFcxWay) > 5f) why = "the way is " + way.ToString("0") + " m now, not " + sFcxWay.ToString("0");
+                        else
+                        {
+                            sFcxWhat = "setup: the car of try " + n + " has not arrived";
+                            why = FcxWatch(car, n, same, far);
+                            if (why == null) return;
+                        }
+                        tries += " [" + n + "] " + why + ";";
+                    }
+                    sFcxWhat = "setup: no late car in view in " + kFcxTries + " tries:" + tries + " same start as the off arm " + same;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sFcxWhat = "setup: the step failed: " + e.GetType().Name + " " + e.Message; }
+                finally { sFcxBusy = false; }
+            }));
+        }
+
+        // Watches the drive: a step the car can't have driven at the speed it had is a jump. Returns what was wrong with the set-up, null for a verdict.
+        static string FcxWatch(CarNpc car, int n, bool same, float far)
+        {
+            Vector3 curb = sFcxCurb, aim = sFcxAim, start = sFcxFrom;
+            Matrix44 to = sFcxTo;
+            int ms = System.Environment.TickCount;
+            do { FcxEye(aim, sFcxDir); Simulator.Sleep(0u); } while (FcxEyeOff(aim) > 5f && System.Environment.TickCount - ms < 3000);
+            float off = FcxEyeOff(aim);
+            sFcxBase = (int[])((int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters")).Clone();  // a try that didn't count must not count here either
+            FcxTimeFn drive = (FcxTimeFn)FcxFn(typeof(FcxTimeFn), CarNpcManager.Singleton, typeof(CarNpcManager), "DriveFromPointToMatrixWithinTime");
+            float t = SimClock.ElapsedTime(TimeUnit.Minutes);
+            bool done = false;
+            string err = null;
+            Simulator.AddObject(new OneShotFunctionTask(delegate
+            {
+                try { t = SimClock.ElapsedTime(TimeUnit.Minutes); drive(car, start, to, kFcxLimit); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { err = "the drive failed: " + e.GetType().Name + " " + e.Message; }
+                finally { done = true; }
+            }));
+            while (!done && !car.HasBeenDestroyed && !(car.InWorld && car.RoutingComponent.IsRouting)) Simulator.Sleep(0u);
+            if (car.HasBeenDestroyed) return "the car is gone";
+            Vector3 last = car.Position, dueAt = last;
+            float was = SimClock.ElapsedTime(TimeUnit.Minutes), now = was, jump = 0f, left = 0f, top = 0f, dtWas = 0f;
+            float[] v = new float[3];  // speed in the last three looks: one without a new position doesn't count as standing
+            int looks = 0, seen = 0, due = 0, dueSeen = 0, moved = 0, slow = 0, i = 0;
+            bool seenLast = false, seenDriving = false, go = true;
+            ms = System.Environment.TickCount;
+            while (go)
+            {
+                go = !done;  // one look more after the drive: EA sets the car down and ends the drive in the same moment
+                if (go)
+                {
+                    if (FcxEyeOff(aim) > 5f) moved++;
+                    FcxEye(aim, sFcxDir);
+                    Simulator.Sleep(0u);
+                }
+                if (car.HasBeenDestroyed) return "the car is gone";
+                slow = Math.Max(slow, System.Environment.TickCount - ms); ms = System.Environment.TickCount;
+                now = SimClock.ElapsedTime(TimeUnit.Minutes);
+                Vector3 p = car.Position;
+                float step = (p - last).Length(), dt = now - was, d2 = Math.Max(dt, dtWas);
+                // seenLast: the player saw it at the place it jumps from
+                if (seenLast && step > 2f * Math.Max(v[0], Math.Max(v[1], v[2])) * d2 + car.CarAcceleration * d2 * d2 + 2f)
+                {
+                    if (step > jump) { jump = step; left = (last - curb).Length(); }
+                }
+                else if (dt > 0f)
+                {
+                    v[i++ % 3] = step / dt;
+                    if (step / dt > top) top = step / dt;
+                }
+                last = p; was = now;
+                if (dt > 0f) dtWas = dt;
+                seenLast = car.InWorld && World.IsObjectOnScreen(car.ObjectId);
+                if (done || !car.InWorld || !car.RoutingComponent.IsRouting) continue;
+                looks++;
+                if (seenLast) seen++;
+                if (now - t < kFcxLimit) { seenDriving = seenLast; dueAt = p; }
+                else if (now - t <= kFcxLimit + kFcxLateLook)
+                {
+                    if (due++ == 0) dueAt = p;
+                    if (seenLast) dueSeen++;
+                }
+            }
+            if (err != null) return err;
+            string view = "in view " + dueSeen + " of " + due + " looks when its time was over (" + (dueAt - curb).Length().ToString("0.0") + " m from the curb), " + seen + " of " + looks + " in all, camera " + off.ToString("0.0") + " m off at the start, taken away " + moved + " times, longest look " + slow + " ms";
+            string took = "ended after " + (now - t).ToString("0.00") + " of " + kFcxLimit + " sim-minutes";
+            if (now - t < kFcxLimit) return "not late, " + took;
+            if (due > 0 ? dueSeen < due : !seenDriving)
+            {
+                sFcxAim = curb + (dueAt - curb) * 0.5f;  // the next one looks between the curb and where this one was
+                return "not in view, " + view + ", " + took;
+            }
+            sFcxBug = jump > 0f;
+            sFcxWhat = "a late car in view jumps to the curb " + sFcxBug + " (" + jump.ToString("0.0") + " m in one go from " + left.ToString("0.0") + " m away; try " + n + " of " + kFcxTries + ", " + view + ", " + took + ", driven at most " + top.ToString("0.0") + " m per sim-minute, " + (car.Position - curb).Length().ToString("0.0") + " m from the curb; the start at " + start.x.ToString("0") + ", " + start.z.ToString("0") + " is " + far.ToString("0") + " m away, " + sFcxWay.ToString("0") + " m by road, same start as the off arm " + same + "; " + sFcxFound + ")";
+            return null;
         }
 
         static string FcxRead(int part, out bool bug)

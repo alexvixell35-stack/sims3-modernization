@@ -272111,7 +272111,7 @@
     "bug": "DriveFromPointToMatrixWithinTime sets the car down at the curb when its travel time is over, whether somebody looks or not (docs/9302)",
     "fix": "ts3fixes CarFixes.cs: svcarrivesmooth (default on, better car logic), docs/9302",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A winding road, a crossing or traffic makes a bus, carpool or service car late: it vanishes from the road in front of the player and fades in at the curb. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A winding road, a crossing or traffic makes a bus, carpool or service car late: it vanishes from the road in front of the player and fades in at the curb. Both arms drive the same trip under the same standing camera; a try counts only when the car was late and in view while its time was over, else \"setup: ...\" after 3 cars. Run r22-svc1223b (2026-12-23, earlier step): off BROKEN; on without a case, the car was never in view. This step has not run in game yet.",
     "expect": "off: 'verdict: BROKEN' (would 80084 up). on: 'verdict: FIXED' (fixed 80085 up). errors 80086 = 0.",
     "switches": [
       "svcarrivesmooth"
@@ -272125,6 +272125,14 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "both arms at the same speed"
       },
       {
         "cmd": "patches",
@@ -272141,14 +272149,14 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: the camera on the road in front of the home"
+        "note": "off arm: the camera above the road in front of the home"
       },
       {
         "cmd": "svcarrivesmooth_force",
         "args": {
           "op": "trigger"
         },
-        "note": "off arm: drives a cab in view from as far away as EA starts one for a 10-minute trip",
+        "note": "off arm: drives a cab from as far away as EA starts one for a 10-minute trip, the camera on the end of the way; up to 3 cars until one is late in view",
         "until": {
           "cmd": "svcarrivesmooth_force",
           "args": {
@@ -272161,7 +272169,7 @@
             }
           ],
           "everyS": 1,
-          "maxS": 120
+          "maxS": 240
         }
       },
       {
@@ -272170,6 +272178,7 @@
           "op": "read"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
         "note": "off arm verdict"
       },
       {
@@ -272206,14 +272215,14 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: the camera on the road in front of the home"
+        "note": "on arm: the camera above the road in front of the home"
       },
       {
         "cmd": "svcarrivesmooth_force",
         "args": {
           "op": "trigger"
         },
-        "note": "on arm: drives a cab in view from as far away as EA starts one for a 10-minute trip",
+        "note": "on arm: drives a cab from as far away as EA starts one for a 10-minute trip, the camera on the end of the way; up to 3 cars until one is late in view",
         "until": {
           "cmd": "svcarrivesmooth_force",
           "args": {
@@ -272226,7 +272235,7 @@
             }
           ],
           "everyS": 1,
-          "maxS": 120
+          "maxS": 240
         }
       },
       {
@@ -272235,6 +272244,7 @@
           "op": "read"
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
         "note": "on arm verdict"
       },
       {

@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro svcarrivesmooth-force (2026-12-22): svcarrivesmooth off then on (runtime switch, default on): drives a cab in view from as far away as EA starts one for a 10-minute trip; off = BROKEN (would 80084), on = FIXED (fixed 80085). Built from code, not yet run in game.",
+  "note": "Forced repro svcarrivesmooth-force (2026-12-22): svcarrivesmooth off then on (runtime switch, default on): drives a cab from as far away as EA starts one for a 10-minute trip, the camera on the end of the way; off = BROKEN (would 80084), on = FIXED (fixed 80085). The present step has not run in game yet.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-svcarrivesmooth",
-      "note": "[est 8 min] svcarrivesmooth off then on (runtime switch, default on): drives a cab in view from as far away as EA starts one for a 10-minute trip; off = BROKEN (would 80084), on = FIXED (fixed 80085).",
+      "note": "[est 8 min] svcarrivesmooth off then on (runtime switch, default on): drives a cab from as far away as EA starts one for a 10-minute trip, the camera on the end of the way; off = BROKEN (would 80084), on = FIXED (fixed 80085).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
