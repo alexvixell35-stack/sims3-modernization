@@ -76,7 +76,17 @@ namespace Ts3Agent
         delegate void FscqVoidFn();
         static object FscqGet(object o, Type t, string f) { return t.GetField(f, kFscqAll).GetValue(o); }
         static void FscqSet(object o, Type t, string f, object v) { t.GetField(f, kFscqAll).SetValue(o, v); }
-        static Delegate FscqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFscqAll)); }  // bind-ok: EA's concrete methods
+        // By the parameters of the delegate: a Definition has a second, inherited Test with other ones, and calling that one ends the game.
+        static Delegate FscqFn(Type d, object o, Type t, string m)
+        {
+            ParameterInfo[] p = d.GetMethod("Invoke").GetParameters();
+            Type[] want = new Type[p.Length];
+            for (int i = 0; i < p.Length; i++) want[i] = p[i].ParameterType;
+            MethodInfo f = t.GetMethod(m, kFscqAll | BindingFlags.DeclaredOnly, null, want, null);
+            if (f == null) f = t.GetMethod(m, kFscqAll, null, want, null);
+            if (f == null) throw new McpException("setup: method not found: " + t.FullName + "." + m);
+            return Delegate.CreateDelegate(d, o, f);  // bind-ok: EA's concrete methods
+        }
         static InteractionInstance FscqMake(Type t, IGameObject target, Sim actor)
         {
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFscqAll | BindingFlags.DeclaredOnly).GetValue(null);
