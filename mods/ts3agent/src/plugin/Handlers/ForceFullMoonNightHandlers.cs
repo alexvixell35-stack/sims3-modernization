@@ -154,7 +154,7 @@ namespace Ts3Agent
                 // a clothes change of the NPC's own can replace the zombie outfit's: every fifth ask starts EA's outfit change again
                 bool again = ++sFnfAsked % 5 == 0;
                 if (again && bi == null) sFnfSim.BuffManager.AddElement(BuffNames.Zombie, Origin.FromFullMoon);
-                else if (again) Simulator.AddObject(new OneShotFunctionTask(bi.GenerateAndApplyTransformOutfit));
+                else if (again) Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(bi.GenerateAndApplyTransformOutfit));
                 throw new McpException(sw + "_force: the NPC has not turned yet (moodlet " + (bi != null) + ", outfit on its way " + sFnfSim.IsOutfitPending()
                     + ", asleep " + sFnfSim.IsSleeping + ", in the world " + sFnfSim.InWorld + ", asked " + sFnfAsked + ")");
             }
