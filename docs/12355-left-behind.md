@@ -68,7 +68,8 @@ destroyed his car already.
 ## Together with other branches
 
 #1759, #1860 and #1975 also hook `InteractionQueue.CleanupInteraction`. Every hook calls the one before it with the same arguments and none
-skips it, and this one acts after EA's code only on three order types that the others don't use. Any order is fine.
+skips it. This one acts after EA's code and only on three order types. Read, not run
+together.
 
 ## Not covered
 
