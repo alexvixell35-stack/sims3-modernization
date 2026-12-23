@@ -271669,7 +271669,7 @@
     "fix": "ts3fixes MoveKeepsMore.cs: neverbreakkeep, phoneskinkeep, fortunekeep, anniversarykeep, rangerecordkeep (default on, EA bug fix), docs/12362",
     "save": "Baseline-BP-Spring",
     "note": "Writes a save of its own. Packed copies go into the family inventory, save, load, compare. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "'3 of 3; verdict: OK' before the save and after the load.",
+    "expect": "'verdict: OK' (every thing this game has) before the save and after the load.",
     "switches": [
       "neverbreakkeep",
       "phoneskinkeep",

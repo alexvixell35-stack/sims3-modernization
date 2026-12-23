@@ -232,7 +232,9 @@ namespace Ts3Agent
             if (op == "undo") return MkmfUndo();
             if (Household.ActiveHousehold == null || Household.ActiveHousehold.SharedFamilyInventory == null) throw new McpException("setup: no family inventory");
             Inventory inv = Household.ActiveHousehold.SharedFamilyInventory.Inventory;
-            ulong owner = Sim.ActiveActor.SimDescription.SimDescriptionId;
+            // the same Sim before the save and after the load: the selected one may be another
+            ulong owner = ulong.MaxValue;
+            foreach (SimDescription d in Household.ActiveHousehold.SimDescriptions) owner = Math.Min(owner, d.SimDescriptionId);
             string line = "keepsmore save (" + op + "):"; int ok = 0, all = 0;
             MkmfUndo();
             foreach (string kind in new string[] { "never", "fortune", "plaque", "tee", "archery" })
