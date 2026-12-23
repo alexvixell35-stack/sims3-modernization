@@ -270679,6 +270679,212 @@
     ]
   },
   {
+    "id": "roledupslot-force",
+    "bug": "Role.RemoveSimFromRole clears RoleGivingObject.CurrentRole without checking it still holds this Role, and nothing in EA's role pass gives an emptied slot back to the live Role that names it, so FillRoleGiverObjects hires a second Sim for the same register for good (docs/2241)",
+    "fix": "ts3fixes RoleDupSlot.cs: roledupslot (default on, EA intent), docs/2241",
+    "save": "Baseline-BP-Spring (any world with a filled role giver: shop or consignment register, bar, stage; Sims instantiated)",
+    "note": "Case trace (decompiled RoleManager / RoleManagerTask): VerifyRoleGivingObjectRoles only removes LocationMerchant Roles whose giver is null or destroyed; UpdateAndGetRolesThatNeedPeople counts only Roles without a giver; FillRoleGiverObjects fills every giver whose CurrentRole is null with a new Sim. No EA step compares a giver's slot with the Roles that name it, so a slot emptied under its live Role (what RemoveSimFromRole of a stale Role naming the giver leaves, gap 1 of docs/2241) is refilled and the live Role becomes a duplicate. The force step picks a giver holding its one Role (instantiated NPC role Sim), empties the slot by its public CurrentRole setter, calls EA's VerifyRoleGivingObjectRoles once (roledupslot runs in front of it inside RoleNullPurge's swap) and notes the slot; the Role is put back into a still empty slot in the same call, so no real role pass sees it empty. Off = the slot stays empty (would 12386, EA's next pass would hire a second Sim), on = the slot holds the live Role again (fixed 12381), no Sim released or moved. roledupslothh is not involved (no Role is released). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (slot empty after EA's verify). on: 'verdict: FIXED' (slot holds the Role again). errors 0. Counters: off would 12386 up; on fixed 12381 up; errors 12385 = 0.",
+    "switches": [
+      "roledupslot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 20,
+        "note": "shop hours, role Sims instantiated by EA's role pass"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roledupslot": false
+        },
+        "mustMatch": "\"roledupslot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "roledup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a role giver in the world holding its one Role, the role's Sim instantiated and not in the active household"
+      },
+      {
+        "cmd": "roledup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the giver's CurrentRole slot emptied under its live Role, then EA's RoleManager.VerifyRoleGivingObjectRoles() (the role pass start)"
+      },
+      {
+        "cmd": "roledup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleDupSlotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roledup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup changed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roledupslot": true
+        },
+        "mustMatch": "\"roledupslot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "roledup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a role giver in the world holding its one Role, the role's Sim instantiated and not in the active household"
+      },
+      {
+        "cmd": "roledup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the giver's CurrentRole slot emptied under its live Role, then EA's RoleManager.VerifyRoleGivingObjectRoles() (the role pass start)"
+      },
+      {
+        "cmd": "roledup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleDupSlotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roledup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup changed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roledupslot": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roledupslot": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "roledup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo what setup changed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"roledupslot force (switch off): giver ConsignmentRegister (LocationMerchant), role Sim Ann Lee, slot emptied under the live Role, after EA's verify the slot empty; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_12386\":1,\"fixed_12381\":0,\"errors_12385\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"roledupslot force (switch on): giver ConsignmentRegister (LocationMerchant), role Sim Ann Lee, slot emptied under the live Role, after EA's verify the slot holds the Role again; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_12386\":0,\"fixed_12381\":1,\"errors_12385\":0}",
+          "{\"line\":\"roledupslot force (switch off): giver ConsignmentRegister (LocationMerchant), role Sim Ann Lee, slot emptied under the live Role, after EA's verify the slot holds the Role again; case seen and EA's code ran 0, fix acted 0, errors 0; verdict: NOBUG\",\"would_12386\":0,\"fixed_12381\":0,\"errors_12385\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"roledupslot force (switch on): giver ConsignmentRegister (LocationMerchant), role Sim Ann Lee, slot emptied under the live Role, after EA's verify the slot holds the Role again; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_12386\":0,\"fixed_12381\":1,\"errors_12385\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"roledupslot force (switch off): giver ConsignmentRegister (LocationMerchant), role Sim Ann Lee, slot emptied under the live Role, after EA's verify the slot empty; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_12386\":1,\"fixed_12381\":0,\"errors_12385\":0}",
+          "{\"line\":\"roledupslot force (switch on): giver ConsignmentRegister (LocationMerchant), role Sim Ann Lee, slot emptied under the live Role, after EA's verify the slot empty; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: NOBUG\",\"would_12386\":1,\"fixed_12381\":0,\"errors_12385\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "roledupslot result (switch off): would 12386=1, fixed 12381=0, errors 12385=0"
+        ],
+        "noMatch": [
+          "roledupslot result (switch off): would 12386=0, fixed 12381=0, errors 12385=0",
+          "roledupslot result (switch on): would 12386=1, fixed 12381=1, errors 12385=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "roledupslot result (switch on): would 12386=1, fixed 12381=1, errors 12385=0"
+        ],
+        "noMatch": [
+          "roledupslot result (switch on): would 12386=1, fixed 12381=0, errors 12385=0",
+          "roledupslot result (switch on): would 12386=1, fixed 12381=1, errors 12385=2",
+          "roledupslot result (switch off): would 12386=1, fixed 12381=1, errors 12385=0"
+        ]
+      },
+      "\"roledupslot\":false": {
+        "match": [
+          "{\"roledupslot\":false}"
+        ],
+        "noMatch": [
+          "{\"roledupslot\":true}",
+          "{\"roledupslotx\":false}"
+        ]
+      },
+      "\"roledupslot\":true": {
+        "match": [
+          "{\"roledupslot\":true}"
+        ],
+        "noMatch": [
+          "{\"roledupslot\":false}",
+          "{\"roledupslotx\":true}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,211 +274069,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "roledupslot-force",
-    "bug": "Role.RemoveSimFromRole clears RoleGivingObject.CurrentRole without checking it still holds this Role, and nothing in EA's role pass gives an emptied slot back to the live Role that names it, so FillRoleGiverObjects hires a second Sim for the same register for good (docs/2241)",
-    "fix": "ts3fixes RoleDupSlot.cs: roledupslot (default on, EA intent), docs/2241",
-    "save": "Baseline-BP-Spring (any world with a filled role giver: shop or consignment register, bar, stage; Sims instantiated)",
-    "note": "Case trace (decompiled RoleManager / RoleManagerTask): VerifyRoleGivingObjectRoles only removes LocationMerchant Roles whose giver is null or destroyed; UpdateAndGetRolesThatNeedPeople counts only Roles without a giver; FillRoleGiverObjects fills every giver whose CurrentRole is null with a new Sim. No EA step compares a giver's slot with the Roles that name it, so a slot emptied under its live Role (what RemoveSimFromRole of a stale Role naming the giver leaves, gap 1 of docs/2241) is refilled and the live Role becomes a duplicate. The force step picks a giver holding its one Role (instantiated NPC role Sim), empties the slot by its public CurrentRole setter, calls EA's VerifyRoleGivingObjectRoles once (roledupslot runs in front of it inside RoleNullPurge's swap) and notes the slot; the Role is put back into a still empty slot in the same call, so no real role pass sees it empty. Off = the slot stays empty (would 12386, EA's next pass would hire a second Sim), on = the slot holds the live Role again (fixed 12381), no Sim released or moved. roledupslothh is not involved (no Role is released). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (slot empty after EA's verify). on: 'verdict: FIXED' (slot holds the Role again). errors 0. Counters: off would 12386 up; on fixed 12381 up; errors 12385 = 0.",
-    "switches": [
-      "roledupslot"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 12
-        },
-        "setup": true,
-        "waitS": 20,
-        "note": "shop hours, role Sims instantiated by EA's role pass"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "roledupslot": false
-        },
-        "mustMatch": "\"roledupslot\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "roledup_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a role giver in the world holding its one Role, the role's Sim instantiated and not in the active household"
-      },
-      {
-        "cmd": "roledup_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the giver's CurrentRole slot emptied under its live Role, then EA's RoleManager.VerifyRoleGivingObjectRoles() (the role pass start)"
-      },
-      {
-        "cmd": "roledup_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RoleDupSlotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "roledup_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo what setup changed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "roledupslot": true
-        },
-        "mustMatch": "\"roledupslot\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "roledup_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a role giver in the world holding its one Role, the role's Sim instantiated and not in the active household"
-      },
-      {
-        "cmd": "roledup_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the giver's CurrentRole slot emptied under its live Role, then EA's RoleManager.VerifyRoleGivingObjectRoles() (the role pass start)"
-      },
-      {
-        "cmd": "roledup_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RoleDupSlotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "roledup_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo what setup changed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "roledupslot": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "roledupslot": true
-        },
-        "note": "switches back to the default"
-      },
-      {
-        "cmd": "roledup_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo what setup changed"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"roledupslot force (switch off): giver ConsignmentRegister (LocationMerchant), role Sim Ann Lee, slot emptied under the live Role, after EA's verify the slot empty; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_12386\":1,\"fixed_12381\":0,\"errors_12385\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"roledupslot force (switch on): giver ConsignmentRegister (LocationMerchant), role Sim Ann Lee, slot emptied under the live Role, after EA's verify the slot holds the Role again; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_12386\":0,\"fixed_12381\":1,\"errors_12385\":0}",
-          "{\"line\":\"roledupslot force (switch off): giver ConsignmentRegister (LocationMerchant), role Sim Ann Lee, slot emptied under the live Role, after EA's verify the slot holds the Role again; case seen and EA's code ran 0, fix acted 0, errors 0; verdict: NOBUG\",\"would_12386\":0,\"fixed_12381\":0,\"errors_12385\":0}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"roledupslot force (switch on): giver ConsignmentRegister (LocationMerchant), role Sim Ann Lee, slot emptied under the live Role, after EA's verify the slot holds the Role again; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_12386\":0,\"fixed_12381\":1,\"errors_12385\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"roledupslot force (switch off): giver ConsignmentRegister (LocationMerchant), role Sim Ann Lee, slot emptied under the live Role, after EA's verify the slot empty; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_12386\":1,\"fixed_12381\":0,\"errors_12385\":0}",
-          "{\"line\":\"roledupslot force (switch on): giver ConsignmentRegister (LocationMerchant), role Sim Ann Lee, slot emptied under the live Role, after EA's verify the slot empty; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: NOBUG\",\"would_12386\":1,\"fixed_12381\":0,\"errors_12385\":0}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "roledupslot result (switch off): would 12386=1, fixed 12381=0, errors 12385=0"
-        ],
-        "noMatch": [
-          "roledupslot result (switch off): would 12386=0, fixed 12381=0, errors 12385=0",
-          "roledupslot result (switch on): would 12386=1, fixed 12381=1, errors 12385=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "roledupslot result (switch on): would 12386=1, fixed 12381=1, errors 12385=0"
-        ],
-        "noMatch": [
-          "roledupslot result (switch on): would 12386=1, fixed 12381=0, errors 12385=0",
-          "roledupslot result (switch on): would 12386=1, fixed 12381=1, errors 12385=2",
-          "roledupslot result (switch off): would 12386=1, fixed 12381=1, errors 12385=0"
-        ]
-      },
-      "\"roledupslot\":false": {
-        "match": [
-          "{\"roledupslot\":false}"
-        ],
-        "noMatch": [
-          "{\"roledupslot\":true}",
-          "{\"roledupslotx\":false}"
-        ]
-      },
-      "\"roledupslot\":true": {
-        "match": [
-          "{\"roledupslot\":true}"
-        ],
-        "noMatch": [
-          "{\"roledupslot\":false}",
-          "{\"roledupslotx\":true}"
-        ]
-      }
-    }
   }
 ]
