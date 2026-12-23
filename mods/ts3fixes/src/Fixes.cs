@@ -128,6 +128,7 @@ namespace Ts3Fixes
             ApplyHudUnsub();
             ApplyMapViewKeep();
             ApplyBuyIconLeak();
+            ApplyEventRestBooth();  // EventRest.cs (docs/12232): boothflirty, pass-through while off
             ApplyCasRowLeak();  // back 2026-11-11: the two CAS crashes (TS3W 0x00EBAB5B) were its [ThreadStatic] depth field (EA's Mono has no thread statics), now a plain static
             ApplyCompositorLeak();
             ApplyGenealogyGuard();

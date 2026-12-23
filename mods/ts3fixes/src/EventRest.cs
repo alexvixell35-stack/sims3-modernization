@@ -56,12 +56,18 @@ namespace Ts3Fixes
         static FieldInfo sEvrCall, sEvrLength, sEvrHandle;
         static PropertyInfo sEvrRepeats;
 
+        // From Apply, not ApplyTuned: at app startup EA builds its delegates for the scoring functions, and Patch refuses a method that is
+        // compiled by then (seen in game). The hook is always in and reads its switch per call.
+        static void ApplyEventRestBooth()
+        {
+            Patch(typeof(KissingBooth), "BeFlirtyScoringFunction", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(EvrBoothHook), "ScoreHook", "ScoreOrig");
+        }
+
         static void ApplyEventRest()
         {
             if (ShortcutOn("promdateage"))
                 Patch(typeof(PromSituation), "GetPromDate", new Type[] { typeof(SimDescription) }, typeof(EvrPromHook), "DateHook", "DateOrig");
-            if (ShortcutOn("boothflirty") && EvrHave("boothflirty", sEvrFlirty, "KissingBooth.kBeFlirtyScoringMultiplier") && EvrHave("boothflirty", sEvrAttractive, "KissingBooth.kAttractiveScoringMultiplier"))
-                Patch(typeof(KissingBooth), "BeFlirtyScoringFunction", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(EvrBoothHook), "ScoreHook", "ScoreOrig");
+            if (ShortcutOn("boothflirty") && EvrHave("boothflirty", sEvrFlirty, "KissingBooth.kBeFlirtyScoringMultiplier")) EvrHave("boothflirty", sEvrAttractive, "KissingBooth.kAttractiveScoringMultiplier");  // the hook: ApplyEventRestBooth
             if ((ShortcutOn("bachelorleft") || ShortcutOn("bachelorretry")) && EvrHave("bachelorleft", sEvrRemove, "BachelorParty.RemoveBachelorPartyEffects") && EvrHave("bachelorretry", sEvrSetHad, "SimDescription.HadBachelorParty"))
                 Patch(typeof(BachelorParty), "CleanUp", Type.EmptyTypes, typeof(EvrBachelorHook), "CleanHook", "CleanOrig");
             if (ShortcutOn("celebinvitelost") && EvrFindFields())
@@ -118,7 +124,7 @@ namespace Ts3Fixes
                 try
                 {
                     KissingBooth booth = pair.Target as KissingBooth;
-                    if (booth == null || !booth.IsFlirty || !booth.IsAttractive) return score;
+                    if (booth == null || sEvrFlirty == null || sEvrAttractive == null || !booth.IsFlirty || !booth.IsAttractive) return score;
                     float larger = EvrLarger((float)sEvrFlirty.GetValue(null), (float)sEvrAttractive.GetValue(null));
                     if (larger > score && EvrTry("boothflirty", kEvrBooth))
                     {

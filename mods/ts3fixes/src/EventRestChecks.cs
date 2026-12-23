@@ -25,7 +25,8 @@ namespace Ts3Fixes
             }
             if (what != "run") return sw + " <run|result>";
             bool rows = !EvrApart(true, true) && !EvrApart(false, false) && EvrApart(true, false) && EvrApart(false, true) && EvrLarger(4f, 1.3f) == 4f && EvrLarger(1.3f, 4f) == 4f && EvrCancelled(false, true) && !EvrCancelled(true, true) && !EvrCancelled(false, false);
-            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
+            string live = sw == "boothflirty" ? EpLive(typeof(EvrBoothHook), 1) : "";  // a hook that Patch refused shows here
+            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows || live.Length > 0 ? "UNEXPECTED" : on ? "FIXED" : "BROKEN") + (live.Length > 0 ? " (live path: " + live + ")" : "");
         }
     }
 }
