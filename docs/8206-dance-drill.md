@@ -15,7 +15,7 @@ otherwise.
 
 - Cause: Dance Together starts the skill gain of both Sims and stops it only at the end of Run; its Cleanup stops neither.
 - When: A reset of the Sim who asked stops his own gain. The partner goes on learning Dancing or Club Dancing wherever he is, until he dances again or is reset.
-- Fix: Cleanup stops the partner's running gain of the two dance skills, unless he dances with somebody else by then. After a dance that ended by itself there is none.
+- Fix: Cleanup stops the partner's running gain of the two dance skills, unless he dances with somebody else by then. After a dance that ended by itself there is none. A second order that is cancelled while it waits in the queue gets EA's Cleanup too; it does nothing unless the order's own motive changes were running, which EA begins when the two stand together, or EA has noted time danced in it (the violin's Dance Together has no motive changes in EA's tuning; cut off before the first note of time, its partner still learns on). The forced repro cleans up such an order first and fails when the partner stops learning.
 
 ## drillgnome
 

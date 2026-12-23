@@ -138,6 +138,12 @@ namespace Ts3Agent
                     dance.InteractionObjectPair = new InteractionObjectPair(new Stereo.DanceTogetherA.Definition(), sFhrB);
                     dance.Actor = sFhrSim; dance.Target = sFhrB; dance.InstanceActor = sFhrSim;
                     sFhrB.SkillManager.StartGainAndAddSkillIfNeeded(SkillNames.Dancing, 1f);  // as while the two dance
+                    Stereo.DanceTogetherA waiting = new Stereo.DanceTogetherA();
+                    waiting.InteractionObjectPair = new InteractionObjectPair(new Stereo.DanceTogetherA.Definition(), sFhrB);
+                    waiting.Actor = sFhrSim; waiting.Target = sFhrB; waiting.InstanceActor = sFhrSim;
+                    waiting.Cleanup();  // a second order that waited and is cancelled
+                    if (sFhrB.SkillManager.GetElement(SkillNames.Dancing).SkillGainRate <= 0f) throw new McpException("dancegainstop_force: a waiting order that was cancelled stopped the partner's learning");
+                    ((List<CommodityKind>)typeof(InteractionInstance).GetField("mActiveCommodityUpdates", kFhrAll).GetValue(dance)).Add(CommodityKind.Fun);  // the one who dances
                     dance.Cleanup();  // a reset of the one who asked
                     sFhrBug = sFhrB.SkillManager.GetElement(SkillNames.Dancing).SkillGainRate > 0f;
                     sFhrWhat = "partner still learns to dance after the dance was cut off " + sFhrBug;

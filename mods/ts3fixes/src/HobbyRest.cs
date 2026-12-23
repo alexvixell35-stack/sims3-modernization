@@ -40,9 +40,11 @@ namespace Ts3Fixes
         static readonly Type sHreLook = typeof(DrillHole).GetNestedType("Investigate", kHreAll);
         static readonly FieldInfo sHreGnomes = sHreLook != null ? sHreLook.GetField("kGnomeList", kHreAll) : null;
 
+        static readonly FieldInfo sHreRunning = typeof(InteractionInstance).GetField("mActiveCommodityUpdates", kHreAll), sHreDanced = typeof(Stereo.DanceTogetherA).GetField("mCumulativeDanceTime", kHreAll);
+
         static void ApplyHobbyRest()
         {
-            if (ShortcutOn("dancegainstop"))
+            if (ShortcutOn("dancegainstop") && HreHave("dancegainstop", sHreRunning, "InteractionInstance.mActiveCommodityUpdates") && HreHave("dancegainstop", sHreDanced, "DanceTogetherA.mCumulativeDanceTime"))
                 Patch(typeof(Stereo.DanceTogetherA), "Cleanup", Type.EmptyTypes, typeof(HreDanceHook), "CleanupHook", "CleanupOrig");
             if (ShortcutOn("drillgnome") && HreHave("drillgnome", sHreGnomes, "DrillHole+Investigate.kGnomeList"))
                 Patch(sHreLook, "HandleInvestigateOutcome", Type.EmptyTypes, typeof(HreGnomeHook), "OutcomeHook", "OutcomeOrig");
@@ -61,14 +63,22 @@ namespace Ts3Fixes
 
         // ---- dancegainstop ------------------------------------------------------------------------------------------------
 
+        // Pure: is this the order that dances with the partner? EA begins the order's motive changes when both stand together, just before
+        // the skill gain, and ends them after it. An order that waits, or is still on its way to a Sim who dances with another, has none.
+        // The violin's Dance Together has no motive changes in EA's tuning: there the time danced, which EA notes in the order, says it.
+        internal static bool HreHeld(int motiveChanges, float danced) { return motiveChanges > 0 || danced > 0f; }
+
         public class HreDanceHook
         {
             public void CleanupHook()
             {
+                InteractionInstance i = (InteractionInstance)(object)this;
+                System.Collections.IList running = sHreRunning.GetValue(i) as System.Collections.IList;
+                bool held = HreHeld(running == null ? 0 : running.Count, (float)sHreDanced.GetValue(i));  // read first: EA's Cleanup empties the list
                 CleanupOrig();
+                if (!held) return;
                 try
                 {
-                    InteractionInstance i = (InteractionInstance)(object)this;
                     Sim t = i.Target as Sim;
                     if (t == null || t.HasBeenDestroyed || t.SkillManager == null || t.CurrentInteraction is Stereo.DanceSolo || t.CurrentInteraction is Stereo.DanceTogetherA) return;  // dances on, with somebody else
                     foreach (SkillNames n in new SkillNames[] { SkillNames.Dancing, SkillNames.ClubDancing })

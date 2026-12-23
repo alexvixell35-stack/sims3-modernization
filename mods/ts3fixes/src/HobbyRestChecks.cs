@@ -21,7 +21,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = HreNames(null) == null && HreNames(new string[] { "a" }) == null && HreNames(new string[] { "a", kHreWrong })[1] == kHreRight && HreNames(new string[] { "a", kHreWrong })[0] == "a";
+            bool rows = HreHeld(1, 0f) && HreHeld(0, 1f) && !HreHeld(0, 0f) && HreNames(null) == null && HreNames(new string[] { "a" }) == null && HreNames(new string[] { "a", kHreWrong })[1] == kHreRight && HreNames(new string[] { "a", kHreWrong })[0] == "a";
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
