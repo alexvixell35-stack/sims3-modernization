@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro newsimvoice-force (2026-12-23): newsimvoice off then on (runtime switch, default off, turned on at load for the job): six new Sims are made with EA's own method; off = BROKEN (would 114766), on = FIXED (fixed 114767). Built from code, not yet run in game.",
+  "note": "Forced repro newsimvoice-force (2026-12-23): newsimvoice off then on (runtime switch, default off, turned on at load for the job): six new Sims are made with EA's own method; off = BROKEN (would 114763), on = FIXED (fixed 114764). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-newsimvoice",
-      "note": "[est 8 min] newsimvoice off then on (runtime switch, default off, turned on at load for the job): six new Sims are made with EA's own method; off = BROKEN (would 114766), on = FIXED (fixed 114767).",
+      "note": "[est 8 min] newsimvoice off then on (runtime switch, default off, turned on at load for the job): six new Sims are made with EA's own method; off = BROKEN (would 114763), on = FIXED (fixed 114764).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -39,31 +39,31 @@
         },
         "^ts3fixes: newsimvoice result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: newsimvoice result (switch off): would 114766=1, fixed 114767=0, errors 114768=0"
+            "ts3fixes: newsimvoice result (switch off): would 114763=1, fixed 114764=0, errors 114765=0"
           ],
           "noMatch": [
-            "ts3fixes: newsimvoice result (switch off): would 114766=0, fixed 114767=0, errors 114768=0",
-            "ts3fixes: newsimvoice result (switch on): would 114766=1, fixed 114767=1, errors 114768=0",
-            "newsimvoice result (switch off): would 114766=1, fixed 114767=0, errors 114768=0"
+            "ts3fixes: newsimvoice result (switch off): would 114763=0, fixed 114764=0, errors 114765=0",
+            "ts3fixes: newsimvoice result (switch on): would 114763=1, fixed 114764=1, errors 114765=0",
+            "newsimvoice result (switch off): would 114763=1, fixed 114764=0, errors 114765=0"
           ]
         },
         "^ts3fixes: newsimvoice result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: newsimvoice result (switch on): would 114766=1, fixed 114767=1, errors 114768=0"
+            "ts3fixes: newsimvoice result (switch on): would 114763=1, fixed 114764=1, errors 114765=0"
           ],
           "noMatch": [
-            "ts3fixes: newsimvoice result (switch on): would 114766=1, fixed 114767=0, errors 114768=0",
-            "ts3fixes: newsimvoice result (switch off): would 114766=1, fixed 114767=0, errors 114768=0",
-            "newsimvoice result (switch on): would 114766=1, fixed 114767=1, errors 114768=0"
+            "ts3fixes: newsimvoice result (switch on): would 114763=1, fixed 114764=0, errors 114765=0",
+            "ts3fixes: newsimvoice result (switch off): would 114763=1, fixed 114764=0, errors 114765=0",
+            "newsimvoice result (switch on): would 114763=1, fixed 114764=1, errors 114765=0"
           ]
         },
         "^ts3fixes: newsimvoice result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: newsimvoice result (switch on): would 114766=1, fixed 114767=1, errors 114768=2"
+            "ts3fixes: newsimvoice result (switch on): would 114763=1, fixed 114764=1, errors 114765=2"
           ],
           "noMatch": [
-            "ts3fixes: newsimvoice result (switch on): would 114766=1, fixed 114767=1, errors 114768=0",
-            "ts3fixes: newsimvoice result (switch off): would 114766=1, fixed 114767=0, errors 114768=0"
+            "ts3fixes: newsimvoice result (switch on): would 114763=1, fixed 114764=1, errors 114765=0",
+            "ts3fixes: newsimvoice result (switch off): would 114763=1, fixed 114764=0, errors 114765=0"
           ]
         },
         "^FAIL\\b": {

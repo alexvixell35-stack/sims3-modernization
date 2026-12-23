@@ -273865,216 +273865,12 @@
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
   },
   {
-    "id": "costumepartydress-force",
-    "bug": "the game puts host and guests of a costume party into a costume, an outfit of the category Special. The party then calls every category wrong that is not its dress code, and the costume party has no rule of its own (docs/12235)",
-    "fix": "ts3fixes Complaints3.cs: costumepartydress (default on, EA bug fix), docs/12235",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A costume party whose dress code is not Special: each guest counts as badly dressed, and the others react to his clothes. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114760 up). on: 'verdict: FIXED' (fixed 114761 up). errors 114762 = 0.",
-    "switches": [
-      "costumepartydress"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "costumepartydress": false
-        },
-        "mustMatch": "\"costumepartydress\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "costumepartydress_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC"
-      },
-      {
-        "cmd": "costumepartydress_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: a costume party with the dress code Everyday is asked about a guest in costume and one in sleepwear"
-      },
-      {
-        "cmd": "costumepartydress_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CostumepartydressCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "costumepartydress_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "costumepartydress": true
-        },
-        "mustMatch": "\"costumepartydress\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "costumepartydress_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC"
-      },
-      {
-        "cmd": "costumepartydress_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: a costume party with the dress code Everyday is asked about a guest in costume and one in sleepwear"
-      },
-      {
-        "cmd": "costumepartydress_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CostumepartydressCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "costumepartydress_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "costumepartydress": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "costumepartydress": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "costumepartydress_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"costumepartydress force (switch off): costume party with the dress code Everyday: a guest in costume is dressed wrongly True, a guest in sleepwear True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"costumepartydress force (switch on): costume party with the dress code Everyday: a guest in costume is dressed wrongly True, a guest in sleepwear True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"costumepartydress force (switch off): costume party with the dress code Everyday: a guest in costume is dressed wrongly True, a guest in sleepwear True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"costumepartydress force (switch on): costume party with the dress code Everyday: a guest in costume is dressed wrongly True, a guest in sleepwear True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"costumepartydress force (switch off): costume party with the dress code Everyday: a guest in costume is dressed wrongly True, a guest in sleepwear True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"costumepartydress force (switch on): costume party with the dress code Everyday: a guest in costume is dressed wrongly True, a guest in sleepwear True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"costumepartydress\":false": {
-        "match": [
-          "{\"costumepartydress\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"costumepartydress\":true}"
-        ]
-      },
-      "\"costumepartydress\":true": {
-        "match": [
-          "{\"costumepartydress\":true}"
-        ],
-        "noMatch": [
-          "{\"costumepartydress\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "costumepartydress result (switch off): would 114760=1, fixed 114761=0, errors 114762=0"
-        ],
-        "noMatch": [
-          "costumepartydress result (switch on): would 114760=1, fixed 114761=1, errors 114762=0",
-          "costumepartydress result (switch off): would 114760=0, fixed 114761=0, errors 114762=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "costumepartydress result (switch on): would 114760=1, fixed 114761=1, errors 114762=0"
-        ],
-        "noMatch": [
-          "costumepartydress result (switch off): would 114760=1, fixed 114761=0, errors 114762=0",
-          "costumepartydress result (switch on): would 114760=1, fixed 114761=1, errors 114762=2",
-          "costumepartydress result (switch on): would 114760=1, fixed 114761=0, errors 114762=0"
-        ]
-      }
-    }
-  },
-  {
     "id": "adoptpetarrive-force",
     "bug": "when neither the car nor the walk gets the social worker to the lot, EA ends the visit without a word, and the pet never comes. Second: every midnight one to three pets (shipped kRefreshNumber 1, 3) leave each adoption pool, or all when it is small, and the draw does not ask whether one is promised to a family. EA's own code still brings such a pet if the game is not saved and loaded in between; petpoolorphan of this mod (on by default) and simler90's core dispose of pets that leave the pool, so with them it does not come (docs/12235)",
     "fix": "ts3fixes Complaints3.cs: adoptpetarrive (default on, EA bug fix), docs/12235",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: A pet is adopted by phone or computer and the social worker finds no way to the lot; or the adoption is ordered shortly before midnight. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114763 up). on: 'verdict: FIXED' (fixed 114764 up). errors 114765 = 0.",
+    "expect": "off: 'verdict: BROKEN' (would 114760 up). on: 'verdict: FIXED' (fixed 114761 up). errors 114762 = 0.",
     "switches": [
       "adoptpetarrive"
     ],
@@ -274253,21 +274049,21 @@
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "adoptpetarrive result (switch off): would 114763=1, fixed 114764=0, errors 114765=0"
+          "adoptpetarrive result (switch off): would 114760=1, fixed 114761=0, errors 114762=0"
         ],
         "noMatch": [
-          "adoptpetarrive result (switch on): would 114763=1, fixed 114764=1, errors 114765=0",
-          "adoptpetarrive result (switch off): would 114763=0, fixed 114764=0, errors 114765=0"
+          "adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=0",
+          "adoptpetarrive result (switch off): would 114760=0, fixed 114761=0, errors 114762=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "adoptpetarrive result (switch on): would 114763=1, fixed 114764=1, errors 114765=0"
+          "adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=0"
         ],
         "noMatch": [
-          "adoptpetarrive result (switch off): would 114763=1, fixed 114764=0, errors 114765=0",
-          "adoptpetarrive result (switch on): would 114763=1, fixed 114764=1, errors 114765=2",
-          "adoptpetarrive result (switch on): would 114763=1, fixed 114764=0, errors 114765=0"
+          "adoptpetarrive result (switch off): would 114760=1, fixed 114761=0, errors 114762=0",
+          "adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=2",
+          "adoptpetarrive result (switch on): would 114760=1, fixed 114761=0, errors 114762=0"
         ]
       }
     }
@@ -274278,7 +274074,7 @@
     "fix": "ts3fixes Complaints3.cs: newsimvoice (default off), docs/12235",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: Every child born in the game and every townie, service Sim and role Sim it makes: all of one age and gender sound the same. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114766 up). on: 'verdict: FIXED' (fixed 114767 up). errors 114768 = 0.",
+    "expect": "off: 'verdict: BROKEN' (would 114763 up). on: 'verdict: FIXED' (fixed 114764 up). errors 114765 = 0.",
     "switches": [
       "newsimvoice"
     ],
@@ -274457,21 +274253,21 @@
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "newsimvoice result (switch off): would 114766=1, fixed 114767=0, errors 114768=0"
+          "newsimvoice result (switch off): would 114763=1, fixed 114764=0, errors 114765=0"
         ],
         "noMatch": [
-          "newsimvoice result (switch on): would 114766=1, fixed 114767=1, errors 114768=0",
-          "newsimvoice result (switch off): would 114766=0, fixed 114767=0, errors 114768=0"
+          "newsimvoice result (switch on): would 114763=1, fixed 114764=1, errors 114765=0",
+          "newsimvoice result (switch off): would 114763=0, fixed 114764=0, errors 114765=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "newsimvoice result (switch on): would 114766=1, fixed 114767=1, errors 114768=0"
+          "newsimvoice result (switch on): would 114763=1, fixed 114764=1, errors 114765=0"
         ],
         "noMatch": [
-          "newsimvoice result (switch off): would 114766=1, fixed 114767=0, errors 114768=0",
-          "newsimvoice result (switch on): would 114766=1, fixed 114767=1, errors 114768=2",
-          "newsimvoice result (switch on): would 114766=1, fixed 114767=0, errors 114768=0"
+          "newsimvoice result (switch off): would 114763=1, fixed 114764=0, errors 114765=0",
+          "newsimvoice result (switch on): would 114763=1, fixed 114764=1, errors 114765=2",
+          "newsimvoice result (switch on): would 114763=1, fixed 114764=0, errors 114765=0"
         ]
       }
     }

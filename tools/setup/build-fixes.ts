@@ -27,7 +27,6 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
-    <kCostumepartydress value="True" />
     <kAdoptpetarrive value="True" />
     <kNewsimvoice value="False" />
     <kInstantiator value="True" />

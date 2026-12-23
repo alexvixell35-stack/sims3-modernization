@@ -9,7 +9,6 @@ using Sims3.Gameplay.Core;
 using Sims3.SimIFace;
 using Sims3.Gameplay.PetSystems;
 using Sims3.Gameplay.Services;
-using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.SimIFace.CAS;
 
@@ -22,30 +21,15 @@ namespace Ts3Agent
     {
         static void RegisterForceComplaints3()
         {
-            Dispatcher.Register("costumepartydress_force", delegate (Args a) { return FcmRun(a, 0); });
-            Dispatcher.Register("adoptpetarrive_force", delegate (Args a) { return FcmRun(a, 1); });
-            Dispatcher.Register("newsimvoice_force", delegate (Args a) { return FcmRun(a, 2); });
+            Dispatcher.Register("adoptpetarrive_force", delegate (Args a) { return FcmRun(a, 0); });
+            Dispatcher.Register("newsimvoice_force", delegate (Args a) { return FcmRun(a, 1); });
         }
 
-        static readonly string[] kFcmSwitch = { "costumepartydress", "adoptpetarrive", "newsimvoice" };
-        static readonly int[] kFcmWould = { 114760, 114763, 114766 };
+        static readonly string[] kFcmSwitch = { "adoptpetarrive", "newsimvoice" };
+        static readonly int[] kFcmWould = { 114760, 114763 };
         const BindingFlags kFcmAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFcmBase;
         static bool sFcmSet;
-        // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FcmPick(params Sim[] not)
-        {
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
-                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
-                {
-                    s.InteractionQueue.CancelAllInteractions();
-                    return s;
-                }
-            throw new McpException("no idle adult NPC on a lot");
-        }
-
         delegate void FcmRoute(Sim actor, float x);
         delegate SimDescription FcmMake(PetPoolType type);
         static Sim sFcmSim;
@@ -98,7 +82,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFcmSet; FcmUndo(); return r; }
             if (!sFcmSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 114768) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 114765) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFcmBase = (int[])c.Clone(); FcmTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFcmBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -118,11 +102,6 @@ namespace Ts3Agent
             string sw = kFcmSwitch[part];
             switch (sw)
             {
-                case "costumepartydress":
-                {
-                    sFcmSim = FcmPick();
-                    break;
-                }
                 case "adoptpetarrive":
                 {
                     Sim a = Sim.ActiveActor;
@@ -147,16 +126,6 @@ namespace Ts3Agent
             string sw = kFcmSwitch[part];
             switch (sw)
             {
-                case "costumepartydress":
-                {
-                    CostumeParty p = new CostumeParty();  // no lot, host or guests: only its dress rule is asked
-                    typeof(Party).GetField("ClothingStyle", kFcmAll).SetValue(p, OutfitCategories.Everyday);
-                    bool costume = p.IsClothingStyleInappropriate(sFcmSim, OutfitCategories.Special), night = p.IsClothingStyleInappropriate(sFcmSim, OutfitCategories.Sleepwear);
-                    if (!night) throw new McpException("sleepwear is right at a party in everyday clothes: the rule was not reached");
-                    sFcmBug = costume;
-                    sFcmWhat = "costume party with the dress code Everyday: a guest in costume is dressed wrongly " + costume + ", a guest in sleepwear " + night;
-                    break;
-                }
                 case "adoptpetarrive":
                 {
                     object service = FcmService();

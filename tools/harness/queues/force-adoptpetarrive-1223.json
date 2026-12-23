@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro adoptpetarrive-force (2026-12-23): adoptpetarrive off then on (runtime switch, default on): the walk of the social worker to the lot fails, then the adoption pool is changed while a cat is promised; off = BROKEN (would 114763), on = FIXED (fixed 114764). Built from code, not yet run in game.",
+  "note": "Forced repro adoptpetarrive-force (2026-12-23): adoptpetarrive off then on (runtime switch, default on): the walk of the social worker to the lot fails, then the adoption pool is changed while a cat is promised; off = BROKEN (would 114760), on = FIXED (fixed 114761). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-adoptpetarrive",
-      "note": "[est 8 min] adoptpetarrive off then on (runtime switch, default on): the walk of the social worker to the lot fails, then the adoption pool is changed while a cat is promised; off = BROKEN (would 114763), on = FIXED (fixed 114764).",
+      "note": "[est 8 min] adoptpetarrive off then on (runtime switch, default on): the walk of the social worker to the lot fails, then the adoption pool is changed while a cat is promised; off = BROKEN (would 114760), on = FIXED (fixed 114761).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -39,31 +39,31 @@
         },
         "^ts3fixes: adoptpetarrive result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: adoptpetarrive result (switch off): would 114763=1, fixed 114764=0, errors 114765=0"
+            "ts3fixes: adoptpetarrive result (switch off): would 114760=1, fixed 114761=0, errors 114762=0"
           ],
           "noMatch": [
-            "ts3fixes: adoptpetarrive result (switch off): would 114763=0, fixed 114764=0, errors 114765=0",
-            "ts3fixes: adoptpetarrive result (switch on): would 114763=1, fixed 114764=1, errors 114765=0",
-            "adoptpetarrive result (switch off): would 114763=1, fixed 114764=0, errors 114765=0"
+            "ts3fixes: adoptpetarrive result (switch off): would 114760=0, fixed 114761=0, errors 114762=0",
+            "ts3fixes: adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=0",
+            "adoptpetarrive result (switch off): would 114760=1, fixed 114761=0, errors 114762=0"
           ]
         },
         "^ts3fixes: adoptpetarrive result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: adoptpetarrive result (switch on): would 114763=1, fixed 114764=1, errors 114765=0"
+            "ts3fixes: adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=0"
           ],
           "noMatch": [
-            "ts3fixes: adoptpetarrive result (switch on): would 114763=1, fixed 114764=0, errors 114765=0",
-            "ts3fixes: adoptpetarrive result (switch off): would 114763=1, fixed 114764=0, errors 114765=0",
-            "adoptpetarrive result (switch on): would 114763=1, fixed 114764=1, errors 114765=0"
+            "ts3fixes: adoptpetarrive result (switch on): would 114760=1, fixed 114761=0, errors 114762=0",
+            "ts3fixes: adoptpetarrive result (switch off): would 114760=1, fixed 114761=0, errors 114762=0",
+            "adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=0"
           ]
         },
         "^ts3fixes: adoptpetarrive result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: adoptpetarrive result (switch on): would 114763=1, fixed 114764=1, errors 114765=2"
+            "ts3fixes: adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=2"
           ],
           "noMatch": [
-            "ts3fixes: adoptpetarrive result (switch on): would 114763=1, fixed 114764=1, errors 114765=0",
-            "ts3fixes: adoptpetarrive result (switch off): would 114763=1, fixed 114764=0, errors 114765=0"
+            "ts3fixes: adoptpetarrive result (switch on): would 114760=1, fixed 114761=1, errors 114762=0",
+            "ts3fixes: adoptpetarrive result (switch off): would 114760=1, fixed 114761=0, errors 114762=0"
           ]
         },
         "^FAIL\\b": {

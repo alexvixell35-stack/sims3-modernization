@@ -6,23 +6,21 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.PetSystems;
 using Sims3.Gameplay.Services;
-using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
-    // Three complaints of players that no fix covered (docs/12235). No tuning value changes. [verified, decompiled].
+    // Two complaints of players that no fix covered (docs/12235). No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
-    //   costumepartydress [114760-114762] ON  a costume is never the wrong dress at a costume party
-    //   adoptpetarrive    [114763-114765] ON  an adopted pet arrives when the social worker cannot get through, and the nightly
+    //   adoptpetarrive    [114760-114762] ON  an adopted pet arrives when the social worker cannot get through, and the nightly
     //                                         change of the pool leaves a promised pet alone
-    //   newsimvoice       [114766-114768] OFF Sims the game makes get one of the three voices and a pitch of their own (our range)
+    //   newsimvoice       [114763-114765] OFF Sims the game makes get one of the three voices and a pitch of their own (our range)
     public static partial class Fixes
     {
-        const int kCmpDress = 114760, kCmpPet = 114763, kCmpVoice = 114766;
+        const int kCmpPet = 114760, kCmpVoice = 114763;
         const float kCmpPitchLow = 0.25f, kCmpPitchHigh = 0.75f;  // our numbers: the middle half of the slider in Create a Sim (0 to 1)
         const BindingFlags kCmpAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
@@ -47,8 +45,6 @@ namespace Ts3Fixes
 
         static void ApplyComplaints3()
         {
-            if (ShortcutOn("costumepartydress"))
-                Patch(typeof(Party), "IsClothingStyleInappropriate", new Type[] { typeof(Sim), typeof(OutfitCategories) }, typeof(CmpDressHook), "DressHook", "DressOrig");
             if (ShortcutOn("adoptpetarrive"))
             {
                 Type service = typeof(SocialWorkerPetAdoptionSituation).Assembly.GetType("Sims3.Gameplay.Services.SocialWorkerPetAdoption", false);
@@ -71,28 +67,8 @@ namespace Ts3Fixes
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
-        // The game itself puts the guests of a costume party into an outfit of the category Special.
-        internal static bool CmpCostume(bool wrong, bool costumeParty, OutfitCategories worn) { return wrong && costumeParty && worn == OutfitCategories.Special; }
-
         // The voice a Sim has when nobody chose one: the first type, pitch in the middle.
         internal static bool CmpDefaultVoice(VoiceVariationType v, float pitch) { return v == VoiceVariationType.A && pitch == 0.5f; }
-
-        // ---- costumepartydress -------------------------------------------------------------------------------------------
-
-        public class CmpDressHook
-        {
-            public bool DressHook(Sim sim, OutfitCategories clothingStyle)
-            {
-                bool wrong = DressOrig(sim, clothingStyle);  // simler90's body never says "wrong" here: then nothing is left to do
-                if (CmpCostume(wrong, (object)this is CostumeParty, clothingStyle) && CmpTry("costumepartydress", kCmpDress))
-                {
-                    CmpDone(true, kCmpDress);
-                    return false;
-                }
-                return wrong;
-            }
-            public bool DressOrig(Sim sim, OutfitCategories clothingStyle) { return false; }
-        }
 
         // ---- adoptpetarrive ----------------------------------------------------------------------------------------------
 
