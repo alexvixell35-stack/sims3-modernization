@@ -480,7 +480,7 @@ const toggler = (async () => {
     await get('native').then(c => appendFileSync(`${pre}-ab-native.jsonl`, JSON.stringify({ i, s: (Date.now() - t0) / 1000, c }) + '\n')).catch(() => {});
     // ts3fixes counters too (2026-10-22: the spreads pair had no proof the nightly passes ran inside counted slices)
     await ag('patches').then(r => appendFileSync(`${pre}-ab-fixes.jsonl`, JSON.stringify({ i, s: (Date.now() - t0) / 1000, c: numericFields(r.result) }) + '\n')).catch(() => {});
-    const patchNames = abNames.filter(n => !nativeNames.includes(n) && !(n in counterSwitches) && n !== 'fwnull');
+    const patchNames = abNames.filter(n => !nativeNames.includes(n) && !(n in counterSwitches) && !(n in nativeExports) && n !== 'fwnull');
     // per-slice read-back (2026-11-02: early gates must not test an --ab switch, it alternates per slice): a switch that did not
     // take stops the run with FAIL (the 'native_set: ... did not stick' text is what queue.ts smokeProblems looks for)
     const bad: string[] = [], want = on ? 1 : 0;
@@ -494,6 +494,11 @@ const toggler = (async () => {
     }
     for (const n of abNames.filter(n => n in counterSwitches)) {
       const w = await get(`nativeexport?name=ts3native_counters&offset=${counterSwitches[n]}&value=${want}`);
+      if (w?.value !== want) bad.push(`${n}=${want} did not stick (reads ${w?.value})`);
+    }
+    // switches with their own ts3native export (the C# patches do not know them, so --ab stopped at slice 0)
+    for (const n of abNames.filter(n => n in nativeExports)) {
+      const w = await get(`nativeexport?name=${nativeExports[n]}&value=${want}`);
       if (w?.value !== want) bad.push(`${n}=${want} did not stick (reads ${w?.value})`);
     }
     if (bad.length) {
