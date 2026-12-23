@@ -36,14 +36,31 @@ namespace Ts3Fixes
     // Nothing is teleported or skipped and no check is dropped; a wait whose plan also fails without people (locked door,
     // object in the way) keeps the game's wait.
     //
-    // Scope: standwaitfix covers Sims the player does not control; household and selected Sims (as waiter or as the
-    // pushed Sim) need standwaitfixhh as well. With the switches off the hooks only
+    // Scope: standwaitfix covers every Sim, household and selected too, as waiter or as the pushed Sim (docs/1024;
+    // standwaitfixhh no longer read). With the switches off the hooks only
     // count: blocked cycles, waits that ran to the timeout, and what the fix would have done (compare mode).
     // standwaitlog writes one line per wait that had blocked cycles. Counters 4300-4319. Check: StandWaitCheck.
     // A blocked cycle whose plan failed on a locked destination portal goes to StandWaitLocked.cs first (standwaitlocked,
     // docs/686 §7): a privacy lock ends the wait after kStandWaitLockedCycles cycles.
     public static partial class Fixes
     {
+        // SwfBegin of v0.3.6, used only by the kept released bodies
+        static void SwfBegin(object action, Sim sim)
+        {
+            try
+            {
+                if (sim == null) return;
+                if (sSwf.Count > 64) sSwf.Clear();  // entries leave in SwfEnd; this only bounds a table left behind by errors
+                SwfState st = new SwfState();
+                st.Action = action;
+                st.Start = SimClock.CurrentTime();
+                st.NextPass = Instantiator.kStandWaitPassCycle;
+                sSwf[sim.ObjectId.Value] = st;
+                PatchCounters()[kSwfWaits]++;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kSwfErrors]++; }
+        }
         const int kSwfWaits = 4300, kSwfBlockedCycles = 4301, kSwfBlockedWaits = 4302, kSwfTimeouts = 4303, kSwfYields = 4304, kSwfWouldYield = 4305,
             kSwfPushCycles = 4306, kSwfPushed = 4307, kSwfWouldPush = 4308, kSwfMutual = 4309, kSwfWithheld = 4310, kSwfProbes = 4311, kSwfPasses = 4312,
             kSwfWouldPass = 4313, kSwfExempt = 4314, kSwfResolved = 4315, kSwfCyclesLeft = 4316, kSwfErrors = 4317, kSwfLongest = 4318, kSwfLines = 4319;
@@ -127,6 +144,16 @@ namespace Ts3Fixes
                 // simpass (ShareLanes.cs, docs/686 §8) and petrelax (PetRelax.cs, §11), off by default: only Sims or pets in the way near a portal = walk on, no wait
                 if (SpsAction(mRoutingSim, mInterruptedPath)) return RouteAction.ActionResult.ContinueAndFollowPath;
                 SwfBegin(this, mRoutingSim, mInterruptedPath);
+                try { return PerformOrig(); }
+                finally { SwfEnd(this, mRoutingSim, mInterruptedPath); }
+            }
+
+            // PerformHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public RouteAction.ActionResult PerformHook_v036()
+            {
+                // simpass (ShareLanes.cs, docs/686 §8) and petrelax (PetRelax.cs, §11), off by default: only Sims or pets in the way near a portal = walk on, no wait
+                if (SpsAction(mRoutingSim, mInterruptedPath)) return RouteAction.ActionResult.ContinueAndFollowPath;
+                SwfBegin(this, mRoutingSim);
                 try { return PerformOrig(); }
                 finally { SwfEnd(this, mRoutingSim, mInterruptedPath); }
             }
@@ -249,7 +276,7 @@ namespace Ts3Fixes
                 if (st.Blocked > c[kSwfLongest]) c[kSwfLongest] = st.Blocked;
                 st.Plan = res.mType + " blocker " + res.mBlockerType;
 
-                bool fixOn = ShortcutOn("standwaitfix"), hhOn = ShortcutOn("standwaitfixhh");
+                bool fixOn = ShortcutOn("standwaitfix"), hhOn = true;  // docs/1024: wait resolution, no teleport, so every Sim (standwaitfixhh unused)
                 bool on = fixOn && SwfInScope(sim, hhOn);
                 st.On = on;
                 if (fixOn && !on) { st.Exempt = true; c[kSwfExempt]++; }
