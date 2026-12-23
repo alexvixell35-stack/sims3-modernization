@@ -233,19 +233,19 @@ namespace Ts3Agent
         {
             Sim teen = sFtntSims[0];
             InteractionInstance way = FtntWayOut.Singleton.CreateInstance(FtntEmptyLot(), teen, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (teen.RoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.Sneak)) throw new McpException("setup: the teen sneaks already");
+            if (teen.SimRoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.Sneak)) throw new McpException("setup: the teen sneaks already");
             Punishment.PunishmentPreRun(teen, way);
-            if (!teen.RoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.Sneak)) throw new McpException("setup: the teen does not start to sneak");
+            if (!teen.SimRoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.Sneak)) throw new McpException("setup: the teen does not start to sneak");
             teen.Punishment.Cleanup();
             teen.Punishment = null;
-            bool afterSwitch = teen.RoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.Sneak);
-            teen.RoutingComponent.ClearWalkStyle(Sim.WalkStyle.Sneak);
+            bool afterSwitch = teen.SimRoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.Sneak);
+            teen.SimRoutingComponent.ClearWalkStyle(Sim.WalkStyle.Sneak);
             Punishment.PunishmentPreRun(teen, way);
             Punishment.PunishmentPreRun(teen, way);
             Punishment.PunishmentPostRun(teen);
             Punishment.PunishmentPostRun(teen);
-            bool afterTwo = teen.RoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.Sneak);
-            teen.RoutingComponent.ClearWalkStyle(Sim.WalkStyle.Sneak);
+            bool afterTwo = teen.SimRoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.Sneak);
+            teen.SimRoutingComponent.ClearWalkStyle(Sim.WalkStyle.Sneak);
             if (afterSwitch != afterTwo) throw new McpException("only one of the two: sneaks after the household switch " + afterSwitch + ", after two orders " + afterTwo);
             sFtntBug = afterSwitch;
             sFtntWhat = "sneaks on after the household switch " + afterSwitch + ", after two orders inside one another " + afterTwo;
