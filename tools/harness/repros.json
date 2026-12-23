@@ -270679,6 +270679,165 @@
     ]
   },
   {
+    "id": "futuremail-force",
+    "bug": "Mailbox.OnPostWorldLoad re-subscribes the travellers' home mailbox to GameStates.PreReturnHome only for Vacation and University worlds: after a save/load in the Future world the mailbox no longer hands its contents over when the trip ends (docs/2749)",
+    "fix": "ts3fixes FutureMail.cs: futuremail (default on), docs/2749",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GameStates.PreReturnHome is a static event (not saved; ClearTravelStatics nulls it). Subscribers of a mailbox: TravelUtil.ProcessDeedsAndMoveInHousehold and the University move-in (arrival only) and Mailbox.OnPostWorldLoad (per load, Vacation and University only). No other path subscribes a Future-world mailbox after a load, so there is no fallback. The harness cannot travel, so the force step builds the post-load state in the loaded world: it unsubscribes the active Sim's home-lot mailbox, runs the fix's per-load step on it (the step the OnPostWorldLoad hook runs in the Future world; only the world-type test is skipped) and reads GameStates.PreReturnHome's invocation list; the subscription is then put back as it was. The no-active-Sim guard cannot be forced (it needs a trip end with the selected Sim gone); its rule is checked by the rows in the same step. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28736 up; on fixed 28737 up; errors 28738 = 0.",
+    "switches": [
+      "futuremail"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futuremail": false
+        },
+        "mustMatch": "\"futuremail\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureMailCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm: the active Sim's home mailbox taken off GameStates.PreReturnHome, then the per-load step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureMailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futuremail": true
+        },
+        "mustMatch": "\"futuremail\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureMailCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm: the active Sim's home mailbox taken off GameStates.PreReturnHome, then the per-load step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureMailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futuremail": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "futuremail": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"result\": \"futuremail force (switch off): rows=True, home mailbox unsubscribed then the per-load step: subscribed after=False, would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"futuremail force (switch on): rows=True, home mailbox unsubscribed then the per-load step: subscribed after=True, would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"result\": \"futuremail force (switch off): rows=True, home mailbox unsubscribed then the per-load step: subscribed after=False, would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"result\": \"futuremail force (switch on): rows=True, home mailbox unsubscribed then the per-load step: subscribed after=True, would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"futuremail force (switch off): rows=True, home mailbox unsubscribed then the per-load step: subscribed after=False, would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"result\": \"futuremail force (switch on): rows=True, home mailbox unsubscribed then the per-load step: subscribed after=True, would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"futuremail\":false": {
+        "match": [
+          "{\"futuremail\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"futuremail\":true}"
+        ]
+      },
+      "\"futuremail\":true": {
+        "match": [
+          "{\"futuremail\":true}"
+        ],
+        "noMatch": [
+          "{\"futuremail\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "futuremail result (switch off): would 28736=1, fixed 28737=0, errors 28738=0"
+        ],
+        "noMatch": [
+          "futuremail result (switch on): would 28736=1, fixed 28737=1, errors 28738=0",
+          "futuremail result (switch off): would 28736=0, fixed 28737=0, errors 28738=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "futuremail result (switch on): would 28736=1, fixed 28737=1, errors 28738=0"
+        ],
+        "noMatch": [
+          "futuremail result (switch off): would 28736=1, fixed 28737=0, errors 28738=0",
+          "futuremail result (switch on): would 28736=1, fixed 28737=1, errors 28738=2",
+          "futuremail result (switch on): would 28736=1, fixed 28737=0, errors 28738=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,164 +274022,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "futuremail-force",
-    "bug": "Mailbox.OnPostWorldLoad re-subscribes the travellers' home mailbox to GameStates.PreReturnHome only for Vacation and University worlds: after a save/load in the Future world the mailbox no longer hands its contents over when the trip ends (docs/2749)",
-    "fix": "ts3fixes FutureMail.cs: futuremail (default on), docs/2749",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: GameStates.PreReturnHome is a static event (not saved; ClearTravelStatics nulls it). Subscribers of a mailbox: TravelUtil.ProcessDeedsAndMoveInHousehold and the University move-in (arrival only) and Mailbox.OnPostWorldLoad (per load, Vacation and University only). No other path subscribes a Future-world mailbox after a load, so there is no fallback. The harness cannot travel, so the force step builds the post-load state in the loaded world: it unsubscribes the active Sim's home-lot mailbox, runs the fix's per-load step on it (the step the OnPostWorldLoad hook runs in the Future world; only the world-type test is skipped) and reads GameStates.PreReturnHome's invocation list; the subscription is then put back as it was. The no-active-Sim guard cannot be forced (it needs a trip end with the selected Sim gone); its rule is checked by the rows in the same step. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28736 up; on fixed 28737 up; errors 28738 = 0.",
-    "switches": [
-      "futuremail"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "futuremail": false
-        },
-        "mustMatch": "\"futuremail\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FutureMailCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "waitS": 1,
-        "note": "off arm: the active Sim's home mailbox taken off GameStates.PreReturnHome, then the per-load step"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FutureMailCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "waitS": 1,
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "futuremail": true
-        },
-        "mustMatch": "\"futuremail\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FutureMailCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "waitS": 1,
-        "note": "on arm: the active Sim's home mailbox taken off GameStates.PreReturnHome, then the per-load step"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FutureMailCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "waitS": 1,
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "futuremail": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "futuremail": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"result\": \"futuremail force (switch off): rows=True, home mailbox unsubscribed then the per-load step: subscribed after=False, would 1, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"result\": \"futuremail force (switch on): rows=True, home mailbox unsubscribed then the per-load step: subscribed after=True, would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"result\": \"futuremail force (switch off): rows=True, home mailbox unsubscribed then the per-load step: subscribed after=False, would 1, fixed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"result\": \"futuremail force (switch on): rows=True, home mailbox unsubscribed then the per-load step: subscribed after=True, would 0, fixed 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"result\": \"futuremail force (switch off): rows=True, home mailbox unsubscribed then the per-load step: subscribed after=False, would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"result\": \"futuremail force (switch on): rows=True, home mailbox unsubscribed then the per-load step: subscribed after=True, would 0, fixed 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"futuremail\":false": {
-        "match": [
-          "{\"futuremail\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"futuremail\":true}"
-        ]
-      },
-      "\"futuremail\":true": {
-        "match": [
-          "{\"futuremail\":true}"
-        ],
-        "noMatch": [
-          "{\"futuremail\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "futuremail result (switch off): would 28736=1, fixed 28737=0, errors 28738=0"
-        ],
-        "noMatch": [
-          "futuremail result (switch on): would 28736=1, fixed 28737=1, errors 28738=0",
-          "futuremail result (switch off): would 28736=0, fixed 28737=0, errors 28738=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "futuremail result (switch on): would 28736=1, fixed 28737=1, errors 28738=0"
-        ],
-        "noMatch": [
-          "futuremail result (switch off): would 28736=1, fixed 28737=0, errors 28738=0",
-          "futuremail result (switch on): would 28736=1, fixed 28737=1, errors 28738=2",
-          "futuremail result (switch on): would 28736=1, fixed 28737=0, errors 28738=0"
-        ]
-      }
-    }
   }
 ]
