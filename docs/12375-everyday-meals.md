@@ -20,7 +20,7 @@ No tuning value changes. All code claims are [verified, decompiled] unless marke
 ## dishwasherabsolve
 
 - Cause: `Sink.WashDishes` calls `Punishment.ApplyAbsolvingActionToSim` after a finished wash; `Dishwasher.UseDishwasher` and `FutureFoodSynthesizer.WashDishes` don't. EA sends a Sim to the dishwasher when it is nearer than the sink or a little further. Generations.
-- Fix: the same call, once per wash that EA finished with a plate in the hand. No credit when the wash was cancelled, as at the sink. Points and "Forgive" are EA's.
+- Fix: the same call, once per wash that EA finished with a plate in the hand (EA's order answers true only after it destroyed the plate; the plate itself still says it exists right after `Destroy()`, so it is not asked). No credit when the wash was cancelled, as at the sink. Points and "Forgive" are EA's.
 - Only for a Sim who has trouble points or is being punished.
 
 ## Repros
@@ -28,4 +28,4 @@ No tuning value changes. All code claims are [verified, decompiled] unless marke
 `mealchatorder-force`, `dishwasherabsolve-force`, queue `everyday-1223`. Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
 - `mealchatorder-force` asks EA's step directly, with different orders in the queue. No meal is eaten and nobody sits at a table; the plate afterwards is not shown.
-- `dishwasherabsolve-force` runs three real washes: finished, broken off, without trouble. It needs an awake child or teen in the played household; without one the setup makes a test child, and undo takes it away. The food synthesizer is not shown.
+- `dishwasherabsolve-force` runs three real washes: finished, broken off, without trouble. The Sim gets each plate only when he has no order left: EA puts away what a Sim holds when the order before ends, so in the run of 12-23 he washed nothing. It needs an awake child or teen in the played household; without one the setup makes a test child, and undo takes it away. The food synthesizer is not shown.

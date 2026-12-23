@@ -55,7 +55,7 @@ namespace Ts3Agent
             if (c == null || c.Length <= w + 2) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "setup") { FevUndo(); if (meal) FevMealSetup(); else FevWashSetup(); r["ready"] = true; return r; }
             if (sFevSim == null) throw new McpException("setup: run op setup first");
-            if (op == "trigger") { sFevBase = (int[])c.Clone(); if (meal) FevMealTrigger(); else { sFevMark = Punishment.GetTroublePointsForSim(sFevSim); FevWash(); } r["done"] = true; return r; }
+            if (op == "trigger") { sFevBase = (int[])c.Clone(); if (meal) FevMealTrigger(); else FevWashFirst(); r["done"] = true; return r; }
             if (sFevBase == null) throw new McpException("setup: run op trigger first");
             if (!meal && op != "read") { FevWashStep(op); r["done"] = true; return r; }
             if (!meal) FevWashRead();
@@ -164,11 +164,28 @@ namespace Ts3Agent
             sFevAt = sFevSim.Position;
             sFevSim.Autonomy.IncrementAutonomyDisabled();
             sFevHeld = true;
+            sFevSim.Motives.MaxEverything();  // no need sends him away between the washes
+        }
+
+        // EA puts away what a Sim holds when the order before ends (InteractionQueue, after each order). So he gets a plate only when he has
+        // no order at all, and the wash is the next thing he does. "yet": repro.ts asks again.
+        static void FevIdle()
+        {
+            InteractionInstance now = sFevSim.CurrentInteraction;
+            if (now != null || sFevSim.InteractionQueue.Count > 0 || sFevSim.Posture != sFevSim.Standing)
+                throw new McpException("setup: the Sim is not free yet (current order " + (now == null ? "none" : now.GetType().Name) + ", orders " + sFevSim.InteractionQueue.Count + ", standing " + (sFevSim.Posture == sFevSim.Standing) + ")");
+        }
+
+        static void FevWashFirst()
+        {
+            FevIdle();
             World.FindGoodLocationParams f = new World.FindGoodLocationParams(sFevWasher.Position);
             f.RequiredRoomID = sFevWasher.RoomId;
             Vector3 pos, fwd;
             if (!GlobalFunctions.FindGoodLocation(sFevSim, f, out pos, out fwd)) throw new McpException("setup: no room for the Sim beside the dishwasher");
             sFevSim.SetPosition(pos);
+            sFevMark = Punishment.GetTroublePointsForSim(sFevSim);
+            FevWash();
         }
 
         static bool FevWaiting() { return sFevOrder != null && new List<InteractionInstance>(sFevSim.InteractionQueue.InteractionList).Contains(sFevOrder); }
@@ -184,6 +201,7 @@ namespace Ts3Agent
             plate.SetPosition(s.Position);
             plate.AddToWorld();
             CarrySystem.EnterWhileHolding(s, (ICarryable)plate);
+            if (s.GetObjectInRightHand() != plate) throw new McpException("setup: the Sim does not hold the plate");
             sFevOrder = Dishwasher.UseDishwasher.Singleton.CreateInstance(sFevWasher, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             if (!s.InteractionQueue.Add(sFevOrder))
                 throw new McpException("setup: the wash did not go into the queue");
@@ -194,6 +212,13 @@ namespace Ts3Agent
             // "yet": repro.ts asks again
             if (op == "stop" ? sFevSim.CurrentInteraction != sFevOrder : FevWaiting())
                 throw new McpException("setup: the wash " + (op == "stop" ? "has not begun yet" : "is not over yet") + " (current order " + (sFevSim.CurrentInteraction == null ? "none" : sFevSim.CurrentInteraction.GetType().Name) + ")");
+            if (op == "stop" && sFevSim.GetObjectInRightHand() != sFevPlates[sFevPlates.Count - 1]) throw new McpException("setup: the Sim washes without the plate");
+            if (op != "stop")
+            {
+                FevIdle();
+                if (!sFevPlates[sFevPlates.Count - 1].HasBeenDestroyed)
+                    throw new McpException("setup: the wash is over but its plate is still there (in the hand " + (sFevSim.GetObjectInRightHand() == sFevPlates[sFevPlates.Count - 1]) + ", " + (sFevSim.Position - sFevWasher.Position).Length().ToString("0.0") + " m from the dishwasher, in use " + sFevWasher.InUse + ", broken " + sFevWasher.Repairable.Broken + ")");
+            }
             float now = Punishment.GetTroublePointsForSim(sFevSim);
             if (op == "break") { sFevFull = sFevMark - now; sFevGone1 = sFevPlates[0].HasBeenDestroyed; sFevMark = now; FevWash(); }
             else if (op == "stop") { sFevStopped = true; sFevSim.AddExitReason(ExitReason.UserCanceled); }

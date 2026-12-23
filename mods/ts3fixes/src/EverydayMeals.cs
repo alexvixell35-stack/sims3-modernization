@@ -77,8 +77,9 @@ namespace Ts3Fixes
             public void WaitOrig(StateMachineClient smc, InteractionInstance.LoopData ld) { }
         }
 
-        // Pure: a wash that counts. The plate was in the hand and is gone, and nobody cancelled (at the sink a cancel gives no credit either).
-        internal static bool EvdCounts(bool ran, bool held, bool gone, bool cancelled) { return ran && held && gone && !cancelled; }
+        // Pure: a wash that counts. The plate was in the hand, EA's order went to its end (it answers true only after it destroyed the plate)
+        // and nobody cancelled (at the sink a cancel gives no credit either). Don't ask the plate: right after Destroy() it still says it exists.
+        internal static bool EvdCounts(bool ran, bool held, bool cancelled) { return ran && held && !cancelled; }
 
         static GameObject EvdHeld(object order)
         {
@@ -96,7 +97,7 @@ namespace Ts3Fixes
             try
             {
                 Sim s = ((InteractionInstance)order).InstanceActor;
-                if (s == null || s.HasBeenDestroyed || !EvdCounts(ran, held != null, held != null && held.HasBeenDestroyed, s.HasExitReason(ExitReason.Canceled))) return;
+                if (s == null || s.HasBeenDestroyed || !EvdCounts(ran, held != null, s.HasExitReason(ExitReason.Canceled))) return;
                 // no record = never in trouble; EA would only make an empty one
                 if (!s.CanBePunished || s.Punishment == null || Punishment.GetTroublePointsForSim(s) <= 0f && !s.Punishment.IsBeingPunished()) return;
                 if (!EvdTry("dishwasherabsolve", kEvdWash)) return;
@@ -139,8 +140,8 @@ namespace Ts3Fixes
         }
         public static object DishwasherabsolveCheck(string what)
         {
-            return EvdCheck("dishwasherabsolve", what, kEvdWash, EvdCounts(true, true, true, false) && !EvdCounts(false, true, true, false) && !EvdCounts(true, false, false, false)
-                && !EvdCounts(true, true, false, false) && !EvdCounts(true, true, true, true));
+            return EvdCheck("dishwasherabsolve", what, kEvdWash, EvdCounts(true, true, false) && !EvdCounts(false, true, false) && !EvdCounts(true, false, false)
+                && !EvdCounts(true, true, true));
         }
 
         static object EvdCheck(string sw, string what, int w, bool rows)
