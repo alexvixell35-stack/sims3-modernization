@@ -35,7 +35,7 @@ namespace Ts3Agent
         delegate void FskBack(StateMachineClient sender, IEvent evt);
         const string kFskMark = "Ts3keepforce";
         static readonly List<SimDescription> sFskUsed = new List<SimDescription>();
-        static SimDescription sFskSim;
+        static SimDescription sFskSim1920;
         static bool sFskBug;
         static string sFskWhat;
 
@@ -98,8 +98,8 @@ namespace Ts3Agent
             {
                 case "savedsimkeep":
                 {
-                    if (sFskSim != null) sFskUsed.Add(sFskSim);
-                    sFskSim = null;
+                    if (sFskSim1920 != null) sFskUsed.Add(sFskSim1920);
+                    sFskSim1920 = null;
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                     {
                         SimDescription d = s == null ? null : s.SimDescription;
@@ -109,9 +109,9 @@ namespace Ts3Agent
                         Relationship l = Relationship.Get(d, p, false);
                         Career c = d.Occupation as Career;
                         if (l == null || !l.LTR.HasInteractionBit(LongTermRelationship.InteractionBits.Marry) || c == null || c.CareerLoc == null || c.CareerLevel < 2) continue;
-                        if (sFskSim == null || c.CareerLevel > sFskSim.Occupation.CareerLevel) sFskSim = d;
+                        if (sFskSim1920 == null || c.CareerLevel > sFskSim1920.Occupation.CareerLevel) sFskSim1920 = d;
                     }
-                    if (sFskSim == null) throw new McpException("no married townsperson with a job at level 2 or above");
+                    if (sFskSim1920 == null) throw new McpException("no married townsperson with a job at level 2 or above");
                     break;
                 }
             }
@@ -124,7 +124,7 @@ namespace Ts3Agent
             {
                 case "savedsimkeep":
                 {
-                    SimDescription d = sFskSim, p = d.Partner;
+                    SimDescription d = sFskSim1920, p = d.Partner;
                     Sim s = d.CreatedSim;
                     Occupation job = d.Occupation;
                     int level = job.CareerLevel;
