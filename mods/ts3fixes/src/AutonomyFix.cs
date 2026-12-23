@@ -54,6 +54,8 @@ namespace Ts3Fixes
     // other-energy-picks (autonomous picks with an Energy output while ConsiderSleepingEvenWhenNotSleepy is true).
     public static partial class Fixes
     {
+        static int sAfxErrors;  // of v0.3.6, used only by the kept released bodies
+        static int sAfxTestBlocks;  // of v0.3.6, used only by the kept released bodies
         // the private tunables the fixes read, cached once after the tuning loader ran (a FieldInfo read boxes)
         const int kAfxBladder = 0, kAfxEnergy = 1, kAfxHunger = 2, kAfxSocial = 3, kAfxPetBladder = 4, kAfxPetEnergy = 5, kAfxPetHunger = 6,
             kAfxPetSocial = 7, kAfxHorseThirst = 8, kAfxAlien = 9, kAfxBattery = 10, kAfxMaint = 11, kAfxCold = 12, kAfxHot = 13, kAfxPoolRate = 14, kAfxMaxHours = 15;
@@ -238,6 +240,17 @@ namespace Ts3Fixes
                 if (r == 1 && !OnWorker() && !TestOrig(funMaxed)) PatchCounters()[kAfxFunFixed]++;  // blocked where EA's limits let it through
                 return r == 1;
             }
+
+            // TestHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool TestHook_v036(bool funMaxed)
+            {
+                if (funMaxed || !SwOn(kSwAfxFun)) return TestOrig(funMaxed);
+                int r = -1;
+                try { r = AfxFunTest((Motives)(object)this); } catch (Exception) { sAfxErrors++; r = -1; }
+                if (r < 0) return TestOrig(funMaxed);
+                if (r == 1 && !OnWorker() && !TestOrig(funMaxed)) sAfxTestBlocks++;  // blocked where EA's limits let it through
+                return r == 1;
+            }
             public bool TestOrig(bool funMaxed) { return false; } // receives Motives.FunInteractionTest's original header
 
             public bool LeaveAllHook(Motives motives, InteractionInstance interaction, bool funMaxed, bool autonomous)
@@ -251,6 +264,17 @@ namespace Ts3Fixes
                 }
                 return leave;
             }
+
+            // LeaveAllHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool LeaveAllHook_v036(Motives motives, InteractionInstance interaction, bool funMaxed, bool autonomous)
+            {
+                bool leave = LeaveAllOrig(motives, interaction, funMaxed, autonomous);
+                if (leave && autonomous && interaction != null)
+                {
+                    try { AfxNoteQuick((Motives)(object)this, interaction, funMaxed); } catch (Exception) { sAfxErrors++; }
+                }
+                return leave;
+            }
             public bool LeaveAllOrig(Motives motives, InteractionInstance interaction, bool funMaxed, bool autonomous) { return false; } // receives Motives.CheckMotivesForTimeToLeave's original header
 
             public bool LeaveHook(Motives simMotives, bool longEnough, bool funMaxed, CommodityKind commodity, float funExitNormal, float funExitMaxed, ReactionTypes reaction, bool negateValue)
@@ -259,6 +283,18 @@ namespace Ts3Fixes
                 try { stay = AfxStay((Motives)(object)this, funMaxed, commodity, funExitNormal, negateValue); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kAfxFunErr]++; stay = false; }
+                if (stay) return false;
+                return LeaveOrig(simMotives, longEnough, funMaxed, commodity, funExitNormal, funExitMaxed, reaction, negateValue);
+            }
+
+            // LeaveHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool LeaveHook_v036(Motives simMotives, bool longEnough, bool funMaxed, CommodityKind commodity, float funExitNormal, float funExitMaxed, ReactionTypes reaction, bool negateValue)
+            {
+                bool stay = false;
+                if (SwOn(kSwAfxFun))
+                {
+                    try { stay = AfxStay((Motives)(object)this, funMaxed, commodity, funExitNormal, negateValue); } catch (Exception) { sAfxErrors++; stay = false; }
+                }
                 if (stay) return false;
                 return LeaveOrig(simMotives, longEnough, funMaxed, commodity, funExitNormal, funExitMaxed, reaction, negateValue);
             }
@@ -287,6 +323,14 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { if (!OnWorker()) PatchCounters()[kAfxBedErr]++; return ea; }
             }
+
+            // DesireHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public float DesireHook_v036(CommodityKind c, float change)
+            {
+                float ea = DesireOrig(c, change);
+                if (c != CommodityKind.Energy || change > 0f || ea != AutonomyT.kDesireToGoToSleepWhenSleepy) return ea;
+                try { return AfxBedtime((InteractionScorer)(object)this, change, ea); } catch (Exception) { sAfxErrors++; return ea; }
+            }
             public float DesireOrig(CommodityKind c, float change) { return 0f; } // receives InteractionScorer.HowMuchCommodityChangeIsDesired's original header
         }
 
@@ -312,6 +356,16 @@ namespace Ts3Fixes
                     try { AfxNotePick((AutonomyT)(object)this, interactionInstance); }
                     catch (ResetException) { throw; }
                     catch (Exception) { PatchCounters()[kAfxBedErr]++; }
+                }
+                PickOrig(interactionInstance, isReaction);
+            }
+
+            // PickHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void PickHook_v036(InteractionInstance interactionInstance, bool isReaction)
+            {
+                if (!isReaction && interactionInstance != null)
+                {
+                    try { AfxNotePick((AutonomyT)(object)this, interactionInstance); } catch (Exception) { sAfxErrors++; }
                 }
                 PickOrig(interactionInstance, isReaction);
             }

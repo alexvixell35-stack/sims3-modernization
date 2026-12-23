@@ -107,7 +107,7 @@ console.log('day replay (cleanup, flags, bar) after the check, household / unkno
 // docs/370 §43 lever 1: every destination hook pages the lot in before EA's body (VnDest / CbPageAll before *Orig), the mark,
 // the vacant flag, the blocker list and the live scan all pass the venue switch to Decide.
 const vn = readFileSync(join(ROOT, 'mods', 'ts3fixes', 'src', 'CloudedVenues.cs'), 'utf8');
-for (const [hook, orig] of [['RunHook', 'RunOrig'], ['InsertHook', 'InsertOrig'], ['CreateHook', 'CreateOrig'], ['RouteHook', 'RouteOrig'], ['SetLotHook', 'SetLotOrig'], ['ForSaleHook', 'ForSaleOrig'], ['ShowHook', 'ShowOrig']]) {
+for (const [hook, orig] of [['RunningHook', 'RunningOrig'], ['InsertHook', 'InsertOrig'], ['CreateHook', 'CreateOrig'], ['RouteHook', 'RouteOrig'], ['SetLotHook', 'SetLotOrig'], ['ForSaleHook', 'ForSaleOrig'], ['ShowHook', 'ShowOrig']]) {
   const at = vn.indexOf(' ' + hook + '('), page = vn.indexOf(hook === 'ForSaleHook' ? 'CbPageAll(' : 'VnDest(', at), call = vn.indexOf(orig + '(', at);
   if (at < 0 || !(page > at && page < call)) { console.log('FAIL CloudedVenues ' + hook + ': page-in before ' + orig); process.exit(1); }
 }

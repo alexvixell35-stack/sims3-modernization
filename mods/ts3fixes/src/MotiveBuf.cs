@@ -110,6 +110,13 @@ namespace Ts3Fixes
                 finally { if (SwOn(kSwBuffBufCheck)) BbCheck(sim); }  // Autonomy.Update calls UpdateBuffs right after this
                 if (sim != null && sim.Posture is Sims3.Gameplay.Pools.SwimmingInPool) AfxPoolHygieneSafe(sim, simMinutesPassed);  // resortpoolhygiene (AutonomyFix.cs, docs/2034): one hook per method
             }
+
+            // UpdateHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void UpdateHook_v035(float simMinutesPassed, Sim sim)
+            {
+                try { UpdateBody(simMinutesPassed, sim); }
+                finally { if (SwOn(kSwBuffBufCheck)) BbCheck(sim); }  // Autonomy.Update calls UpdateBuffs right after this
+            }
             void UpdateBody(float simMinutesPassed, Sim sim)
             {
                 if (!SwOn(kSwMotiveBuf) || !MbReady()) { UpdateOrig(simMinutesPassed, sim); return; }
