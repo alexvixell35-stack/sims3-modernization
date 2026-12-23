@@ -544,6 +544,7 @@ tools/selftest/routefailflagfix/run.ts PURE
 tools/selftest/sib1205/run.ts PURE
 tools/selftest/sib3fix1205/run.ts PURE
 tools/selftest/sibhits/run.ts PURE
+tools/selftest/simblockmemo/run.ts PURE
 tools/selftest/situwatch/run.ts PURE
 tools/selftest/smooth2/run.ts PURE
 tools/selftest/sprinklerbasement/run.ts PURE
