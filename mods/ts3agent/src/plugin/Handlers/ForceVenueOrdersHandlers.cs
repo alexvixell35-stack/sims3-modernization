@@ -217,7 +217,7 @@ namespace Ts3Agent
             Sim mine = FvnoMine(), other = FvnoNpc(mine);
             Sim seller = FvnoMineSells(kind) ? mine : other, buyer = seller == mine ? other : mine;
             BakeSaleTable t = GlobalFunctions.CreateObjectOutOfWorld("tableBakeSale", ProductVersion.EP2) as BakeSaleTable;
-            if (t == null) throw new McpException("setup: no bake sale table made (World Adventures missing?)");
+            if (t == null) throw new McpException("setup: no bake sale table made (Ambitions missing?)");
             sFvnoMade.Add(t);
             FvnoBeside(t, mine);
             FvnoBeside(other, mine);

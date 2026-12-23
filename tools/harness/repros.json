@@ -270679,6 +270679,1847 @@
     ]
   },
   {
+    "id": "contestplaces-force",
+    "bug": "\"Invite Others\" at the eating contest and the apple bobbing tank lets you pick three guests although fewer places are free: one Sim who was asked finds no place and his order just ends (docs/12317)",
+    "fix": "ts3fixes VenueOrders.cs: contestplaces (default on, EA bug fix), docs/12317",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a pie eating stand or an apple bobbing tank (Seasons' own objects, made by key) is put on the lot of a Sim of the player. In the cases eating and tank a townsperson joins first; then the menu is built with EA's own method, as many guests as it allows are picked and the host's invitation runs. control: an empty stand, three guests are right. The test ends the contest once everybody has a place or none. VOID = the scene did not come about (no way to a place, another Sim joined on his own). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, eating and tank: 'verdict: BROKEN' (3 guests can be picked, one order lost for want of a place, would +1). on: 'verdict: FIXED' (2 guests, three of three took a place, none lost, fixed +1). control off and on: CONTROL (3 guests, four of four took a place, would and fixed stay the same). errors 116815 = 0.",
+    "switches": [
+      "contestplaces"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (the Sims act)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestplacesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "setup": true,
+        "mustMatch": "contestplaces check \\(switch o(n|ff)\\): rows=True, hooks=True; verdict: (FIXED|BROKEN)",
+        "note": "rules and hooks are in place"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contestplaces": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"contestplaces\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "setup",
+          "case": "eating"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, eating: pie eating stand, one has joined already"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "contestplaces_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "off, eating: the scene runs to its end"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "contestplaces force eating \\(switch off\\).*verdict: BROKEN",
+        "note": "off, eating verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestplacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "contestplaces result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off, eating counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off, eating: undo the setup"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "setup",
+          "case": "tank"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, tank: apple bobbing tank, one has joined already"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "contestplaces_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "off, tank: the scene runs to its end"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "contestplaces force tank \\(switch off\\).*verdict: BROKEN",
+        "note": "off, tank verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestplacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "contestplaces result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off, tank counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off, tank: undo the setup"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, control: control, an empty stand"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "contestplaces_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "off, control: the scene runs to its end"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "contestplaces force control \\(switch off\\).*verdict: CONTROL",
+        "note": "off, control verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestplacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "contestplaces result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off, control counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off, control: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contestplaces": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"contestplaces\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "setup",
+          "case": "eating"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, eating: pie eating stand, one has joined already"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "contestplaces_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "on, eating: the scene runs to its end"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "contestplaces force eating \\(switch on\\).*verdict: FIXED",
+        "note": "on, eating verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestplacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "contestplaces result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, eating counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on, eating: undo the setup"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "setup",
+          "case": "tank"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, tank: apple bobbing tank, one has joined already"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "contestplaces_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "on, tank: the scene runs to its end"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "contestplaces force tank \\(switch on\\).*verdict: FIXED",
+        "note": "on, tank verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestplacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "contestplaces result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, tank counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on, tank: undo the setup"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, control: control, an empty stand"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "contestplaces_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "on, control: the scene runs to its end"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "contestplaces force control \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestplacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "contestplaces result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, control counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on, control: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contestplaces": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"contestplaces\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "contestplaces": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "contestplaces_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"contestplaces\":false": {
+        "match": [
+          "{\"contestplaces\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"contestplaces\":true}"
+        ]
+      },
+      "\"contestplaces\":true": {
+        "match": [
+          "{\"contestplaces\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"contestplaces\":false}"
+        ]
+      },
+      "contestplaces check \\(switch o(n|ff)\\): rows=True, hooks=True; verdict: (FIXED|BROKEN)": {
+        "match": [
+          "contestplaces check (switch on): rows=True, hooks=True; verdict: FIXED",
+          "contestplaces check (switch off): rows=True, hooks=True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "contestplaces check (switch on): rows=True, hooks=False; verdict: UNEXPECTED"
+        ]
+      },
+      "contestplaces force eating \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"contestplaces force eating (switch off): pie eating, contestants before 1: the menu lets the host pick 3 guests, invited 3, places for them and the host 3, took a place 3, order lost for want of a place 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"contestplaces force eating (switch on): pie eating, contestants before 1: the menu lets the host pick 2 guests, invited 2, places for them and the host 3, took a place 3, order lost for want of a place 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}",
+          "{\"line\": \"contestplaces force eating (switch off): pie eating, contestants before 1: the menu lets the host pick 3 guests, invited 3, places for them and the host 3, took a place 3, order lost for want of a place 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"contestplaces force eating (switch off): pie eating, contestants before 1: the menu lets the host pick 3 guests, invited 3, places for them and the host 3, took a place 3, order lost for want of a place 1; would 1, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "contestplaces result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "contestplaces result (switch off): would 116813=2, fixed 116814=0, errors 116815=0"
+        ],
+        "noMatch": [
+          "contestplaces result (switch on): would 116813=2, fixed 116814=2, errors 116815=0",
+          "contestplaces result (switch off): would 116813=0, fixed 116814=0, errors 116815=0",
+          "contestplaces result (switch off): would 116813=2, fixed 116814=2, errors 116815=2"
+        ]
+      },
+      "contestplaces force tank \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"contestplaces force tank (switch off): apple bobbing, contestants before 1: the menu lets the host pick 3 guests, invited 3, places for them and the host 3, took a place 3, order lost for want of a place 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"contestplaces force tank (switch on): apple bobbing, contestants before 1: the menu lets the host pick 2 guests, invited 2, places for them and the host 3, took a place 3, order lost for want of a place 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}",
+          "{\"line\": \"contestplaces force tank (switch off): apple bobbing, contestants before 1: the menu lets the host pick 3 guests, invited 3, places for them and the host 3, took a place 3, order lost for want of a place 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"contestplaces force tank (switch off): apple bobbing, contestants before 1: the menu lets the host pick 3 guests, invited 3, places for them and the host 3, took a place 3, order lost for want of a place 1; would 1, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "contestplaces force control \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"contestplaces force control (switch off): pie eating, contestants before 0: the menu lets the host pick 3 guests, invited 3, places for them and the host 4, took a place 4, order lost for want of a place 0; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"contestplaces force control (switch on): pie eating, contestants before 0: the menu lets the host pick 3 guests, invited 3, places for them and the host 4, took a place 4, order lost for want of a place 0; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}",
+          "{\"line\": \"contestplaces force control (switch off): pie eating, contestants before 0: the menu lets the host pick 3 guests, invited 3, places for them and the host 4, took a place 4, order lost for want of a place 0; would 0, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"contestplaces force control (switch off): pie eating, contestants before 0: the menu lets the host pick 3 guests, invited 3, places for them and the host 4, took a place 4, order lost for want of a place 0; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "contestplaces force eating \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"contestplaces force eating (switch on): pie eating, contestants before 1: the menu lets the host pick 2 guests, invited 2, places for them and the host 3, took a place 3, order lost for want of a place 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"contestplaces force eating (switch off): pie eating, contestants before 1: the menu lets the host pick 3 guests, invited 3, places for them and the host 3, took a place 3, order lost for want of a place 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}",
+          "{\"line\": \"contestplaces force eating (switch on): pie eating, contestants before 1: the menu lets the host pick 2 guests, invited 2, places for them and the host 3, took a place 3, order lost for want of a place 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"contestplaces force eating (switch on): pie eating, contestants before 1: the menu lets the host pick 2 guests, invited 2, places for them and the host 3, took a place 3, order lost for want of a place 0; would 0, fixed 1, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "contestplaces result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "contestplaces result (switch on): would 116813=2, fixed 116814=2, errors 116815=0"
+        ],
+        "noMatch": [
+          "contestplaces result (switch off): would 116813=2, fixed 116814=2, errors 116815=0",
+          "contestplaces result (switch on): would 116813=2, fixed 116814=0, errors 116815=0",
+          "contestplaces result (switch on): would 116813=2, fixed 116814=2, errors 116815=2"
+        ]
+      },
+      "contestplaces force tank \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"contestplaces force tank (switch on): apple bobbing, contestants before 1: the menu lets the host pick 2 guests, invited 2, places for them and the host 3, took a place 3, order lost for want of a place 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"contestplaces force tank (switch off): apple bobbing, contestants before 1: the menu lets the host pick 3 guests, invited 3, places for them and the host 3, took a place 3, order lost for want of a place 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}",
+          "{\"line\": \"contestplaces force tank (switch on): apple bobbing, contestants before 1: the menu lets the host pick 2 guests, invited 2, places for them and the host 3, took a place 3, order lost for want of a place 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"contestplaces force tank (switch on): apple bobbing, contestants before 1: the menu lets the host pick 2 guests, invited 2, places for them and the host 3, took a place 3, order lost for want of a place 0; would 0, fixed 1, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "contestplaces force control \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"contestplaces force control (switch on): pie eating, contestants before 0: the menu lets the host pick 3 guests, invited 3, places for them and the host 4, took a place 4, order lost for want of a place 0; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"contestplaces force control (switch off): pie eating, contestants before 0: the menu lets the host pick 3 guests, invited 3, places for them and the host 4, took a place 4, order lost for want of a place 0; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}",
+          "{\"line\": \"contestplaces force control (switch on): pie eating, contestants before 0: the menu lets the host pick 3 guests, invited 3, places for them and the host 4, took a place 4, order lost for want of a place 0; would 0, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"contestplaces force control (switch on): pie eating, contestants before 0: the menu lets the host pick 3 guests, invited 3, places for them and the host 4, took a place 4, order lost for want of a place 0; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bakesalecancel-force",
+    "bug": "a bake sale purchase whose order is cancelled while the goods are still looked over sells all the same: the money is taken and the buyer goes off to eat (docs/12317)",
+    "fix": "ts3fixes VenueOrders.cs: bakesalecancel (default on, EA bug fix), docs/12317",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a bake sale table with EA's own stock on the lot of a Sim of the player, a townsperson is the other side, every price 2 (our number, no EA low price point is under it). buyer: the player's Sim buys and his order is clicked away; seller and auto: the player's Sim sells, his order is clicked away, the buyer was sent by an order (seller) or on his own (auto). control: nobody cancels. FIXED also needs a second, normal purchase at the same table. Notices and 'told to eat' are printed only. Undo puts back money, hunger, moodlets and the selected Sim. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, buyer, seller, auto: 'verdict: BROKEN' (paid 2, goods -1, counts as bought, would +1). on: 'verdict: FIXED' (paid 0, goods 0, not bought, the seller stays, the next purchase works, fixed +1). control off and on: CONTROL (paid 2, goods -1, would and fixed stay the same). errors 116818 = 0.",
+    "switches": [
+      "bakesalecancel"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (the Sims act)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalecancelCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "setup": true,
+        "mustMatch": "bakesalecancel check \\(switch o(n|ff)\\): rows=True, hooks=True; verdict: (FIXED|BROKEN)",
+        "note": "rules and hooks are in place"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalecancel": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"bakesalecancel\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "setup",
+          "case": "buyer"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, buyer: the buyer's order is clicked away"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalecancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "off, buyer: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalecancel force buyer \\(switch off\\).*verdict: BROKEN",
+        "note": "off, buyer verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalecancel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off, buyer counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off, buyer: undo the setup"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "setup",
+          "case": "seller"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, seller: the seller's order is clicked away"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalecancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "off, seller: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalecancel force seller \\(switch off\\).*verdict: BROKEN",
+        "note": "off, seller verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalecancel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off, seller counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off, seller: undo the setup"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "setup",
+          "case": "auto"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, auto: the seller's order is clicked away, the buyer came on his own"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalecancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "off, auto: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalecancel force auto \\(switch off\\).*verdict: BROKEN",
+        "note": "off, auto verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalecancel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off, auto counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off, auto: undo the setup"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, control: control, nobody cancels"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalecancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "off, control: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalecancel force control \\(switch off\\).*verdict: CONTROL",
+        "note": "off, control verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalecancel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off, control counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off, control: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalecancel": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"bakesalecancel\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "setup",
+          "case": "buyer"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, buyer: the buyer's order is clicked away"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalecancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "on, buyer: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalecancel force buyer \\(switch on\\).*verdict: FIXED",
+        "note": "on, buyer verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalecancel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, buyer counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on, buyer: undo the setup"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "setup",
+          "case": "seller"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, seller: the seller's order is clicked away"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalecancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "on, seller: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalecancel force seller \\(switch on\\).*verdict: FIXED",
+        "note": "on, seller verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalecancel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, seller counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on, seller: undo the setup"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "setup",
+          "case": "auto"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, auto: the seller's order is clicked away, the buyer came on his own"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalecancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "on, auto: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalecancel force auto \\(switch on\\).*verdict: FIXED",
+        "note": "on, auto verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalecancel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, auto counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on, auto: undo the setup"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, control: control, nobody cancels"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalecancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "on, control: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalecancel force control \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalecancel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, control counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on, control: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalecancel": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"bakesalecancel\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalecancel": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bakesalecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"bakesalecancel\":false": {
+        "match": [
+          "{\"bakesalecancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bakesalecancel\":true}"
+        ]
+      },
+      "\"bakesalecancel\":true": {
+        "match": [
+          "{\"bakesalecancel\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bakesalecancel\":false}"
+        ]
+      },
+      "bakesalecancel check \\(switch o(n|ff)\\): rows=True, hooks=True; verdict: (FIXED|BROKEN)": {
+        "match": [
+          "bakesalecancel check (switch on): rows=True, hooks=True; verdict: FIXED",
+          "bakesalecancel check (switch off): rows=True, hooks=True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "bakesalecancel check (switch on): rows=True, hooks=False; verdict: UNEXPECTED"
+        ]
+      },
+      "bakesalecancel force buyer \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bakesalecancel force buyer (switch off): the buyer's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalecancel force buyer (switch on): the buyer's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force buyer (switch off): the buyer's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force buyer (switch off): the buyer's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "bakesalecancel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "bakesalecancel result (switch off): would 116816=3, fixed 116817=0, errors 116818=0"
+        ],
+        "noMatch": [
+          "bakesalecancel result (switch on): would 116816=3, fixed 116817=3, errors 116818=0",
+          "bakesalecancel result (switch off): would 116816=0, fixed 116817=0, errors 116818=0",
+          "bakesalecancel result (switch off): would 116816=3, fixed 116817=3, errors 116818=2"
+        ]
+      },
+      "bakesalecancel force seller \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bakesalecancel force seller (switch off): the seller's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalecancel force seller (switch on): the seller's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force seller (switch off): the seller's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force seller (switch off): the seller's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "bakesalecancel force auto \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bakesalecancel force auto (switch off): the seller's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalecancel force auto (switch on): the seller's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force auto (switch off): the seller's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force auto (switch off): the seller's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "bakesalecancel force control \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"bakesalecancel force control (switch off): nobody cancels: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalecancel force control (switch on): nobody cancels: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force control (switch off): nobody cancels: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force control (switch off): nobody cancels: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "bakesalecancel force buyer \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bakesalecancel force buyer (switch on): the buyer's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalecancel force buyer (switch off): the buyer's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force buyer (switch on): the buyer's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force buyer (switch on): the buyer's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "bakesalecancel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "bakesalecancel result (switch on): would 116816=3, fixed 116817=3, errors 116818=0"
+        ],
+        "noMatch": [
+          "bakesalecancel result (switch off): would 116816=3, fixed 116817=3, errors 116818=0",
+          "bakesalecancel result (switch on): would 116816=3, fixed 116817=0, errors 116818=0",
+          "bakesalecancel result (switch on): would 116816=3, fixed 116817=3, errors 116818=2"
+        ]
+      },
+      "bakesalecancel force seller \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bakesalecancel force seller (switch on): the seller's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalecancel force seller (switch off): the seller's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force seller (switch on): the seller's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force seller (switch on): the seller's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "bakesalecancel force auto \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bakesalecancel force auto (switch on): the seller's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalecancel force auto (switch off): the seller's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force auto (switch on): the seller's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force auto (switch on): the seller's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "bakesalecancel force control \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"bakesalecancel force control (switch on): nobody cancels: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalecancel force control (switch off): nobody cancels: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force control (switch on): nobody cancels: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalecancel force control (switch on): nobody cancels: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bakesalepoor-force",
+    "bug": "a bake sale buyer who can't pay any more is still told that he bought something and is sent to eat, although no money and no goods changed hands (docs/12317)",
+    "fix": "ts3fixes VenueOrders.cs: bakesalepoor (default on, EA bug fix), docs/12317",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: the table of bakesalecancel-force; every price is 2 and the buyer's family has 1 left once he looks over the goods. player: the player's Sim buys; auto: a townsperson comes on his own and the player's Sim sells; control: the buyer has just enough (2). FIXED also needs a second, normal purchase at the same table. Notices and 'told to eat' are printed only. Undo puts back money, hunger, moodlets and the selected Sim. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, player and auto: 'verdict: BROKEN' (paid 0 but counts as bought, would +1). on: 'verdict: FIXED' (paid 0, goods 0, not bought, the seller stays, the next purchase works, fixed +1). control off and on: CONTROL (paid 2, goods -1, would and fixed stay the same). errors 116821 = 0.",
+    "switches": [
+      "bakesalepoor"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (the Sims act)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalepoorCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "setup": true,
+        "mustMatch": "bakesalepoor check \\(switch o(n|ff)\\): rows=True, hooks=True; verdict: (FIXED|BROKEN)",
+        "note": "rules and hooks are in place"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalepoor": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"bakesalepoor\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "setup",
+          "case": "player"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, player: the player's Sim has one too little"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalepoor_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "off, player: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalepoor force player \\(switch off\\).*verdict: BROKEN",
+        "note": "off, player verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalepoorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalepoor result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off, player counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off, player: undo the setup"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "setup",
+          "case": "auto"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, auto: a townsperson has one too little"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalepoor_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "off, auto: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalepoor force auto \\(switch off\\).*verdict: BROKEN",
+        "note": "off, auto verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalepoorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalepoor result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off, auto counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off, auto: undo the setup"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, control: control, just enough money"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalepoor_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "off, control: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalepoor force control \\(switch off\\).*verdict: CONTROL",
+        "note": "off, control verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalepoorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalepoor result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off, control counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off, control: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalepoor": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"bakesalepoor\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "setup",
+          "case": "player"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, player: the player's Sim has one too little"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalepoor_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "on, player: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalepoor force player \\(switch on\\).*verdict: FIXED",
+        "note": "on, player verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalepoorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalepoor result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, player counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on, player: undo the setup"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "setup",
+          "case": "auto"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, auto: a townsperson has one too little"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalepoor_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "on, auto: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalepoor force auto \\(switch on\\).*verdict: FIXED",
+        "note": "on, auto verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalepoorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalepoor result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, auto counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on, auto: undo the setup"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, control: control, just enough money"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bakesalepoor_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        },
+        "note": "on, control: the scene runs to its end"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bakesalepoor force control \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalepoorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bakesalepoor result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, control counters since the start of the game (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on, control: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalepoor": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"bakesalepoor\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalepoor": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bakesalepoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"bakesalepoor\":false": {
+        "match": [
+          "{\"bakesalepoor\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bakesalepoor\":true}"
+        ]
+      },
+      "\"bakesalepoor\":true": {
+        "match": [
+          "{\"bakesalepoor\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bakesalepoor\":false}"
+        ]
+      },
+      "bakesalepoor check \\(switch o(n|ff)\\): rows=True, hooks=True; verdict: (FIXED|BROKEN)": {
+        "match": [
+          "bakesalepoor check (switch on): rows=True, hooks=True; verdict: FIXED",
+          "bakesalepoor check (switch off): rows=True, hooks=True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "bakesalepoor check (switch on): rows=True, hooks=False; verdict: UNEXPECTED"
+        ]
+      },
+      "bakesalepoor force player \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bakesalepoor force player (switch off): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalepoor force player (switch on): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 1, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}",
+          "{\"line\": \"bakesalepoor force player (switch off): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalepoor force player (switch off): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "bakesalepoor result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "bakesalepoor result (switch off): would 116819=2, fixed 116820=0, errors 116821=0"
+        ],
+        "noMatch": [
+          "bakesalepoor result (switch on): would 116819=2, fixed 116820=2, errors 116821=0",
+          "bakesalepoor result (switch off): would 116819=0, fixed 116820=0, errors 116821=0",
+          "bakesalepoor result (switch off): would 116819=2, fixed 116820=2, errors 116821=2"
+        ]
+      },
+      "bakesalepoor force auto \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bakesalepoor force auto (switch off): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought True, told to eat True, notices bought 0 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalepoor force auto (switch on): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}",
+          "{\"line\": \"bakesalepoor force auto (switch off): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought True, told to eat True, notices bought 0 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalepoor force auto (switch off): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought True, told to eat True, notices bought 0 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "bakesalepoor force control \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"bakesalepoor force control (switch off): the buyer has just enough money: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalepoor force control (switch on): the buyer has just enough money: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}",
+          "{\"line\": \"bakesalepoor force control (switch off): the buyer has just enough money: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalepoor force control (switch off): the buyer has just enough money: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "bakesalepoor force player \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bakesalepoor force player (switch on): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 1, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalepoor force player (switch off): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}",
+          "{\"line\": \"bakesalepoor force player (switch on): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 1, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalepoor force player (switch on): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 1, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "bakesalepoor result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "bakesalepoor result (switch on): would 116819=2, fixed 116820=2, errors 116821=0"
+        ],
+        "noMatch": [
+          "bakesalepoor result (switch off): would 116819=2, fixed 116820=2, errors 116821=0",
+          "bakesalepoor result (switch on): would 116819=2, fixed 116820=0, errors 116821=0",
+          "bakesalepoor result (switch on): would 116819=2, fixed 116820=2, errors 116821=2"
+        ]
+      },
+      "bakesalepoor force auto \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bakesalepoor force auto (switch on): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalepoor force auto (switch off): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought True, told to eat True, notices bought 0 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}",
+          "{\"line\": \"bakesalepoor force auto (switch on): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalepoor force auto (switch on): the buyer has one too little: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "bakesalepoor force control \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"bakesalepoor force control (switch on): the buyer has just enough money: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalepoor force control (switch off): the buyer has just enough money: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}",
+          "{\"line\": \"bakesalepoor force control (switch on): the buyer has just enough money: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"bakesalepoor force control (switch on): the buyer has just enough money: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
