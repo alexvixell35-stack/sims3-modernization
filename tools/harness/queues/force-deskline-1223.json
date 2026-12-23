@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro deskline-force (2026-12-23): deskline off then on (runtime switch, default on): the active Sim keeps the booth and leaves it by the player's click while the first customer walks up, comes back, a second customer asks for a kiss; off = BROKEN (would 116686), on = FIXED (fixed 116687). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-deskline",
+      "note": "[est 15 min] deskline off then on (runtime switch, default on): the active Sim keeps the booth and leaves it by the player's click while the first customer walks up, comes back, a second customer asks for a kiss; off = BROKEN (would 116686), on = FIXED (fixed 116687).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "deskline-force"
+      },
+      "timeoutMin": 40,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDeskline(, |$)": 1,
+        "^ts3fixes: deskline result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: deskline result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: deskline result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDeskline(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDeskline, kZzz",
+            "ts3fixes: settings on: kDeskline"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDesklineX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: deskline result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: deskline result (switch off): would 116686=1, fixed 116687=0, errors 116688=0"
+          ],
+          "noMatch": [
+            "ts3fixes: deskline result (switch off): would 116686=0, fixed 116687=0, errors 116688=0",
+            "ts3fixes: deskline result (switch on): would 116686=1, fixed 116687=1, errors 116688=0",
+            "deskline result (switch off): would 116686=1, fixed 116687=0, errors 116688=0"
+          ]
+        },
+        "^ts3fixes: deskline result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: deskline result (switch on): would 116686=0, fixed 116687=1, errors 116688=0"
+          ],
+          "noMatch": [
+            "ts3fixes: deskline result (switch on): would 116686=1, fixed 116687=0, errors 116688=0",
+            "ts3fixes: deskline result (switch off): would 116686=1, fixed 116687=0, errors 116688=0",
+            "deskline result (switch on): would 116686=0, fixed 116687=1, errors 116688=0"
+          ]
+        },
+        "^ts3fixes: deskline result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: deskline result (switch on): would 116686=0, fixed 116687=1, errors 116688=2"
+          ],
+          "noMatch": [
+            "ts3fixes: deskline result (switch on): would 116686=0, fixed 116687=1, errors 116688=0",
+            "ts3fixes: deskline result (switch off): would 116686=1, fixed 116687=0, errors 116688=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
