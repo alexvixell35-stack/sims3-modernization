@@ -97,9 +97,9 @@ namespace Ts3Fixes
         static int SfkqHeal()
         {
             int n = 0;
-            try
+            foreach (Sim s in new List<Sim>(LotManager.Actors))
             {
-                foreach (Sim s in new List<Sim>(LotManager.Actors))
+                try  // an error with one Sim does not end the look at the others
                 {
                     if (s == null || s.HasBeenDestroyed || !s.IsSleeping || s.InteractionQueue == null) continue;
                     if (!SfkqAwakeForCertain(true, s.InteractionQueue.Count, s.Posture != null && object.ReferenceEquals(s.Posture, s.Standing))) continue;
@@ -107,9 +107,9 @@ namespace Ts3Fixes
                     SfkqAwake(s, true, false);
                     n++;
                 }
+                catch (ResetException) { throw; }
+                catch (Exception e) { SfkqError("sleepflagreset", kSfkqSleep, e); }
             }
-            catch (ResetException) { throw; }
-            catch (Exception e) { SfkqError("sleepflagreset", kSfkqSleep, e); }
             return n;
         }
 

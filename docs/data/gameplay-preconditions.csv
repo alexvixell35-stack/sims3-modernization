@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+sleepflagreset_force,ForceSmallFinds4Handlers,Live,"none (forced repro, test set-up): a resident sleeps in a new sleeping bag, is woken and is reset; his energy is set",stress,,handler,live
+massagetowel_force,ForceSmallFinds4Handlers,Live,"none (forced repro, test set-up): two residents start the Store table's own orders, which are cancelled or reset; the guest's clothes change",stress,,handler,live
+stylist7_force,ForceSmallFinds4Handlers,Live,"none (forced repro, test set-up): a resident gets the styling skill for the test; EA's makeover roll is asked, nobody is changed",stress,,handler,live

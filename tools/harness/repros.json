@@ -270679,6 +270679,729 @@
     ]
   },
   {
+    "id": "sleepflagreset-force",
+    "bug": "a Sim whose sleep is ended by a reset goes on counting as asleep (docs/12336)",
+    "fix": "ts3fixes SmallFinds4.cs: sleepflagreset (default on, EA bug fix), docs/12336",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim sleeps and the game resets him (an error in his order, resetSim, a mod). Needs World Adventures. The test: a resident is reset while he is awake (control), sleeps in a sleeping bag through the look after a load and is woken in EA's way (control), is reset in his sleep, and stands idle with the old flag at the look after a load. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117471 up). on: 'verdict: FIXED' (117472 up).",
+    "switches": [
+      "sleepflagreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds4Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sleepflagreset": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"sleepflagreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sleepflagreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "sleepflagreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a reset in a sleeping bag, then the look after a load at a Sim who stands idle with the old flag"
+      },
+      {
+        "cmd": "sleepflagreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sleepflagreset force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds4Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sleepflagreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sleepflagreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sleepflagreset": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"sleepflagreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sleepflagreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "sleepflagreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a reset in a sleeping bag, then the look after a load at a Sim who stands idle with the old flag"
+      },
+      {
+        "cmd": "sleepflagreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sleepflagreset force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds4Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sleepflagreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sleepflagreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sleepflagreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sleepflagreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "smallfinds4 check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds4 check: hooks missing: SfkqResetHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"sleepflagreset\":false": {
+        "match": [
+          "{\"sleepflagreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sleepflagreset\":true}"
+        ]
+      },
+      "\"sleepflagreset\":true": {
+        "match": [
+          "{\"sleepflagreset\":true}"
+        ],
+        "noMatch": [
+          "{\"sleepflagreset\":false}"
+        ]
+      },
+      "sleepflagreset force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sleepflagreset force (switch off): counts as asleep: after a reset in a sleeping bag True, standing idle with the old flag after the look at load True; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sleepflagreset force (switch off): counts as asleep: after a reset in a sleeping bag True, standing idle with the old flag after the look at load True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"sleepflagreset force (switch on): counts as asleep: after a reset in a sleeping bag False, standing idle with the old flag after the look at load False; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "sleepflagreset force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sleepflagreset force (switch on): counts as asleep: after a reset in a sleeping bag False, standing idle with the old flag after the look at load False; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sleepflagreset force (switch on): counts as asleep: after a reset in a sleeping bag True, standing idle with the old flag after the look at load True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"sleepflagreset force (switch off): counts as asleep: after a reset in a sleeping bag True, standing idle with the old flag after the look at load True; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "sleepflagreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"sleepflagreset result (switch off): would 117471=1, fixed 117472=0, errors 117473=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"sleepflagreset result (switch off): would 117471=0, fixed 117472=0, errors 117473=0\"}",
+          "{\"result\": \"sleepflagreset result (switch on): would 117471=1, fixed 117472=0, errors 117473=0\"}"
+        ]
+      },
+      "sleepflagreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"sleepflagreset result (switch on): would 117471=0, fixed 117472=1, errors 117473=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"sleepflagreset result (switch on): would 117471=0, fixed 117472=0, errors 117473=0\"}",
+          "{\"result\": \"sleepflagreset result (switch off): would 117471=0, fixed 117472=1, errors 117473=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "massagetowel-force",
+    "bug": "the guest of a Store massage that does not happen stays in the towel (docs/12336)",
+    "fix": "ts3fixes SmallFinds4.cs: massagetowel (default on, EA bug fix), docs/12336",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a player orders a massage at the Store table and it ends before it begins. The table is Store content, and the test machine has none: without one in the world EA's class stands on the body of a toy xylophone and no whole massage is tried; EA then puts sleepwear on instead of the Store's towel, and the test gives the guest the towel of EA's skinny dippers for the reset (needs Late Night). Controls: a reset in a towel without a massage, a massage cancelled on the way. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117474 up). on: 'verdict: FIXED' (117475 up).",
+    "switches": [
+      "massagetowel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds4Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "massagetowel": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"massagetowel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "massagetowel_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "massagetowel_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: the masseur gives up while the guest undresses, then the guest is reset in the towel"
+      },
+      {
+        "cmd": "massagetowel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "massagetowel force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds4Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "massagetowel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "massagetowel_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "massagetowel": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"massagetowel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "massagetowel_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "massagetowel_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: the masseur gives up while the guest undresses, then the guest is reset in the towel"
+      },
+      {
+        "cmd": "massagetowel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "massagetowel force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds4Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "massagetowel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "massagetowel_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "massagetowel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "massagetowel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "smallfinds4 check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds4 check: hooks missing: SfkqResetHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"massagetowel\":false": {
+        "match": [
+          "{\"massagetowel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"massagetowel\":true}"
+        ]
+      },
+      "\"massagetowel\":true": {
+        "match": [
+          "{\"massagetowel\":true}"
+        ],
+        "noMatch": [
+          "{\"massagetowel\":false}"
+        ]
+      },
+      "massagetowel force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"massagetowel force (switch off): the guest wears: when the masseur gives up Sleepwear, after a reset SkinnyDippingTowel; EA's class on another object's body, no whole massage tried; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"massagetowel force (switch off): the guest wears: when the masseur gives up Sleepwear, after a reset SkinnyDippingTowel; EA's class on another object's body, no whole massage tried; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"massagetowel force (switch on): the guest wears: when the masseur gives up Everyday, after a reset Everyday; EA's class on another object's body, no whole massage tried; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "massagetowel force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"massagetowel force (switch on): the guest wears: when the masseur gives up Everyday, after a reset Everyday; EA's class on another object's body, no whole massage tried; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"massagetowel force (switch on): the guest wears: when the masseur gives up Sleepwear, after a reset SkinnyDippingTowel; EA's class on another object's body, no whole massage tried; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"massagetowel force (switch off): the guest wears: when the masseur gives up Sleepwear, after a reset SkinnyDippingTowel; EA's class on another object's body, no whole massage tried; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "massagetowel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"massagetowel result (switch off): would 117474=1, fixed 117475=0, errors 117476=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"massagetowel result (switch off): would 117474=0, fixed 117475=0, errors 117476=0\"}",
+          "{\"result\": \"massagetowel result (switch on): would 117474=1, fixed 117475=0, errors 117476=0\"}"
+        ]
+      },
+      "massagetowel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"massagetowel result (switch on): would 117474=0, fixed 117475=1, errors 117476=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"massagetowel result (switch on): would 117474=0, fixed 117475=0, errors 117476=0\"}",
+          "{\"result\": \"massagetowel result (switch off): would 117474=0, fixed 117475=1, errors 117476=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stylist7-force",
+    "bug": "a makeover between two townspeople by a stylist of skill 7 always fails (docs/12336)",
+    "fix": "ts3fixes SmallFinds4.cs: stylist7 (default on, EA bug fix), docs/12336",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a townsperson with styling skill 7 gives another townsperson a makeover. The test asks EA's own roll 400 times and changes nobody's looks: at skill 6 and for the played Sim at skill 7 (controls), then for a townsperson at skill 7. 15 of 100 is our reading of EA's table. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117477 up). on: 'verdict: FIXED' (117478 up).",
+    "switches": [
+      "stylist7"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds4Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylist7": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"stylist7\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stylist7_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "stylist7_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: 400 rolls of EA's makeover chance by a stylist of skill 7 for a townsperson"
+      },
+      {
+        "cmd": "stylist7_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "stylist7 force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds4Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "stylist7 result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stylist7_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylist7": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"stylist7\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stylist7_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "stylist7_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: 400 rolls of EA's makeover chance by a stylist of skill 7 for a townsperson"
+      },
+      {
+        "cmd": "stylist7_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "stylist7 force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds4Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "stylist7 result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stylist7_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stylist7": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stylist7_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "smallfinds4 check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds4 check: hooks missing: SfkqResetHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"stylist7\":false": {
+        "match": [
+          "{\"stylist7\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stylist7\":true}"
+        ]
+      },
+      "\"stylist7\":true": {
+        "match": [
+          "{\"stylist7\":true}"
+        ],
+        "noMatch": [
+          "{\"stylist7\":false}"
+        ]
+      },
+      "stylist7 force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stylist7 force (switch off): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 400, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stylist7 force (switch off): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"stylist7 force (switch on): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 58; controls ok; would 0, fixed 400; verdict: FIXED\"}"
+        ]
+      },
+      "stylist7 force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stylist7 force (switch on): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 58; controls ok; would 0, fixed 400; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stylist7 force (switch on): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"stylist7 force (switch off): makeovers between two NPCs that go wrong, of 400: skill 6 61, skill 7 400; controls ok; would 400, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "stylist7 result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"stylist7 result (switch off): would 117477=1, fixed 117478=0, errors 117479=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"stylist7 result (switch off): would 117477=0, fixed 117478=0, errors 117479=0\"}",
+          "{\"result\": \"stylist7 result (switch on): would 117477=1, fixed 117478=0, errors 117479=0\"}"
+        ]
+      },
+      "stylist7 result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"stylist7 result (switch on): would 117477=0, fixed 117478=1, errors 117479=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"stylist7 result (switch on): would 117477=0, fixed 117478=0, errors 117479=0\"}",
+          "{\"result\": \"stylist7 result (switch off): would 117477=0, fixed 117478=1, errors 117479=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

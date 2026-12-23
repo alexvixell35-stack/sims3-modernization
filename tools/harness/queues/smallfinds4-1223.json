@@ -1,0 +1,211 @@
+{
+ "note": "The three forced repros of docs/12336 in one game session (2026-12-23), each off then on (runtime switches, all default on). Built from code, not yet run in game.",
+ "stopQueueOnFail": false,
+ "rewind": "auto",
+ "jobs": [
+  {
+   "id": "force-sleepflagreset",
+   "note": "[est 10 min] sleepflagreset off then on (runtime switch, default on): a reset in a sleeping bag, then the look after a load at a Sim who stands idle with the old flag; off = BROKEN (would 117471), on = FIXED (117472).",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "sleepflagreset-force"
+   },
+   "timeoutMin": 35,
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kSleepFlagReset(, |$)": 1,
+    "^ts3fixes: sleepflagreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+    "^ts3fixes: sleepflagreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kSleepFlagReset(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kAaa, kSleepFlagReset, kZzz",
+      "ts3fixes: settings on: kSleepFlagReset"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kAaa, kSleepFlagResetX, kZzz",
+      "ts3fixes: settings on: kAaa, kZzz"
+     ]
+    },
+    "^ts3fixes: sleepflagreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+     "match": [
+      "ts3fixes: sleepflagreset result (switch off): would 117471=1, fixed 117472=0"
+     ],
+     "noMatch": [
+      "ts3fixes: sleepflagreset result (switch off): would 117471=0, fixed 117472=0",
+      "ts3fixes: sleepflagreset result (switch on): would 117471=1, fixed 117472=1",
+      "sleepflagreset result (switch off): would 117471=1, fixed 117472=0"
+     ]
+    },
+    "^ts3fixes: sleepflagreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+     "match": [
+      "ts3fixes: sleepflagreset result (switch on): would 117471=1, fixed 117472=1"
+     ],
+     "noMatch": [
+      "ts3fixes: sleepflagreset result (switch on): would 117471=1, fixed 117472=0",
+      "ts3fixes: sleepflagreset result (switch off): would 117471=1, fixed 117472=1",
+      "sleepflagreset result (switch on): would 117471=1, fixed 117472=1"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "FAILED to open x",
+      "SKIP uaf check: x"
+     ]
+    }
+   },
+   "reuseSession": {
+    "maxJobs": 3,
+    "onFail": "restart"
+   }
+  },
+  {
+   "id": "force-massagetowel",
+   "note": "[est 10 min] massagetowel off then on (runtime switch, default on): the masseur gives up while the guest undresses, then the guest is reset in the towel; off = BROKEN (would 117474), on = FIXED (117475).",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "massagetowel-force"
+   },
+   "timeoutMin": 35,
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kMassageTowel(, |$)": 1,
+    "^ts3fixes: massagetowel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+    "^ts3fixes: massagetowel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kMassageTowel(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kAaa, kMassageTowel, kZzz",
+      "ts3fixes: settings on: kMassageTowel"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kAaa, kMassageTowelX, kZzz",
+      "ts3fixes: settings on: kAaa, kZzz"
+     ]
+    },
+    "^ts3fixes: massagetowel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+     "match": [
+      "ts3fixes: massagetowel result (switch off): would 117474=1, fixed 117475=0"
+     ],
+     "noMatch": [
+      "ts3fixes: massagetowel result (switch off): would 117474=0, fixed 117475=0",
+      "ts3fixes: massagetowel result (switch on): would 117474=1, fixed 117475=1",
+      "massagetowel result (switch off): would 117474=1, fixed 117475=0"
+     ]
+    },
+    "^ts3fixes: massagetowel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+     "match": [
+      "ts3fixes: massagetowel result (switch on): would 117474=1, fixed 117475=1"
+     ],
+     "noMatch": [
+      "ts3fixes: massagetowel result (switch on): would 117474=1, fixed 117475=0",
+      "ts3fixes: massagetowel result (switch off): would 117474=1, fixed 117475=1",
+      "massagetowel result (switch on): would 117474=1, fixed 117475=1"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "FAILED to open x",
+      "SKIP uaf check: x"
+     ]
+    }
+   },
+   "reuseSession": {
+    "maxJobs": 3,
+    "onFail": "restart"
+   }
+  },
+  {
+   "id": "force-stylist7",
+   "note": "[est 10 min] stylist7 off then on (runtime switch, default on): 400 rolls of EA's makeover chance by a stylist of skill 7 for a townsperson; off = BROKEN (would 117477), on = FIXED (117478).",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "stylist7-force"
+   },
+   "timeoutMin": 35,
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kStylist7(, |$)": 1,
+    "^ts3fixes: stylist7 result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+    "^ts3fixes: stylist7 result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kStylist7(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kAaa, kStylist7, kZzz",
+      "ts3fixes: settings on: kStylist7"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kAaa, kStylist7X, kZzz",
+      "ts3fixes: settings on: kAaa, kZzz"
+     ]
+    },
+    "^ts3fixes: stylist7 result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+     "match": [
+      "ts3fixes: stylist7 result (switch off): would 117477=1, fixed 117478=0"
+     ],
+     "noMatch": [
+      "ts3fixes: stylist7 result (switch off): would 117477=0, fixed 117478=0",
+      "ts3fixes: stylist7 result (switch on): would 117477=1, fixed 117478=1",
+      "stylist7 result (switch off): would 117477=1, fixed 117478=0"
+     ]
+    },
+    "^ts3fixes: stylist7 result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+     "match": [
+      "ts3fixes: stylist7 result (switch on): would 117477=1, fixed 117478=1"
+     ],
+     "noMatch": [
+      "ts3fixes: stylist7 result (switch on): would 117477=1, fixed 117478=0",
+      "ts3fixes: stylist7 result (switch off): would 117477=1, fixed 117478=1",
+      "stylist7 result (switch on): would 117477=1, fixed 117478=1"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "FAILED to open x",
+      "SKIP uaf check: x"
+     ]
+    }
+   },
+   "reuseSession": {
+    "maxJobs": 3,
+    "onFail": "restart"
+   }
+  }
+ ]
+}
