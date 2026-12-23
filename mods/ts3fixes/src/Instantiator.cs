@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTripgravehome = true;  // ON by default (EA bug fix); tripgravehome (docs/12222): a Sim who died on a trip has a grave at home even if nobody pocketed the urn
+        [Tunable] public static bool kTripwidow = true;  // ON by default (EA bug fix); tripwidow (docs/12222): the spouse at home becomes a widow or widower
+        [Tunable] public static bool kTripdeadjob = true;  // ON by default (EA bug fix); tripdeadjob (docs/12222): he leaves his job, school and band at home
+        [Tunable] public static bool kPeturnplace = true;  // ON by default (EA bug fix); peturnplace (docs/12222): a pet's urn without room by the mailbox at trip start goes to the family inventory
+        [Tunable] public static bool kPeturnhome = true;  // ON by default (better choice); peturnhome (docs/12222): pets' urns go back into the pocket or family inventory they came from after a trip
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

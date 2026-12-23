@@ -273863,5 +273863,1214 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "tripgravehome-force",
+    "bug": "only an urn in an inventory comes home. For a dead traveller without one, EA's last step of the way home finds no grave and deletes the Sim (docs/12222)",
+    "fix": "ts3fixes TripDeath.cs: tripgravehome (default on, EA bug fix), docs/12222",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim dies in China, at university or in the future, and the family goes home without picking up the urn. Or all travellers die, and relatives are at home. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113000 up). on: 'verdict: FIXED' (fixed 113001 up). errors 113002 = 0.",
+    "switches": [
+      "tripgravehome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgravehome": false
+        },
+        "mustMatch": "\"tripgravehome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripgravehome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an urn lying about while the active family is \"abroad\", and an NPC whose travel record says dead"
+      },
+      {
+        "cmd": "tripgravehome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the step before the way home is run twice for the active family, then EA's own last step of the way home with the NPC as a traveller who did not come back"
+      },
+      {
+        "cmd": "tripgravehome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripgravehomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripgravehome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgravehome": true
+        },
+        "mustMatch": "\"tripgravehome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripgravehome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an urn lying about while the active family is \"abroad\", and an NPC whose travel record says dead"
+      },
+      {
+        "cmd": "tripgravehome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the step before the way home is run twice for the active family, then EA's own last step of the way home with the NPC as a traveller who did not come back"
+      },
+      {
+        "cmd": "tripgravehome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripgravehomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripgravehome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgravehome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgravehome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tripgravehome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripgravehome force (switch off): urn left lying abroad: urns 1, in a survivor's pocket False; a dead traveller nobody brought home: urns at home 0; all urns before 5, after 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripgravehome force (switch on): urn left lying abroad: urns 1, in a survivor's pocket False; a dead traveller nobody brought home: urns at home 0; all urns before 5, after 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripgravehome force (switch off): urn left lying abroad: urns 1, in a survivor's pocket False; a dead traveller nobody brought home: urns at home 0; all urns before 5, after 5; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripgravehome force (switch on): urn left lying abroad: urns 1, in a survivor's pocket False; a dead traveller nobody brought home: urns at home 0; all urns before 5, after 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripgravehome force (switch off): urn left lying abroad: urns 1, in a survivor's pocket False; a dead traveller nobody brought home: urns at home 0; all urns before 5, after 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripgravehome force (switch on): urn left lying abroad: urns 1, in a survivor's pocket False; a dead traveller nobody brought home: urns at home 0; all urns before 5, after 5; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tripgravehome\":false": {
+        "match": [
+          "{\"tripgravehome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripgravehome\":true}"
+        ]
+      },
+      "\"tripgravehome\":true": {
+        "match": [
+          "{\"tripgravehome\":true}"
+        ],
+        "noMatch": [
+          "{\"tripgravehome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripgravehome result (switch off): would 113000=1, fixed 113001=0, errors 113002=0"
+        ],
+        "noMatch": [
+          "tripgravehome result (switch on): would 113000=1, fixed 113001=1, errors 113002=0",
+          "tripgravehome result (switch off): would 113000=0, fixed 113001=0, errors 113002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripgravehome result (switch on): would 113000=1, fixed 113001=1, errors 113002=0"
+        ],
+        "noMatch": [
+          "tripgravehome result (switch off): would 113000=1, fixed 113001=0, errors 113002=0",
+          "tripgravehome result (switch on): would 113000=1, fixed 113001=1, errors 113002=2",
+          "tripgravehome result (switch on): would 113000=1, fixed 113001=0, errors 113002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripwidow-force",
+    "bug": "one EA method gives the grief and ends the marriage. After a trip it is called only when a surviving traveller still grieves, because the rest of that grief is handed on; with no grief left, the marriage is not ended either (docs/12222)",
+    "fix": "ts3fixes TripDeath.cs: tripwidow (default on, EA bug fix), docs/12222",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: He dies early on a long trip, the urn comes home in the son's pocket after the travellers' grief has run out. His wife stayed at home. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113003 up). on: 'verdict: FIXED' (fixed 113004 up). errors 113005 = 0.",
+    "switches": [
+      "tripwidow"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripwidow": false
+        },
+        "mustMatch": "\"tripwidow\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripwidow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC couple; one is dead and his urn is at home"
+      },
+      {
+        "cmd": "tripwidow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own last step of the way home is run with nobody grieving any more"
+      },
+      {
+        "cmd": "tripwidow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripwidowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripwidow_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripwidow": true
+        },
+        "mustMatch": "\"tripwidow\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripwidow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC couple; one is dead and his urn is at home"
+      },
+      {
+        "cmd": "tripwidow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own last step of the way home is run with nobody grieving any more"
+      },
+      {
+        "cmd": "tripwidow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripwidowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripwidow_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripwidow": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripwidow": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tripwidow_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripwidow force (switch off): the urn came home, the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripwidow force (switch on): the urn came home, the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripwidow force (switch off): the urn came home, the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripwidow force (switch on): the urn came home, the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripwidow force (switch off): the urn came home, the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripwidow force (switch on): the urn came home, the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tripwidow\":false": {
+        "match": [
+          "{\"tripwidow\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripwidow\":true}"
+        ]
+      },
+      "\"tripwidow\":true": {
+        "match": [
+          "{\"tripwidow\":true}"
+        ],
+        "noMatch": [
+          "{\"tripwidow\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripwidow result (switch off): would 113003=1, fixed 113004=0, errors 113005=0"
+        ],
+        "noMatch": [
+          "tripwidow result (switch on): would 113003=1, fixed 113004=1, errors 113005=0",
+          "tripwidow result (switch off): would 113003=0, fixed 113004=0, errors 113005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripwidow result (switch on): would 113003=1, fixed 113004=1, errors 113005=0"
+        ],
+        "noMatch": [
+          "tripwidow result (switch off): would 113003=1, fixed 113004=0, errors 113005=0",
+          "tripwidow result (switch on): would 113003=1, fixed 113004=1, errors 113005=2",
+          "tripwidow result (switch on): would 113003=1, fixed 113004=0, errors 113005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripdeadjob-force",
+    "bug": "job, school and band are left in the copy of the town he died in only. At home the dead Sim stays on the list of workers, because that list drops only deleted Sims, and keeps one of the four places in the band (docs/12222)",
+    "fix": "ts3fixes TripDeath.cs: tripdeadjob (default on, EA bug fix), docs/12222",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Any death on a trip after which the urn comes home. Colleagues get the dead Sim as boss or colleague, and a gig of his band calls him along. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113006 up). on: 'verdict: FIXED' (fixed 113007 up). errors 113008 = 0.",
+    "switches": [
+      "tripdeadjob"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripdeadjob": false
+        },
+        "mustMatch": "\"tripdeadjob\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripdeadjob_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a job and a band; he is dead and his urn is at home"
+      },
+      {
+        "cmd": "tripdeadjob_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own last step of the way home is run"
+      },
+      {
+        "cmd": "tripdeadjob_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripdeadjobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripdeadjob_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripdeadjob": true
+        },
+        "mustMatch": "\"tripdeadjob\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripdeadjob_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a job and a band; he is dead and his urn is at home"
+      },
+      {
+        "cmd": "tripdeadjob_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own last step of the way home is run"
+      },
+      {
+        "cmd": "tripdeadjob_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripdeadjobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripdeadjob_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripdeadjob": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripdeadjob": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tripdeadjob_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripdeadjob force (switch off): the urn came home: the dead still has his job True, is on the list of workers True, is in the band True; urns of the dead 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripdeadjob force (switch on): the urn came home: the dead still has his job True, is on the list of workers True, is in the band True; urns of the dead 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripdeadjob force (switch off): the urn came home: the dead still has his job True, is on the list of workers True, is in the band True; urns of the dead 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripdeadjob force (switch on): the urn came home: the dead still has his job True, is on the list of workers True, is in the band True; urns of the dead 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripdeadjob force (switch off): the urn came home: the dead still has his job True, is on the list of workers True, is in the band True; urns of the dead 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripdeadjob force (switch on): the urn came home: the dead still has his job True, is on the list of workers True, is in the band True; urns of the dead 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tripdeadjob\":false": {
+        "match": [
+          "{\"tripdeadjob\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripdeadjob\":true}"
+        ]
+      },
+      "\"tripdeadjob\":true": {
+        "match": [
+          "{\"tripdeadjob\":true}"
+        ],
+        "noMatch": [
+          "{\"tripdeadjob\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripdeadjob result (switch off): would 113006=1, fixed 113007=0, errors 113008=0"
+        ],
+        "noMatch": [
+          "tripdeadjob result (switch on): would 113006=1, fixed 113007=1, errors 113008=0",
+          "tripdeadjob result (switch off): would 113006=0, fixed 113007=0, errors 113008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripdeadjob result (switch on): would 113006=1, fixed 113007=1, errors 113008=0"
+        ],
+        "noMatch": [
+          "tripdeadjob result (switch off): would 113006=1, fixed 113007=0, errors 113008=0",
+          "tripdeadjob result (switch on): would 113006=1, fixed 113007=1, errors 113008=2",
+          "tripdeadjob result (switch on): would 113006=1, fixed 113007=0, errors 113008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "peturnplace-force",
+    "bug": "the urn is taken out of the inventory first, and is put on the lot only if there is room. Without room it is in neither, and no player can reach it again (docs/12222)",
+    "fix": "ts3fixes TripDeath.cs: peturnplace (default on, EA bug fix), docs/12222",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A trip starts with a pet's urn in a pocket or in the family inventory, and the surroundings of the mailbox are full. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113009 up). on: 'verdict: FIXED' (fixed 113010 up). errors 113011 = 0.",
+    "switches": [
+      "peturnplace"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peturnplace": false
+        },
+        "mustMatch": "\"peturnplace\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "peturnplace_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pet's urn in the active Sim's pocket"
+      },
+      {
+        "cmd": "peturnplace_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own method for one urn is run for a place where nothing can stand"
+      },
+      {
+        "cmd": "peturnplace_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeturnplaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "peturnplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peturnplace": true
+        },
+        "mustMatch": "\"peturnplace\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "peturnplace_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pet's urn in the active Sim's pocket"
+      },
+      {
+        "cmd": "peturnplace_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own method for one urn is run for a place where nothing can stand"
+      },
+      {
+        "cmd": "peturnplace_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeturnplaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "peturnplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peturnplace": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "peturnplace": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "peturnplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"peturnplace force (switch off): no room for a pet's urn: on the lot False, in the family inventory False, in the pocket False; urns of the pet 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"peturnplace force (switch on): no room for a pet's urn: on the lot False, in the family inventory False, in the pocket False; urns of the pet 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"peturnplace force (switch off): no room for a pet's urn: on the lot False, in the family inventory False, in the pocket False; urns of the pet 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"peturnplace force (switch on): no room for a pet's urn: on the lot False, in the family inventory False, in the pocket False; urns of the pet 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"peturnplace force (switch off): no room for a pet's urn: on the lot False, in the family inventory False, in the pocket False; urns of the pet 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"peturnplace force (switch on): no room for a pet's urn: on the lot False, in the family inventory False, in the pocket False; urns of the pet 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"peturnplace\":false": {
+        "match": [
+          "{\"peturnplace\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"peturnplace\":true}"
+        ]
+      },
+      "\"peturnplace\":true": {
+        "match": [
+          "{\"peturnplace\":true}"
+        ],
+        "noMatch": [
+          "{\"peturnplace\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "peturnplace result (switch off): would 113009=1, fixed 113010=0, errors 113011=0"
+        ],
+        "noMatch": [
+          "peturnplace result (switch on): would 113009=1, fixed 113010=1, errors 113011=0",
+          "peturnplace result (switch off): would 113009=0, fixed 113010=0, errors 113011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "peturnplace result (switch on): would 113009=1, fixed 113010=1, errors 113011=0"
+        ],
+        "noMatch": [
+          "peturnplace result (switch off): would 113009=1, fixed 113010=0, errors 113011=0",
+          "peturnplace result (switch on): would 113009=1, fixed 113010=1, errors 113011=2",
+          "peturnplace result (switch on): would 113009=1, fixed 113010=0, errors 113011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "peturnhome-force",
+    "bug": "at the start of every trip all pets' urns are taken out of the pockets and the family inventory and put down by the mailbox, and nothing takes them back (docs/12222)",
+    "fix": "ts3fixes TripDeath.cs: peturnhome (default on, better choice), docs/12222",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Any trip of a family that keeps a pet's urn in an inventory: after each one the player finds it by the mailbox and picks it up again. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113012 up). on: 'verdict: FIXED' (fixed 113013 up). errors 113014 = 0.",
+    "switches": [
+      "peturnhome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peturnhome": false
+        },
+        "mustMatch": "\"peturnhome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "peturnhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pet's urn in the active Sim's pocket"
+      },
+      {
+        "cmd": "peturnhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own steps at the start and at the end of a trip are run"
+      },
+      {
+        "cmd": "peturnhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeturnhomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "peturnhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peturnhome": true
+        },
+        "mustMatch": "\"peturnhome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "peturnhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pet's urn in the active Sim's pocket"
+      },
+      {
+        "cmd": "peturnhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own steps at the start and at the end of a trip are run"
+      },
+      {
+        "cmd": "peturnhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeturnhomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "peturnhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peturnhome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "peturnhome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "peturnhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"peturnhome force (switch off): put down by the mailbox at the start True; after the return: on the lot True, in the pocket it came from False; urns of the pet 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"peturnhome force (switch on): put down by the mailbox at the start True; after the return: on the lot True, in the pocket it came from False; urns of the pet 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"peturnhome force (switch off): put down by the mailbox at the start True; after the return: on the lot True, in the pocket it came from False; urns of the pet 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"peturnhome force (switch on): put down by the mailbox at the start True; after the return: on the lot True, in the pocket it came from False; urns of the pet 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"peturnhome force (switch off): put down by the mailbox at the start True; after the return: on the lot True, in the pocket it came from False; urns of the pet 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"peturnhome force (switch on): put down by the mailbox at the start True; after the return: on the lot True, in the pocket it came from False; urns of the pet 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"peturnhome\":false": {
+        "match": [
+          "{\"peturnhome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"peturnhome\":true}"
+        ]
+      },
+      "\"peturnhome\":true": {
+        "match": [
+          "{\"peturnhome\":true}"
+        ],
+        "noMatch": [
+          "{\"peturnhome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "peturnhome result (switch off): would 113012=1, fixed 113013=0, errors 113014=0"
+        ],
+        "noMatch": [
+          "peturnhome result (switch on): would 113012=1, fixed 113013=1, errors 113014=0",
+          "peturnhome result (switch off): would 113012=0, fixed 113013=0, errors 113014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "peturnhome result (switch on): would 113012=1, fixed 113013=1, errors 113014=0"
+        ],
+        "noMatch": [
+          "peturnhome result (switch off): would 113012=1, fixed 113013=0, errors 113014=0",
+          "peturnhome result (switch on): would 113012=1, fixed 113013=1, errors 113014=2",
+          "peturnhome result (switch on): would 113012=1, fixed 113013=0, errors 113014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripdeath-trip",
+    "bug": "A real trip with a death (docs/12222): the urn is left on the ground, a second one is in a pocket, and a pet's urn was in a pocket at the start.",
+    "fix": "ts3fixes TripDeath.cs: all five switches on (their default), docs/12222",
+    "save": "Baseline-BP",
+    "note": "Save-relevant: this trip there and back has to pass before the merge. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "At home exactly one urn for each dead Sim, dead, out of the family, no partner, no job; the pet's urn is back in the pocket; no script error.",
+    "switches": [
+      "tripgravehome",
+      "tripwidow",
+      "tripdeadjob",
+      "peturnplace",
+      "peturnhome"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "tripdeath_trip",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 2,
+        "note": "a pet's urn in the active Sim's pocket"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "tripdeath_trip",
+        "args": {
+          "op": "kill"
+        },
+        "waitS": 2,
+        "note": "up to two travellers die; the first urn stays on the ground, the second goes into a pocket"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "tripdeath_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 2,
+        "note": "one urn each",
+        "mustMatch": "urn left on the ground urns 1, dead True, in the family False, walks False, partner False, job False; urn in a pocket (not tested|urns 1, dead True, in the family False, walks False, partner False, job False).*pet's urns 1 in the pocket"
+      }
+    ],
+    "cleanup": [],
+    "regexCases": {
+      "urn left on the ground urns 1, dead True, in the family False, walks False, partner False, job False; urn in a pocket (not tested|urns 1, dead True, in the family False, walks False, partner False, job False).*pet's urns 1 in the pocket": {
+        "match": [
+          "{\"line\": \"tripdeath count: urn left on the ground urns 1, dead True, in the family False, walks False, partner False, job False; urn in a pocket not tested (only two travellers); pet's urns 1 in the pocket; all urns 7\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripdeath count: urn left on the ground urns 0, dead True, in the family False, walks False, partner False, job False; urn in a pocket not tested (only two travellers); pet's urns 1 in the pocket; all urns 7\"}",
+          "{\"line\": \"tripdeath count: urn left on the ground urns 2, dead True, in the family False, walks False, partner False, job False; urn in a pocket not tested (only two travellers); pet's urns 1 in the pocket; all urns 7\"}",
+          "{\"line\": \"tripdeath count: urn left on the ground urns 1, dead True, in the family False, walks False, partner False, job False; urn in a pocket not tested (only two travellers); pet's urns 1 not in the pocket; all urns 7\"}"
+        ]
+      }
+    }
   }
 ]
