@@ -270917,7 +270917,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a sitter who waits for the parents, and the active Sim at home"
+        "note": "off arm: the active Sim is at home; the sitter comes with the trigger"
       },
       {
         "cmd": "sitterhalfhour_force",
@@ -270969,7 +270969,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a sitter who waits for the parents, and the active Sim at home"
+        "note": "on arm: the active Sim is at home; the sitter comes with the trigger"
       },
       {
         "cmd": "sitterhalfhour_force",
@@ -271121,7 +271121,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a family of one or two grown Sims with one toddler, all on another lot, and a sitter in their house"
+        "note": "off arm: a family of one or two grown Sims with one toddler, all on the lot of the active Sim; the trigger checks that and makes the sitter in their house"
       },
       {
         "cmd": "sitternochild_force",
@@ -271173,7 +271173,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a family of one or two grown Sims with one toddler, all on another lot, and a sitter in their house"
+        "note": "on arm: a family of one or two grown Sims with one toddler, all on the lot of the active Sim; the trigger checks that and makes the sitter in their house"
       },
       {
         "cmd": "sitternochild_force",
