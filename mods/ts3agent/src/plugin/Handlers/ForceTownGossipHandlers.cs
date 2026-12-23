@@ -108,28 +108,28 @@ namespace Ts3Agent
             return false;
         }
 
-        static object TgoForce(Args args)
+        static object TgoForce(Args a)
         {
             RequireLive();
-            string op = args.Str("op", "undo");
+            string op = a.Str("op", "undo");
             if (op == "undo") return TgoUndo();
             if (op == "check")
             {
                 bool there = TgoWeddingListed(null);
                 return TgoLine("gossipsaved save (check): list " + Gossip.CurrentGossip().Count + ", the wedding is in it " + there + ", filled at load " + TgoCount(118966) + ", strangers taken off " + TgoCount(118968) + "; verdict: " + (there && TgoCount(118966) > 0 && TgoCount(118967) == 0 ? "OK" : "BAD"));
             }
-            Sim me = Sim.ActiveActor; SimDescription a = TgoCouple(), b = a.Partner; List<Sim> two = TgoNeighbours(a, b);
-            if (op == "plant") { TgoWed(a); return TgoLine("gossipsaved save (plant): the paper has the wedding; list has it " + TgoWeddingListed(a) + "; verdict: " + (TgoWeddingListed(a) ? "OK" : "BAD")); }
+            Sim me = Sim.ActiveActor; SimDescription wed = TgoCouple(), b = wed.Partner; List<Sim> two = TgoNeighbours(wed, b);
+            if (op == "plant") { TgoWed(wed); return TgoLine("gossipsaved save (plant): the paper has the wedding; list has it " + TgoWeddingListed(wed) + "; verdict: " + (TgoWeddingListed(wed) ? "OK" : "BAD")); }
             int slot = op == "npcgossip" ? 118951 : op == "gossipwedding" ? 118956 : op == "gossipface" ? 118959 : op == "chatcallnews" ? 118962 : 0;
             if (slot == 0) throw new McpException("setup: no op " + op);
-            GossipElement news = new GossipElement(GossipType.Marriage, a, b), lie = new GossipElement(GossipType.SplitUp, a, b);
+            GossipElement news = new GossipElement(GossipType.Marriage, wed, b), lie = new GossipElement(GossipType.SplitUp, wed, b);
             int w = TgoCount(slot), f = TgoCount(slot + 1), e0 = TgoCount(slot + 2); bool bad, good; string line, control = null;
             TgoNoPause();
             if (op == "gossipwedding")
             {
-                TgoOnly(null); TgoWed(a);
-                good = TgoWeddingListed(a); bad = !good; line = "after a wedding in town the gossip list has it " + good;
-                Sim own = a.CreatedSim;
+                TgoOnly(null); TgoWed(wed);
+                good = TgoWeddingListed(wed); bad = !good; line = "after a wedding in town the gossip list has it " + good;
+                Sim own = wed.CreatedSim;
                 if (good && own != null && Gossip.GetBestGossipElementFor(two[0], own, null) != null) control = "the couple would be told of its own wedding";
             }
             else if (op == "gossipface")
