@@ -120,7 +120,19 @@
 - If the Sim quits, is fired or retires before it fires, `Career.RegularWorkDayGoToWorkHandle` builds a work interaction from a null `CareerLoc` and throws.
 - After a promotion that moves the hours, the Sim gets a stale push at the old time.
 
-**The fix.** The callback does nothing when the career is no longer the owner's occupation, or has no location or level.
+**The fix.** The callback does nothing when another career holds the owner's job or school slot, or when it has no owner, location or level.
+
+**Our bug in v0.3.0 to v0.3.4, fixed for v0.3.5 (2026-12-13, not run in the game).**
+- The callback compared every career with `SimDescription.Occupation`, the job slot (`CareerManager.mJob`). A school is only ever in `CareerManager.School`, so every go-to-school push was skipped [verified in source].
+- Who gets that push: `School.RegularWorkDayTwoHourBeforeStartAlarmHandler` sets the alarm when `PickUpCarpool` is null, and `Occupation.ScheduleCarpool` gives a bus to selectable Sims only. So: every NPC child and teen with a school and a Sim in the world, and a household child whose bus could not be scheduled [verified in source]. Nothing in the game lets the player turn the bus off.
+- Not affected: holidays (no alarm; a snow day still sets one), vacation and the future world (no work-day alarms), boarding school (no school career in the world), pets.
+- No other path sends them: the tuning of `GoToSchoolInRabbitHole` advertises no commodity, so autonomy never picks it; that of `WorkInRabbitHole` says it was emptied on purpose [verified in GameplayData.package].
+- The rule now (`GwOwners`): the slot of the career's own kind holds another career = stale. An empty slot is not proof (the career may be held elsewhere): a left job has no location (`Career.LeaveJobNow`), and for a left school, whose location EA keeps, EA's own interaction test refuses as in vanilla.
+- Self-check: `tools/selftest/gotoworkstale/run.ts` (288 inputs, 8 mutants).
+- Merge with `bugfix/household-wish-load-1213`: one conflict, in `CareerLogic.cs`. Take that branch's `GwPush` and hook, keep `GwOwners`, and pass `GwOwners(c)` as `ownersCareer` to `WorkPush` (its own test still judges an NPC career held outside the manager as left).
+
+Static review: the hook changes one argument; `GwOwners` reads three fields, writes nothing, and an error falls back to EA's push. No Sim is treated differently by household: the result for a school is EA's again.
+Pre-mortem: more children on the road at school time than in v0.3.0 to v0.3.4 (vanilla load, so timing baselines from those builds are too low); a mod that keeps a left job with a location gets EA's push again.
 
 ## Parked leads
 

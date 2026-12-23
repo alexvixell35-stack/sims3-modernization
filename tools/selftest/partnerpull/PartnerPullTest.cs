@@ -31,6 +31,26 @@ static class PartnerPullTest
         Check(PartnerPullCore.Exempt(true, false, false) && PartnerPullCore.Exempt(false, true, false), "a household partner, or a household Sim linked to the head, is kept");
         Check(!PartnerPullCore.Exempt(false, false, false), "an NPC partner with an NPC (or no) linked Sim is not exempt");
         Check(!PartnerPullCore.Exempt(true, true, true), "partnerpullhh lifts the household exemption");
+        bool offAll = true, openAll = true;
+        int idleLooks = 0;
+        for (int fire = 0; fire < 1000; fire++)
+        {
+            offAll &= PartnerPullCore.Scan(false, 0, fire);
+            openAll &= PartnerPullCore.Scan(true, 1, fire) && PartnerPullCore.Scan(true, 7, fire);
+            if (PartnerPullCore.Scan(true, 0, fire)) idleLooks++;
+        }
+        Check(offAll, "partnerpullidle off: every fire looks (the old pass)");
+        Check(openAll, "a wait open: every fire looks, so the grace is timed as before");
+        Check(idleLooks == 1000 / PartnerPullCore.kIdleEvery, "no wait open: one fire in " + PartnerPullCore.kIdleEvery + " looks");
+        // the latest a wait is first seen: it starts just after a fire that looked, then waits out the skipped fires
+        int worst = 0;
+        for (int start = 0; start < 8; start++)
+        {
+            int f = start + 1;
+            while (!PartnerPullCore.Scan(true, 0, f)) f++;
+            if (f - start > worst) worst = f - start;
+        }
+        Check(worst == PartnerPullCore.kIdleEvery, "idle: a new wait is seen within " + PartnerPullCore.kIdleEvery + " fires (1 sim-minute), one fire later than before at most");
         Console.WriteLine((sFail == 0 ? "ok " : "FAILED ") + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;
     }
