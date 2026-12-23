@@ -52,7 +52,7 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 56065) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sMpfBase = (int[])c.Clone(); MpfTrigger(part, r); return r; }
-            if (op == "done" && sMpfBase != null) { int first = kMpfWould[part]; r["done"] = c[first] + c[first + 1] + c[first + 2] > sMpfBase[first] + sMpfBase[first + 1] + sMpfBase[first + 2]; return r; }
+            if (op == "done" && sMpfBase != null) { MpfAgain(part, r); int first = kMpfWould[part]; r["done"] = c[first] + c[first + 1] + c[first + 2] > sMpfBase[first] + sMpfBase[first + 1] + sMpfBase[first + 2]; return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|done|read|undo");
             if (sMpfBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kMpfWould[part];
@@ -84,15 +84,37 @@ namespace Ts3Agent
             for (int n = 0; SimClock.Hours24 != hour && n < 24; n++) SimClock.AddOneHour();
             if (part == 1) return;
             sMpfCycle = World.GetLunarCycle(); sMpfMoon = true;
-            World.ForceLunarPhase(0);
-            if (!SimClock.IsNightTime() || !SimClock.IsFullMoon()) throw new McpException(sw + "_force: it is no full-moon night");
+            MpfNight();
             sMpfDog.InteractionQueue.CancelAllInteractions();
+        }
+
+        // simler90's core lets the action pass on a full-moon night only, and asks again when it starts: hold the moon until then.
+        static void MpfNight()
+        {
+            World.ForceLunarPhase(0);
+            if (!SimClock.IsNightTime() || !SimClock.IsFullMoon()) throw new McpException("skittishdoganim_force: it is no full-moon night (hour " + SimClock.Hours24 + ", moon phase " + World.GetLunarPhase() + ")");
+        }
+
+        // While nothing was counted: the moon again, and the order again when the dog has none.
+        static void MpfAgain(int part, Dictionary<string, object> r)
+        {
+            if (part != 0) return;
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c[56060] + c[56061] + c[56062] > sMpfBase[56060] + sMpfBase[56061] + sMpfBase[56062]) return;
+            r["hour"] = SimClock.Hours24; r["phase"] = World.GetLunarPhase();  // as it was before this step sets it
+            World.ForceLunarPhase(0);
+            if (sMpfDog.InteractionQueue.GetHeadInteraction() != null) return;
+            sMpfAct = ((InteractionDefinition)Sim.BeSkittishAboutFullMoon.Singleton).CreateInstance(sMpfDog, sMpfDog, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), true, true);
+            string no = ForceHelp.Refused(sMpfAct);
+            r["refused"] = no;
+            if (no == null) sMpfDog.InteractionQueue.AddNext(sMpfAct);
         }
 
         static void MpfTrigger(int part, Dictionary<string, object> r)
         {
             sMpfAct = ((InteractionDefinition)Sim.BeSkittishAboutFullMoon.Singleton).CreateInstance(sMpfDog, sMpfDog, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), true, true);
             if (part == 1) { r["refused"] = ForceHelp.Refused(sMpfAct); sMpfPassed = r["refused"] == null; return; }
+            MpfNight();
             ForceHelp.Push("skittishdoganim", sMpfDog, sMpfAct);
         }
 
