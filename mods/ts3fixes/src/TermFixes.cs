@@ -7,6 +7,8 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.EventSystem;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Lighting;
 using Sims3.Gameplay.Objects.RabbitHoles;
 using Sims3.Gameplay.Rewards;
@@ -19,7 +21,7 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // The University term: grades, exams, graduation (docs/8500). Seven switches, all ON by default. No tuning value changes. [verified, decompiled].
+    // The University term: grades, exams, graduation (docs/8500). Eight switches, all ON by default. No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
     //   gradestuck    [72000-72002] a first term without credits no longer turns the grade of the major into F for good; stuck grades are repaired
@@ -29,9 +31,10 @@ namespace Ts3Fixes
     //   gradcleanup   [72012-72014] ceremony sounds and search lights end with the ceremony
     //   degreeage     [72015-72017] only Sims from young adult up get degrees from story progression
     //   examskipped   [72018-72020] an exam a Sim sits does not count as a skipped class
+    //   classtoolate  [116630-116632] a Sim still on the way when the class or exam ends turns back, and the class counts as missed
     public static partial class Fixes
     {
-        const int kTrmGrade = 72000, kTrmTech = 72003, kTrmLatest = 72006, kTrmFinale = 72009, kTrmClean = 72012, kTrmAge = 72015, kTrmExam = 72018;
+        const int kTrmGrade = 72000, kTrmTech = 72003, kTrmLatest = 72006, kTrmFinale = 72009, kTrmClean = 72012, kTrmAge = 72015, kTrmExam = 72018, kTrmLate = 116630;
         const BindingFlags kTrmAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). TrmDone counts fixed, or an error when the changed state
@@ -81,7 +84,8 @@ namespace Ts3Fixes
                 Patch(typeof(AcademicDegreeManager), "SimulateNumberOfTerms", new Type[] { typeof(SimDescription), typeof(int) }, typeof(TrmTermsHook), "TermsHook", "TermsOrig");
                 Patch(sTrmSearch, "IsValid", new Type[] { typeof(SimDescription) }, typeof(TrmAgeHook), "ValidHook", "ValidOrig");
             }
-            if (ShortcutOn("examskipped") && TrmHave("examskipped", sTrmTimed, "AcademicCourse.mHasTimedOut") && TrmHave("examskipped", sTrmAlarm, "Job.mTimeoutAlarmHandle"))
+            // always patched, for classtoolate too; the switches are read per call
+            if (TrmHave("examskipped", sTrmTimed, "AcademicCourse.mHasTimedOut") && TrmHave("examskipped", sTrmAlarm, "Job.mTimeoutAlarmHandle"))
                 Patch(typeof(AcademicCourse), "OnJobTimeout", Type.EmptyTypes, typeof(TrmExamHook), "TimeoutHook", "TimeoutOrig");
         }
 
@@ -300,14 +304,47 @@ namespace Ts3Fixes
 
         // ---- examskipped -------------------------------------------------------------------------------------------------
 
+        // ---- classtoolate (same method) ----
+
+        // The order that is still in the queue at the end hour: did the Sim never get to the class?
+        internal static bool TrmTooLate(bool playable, bool runs, bool inside) { return playable && !(runs && inside); }
+
+        static readonly MethodInfo sTrmMissed = typeof(AcademicCourse).GetMethod("TimeoutOccurred", kTrmAll);
+        delegate void TrmVoid();
+
+        // EA's branch for a class nobody came to, and the order of this class goes. False: not such a case, or the switch is off.
+        static bool TrmLate(AcademicCourse c, Sim a)
+        {
+            List<InteractionInstance> late = new List<InteractionInstance>();
+            foreach (InteractionInstance i in a.InteractionQueue.InteractionList)
+            {
+                AcademicCourse.AttendUniversityClassInRabbitHole o = i as AcademicCourse.AttendUniversityClassInRabbitHole;  // the exam's order is one too
+                if (o == null || o.Course != c) continue;
+                if (!TrmTooLate(a.IsSelectable, a.InteractionQueue.GetCurrentInteraction() == i, a.SimInRabbitHolePosture)) return false;
+                late.Add(i);
+            }
+            if (late.Count == 0 || sTrmMissed == null || !TrmTry("classtoolate", kTrmLate)) return false;
+            sTrmAlarm.SetValue(c, AlarmHandle.kInvalidHandle);  // first: whatever happens below, this hour is over
+            foreach (InteractionInstance i in late) a.InteractionQueue.CancelInteraction(i, false);
+            EventTracker.SendEvent(new OccupationJobEvent(EventTypeId.kOccupationJobMissed, c));
+            ((TrmVoid)Bind(typeof(TrmVoid), c, sTrmMissed))();  // judges a substitute, or books the class as skipped
+            c.Cleanup();
+            TrmDone(!c.HasTimedOut, kTrmLate);
+            return true;
+        }
+
         public class TrmExamHook
         {
             public void TimeoutHook()
             {
+                bool late = false;
                 try
                 {
                     AcademicCourse c = (AcademicCourse)(object)this;
                     Sim a = c.Occupation != null && c.Occupation.OwnerDescription != null ? c.Occupation.OwnerDescription.CreatedSim : null;
+                    late = true;
+                    if (a != null && a.InteractionQueue != null && TrmLate(c, a)) return;
+                    late = false;
                     if (a != null && a.InteractionQueue != null && a.InteractionQueue.HasInteractionOfType(AcademicCourse.TakeTestInRabbitHole.Singleton)
                         && !a.InteractionQueue.HasInteractionOfType(AcademicCourse.AttendUniversityClassInRabbitHole.Singleton) && TrmTry("examskipped", kTrmExam))
                     {
@@ -324,7 +361,7 @@ namespace Ts3Fixes
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kTrmExam + 2]++; }
+                catch (Exception) { PatchCounters()[(late ? kTrmLate : kTrmExam) + 2]++; }
                 TimeoutOrig();
             }
             public void TimeoutOrig() { }

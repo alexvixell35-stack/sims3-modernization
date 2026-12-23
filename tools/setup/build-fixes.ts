@@ -33,6 +33,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kGradfinale value="True" />
     <kGradcleanup value="True" />
     <kDegreeage value="True" />
+    <kClasstoolate value="True" />
     <kExamskipped value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />

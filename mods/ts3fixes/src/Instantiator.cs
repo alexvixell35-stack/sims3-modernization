@@ -16,6 +16,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kGradfinale = true;  // ON by default (EA bug fix); gradfinale (docs/8500): the finale firework of the graduation plays
         [Tunable] public static bool kGradcleanup = true;  // ON by default (EA bug fix); gradcleanup (docs/8500): the ceremony sounds and search lights of the Annex end with the ceremony
         [Tunable] public static bool kDegreeage = true;  // ON by default (EA bug fix); degreeage (docs/8500): only Sims from young adult up get degrees from story progression
+        [Tunable] public static bool kClasstoolate = true;  // ON by default (EA bug fix); classtoolate (docs/8500): a Sim still on the way when the class or exam ends turns back, and the class counts as missed
         [Tunable] public static bool kExamskipped = true;  // ON by default (EA bug fix); examskipped (docs/8500): an exam a Sim sits does not count as a skipped class
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
