@@ -306984,7 +306984,7 @@
     "bug": "a household in the clipboard has one stored pocket per Sim, in member order. While it is split or merged the game takes each Sim off the member list, but takes his pocket off the other list only when something is in it. After the first empty pocket every later Sim gets the pocket of the one before him, and the rest is deleted (docs/11600)",
     "fix": "ts3fixes EditTownMoves.cs: binsplitpockets (default on, EA bug fix), docs/11600",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Edit Town, a family in the clipboard, and a member with an empty pocket (a pet, a baby, a toddler) before another one. What is lost is lost for good. Built 2026-12-22 from code. r22-rerun1a (2026-12-23) stopped in the setup of the off arm: no verdict. The step now also checks its own count and says where the apples went missing; not run since.",
+    "note": "Case trace: Edit Town, a family in the clipboard, and a member with an empty pocket (a pet, a baby, a toddler) before another one who carries something. What is lost is lost for good. Built 2026-12-22 from code. No run so far gave a verdict on the fault. r22-rerun1d (2026-12-23) read 0/2/3 because the split began while EA was still storing the family: its Sims were alive, and then EA never looks at the stored pockets. The step now waits until the Sims are gone and splits three families one after the other: empty pocket first, full pocket first, and a control with the empty pocket last, which must lose nothing. Not run since.",
     "expect": "off: 'verdict: BROKEN' (would 103000 up). on: 'verdict: FIXED' (fixed 103001 up). errors 103002 = 0.",
     "switches": [
       "binsplitpockets"
@@ -307031,7 +307031,7 @@
           "op": "setup"
         },
         "waitS": 5,
-        "note": "off arm: a family of three in the clipboard: the first Sim carries nothing, the others two and three apples"
+        "note": "off arm: clears what an earlier run left; the trigger makes the families"
       },
       {
         "cmd": "binsplitpockets_force",
@@ -307039,7 +307039,7 @@
           "op": "trigger"
         },
         "waitS": 8,
-        "note": "off arm: the first Sim is split off with EA's own window model"
+        "note": "off arm: three families are made, stored and split with EA's own window model, one after the other"
       },
       {
         "cmd": "binsplitpockets_force",
@@ -307047,7 +307047,8 @@
           "op": "read"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
+        "mustMatchRetryS": 240,
+        "note": "off arm verdict; asks again while the cases run"
       },
       {
         "cmd": "reflect_call",
@@ -307083,7 +307084,7 @@
           "op": "setup"
         },
         "waitS": 5,
-        "note": "on arm: a family of three in the clipboard: the first Sim carries nothing, the others two and three apples"
+        "note": "on arm: clears what an earlier run left; the trigger makes the families"
       },
       {
         "cmd": "binsplitpockets_force",
@@ -307091,7 +307092,7 @@
           "op": "trigger"
         },
         "waitS": 8,
-        "note": "on arm: the first Sim is split off with EA's own window model"
+        "note": "on arm: three families are made, stored and split with EA's own window model, one after the other"
       },
       {
         "cmd": "binsplitpockets_force",
@@ -307099,7 +307100,8 @@
           "op": "read"
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
+        "mustMatchRetryS": 240,
+        "note": "on arm verdict; asks again while the cases run"
       },
       {
         "cmd": "reflect_call",
@@ -307147,20 +307149,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"binsplitpockets force (switch off): the Sim with the empty pocket moved out; the three carry 0/0/2 of 0/2/3; something is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"binsplitpockets force (switch off): empty pocket first, he moves out: 0/0/2 of 0/2/3; full pocket first, he moves out: 2/0/0 of 2/0/3; control, empty pocket last: 2/3/0 of 2/3/0; something is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"binsplitpockets force (switch on): the Sim with the empty pocket moved out; the three carry 0/0/2 of 0/2/3; something is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"binsplitpockets force (switch off): the Sim with the empty pocket moved out; the three carry 0/0/2 of 0/2/3; something is gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"binsplitpockets force (switch on): empty pocket first, he moves out: 0/2/3 of 0/2/3; full pocket first, he moves out: 2/0/3 of 2/0/3; control, empty pocket last: 2/3/0 of 2/3/0; something is gone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"binsplitpockets force (switch off): empty pocket first, he moves out: 0/0/2 of 0/2/3; full pocket first, he moves out: 2/0/0 of 2/0/3; control, empty pocket last: 2/3/0 of 2/3/0; something is gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"binsplitpockets force (switch on): the Sim with the empty pocket moved out; the three carry 0/0/2 of 0/2/3; something is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"binsplitpockets force (switch on): empty pocket first, he moves out: 0/2/3 of 0/2/3; full pocket first, he moves out: 2/0/3 of 2/0/3; control, empty pocket last: 2/3/0 of 2/3/0; something is gone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"binsplitpockets force (switch off): the Sim with the empty pocket moved out; the three carry 0/0/2 of 0/2/3; something is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"binsplitpockets force (switch on): the Sim with the empty pocket moved out; the three carry 0/0/2 of 0/2/3; something is gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"binsplitpockets force (switch off): empty pocket first, he moves out: 0/0/2 of 0/2/3; full pocket first, he moves out: 2/0/0 of 2/0/3; control, empty pocket last: 2/3/0 of 2/3/0; something is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"binsplitpockets force (switch on): empty pocket first, he moves out: 0/2/3 of 0/2/3; full pocket first, he moves out: 2/0/3 of 2/0/3; control, empty pocket last: 2/3/0 of 2/3/0; something is gone False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"binsplitpockets\":false": {
@@ -307426,7 +307428,7 @@
     "bug": "the move first selects nobody, then moves the Sims one by one, and ends in a catch that swallows every error. After an error nobody is selected, and money, names and the lists of Edit Town are not set (docs/11600)",
     "fix": "ts3fixes EditTownMoves.cs: mergeguard (default on, EA bug fix), docs/11600",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Any error inside a split or merge, for example from a mod. Built 2026-12-22 from code. r22-rerun1a (2026-12-23): off arm BROKEN, then no played household, the on arm did not run. Since then undo selects the played Sim again; not run since. Run it last or alone.",
+    "note": "Case trace: Any error inside a split or merge, for example from a mod. Built 2026-12-22 from code. r22-rerun1c (2026-12-23): off BROKEN, on FIXED, errors 0; the played Sim is selected again after each arm. Run it last or alone.",
     "expect": "off: 'verdict: BROKEN' (would 103006 up). on: 'verdict: FIXED' (fixed 103007 up). errors 103008 = 0.",
     "switches": [
       "mergeguard"
@@ -307694,7 +307696,7 @@
           "op": "do",
           "what": "make"
         },
-        "waitS": 5,
+        "waitS": 30,
         "note": "a family of three in the clipboard: 0, 2 and 3 apples, one in the fridge, one in the family inventory, two partnerships"
       },
       {
@@ -307714,7 +307716,7 @@
           "op": "do",
           "what": "split"
         },
-        "waitS": 8,
+        "waitS": 30,
         "note": "the Sim with the empty pocket is split off"
       },
       {

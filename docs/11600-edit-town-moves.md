@@ -1,6 +1,6 @@
 # 11600. Households split and merged in Edit Town (2026-12-22)
 
-Status: `mergeproperties` off BROKEN, on FIXED in game (r22-rerun1a, 2026-12-23). `mergeguard` only its off arm (BROKEN), `binsplitpockets` without a verdict (see Repros). Source `mods/ts3fixes/src/EditTownMoves.cs`, checks in `EditTownMovesChecks.cs`. A swap is installed, with an
+Status: `mergeproperties` off BROKEN, on FIXED in game (r22-rerun1a, 2026-12-23). `mergeguard` off BROKEN, on FIXED (r22-rerun1c, 2026-12-23), `binsplitpockets` not shown in game yet: the runs so far did not split a stored family (see Repros). Source `mods/ts3fixes/src/EditTownMoves.cs`, checks in `EditTownMovesChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -19,7 +19,8 @@ otherwise.
 ## binsplitpockets
 
 - Cause: a household in the clipboard has one stored pocket per Sim, in member order. While it is split or merged the game takes each Sim off the member list, but takes his pocket off the other list only when something is in it. After the first empty pocket every later Sim gets the pocket of the one before him, and the rest is deleted.
-- When: Edit Town, a family in the clipboard, and a member with an empty pocket (a pet, a baby, a toddler) before another one. What is lost is lost for good.
+- When: Edit Town, a family stored in the clipboard, and a member with an empty pocket (a pet, a baby, a toddler) listed before another one who carries something. What is lost is lost for good.
+- When not: an empty pocket behind all full ones; no empty pocket; a family that lives on a lot or whose Sims are still in the world (EA then moves the living Sims with their pockets and never reads the stored ones). Fridge and family inventory are not affected.
 - Fix: an empty pocket leaves the list together with its Sim, as a full one does (EA's own `RemoveInventoryIndex`). The place in the list then always belongs to the right Sim. Nothing is copied, so nothing can be doubled.
 
 ## mergeproperties
@@ -76,6 +77,36 @@ The step now decides it: it counts the apples right before the family goes into 
 inventory of a household just made), and stores and reads back two apples without any clipboard. "setup: the count of stored apples does not work" = the step is wrong. "setup: lost on
 the way into the clipboard" = EA loses them earlier and this fix has to begin there. Not run since.
 
-`mergeguard` in the same run: off BROKEN (nobody selected any more, would 1). The undo of the step looked for a household on the active lot and found none, so nobody was played, and the on arm
+r22-rerun1c (2026-12-23), `binsplitpockets` off: stopped in the setup again: "before the clipboard the Sims carried 0/0/0", and the two apples of the control read back as 0. The step was
+wrong, not EA's clipboard: the apples never lay in a pocket. `Inventory.TryToAdd` destroys an item and still answers yes when the owner of the pocket is a Sim nobody plays and the item is
+not `INonPurgeableFromNPCInventory` (`AddInternal`, `testPurge`) [verified, decompiled]; the test family and the Sim that reads are such Sims. Fridge and family inventory belong to no Sim and
+are not affected. A stored pocket is imported without that rule (`Inventory.ImportContent`: `testPurge: false`), so a family that was played keeps its things in the clipboard and in the
+split. The step now adds the apples with `TryToAddTemporary` (the same without the rule) and stops when they are not there right after. Store and read back were called as EA calls them
+and are unchanged. Whether the split loses pockets is still NOT shown in game; this step has not run since.
+
+r22-rerun1d (2026-12-23), `binsplitpockets` off: "0/2/3 of 0/2/3", would 0, NOBUG. This is no proof that EA's split is sound: the family was not stored yet when the split began. `Bin.StoreHousehold`
+puts the household on the list first, waits for its pictures and removes the Sims last; the log shows the task that stored the family still open when the split was started. For a Sim who is
+alive `GameEntryMovingModel.Apply` takes its first branch (`AddSim`) and never calls `CreateSimInventoryFromHousehold`, so the hook was not reached (would 0) and every Sim kept his own pocket.
+
+The whole path was read again for a family that is stored [verified, decompiled]. `Apply` makes each Sim, calls `CreateSimInventoryFromHousehold`, which takes the entry at the Sim's place in the member list
+and removes it only when it is not 0, and then takes the Sim off the member list. A Sim who stays is taken off as well and added again at the end. `UpdateOutOfWorldHousehold` then deletes
+every entry left in the list and stores the pockets anew. With three Sims (a model of these steps, not a game run):
+
+| Pockets, in member order | Who moves out | Without the fix |
+|---|---|---|
+| empty, 2, 3 | the first | things are lost in any order |
+| 2, empty, 3 | the first (full) | the third Sim's are lost if the Sim with the empty pocket is handled before him |
+| 2, empty, 3 | the second (empty) | things are lost in any order |
+| empty, 2, 3 | everybody (a merge) | lost if they are handled in member order |
+| 2, 3, empty | anyone | nothing is lost |
+
+With the fix the model loses nothing for any family of up to six Sims, any set of empty pockets and any choice of who moves, handled in member order or in reverse.
+
+The step now does what was meant: it stores a family, waits until all its Sims are gone, splits it, waits again and counts, for three families in one run (rows 1, 2 and 5; row 5 is the control and must lose nothing in
+both arms). Expected off: the first case loses apples, would 1 or more. NOT RUN since, so the loss is still not shown in game. The save test waits 30 s after storing and splitting for the same reason.
+
+`mergeguard` in the same run (r22-rerun1c): off BROKEN (would 1), on FIXED (fixed 1, errors 0), and the played Sim was selected again after each arm. In r22-rerun1a: off BROKEN (nobody selected any more, would 1). The undo of the step looked for a household on the active lot and found none, so nobody was played, and the on arm
 and every later repro failed. The undo now selects the Sim that was played before, removes the empty household the broken move leaves behind, and the step fails if nobody is played after it.
-It still runs last or alone. Not run since. `mergeproperties`: off 15033 of 60110 BROKEN, on 60110 of 60110 FIXED, errors 0.
+It still runs last or alone. Since then the undo goes through the agent's own household switch
+(`switch_household`) and selects that Sim after it, because the agent refuses to select a Sim while no household is active (`tools/harness/select-guard.ts`). This form of the undo has not run in game yet;
+the verdicts above are from the form before it, and the measured part of the step is the same. `mergeproperties`: off 15033 of 60110 BROKEN, on 60110 of 60110 FIXED, errors 0.

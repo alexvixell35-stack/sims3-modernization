@@ -174,7 +174,7 @@ export type StepDone = { r: any; secs: number; why: 'fixed' | 'signal' | 'cap' |
 // note and setup only describe a step; snapshot is read by queue-rewind.ts; waitS beside waitUntil is replaced by it (see top); a
 // failed cleanup never fails the run, so its optional is only a note.
 export type Runner = 'repro' | 'prof' | 'loop' | 'reload';
-const WAIT_KEYS = 'waitUntil minS maxS sameMaxS between', BASE_KEYS = 'cmd args note setup waitS timeoutS mustMatch hollow until';
+const WAIT_KEYS = 'waitUntil minS maxS sameMaxS between', BASE_KEYS = 'cmd args note setup waitS timeoutS mustMatch mustMatchRetryS hollow until';
 const PROF_KEYS = `${BASE_KEYS} ${WAIT_KEYS} optional max show pausesClock tally`;
 const STEP_KEYS: Record<Runner, string> = { repro: `${BASE_KEYS} ${WAIT_KEYS} optional max show keysFromPrev expectError probe soft snapshot keep tiers retryS`,
   prof: `${PROF_KEYS} keep`, loop: `${PROF_KEYS} count`, reload: BASE_KEYS };
