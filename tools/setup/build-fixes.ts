@@ -129,6 +129,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSitterhalfhour value="True" />
     <kSitternochild value="True" />
     <kFridgekeepplayed value="False" />
+    <kElectricianshock value="True" />
+    <kBonerepair value="True" />
+    <kTroughleak value="True" />
+    <kBotrepaironce value="True" />
+    <kHandyself value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

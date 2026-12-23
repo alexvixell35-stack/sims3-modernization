@@ -90,6 +90,7 @@ namespace Ts3Fixes
                 case "boattrip": return EpLive(typeof(RouteBackoffHook), 4);
                 case "bonfirespice": return EpJoin(EpLive(typeof(BfFireHook), 1), EpLive(typeof(BfRunHook), 1));
                 case "bookcarry": return EpLive(typeof(BookCarryHook), 1);
+                case "botrepaironce": return EpLive(typeof(HrpBotHook), 0);
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerplace": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(BouncerRunHook), 1)), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerrole": return EpLive(typeof(B12BrHook), 3, "sBrDist", sBrDist, typeof(float), "sBrDist", sBrDist, "static");
@@ -276,6 +277,7 @@ namespace Ts3Fixes
                 case "eclipsefog": return EpJoin(EpLive(typeof(EcfHook), 0), EpLive(typeof(VumHook), 0, "sVumTraits", sVumTraits, null, "sVumTraits", sVumTraits, "static", "sVumChance", sVumChance, typeof(float), "sVumChance", sVumChance, "static"));
                 case "efficientchip": return EpLive(typeof(EfficientChipHook), 0);
                 case "eggspot": return EpLive(typeof(EggSpotHook), 1);
+                case "electricianshock": return EpLive(typeof(HrpShockHook), 0, "sHrpDone", sHrpDone, typeof(int));
                 case "elevatorkitten": return EpLive(typeof(BEkHook), 1);
                 case "elevatorlightrig": return EpLive(typeof(ElrHook), 3, "sErAssigned", sErAssigned, null);
                 case "elevatorresetriders": return EpLive(typeof(BErHook), 1);
@@ -1034,6 +1036,7 @@ namespace Ts3Fixes
                 case "tripregnancymerge": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "tripregnancymergehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "tripwidow": return EpLive(typeof(TrdBackHook), 0);
+                case "troughleak": return EpLive(typeof(HrpLeakHook), 0, "sHrpSource", sHrpSource, null);
                 case "tspawninvdup": return EpLive(typeof(TspHook), 1);
                 case "tubbrokenfx": return EpJoin(EpLive(typeof(Rp3GraniteHook), 0), EpLive(typeof(Rp3RimHook), 0));
                 case "turnjigskip": return EpLive(typeof(FpYieldHook), 3);

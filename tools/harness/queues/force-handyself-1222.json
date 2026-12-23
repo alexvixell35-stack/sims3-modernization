@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro handyself-force (2026-12-22): handyself off then on (runtime switch, default on): EA's own test of the sink repair is asked for the broken sink as his own choice, without and with the Handy trait; off = BROKEN (would 112912), on = FIXED (fixed 112913). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-handyself",
+      "note": "[est 8 min] handyself off then on (runtime switch, default on): EA's own test of the sink repair is asked for the broken sink as his own choice, without and with the Handy trait; off = BROKEN (would 112912), on = FIXED (fixed 112913).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "handyself-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHandyself(, |$)": 1,
+        "^ts3fixes: handyself result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: handyself result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: handyself result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHandyself(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHandyself, kZzz",
+            "ts3fixes: settings on: kHandyself"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHandyselfX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: handyself result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: handyself result (switch off): would 112912=1, fixed 112913=0, errors 112914=0"
+          ],
+          "noMatch": [
+            "ts3fixes: handyself result (switch off): would 112912=0, fixed 112913=0, errors 112914=0",
+            "ts3fixes: handyself result (switch on): would 112912=1, fixed 112913=1, errors 112914=0",
+            "handyself result (switch off): would 112912=1, fixed 112913=0, errors 112914=0"
+          ]
+        },
+        "^ts3fixes: handyself result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: handyself result (switch on): would 112912=1, fixed 112913=1, errors 112914=0"
+          ],
+          "noMatch": [
+            "ts3fixes: handyself result (switch on): would 112912=1, fixed 112913=0, errors 112914=0",
+            "ts3fixes: handyself result (switch off): would 112912=1, fixed 112913=0, errors 112914=0",
+            "handyself result (switch on): would 112912=1, fixed 112913=1, errors 112914=0"
+          ]
+        },
+        "^ts3fixes: handyself result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: handyself result (switch on): would 112912=1, fixed 112913=1, errors 112914=2"
+          ],
+          "noMatch": [
+            "ts3fixes: handyself result (switch on): would 112912=1, fixed 112913=1, errors 112914=0",
+            "ts3fixes: handyself result (switch off): would 112912=1, fixed 112913=0, errors 112914=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

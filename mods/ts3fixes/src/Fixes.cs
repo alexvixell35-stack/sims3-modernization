@@ -748,6 +748,7 @@ namespace Ts3Fixes
             ApplyReported3();          // Reported3.cs (docs/12213): digslope, tubbrokenfx, consignlistnull, treeorphan, oppskillmax; hooks only when on at load
             ApplyReported2();          // Reported2.cs (docs/12212): towniepoolid, ambrosiabowl; hooks only when on at load
             ApplyComingHome();         // ComingHome.cs (docs/12194): broadcastcatchup, sitterhalfhour, sitternochild, fridgekeepplayed; hooks only when on at load
+            ApplyHomeRepairs();        // HomeRepairs.cs (docs/12191): electricianshock, bonerepair, troughleak, botrepaironce, handyself; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2135,6 +2136,7 @@ namespace Ts3Fixes
         // [112600-112614] digslope / tubbrokenfx / consignlistnull / treeorphan / oppskillmax (Reported3.cs, docs/12213; block 112600-112629): would / fixed / errors each, in that order.
         // [112300-112305] towniepoolid / ambrosiabowl (Reported2.cs, docs/12212; block 112300-112329): would / fixed / errors each, in that order.
         // [113700-113711] broadcastcatchup / sitterhalfhour / sitternochild / fridgekeepplayed (ComingHome.cs, docs/12194; block 113700-113719): would / fixed / errors each, in that order.
+        // [112900-112914] electricianshock / bonerepair / troughleak / botrepaironce / handyself (HomeRepairs.cs, docs/12191; block 112900-112929): would / fixed / errors each, in that order.
         const int kCounterSlots = 113720;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2959,6 +2961,11 @@ namespace Ts3Fixes
                 case "sitterhalfhour": return Instantiator.kSitterhalfhour;  // ComingHome.cs (docs/12194): the sitter leaves after a parent has been at home for EA's shipped half hour, ON (EA bug fix)
                 case "sitternochild": return Instantiator.kSitternochild;  // ComingHome.cs (docs/12194): a sitter in an empty house leaves when the small children are out with their family, ON (EA bug fix)
                 case "fridgekeepplayed": return Instantiator.kFridgekeepplayed;  // ComingHome.cs (docs/12194): the 3:00 cleaning leaves the fridges of families the player has played alone, off
+                case "electricianshock": return Instantiator.kElectricianshock;  // HomeRepairs.cs (docs/12191): a singed Sim with the Electrician reward, or a pregnant one, repairs without a second shock, ON (EA bug fix)
+                case "bonerepair": return Instantiator.kBonerepair;  // HomeRepairs.cs (docs/12191): Bonehilda repairs the TV, stereo, wall speaker, jukebox, teleporter and research station too, ON (EA bug fix)
+                case "troughleak": return Instantiator.kTroughleak;  // HomeRepairs.cs (docs/12191): the leak of a failed water trough upgrade ends with EA's own maximum of puddles, ON (EA bug fix)
+                case "botrepaironce": return Instantiator.kBotrepaironce;  // HomeRepairs.cs (docs/12191): a HandiBot's repair counts once, ON (EA bug fix)
+                case "handyself": return Instantiator.kHandyself;  // HomeRepairs.cs (docs/12191): Sims with the Handy trait repair broken objects at home by themselves, as EA's tuning says, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

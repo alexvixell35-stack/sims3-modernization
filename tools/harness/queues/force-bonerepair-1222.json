@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bonerepair-force (2026-12-22): bonerepair off then on (runtime switch, default on): EA's own test of the TV repair is asked for a broken TV: as an order, as the NPC's own choice, and as the own choice of the same NPC marked as Bonehilda; off = BROKEN (would 112903), on = FIXED (fixed 112904). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bonerepair",
+      "note": "[est 8 min] bonerepair off then on (runtime switch, default on): EA's own test of the TV repair is asked for a broken TV: as an order, as the NPC's own choice, and as the own choice of the same NPC marked as Bonehilda; off = BROKEN (would 112903), on = FIXED (fixed 112904).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bonerepair-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBonerepair(, |$)": 1,
+        "^ts3fixes: bonerepair result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bonerepair result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bonerepair result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBonerepair(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBonerepair, kZzz",
+            "ts3fixes: settings on: kBonerepair"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBonerepairX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bonerepair result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bonerepair result (switch off): would 112903=1, fixed 112904=0, errors 112905=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bonerepair result (switch off): would 112903=0, fixed 112904=0, errors 112905=0",
+            "ts3fixes: bonerepair result (switch on): would 112903=1, fixed 112904=1, errors 112905=0",
+            "bonerepair result (switch off): would 112903=1, fixed 112904=0, errors 112905=0"
+          ]
+        },
+        "^ts3fixes: bonerepair result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bonerepair result (switch on): would 112903=1, fixed 112904=1, errors 112905=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bonerepair result (switch on): would 112903=1, fixed 112904=0, errors 112905=0",
+            "ts3fixes: bonerepair result (switch off): would 112903=1, fixed 112904=0, errors 112905=0",
+            "bonerepair result (switch on): would 112903=1, fixed 112904=1, errors 112905=0"
+          ]
+        },
+        "^ts3fixes: bonerepair result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bonerepair result (switch on): would 112903=1, fixed 112904=1, errors 112905=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bonerepair result (switch on): would 112903=1, fixed 112904=1, errors 112905=0",
+            "ts3fixes: bonerepair result (switch off): would 112903=1, fixed 112904=0, errors 112905=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

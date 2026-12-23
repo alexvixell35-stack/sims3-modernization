@@ -112,6 +112,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kSitterhalfhour = true;  // ON by default (EA bug fix); sitterhalfhour (docs/12194): the sitter leaves after a parent has been at home for EA's shipped half hour
         [Tunable] public static bool kSitternochild = true;  // ON by default (EA bug fix); sitternochild (docs/12194): a sitter in an empty house leaves when the small children are out with their family
         [Tunable] public static bool kFridgekeepplayed = false;  // off by default; fridgekeepplayed (docs/12194): the 3:00 cleaning leaves the fridges of families the player has played alone
+        [Tunable] public static bool kElectricianshock = true;  // ON by default (EA bug fix); electricianshock (docs/12191): a singed Sim with the Electrician reward, or a pregnant one, repairs without a second shock
+        [Tunable] public static bool kBonerepair = true;  // ON by default (EA bug fix); bonerepair (docs/12191): Bonehilda repairs the TV, stereo, wall speaker, jukebox, teleporter and research station too
+        [Tunable] public static bool kTroughleak = true;  // ON by default (EA bug fix); troughleak (docs/12191): the leak of a failed water trough upgrade ends with EA's own maximum of puddles
+        [Tunable] public static bool kBotrepaironce = true;  // ON by default (EA bug fix); botrepaironce (docs/12191): a HandiBot's repair counts once
+        [Tunable] public static bool kHandyself = true;  // ON by default (EA bug fix); handyself (docs/12191): Sims with the Handy trait repair broken objects at home by themselves, as EA's tuning says
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
