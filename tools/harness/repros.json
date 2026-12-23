@@ -271030,6 +271030,17 @@
     ],
     "steps": [
       {
+        "cmd": "buy_object",
+        "args": {
+          "type": "AlarmClockCheap",
+          "name": "alarm",
+          "free": true
+        },
+        "waitS": 3,
+        "optional": true,
+        "note": "in case the home has none"
+      },
+      {
         "cmd": "clock_hour",
         "args": {
           "hour": 10
