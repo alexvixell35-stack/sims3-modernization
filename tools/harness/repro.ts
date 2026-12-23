@@ -21,6 +21,7 @@ import { COMBASE_KEPT, rewindExeState, rewindReady, rewindSession, SETTLE_S, ste
 import { pidOf } from './rewind-smoke.ts';
 import { readSwitches } from './session-reuse.ts';
 import { mustMatchFail, mustMatchRetry, verdictFail } from './fixes-require.ts';
+import { ownFails, reproSwitches, stepFails } from './step-fails.ts';
 import { armWait, condMet, hollowTag, ignoredKeys, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
 import { deleteScratch } from './scratch-files.ts';
 import { homedir } from 'node:os';
@@ -125,6 +126,11 @@ if (set > 0) {
   const sw = Object.fromEntries(process.argv[set + 1].split(',').map(kv => { const [k, v] = kv.split('='); return [k, v !== 'false']; }));
   console.log(`${stamp()} switches ${JSON.stringify(sw)}: ${(await ag('patches', sw)).ok ? 'ok' : 'failed'}`);
 }
+// docs/12318: a step of Fixes.Apply that threw left its fix out. Say so first; when it is the fix under test, the run says nothing about it.
+const failedSteps = stepFails((await ag('patches')).result?.applied);
+for (const l of failedSteps) console.log(`${stamp()} ts3fixes step failed: ${l}`);
+const ownFailed = ownFails(failedSteps, reproSwitches(r, set > 0 ? process.argv[set + 1] : ''), join(ROOT, 'mods', 'ts3fixes', 'src'));
+if (ownFailed.length) { console.log(`${stamp()} FAIL: hollow repro: the fix under test is not (fully) installed: ${ownFailed.join(' | ')}`); process.exit(1); }
 // tell stuck-scan.ts which Sims this repro uses, so it does not report them as new cases
 const ACTIVE = join(ROOT, 'probe-out', 'repro-active.json');
 mkdirSync(dirname(ACTIVE), { recursive: true });  // a fresh checkout has no probe-out/: ENOENT here made s2350's combo checks VOID
