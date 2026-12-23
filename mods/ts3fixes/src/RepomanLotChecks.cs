@@ -23,15 +23,15 @@ namespace Ts3Fixes
             }
             if (what != "run") return "repomanlot <run|result>";
             bool on = ShortcutOn("repomanlot");
-            bool rows = RlVerdict(false, false) == 1 && RlVerdict(true, false) == 2 && RlVerdict(true, true) == 0;
+            bool rows = RlqVerdict(false, false) == 1 && RlqVerdict(true, false) == 2 && RlqVerdict(true, true) == 0;
             int all = 0, stale = 0;
-            if (sRlHousehold != null)
+            if (sRlqHousehold != null)
                 foreach (RepomanSituation r in Situation.GetSituations<RepomanSituation>())
                 {
                     if (r == null || r.SituationExited || r.Lot == null) continue;
                     all++;
                     Household now = r.Lot.Household;
-                    if (RlVerdict(now != null, now == sRlHousehold.GetValue(r) as Household) != 0) stale++;
+                    if (RlqVerdict(now != null, now == sRlqHousehold.GetValue(r) as Household) != 0) stale++;
                 }
             string verdict = !rows ? "UNEXPECTED" : stale > 0 ? (on ? "STALE (leaves on arrival)" : "BROKEN") : on ? "FIXED" : "OK";
             return "repomanlot check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; live: " + all + " repo man situations, " + stale

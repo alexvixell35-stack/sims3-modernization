@@ -27,58 +27,58 @@ namespace Ts3Fixes
     // Check: RepomanLotChecks.cs.
     public static partial class Fixes
     {
-        const int kRlGone = 13290, kRlOther = 13291, kRlErrors = 13292, kRlWould = 14290;
+        const int kRlqGone = 13290, kRlqOther = 13291, kRlqErrors = 13292, kRlqWould = 14290;
 
-        static readonly FieldInfo sRlHousehold = typeof(RepomanSituation).GetField("mHouseholdToReproFrom", kInstAll);
+        static readonly FieldInfo sRlqHousehold = typeof(RepomanSituation).GetField("mHouseholdToReproFrom", kInstAll);
 
         static void ApplyRepomanLot()
         {
             if (!ShortcutOn("repomanlot")) return;
-            if (sRlHousehold == null) { PatchCounters()[kRlErrors]++; return; }
+            if (sRlqHousehold == null) { PatchCounters()[kRlqErrors]++; return; }
             Type[] a = new Type[] { typeof(RepomanSituation) };
-            Patch(typeof(RepomanSituation.InitialRepomanNotifications), "Init", a, typeof(RlNoticeHook), "InitHook", "InitOrig");
-            Patch(typeof(RepomanSituation.RepoWithRegularRouting), "Init", a, typeof(RlRepoHook), "InitHook", "InitOrig");
+            Patch(typeof(RepomanSituation.InitialRepomanNotifications), "Init", a, typeof(RlqNoticeHook), "InitHook", "InitOrig");
+            Patch(typeof(RepomanSituation.RepoWithRegularRouting), "Init", a, typeof(RlqRepoHook), "InitHook", "InitOrig");
         }
 
         // Pure (also used by the check): 0 = EA's body, 1 = leave (household gone), 2 = leave (another household).
-        internal static int RlVerdict(bool lotHasHousehold, bool sameHousehold)
+        internal static int RlqVerdict(bool lotHasHousehold, bool sameHousehold)
         {
             return !lotHasHousehold ? 1 : sameHousehold ? 0 : 2;
         }
 
         // True when the repo man was sent away.
-        static bool RlLeave(RepomanSituation parent)
+        static bool RlqLeave(RepomanSituation parent)
         {
             if (parent == null || parent.Lot == null) return false;
             try
             {
                 Household now = parent.Lot.Household;
-                int v = RlVerdict(now != null, now == sRlHousehold.GetValue(parent) as Household);
+                int v = RlqVerdict(now != null, now == sRlqHousehold.GetValue(parent) as Household);
                 if (v == 0) return false;
-                if (!ShortcutOn("repomanlot")) { PatchCounters()[kRlWould]++; return false; }
+                if (!ShortcutOn("repomanlot")) { PatchCounters()[kRlqWould]++; return false; }
                 parent.SetToLeave();
-                PatchCounters()[v == 1 ? kRlGone : kRlOther]++;
+                PatchCounters()[v == 1 ? kRlqGone : kRlqOther]++;
                 return true;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kRlErrors]++; return false; }
+            catch (Exception) { PatchCounters()[kRlqErrors]++; return false; }
         }
 
-        public class RlNoticeHook
+        public class RlqNoticeHook
         {
             public void InitHook(RepomanSituation parent)
             {
-                if (RlLeave(parent)) return;
+                if (RlqLeave(parent)) return;
                 InitOrig(parent);
             }
             public void InitOrig(RepomanSituation parent) { } // receives RepomanSituation.InitialRepomanNotifications.Init's original body
         }
 
-        public class RlRepoHook
+        public class RlqRepoHook
         {
             public void InitHook(RepomanSituation parent)
             {
-                if (RlLeave(parent)) return;
+                if (RlqLeave(parent)) return;
                 InitOrig(parent);
             }
             public void InitOrig(RepomanSituation parent) { } // receives RepomanSituation.RepoWithRegularRouting.Init's original body
