@@ -118,7 +118,8 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             return "wildstuck (" + (ShortcutOn("wildstuck") ? "on" : "off") + ", log " + (ShortcutOn("wildstucklog") ? "on" : "off") + "): wild-animal checks " + c[5340]
-                + ", ended by a 2 m probe " + c[5341] + ", EA's full check " + c[5342] + " (plans " + c[5343] + "), errors " + c[5344];
+                + ", ended by a 2 m probe " + c[5341] + ", EA's full check " + c[5342] + " (plans " + c[5343] + "), errors " + c[5344]
+                + "; " + GlMembers(CkLive("wildstuck"));
         }
     }
 }

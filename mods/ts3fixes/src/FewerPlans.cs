@@ -108,6 +108,7 @@ namespace Ts3Fixes
                     StuckCheckDefer(this, sim);
                     return;
                 }
+                // live-check: wildstuck, wildstucklog
                 StuckCheckRun(this, sim);
             }
             public void RunOrig(Sim sim) { } // receives RunStuckCheckHelper.RunStuckCheck's original header

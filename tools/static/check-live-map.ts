@@ -7,6 +7,7 @@
 //   - the reflection handles each hook class uses (sX.GetValue / SetValue / Invoke on a static FieldInfo, PropertyInfo or
 //     MethodInfo) and how: a primitive cast type, a static read (GetValue(null)), an Invoke argument count.
 // The switch of a hook is the ShortcutOn("...") literal in the hook class, else in its Apply section.
+// A switch that only a helper of the hook asks is named by a comment in the hook class: "// live-check: name, name".
 // It also lists the "constant gap": a batch Check whose pure decision functions are not called by any hook code (the
 // Check then proves a parallel copy, not the live path).
 // Usage: node tools/static/check-live-map.ts            write CheckLiveMap.cs, print the gap list
@@ -15,6 +16,7 @@
 // EP and store checks (Ep*, Store*) build their EpLive calls by hand and are left out.
 // mutant: ["a counted refusal has no hook class","(p[1] ?? p[2])","(p[1] ?? '')"]
 // mutant: ["a counted refusal is conditional","const top = depth === 0 &&","const top = t.startsWith('Patch(') && depth === 0 &&"]
+// mutant: ["a named switch gets no row","for (const w of noted(cls)) own.add(w);",""]
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -62,6 +64,8 @@ export function scan(files: Map<string, string>) {
   for (const s of files.values()) for (const m of s.matchAll(/\b(kSw\w+) = SwSlot\("(\w+)"\)/g)) slot.set(m[1], m[2]);
   const names = (t: string) => new Set([...[...t.matchAll(/ShortcutOn\("(\w+)"\)/g)].map((x) => x[1]),
     ...[...t.matchAll(/\bSwOn\((kSw\w+)\)/g)].map((x) => slot.get(x[1])).filter((x): x is string => !!x)]);
+  // switches the hook class names in a "// live-check: a, b" comment
+  const noted = (cls: string) => [...(classBody.get(cls) ?? '').matchAll(/\/\/ live-check: (\w+(?:, \w+)*)/g)].flatMap((x) => x[1].split(', '));
   // switches named in a method of another class that the hook class calls as Other.Method(
   const calledNames = (cls: string) => {
     const out = new Set<string>();
@@ -106,6 +110,7 @@ export function scan(files: Map<string, string>) {
             // and those on the Patch's own line or the if-guard line right before it; else the whole Apply section
             const own = names(classBody.get(cls) ?? '');
             for (const w of calledNames(cls)) own.add(w);
+            for (const w of noted(cls)) own.add(w);
             for (const w of names(t + ' ' + (/^if\b.*\)$/.test(prev) ? prev : ''))) own.add(w);
             for (const w of own.size ? own : segSw) h.switches.add(w);
             hooks.set(cls, h);
@@ -222,7 +227,9 @@ function selfCheck() {
       Patch(typeof(T), "M2", typeof(BHook), "H2", "O2");
       if (!Patch(typeof(T), "M3", typeof(DHook), "H", "O")) Core.Refused++;
       if (y) if (!Patch(typeof(T), "M4", typeof(DHook), "H4", "O4")) Core.Refused++; }
-    public class DHook { public void H() { if (!ShortcutOn("ee")) return; } }
+    public class DHook { public void H() { if (!ShortcutOn("ee")) return; /* below: a switch a helper asks */
+      // live-check: ff, gg
+      Helper(); } }
     public class BHook { public void H() { if (!ShortcutOn("bb")) return; } }
     public class CHook { public void H() { Other.Step(1); } }
     public class Other { internal static void Step(int a) { if (!ShortcutOn("dd")) return; } internal static void Unrelated() { ShortcutOn("zz"); } }
@@ -240,7 +247,7 @@ function selfCheck() {
   // switch on the Patch's guard line (cc) and one in another class's method the hook calls (dd), not that class's other method (zz)
   assert.deepEqual([...scan(f).get('CHook')!.switches].sort(), ['cc', 'dd']);
   const hd = scan(f).get('DHook')!;  // "if (!Patch(...)) Refused++;" is one unconditional swap
-  assert.deepEqual([hd.swaps, [...hd.switches]], [1, ['ee']]);
+  assert.deepEqual([hd.swaps, [...hd.switches]], [1, ['ee', 'ff', 'gg']]);
   // non-match: T is not a class of ours, so no hook for it
   assert.equal(scan(f).has('T'), false);
   assert.deepEqual([...h.switches], ['aa']);
