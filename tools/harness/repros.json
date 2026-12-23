@@ -270679,6 +270679,1211 @@
     ]
   },
   {
+    "id": "climbskill-force",
+    "bug": "a climb on the Store climbing wall pays by the table for training, the table for climbing is never read (docs/12329)",
+    "fix": "ts3fixes SmallFinds2.cs: climbskill (default on, EA bug fix), docs/12329",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim climbs the climbing wall of the Store. Without a Store wall in the world the class of the wall sits on another object and the climb runs without walk and animation: EA's own lines set the gain, EA's own StartFitness calls the fix. The test: a beginner climbs the easy wall, then an expert (athletic 10) the hard one (control). A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117181 up). on: 'verdict: FIXED' (117182 up).",
+    "switches": [
+      "climbskill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; climbing rule right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "climbskill": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"climbskill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "climbskill_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "climbskill_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a beginner climbs the easy wall, then an expert (athletic 10) the hard one (control)"
+      },
+      {
+        "cmd": "climbskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "climbskill force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "climbskill result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "climbskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "climbskill": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"climbskill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "climbskill_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "climbskill_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a beginner climbs the easy wall, then an expert (athletic 10) the hard one (control)"
+      },
+      {
+        "cmd": "climbskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "climbskill force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "climbskill result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "climbskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "climbskill": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "climbskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; climbing rule right; verdict: OK": {
+        "match": [
+          "smallfinds2 check: hooks missing: none; climbing rule right; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds2 check: hooks missing: SfiiClimbHook; climbing rule right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"climbskill\":false": {
+        "match": [
+          "{\"climbskill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"climbskill\":true}"
+        ]
+      },
+      "\"climbskill\":true": {
+        "match": [
+          "{\"climbskill\":true}"
+        ],
+        "noMatch": [
+          "{\"climbskill\":false}"
+        ]
+      },
+      "climbskill force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"climbskill force (switch off): EA's wall class on another object's body (no Store wall in this world): beginner on the easy wall x1 (today's table 1, climbing table 2.5), gain per minute 18.33, after the climb 0; expert on the hard wall x3; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"climbskill force (switch off): EA's wall class on another object's body (no Store wall in this world): beginner on the easy wall x1 (today's table 1, climbing table 2.5), gain per minute 18.33, after the climb 0; expert on the hard wall x3; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"climbskill force (switch on): EA's wall class on another object's body (no Store wall in this world): beginner on the easy wall x2.5 (today's table 1, climbing table 2.5), gain per minute 45.83, after the climb 0; expert on the hard wall x3; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "climbskill force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"climbskill force (switch on): EA's wall class on another object's body (no Store wall in this world): beginner on the easy wall x2.5 (today's table 1, climbing table 2.5), gain per minute 45.83, after the climb 0; expert on the hard wall x3; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"climbskill force (switch on): EA's wall class on another object's body (no Store wall in this world): beginner on the easy wall x1 (today's table 1, climbing table 2.5), gain per minute 18.33, after the climb 0; expert on the hard wall x3; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"climbskill force (switch off): EA's wall class on another object's body (no Store wall in this world): beginner on the easy wall x1 (today's table 1, climbing table 2.5), gain per minute 18.33, after the climb 0; expert on the hard wall x3; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "climbskill result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"climbskill result (switch off): would 117181=1, fixed 117182=0, errors 117183=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"climbskill result (switch off): would 117181=0, fixed 117182=0, errors 117183=0\"}",
+          "{\"result\": \"climbskill result (switch on): would 117181=1, fixed 117182=0, errors 117183=0\"}"
+        ]
+      },
+      "climbskill result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"climbskill result (switch on): would 117181=0, fixed 117182=1, errors 117183=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"climbskill result (switch on): would 117181=0, fixed 117182=0, errors 117183=0\"}",
+          "{\"result\": \"climbskill result (switch off): would 117181=0, fixed 117182=1, errors 117183=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cheatfriends-force",
+    "bug": "the mailbox cheat \"Make Friends For Me\" makes no friends for a Sim who knows everybody (docs/12329)",
+    "fix": "ts3fixes SmallFinds2.cs: cheatfriends (default on, EA bug fix), docs/12329",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a player uses the cheat \"Make Friends For Me\" with a Sim who has met the whole town. The test: the cheat with enough strangers (control), then with all of them acquaintances. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117184 up). on: 'verdict: FIXED' (117185 up).",
+    "switches": [
+      "cheatfriends"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; climbing rule right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cheatfriends": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cheatfriends\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cheatfriends_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "cheatfriends_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: the cheat with enough strangers (control), then with all of them acquaintances"
+      },
+      {
+        "cmd": "cheatfriends_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cheatfriends force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cheatfriends result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cheatfriends_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cheatfriends": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cheatfriends\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cheatfriends_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "cheatfriends_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: the cheat with enough strangers (control), then with all of them acquaintances"
+      },
+      {
+        "cmd": "cheatfriends_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cheatfriends force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cheatfriends result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cheatfriends_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cheatfriends": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cheatfriends_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; climbing rule right; verdict: OK": {
+        "match": [
+          "smallfinds2 check: hooks missing: none; climbing rule right; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds2 check: hooks missing: SfiiClimbHook; climbing rule right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"cheatfriends\":false": {
+        "match": [
+          "{\"cheatfriends\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cheatfriends\":true}"
+        ]
+      },
+      "\"cheatfriends\":true": {
+        "match": [
+          "{\"cheatfriends\":true}"
+        ],
+        "noMatch": [
+          "{\"cheatfriends\":false}"
+        ]
+      },
+      "cheatfriends force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cheatfriends force (switch off): with nobody left to meet the cheat made 0 new friends of 5, other relationships changed 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cheatfriends force (switch off): with nobody left to meet the cheat made 0 new friends of 5, other relationships changed 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cheatfriends force (switch on): with nobody left to meet the cheat made 5 new friends of 5, other relationships changed 0; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "cheatfriends force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cheatfriends force (switch on): with nobody left to meet the cheat made 5 new friends of 5, other relationships changed 0; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cheatfriends force (switch on): with nobody left to meet the cheat made 0 new friends of 5, other relationships changed 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cheatfriends force (switch off): with nobody left to meet the cheat made 0 new friends of 5, other relationships changed 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "cheatfriends result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"cheatfriends result (switch off): would 117184=1, fixed 117185=0, errors 117186=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cheatfriends result (switch off): would 117184=0, fixed 117185=0, errors 117186=0\"}",
+          "{\"result\": \"cheatfriends result (switch on): would 117184=1, fixed 117185=0, errors 117186=0\"}"
+        ]
+      },
+      "cheatfriends result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"cheatfriends result (switch on): would 117184=0, fixed 117185=1, errors 117186=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cheatfriends result (switch on): would 117184=0, fixed 117185=0, errors 117186=0\"}",
+          "{\"result\": \"cheatfriends result (switch off): would 117184=0, fixed 117185=1, errors 117186=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cheathappybot-force",
+    "bug": "the mailbox cheat \"Make Happy\" leaves a Plumbot's battery and maintenance low (docs/12329)",
+    "fix": "ts3fixes SmallFinds2.cs: cheathappybot (default on, EA bug fix), docs/12329",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a player uses the cheat \"Make Happy\" with a Plumbot in the family. Without one the selected Sim gets the two needs for the test. Needs Into the Future. The test: the cheat with both needs at 0, then without a Plumbot (control). A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117187 up). on: 'verdict: FIXED' (117188 up).",
+    "switches": [
+      "cheathappybot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; climbing rule right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cheathappybot": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cheathappybot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cheathappybot_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "cheathappybot_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: the cheat with both needs at 0, then without a Plumbot (control)"
+      },
+      {
+        "cmd": "cheathappybot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cheathappybot force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cheathappybot result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cheathappybot_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cheathappybot": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cheathappybot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cheathappybot_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "cheathappybot_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: the cheat with both needs at 0, then without a Plumbot (control)"
+      },
+      {
+        "cmd": "cheathappybot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cheathappybot force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cheathappybot result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cheathappybot_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cheathappybot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cheathappybot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; climbing rule right; verdict: OK": {
+        "match": [
+          "smallfinds2 check: hooks missing: none; climbing rule right; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds2 check: hooks missing: SfiiClimbHook; climbing rule right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"cheathappybot\":false": {
+        "match": [
+          "{\"cheathappybot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cheathappybot\":true}"
+        ]
+      },
+      "\"cheathappybot\":true": {
+        "match": [
+          "{\"cheathappybot\":true}"
+        ],
+        "noMatch": [
+          "{\"cheathappybot\":false}"
+        ]
+      },
+      "cheathappybot force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cheathappybot force (switch off): a Sim who was given a Plumbot's two needs (no Plumbot in this family): battery 0 > 0 (full 100), maintenance 0 > 0 (full 100); controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cheathappybot force (switch off): a Sim who was given a Plumbot's two needs (no Plumbot in this family): battery 0 > 0 (full 100), maintenance 0 > 0 (full 100); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cheathappybot force (switch on): a Sim who was given a Plumbot's two needs (no Plumbot in this family): battery 0 > 100 (full 100), maintenance 0 > 100 (full 100); controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "cheathappybot force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cheathappybot force (switch on): a Sim who was given a Plumbot's two needs (no Plumbot in this family): battery 0 > 100 (full 100), maintenance 0 > 100 (full 100); controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cheathappybot force (switch on): a Sim who was given a Plumbot's two needs (no Plumbot in this family): battery 0 > 0 (full 100), maintenance 0 > 0 (full 100); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cheathappybot force (switch off): a Sim who was given a Plumbot's two needs (no Plumbot in this family): battery 0 > 0 (full 100), maintenance 0 > 0 (full 100); controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "cheathappybot result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"cheathappybot result (switch off): would 117187=1, fixed 117188=0, errors 117189=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cheathappybot result (switch off): would 117187=0, fixed 117188=0, errors 117189=0\"}",
+          "{\"result\": \"cheathappybot result (switch on): would 117187=1, fixed 117188=0, errors 117189=0\"}"
+        ]
+      },
+      "cheathappybot result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"cheathappybot result (switch on): would 117187=0, fixed 117188=1, errors 117189=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cheathappybot result (switch on): would 117187=0, fixed 117188=0, errors 117189=0\"}",
+          "{\"result\": \"cheathappybot result (switch off): would 117187=0, fixed 117188=1, errors 117189=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "exactprice2-force",
+    "bug": "a gift that costs exactly the family's money is greyed out in the online gift window (docs/12329)",
+    "fix": "ts3fixes SmallFinds2.cs: exactprice2 (default on, EA bug fix), docs/12329",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a player opens the online gift window with exactly the price of a gift. The window itself needs EA's online service, so the test asks its model. The test: the window's own question for a gift of 100: with 101 and 99 (controls) and with 100. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117190 up). on: 'verdict: FIXED' (117191 up).",
+    "switches": [
+      "exactprice2"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; climbing rule right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exactprice2": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"exactprice2\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "exactprice2_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "exactprice2_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: the window's own question for a gift of 100: with 101 and 99 (controls) and with 100"
+      },
+      {
+        "cmd": "exactprice2_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "exactprice2 force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "exactprice2 result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "exactprice2_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exactprice2": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"exactprice2\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "exactprice2_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "exactprice2_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: the window's own question for a gift of 100: with 101 and 99 (controls) and with 100"
+      },
+      {
+        "cmd": "exactprice2_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "exactprice2 force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "exactprice2 result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "exactprice2_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "exactprice2": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "exactprice2_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; climbing rule right; verdict: OK": {
+        "match": [
+          "smallfinds2 check: hooks missing: none; climbing rule right; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds2 check: hooks missing: SfiiClimbHook; climbing rule right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"exactprice2\":false": {
+        "match": [
+          "{\"exactprice2\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"exactprice2\":true}"
+        ]
+      },
+      "\"exactprice2\":true": {
+        "match": [
+          "{\"exactprice2\":true}"
+        ],
+        "noMatch": [
+          "{\"exactprice2\":false}"
+        ]
+      },
+      "exactprice2 force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"exactprice2 force (switch off): the gift window's own question, a gift for 100: with 101 True, with 99 False, with 100 False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"exactprice2 force (switch off): the gift window's own question, a gift for 100: with 101 True, with 99 False, with 100 False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"exactprice2 force (switch on): the gift window's own question, a gift for 100: with 101 True, with 99 False, with 100 True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "exactprice2 force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"exactprice2 force (switch on): the gift window's own question, a gift for 100: with 101 True, with 99 False, with 100 True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"exactprice2 force (switch on): the gift window's own question, a gift for 100: with 101 True, with 99 False, with 100 False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"exactprice2 force (switch off): the gift window's own question, a gift for 100: with 101 True, with 99 False, with 100 False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "exactprice2 result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"exactprice2 result (switch off): would 117190=1, fixed 117191=0, errors 117192=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"exactprice2 result (switch off): would 117190=0, fixed 117191=0, errors 117192=0\"}",
+          "{\"result\": \"exactprice2 result (switch on): would 117190=1, fixed 117191=0, errors 117192=0\"}"
+        ]
+      },
+      "exactprice2 result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"exactprice2 result (switch on): would 117190=0, fixed 117191=1, errors 117192=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"exactprice2 result (switch on): would 117190=0, fixed 117191=0, errors 117192=0\"}",
+          "{\"result\": \"exactprice2 result (switch off): would 117190=0, fixed 117191=1, errors 117192=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "picnictable-force",
+    "bug": "a picnic at a picnic table gives no \"Had a Picnic\" memory (docs/12329)",
+    "fix": "ts3fixes SmallFinds2.cs: picnictable (default on, EA bug fix), docs/12329",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim eats from a picnic basket that stands on a picnic table. Needs a picnic table in the world. The test: a cancelled meal at the table and a meal on the blanket (controls), then a meal at the table. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117193 up). on: 'verdict: FIXED' (117194 up).",
+    "switches": [
+      "picnictable"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; climbing rule right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "picnictable": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"picnictable\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "picnictable_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "picnictable_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a cancelled meal at the table and a meal on the blanket (controls), then a meal at the table"
+      },
+      {
+        "cmd": "picnictable_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "picnictable force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "picnictable result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "picnictable_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "picnictable": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"picnictable\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "picnictable_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "picnictable_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a cancelled meal at the table and a meal on the blanket (controls), then a meal at the table"
+      },
+      {
+        "cmd": "picnictable_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "picnictable force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "picnictable result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "picnictable_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "picnictable": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "picnictable_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; climbing rule right; verdict: OK": {
+        "match": [
+          "smallfinds2 check: hooks missing: none; climbing rule right; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds2 check: hooks missing: SfiiClimbHook; climbing rule right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"picnictable\":false": {
+        "match": [
+          "{\"picnictable\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"picnictable\":true}"
+        ]
+      },
+      "\"picnictable\":true": {
+        "match": [
+          "{\"picnictable\":true}"
+        ],
+        "noMatch": [
+          "{\"picnictable\":false}"
+        ]
+      },
+      "picnictable force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"picnictable force (switch off): one plate each: picnics on the blanket 1, at the table 0, cancelled before the first bite 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"picnictable force (switch off): one plate each: picnics on the blanket 1, at the table 0, cancelled before the first bite 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"picnictable force (switch on): one plate each: picnics on the blanket 1, at the table 1, cancelled before the first bite 0; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "picnictable force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"picnictable force (switch on): one plate each: picnics on the blanket 1, at the table 1, cancelled before the first bite 0; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"picnictable force (switch on): one plate each: picnics on the blanket 1, at the table 0, cancelled before the first bite 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"picnictable force (switch off): one plate each: picnics on the blanket 1, at the table 0, cancelled before the first bite 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "picnictable result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"picnictable result (switch off): would 117193=1, fixed 117194=0, errors 117195=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"picnictable result (switch off): would 117193=0, fixed 117194=0, errors 117195=0\"}",
+          "{\"result\": \"picnictable result (switch on): would 117193=1, fixed 117194=0, errors 117195=0\"}"
+        ]
+      },
+      "picnictable result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"picnictable result (switch on): would 117193=0, fixed 117194=1, errors 117195=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"picnictable result (switch on): would 117193=0, fixed 117194=0, errors 117195=0\"}",
+          "{\"result\": \"picnictable result (switch off): would 117193=0, fixed 117194=1, errors 117195=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

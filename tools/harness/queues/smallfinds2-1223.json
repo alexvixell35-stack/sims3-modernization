@@ -1,0 +1,347 @@
+{
+  "note": "The five forced repros of docs/12329 in one game session (2026-12-23), each off then on (runtime switches, all default on). picnictable is the last: it moves a Sim and puts baskets out. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-climbskill",
+      "note": "[est 10 min] climbskill off then on (runtime switch, default on): a beginner climbs the easy wall, then an expert (athletic 10) the hard one (control); off = BROKEN (would 117181), on = FIXED (117182).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "climbskill-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kClimbSkill(, |$)": 1,
+        "^ts3fixes: climbskill result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: climbskill result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kClimbSkill(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kClimbSkill, kZzz",
+            "ts3fixes: settings on: kClimbSkill"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kClimbSkillX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: climbskill result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: climbskill result (switch off): would 117181=1, fixed 117182=0"
+          ],
+          "noMatch": [
+            "ts3fixes: climbskill result (switch off): would 117181=0, fixed 117182=0",
+            "ts3fixes: climbskill result (switch on): would 117181=1, fixed 117182=1",
+            "climbskill result (switch off): would 117181=1, fixed 117182=0"
+          ]
+        },
+        "^ts3fixes: climbskill result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: climbskill result (switch on): would 117181=1, fixed 117182=1"
+          ],
+          "noMatch": [
+            "ts3fixes: climbskill result (switch on): would 117181=1, fixed 117182=0",
+            "ts3fixes: climbskill result (switch off): would 117181=1, fixed 117182=1",
+            "climbskill result (switch on): would 117181=1, fixed 117182=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-cheatfriends",
+      "note": "[est 10 min] cheatfriends off then on (runtime switch, default on): the cheat with enough strangers (control), then with all of them acquaintances; off = BROKEN (would 117184), on = FIXED (117185).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cheatfriends-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCheatFriends(, |$)": 1,
+        "^ts3fixes: cheatfriends result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: cheatfriends result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCheatFriends(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCheatFriends, kZzz",
+            "ts3fixes: settings on: kCheatFriends"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCheatFriendsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cheatfriends result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: cheatfriends result (switch off): would 117184=1, fixed 117185=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cheatfriends result (switch off): would 117184=0, fixed 117185=0",
+            "ts3fixes: cheatfriends result (switch on): would 117184=1, fixed 117185=1",
+            "cheatfriends result (switch off): would 117184=1, fixed 117185=0"
+          ]
+        },
+        "^ts3fixes: cheatfriends result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: cheatfriends result (switch on): would 117184=1, fixed 117185=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cheatfriends result (switch on): would 117184=1, fixed 117185=0",
+            "ts3fixes: cheatfriends result (switch off): would 117184=1, fixed 117185=1",
+            "cheatfriends result (switch on): would 117184=1, fixed 117185=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-cheathappybot",
+      "note": "[est 10 min] cheathappybot off then on (runtime switch, default on): the cheat with both needs at 0, then without a Plumbot (control); off = BROKEN (would 117187), on = FIXED (117188).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cheathappybot-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCheatHappyBot(, |$)": 1,
+        "^ts3fixes: cheathappybot result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: cheathappybot result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCheatHappyBot(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCheatHappyBot, kZzz",
+            "ts3fixes: settings on: kCheatHappyBot"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCheatHappyBotX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cheathappybot result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: cheathappybot result (switch off): would 117187=1, fixed 117188=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cheathappybot result (switch off): would 117187=0, fixed 117188=0",
+            "ts3fixes: cheathappybot result (switch on): would 117187=1, fixed 117188=1",
+            "cheathappybot result (switch off): would 117187=1, fixed 117188=0"
+          ]
+        },
+        "^ts3fixes: cheathappybot result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: cheathappybot result (switch on): would 117187=1, fixed 117188=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cheathappybot result (switch on): would 117187=1, fixed 117188=0",
+            "ts3fixes: cheathappybot result (switch off): would 117187=1, fixed 117188=1",
+            "cheathappybot result (switch on): would 117187=1, fixed 117188=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-exactprice2",
+      "note": "[est 10 min] exactprice2 off then on (runtime switch, default on): the window's own question for a gift of 100: with 101 and 99 (controls) and with 100; off = BROKEN (would 117190), on = FIXED (117191).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "exactprice2-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kExactPrice2(, |$)": 1,
+        "^ts3fixes: exactprice2 result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: exactprice2 result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kExactPrice2(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kExactPrice2, kZzz",
+            "ts3fixes: settings on: kExactPrice2"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kExactPrice2X, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: exactprice2 result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: exactprice2 result (switch off): would 117190=1, fixed 117191=0"
+          ],
+          "noMatch": [
+            "ts3fixes: exactprice2 result (switch off): would 117190=0, fixed 117191=0",
+            "ts3fixes: exactprice2 result (switch on): would 117190=1, fixed 117191=1",
+            "exactprice2 result (switch off): would 117190=1, fixed 117191=0"
+          ]
+        },
+        "^ts3fixes: exactprice2 result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: exactprice2 result (switch on): would 117190=1, fixed 117191=1"
+          ],
+          "noMatch": [
+            "ts3fixes: exactprice2 result (switch on): would 117190=1, fixed 117191=0",
+            "ts3fixes: exactprice2 result (switch off): would 117190=1, fixed 117191=1",
+            "exactprice2 result (switch on): would 117190=1, fixed 117191=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-picnictable",
+      "note": "[est 10 min] picnictable off then on (runtime switch, default on): a cancelled meal at the table and a meal on the blanket (controls), then a meal at the table; off = BROKEN (would 117193), on = FIXED (117194).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "picnictable-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPicnicTable(, |$)": 1,
+        "^ts3fixes: picnictable result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: picnictable result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPicnicTable(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPicnicTable, kZzz",
+            "ts3fixes: settings on: kPicnicTable"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPicnicTableX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: picnictable result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: picnictable result (switch off): would 117193=1, fixed 117194=0"
+          ],
+          "noMatch": [
+            "ts3fixes: picnictable result (switch off): would 117193=0, fixed 117194=0",
+            "ts3fixes: picnictable result (switch on): would 117193=1, fixed 117194=1",
+            "picnictable result (switch off): would 117193=1, fixed 117194=0"
+          ]
+        },
+        "^ts3fixes: picnictable result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: picnictable result (switch on): would 117193=1, fixed 117194=1"
+          ],
+          "noMatch": [
+            "ts3fixes: picnictable result (switch on): would 117193=1, fixed 117194=0",
+            "ts3fixes: picnictable result (switch off): would 117193=1, fixed 117194=1",
+            "picnictable result (switch on): would 117193=1, fixed 117194=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

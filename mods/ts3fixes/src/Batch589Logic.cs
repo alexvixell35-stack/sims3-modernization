@@ -60,6 +60,13 @@ namespace Ts3Fixes
                 SfiiFirstBite(actor, target);  // docs/12329 picnictable (SmallFinds2.cs)
             }
 
+            // the released v0.3.6 body: a save made in it finds it again (docs/242)
+            public static void PreHook_v036(Sim actor, GameObject target, ref bool full, ref bool fat)
+            {
+                PreOrig(actor, target, ref full, ref fat);
+                if (actor != null) sEpPending[actor] = target;
+            }
+
             public static void PreOrig(Sim actor, GameObject target, ref bool full, ref bool fat) { }
 
             public static void PostHook(Sim actor, GameObject target, bool full, bool bite, bool fat)
