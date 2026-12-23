@@ -363500,5 +363500,1041 @@
         ]
       }
     }
+  },
+  {
+    "id": "datenoword-force",
+    "bug": "a date accepted by phone that cannot begin (work soon, too tired) just does not begin, without a word (docs/12279)",
+    "fix": "ts3fixes PhoneDates.cs: datenoword (default on, EA bug fix), docs/12279",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the date is agreed by phone, trip and chat take hours, and the partner has to work soon or is too tired by then: EA's group start says no and nobody hears of it. The repro puts the partner's energy at -60 (shipped limit -50) and takes EA's step into the date. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116003 up). on: 'verdict: FIXED' (fixed 116004 up). errors 116005 = 0.",
+    "switches": [
+      "datenoword"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datenoword": false
+        },
+        "mustMatch": "\"datenoword\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "datenoword_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the selected Sim and an idle NPC"
+      },
+      {
+        "cmd": "datenoword_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: a date agreed by phone is about to begin and the partner is too tired by now"
+      },
+      {
+        "cmd": "datenoword_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatenowordCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "datenoword_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datenoword": true
+        },
+        "mustMatch": "\"datenoword\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "datenoword_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the selected Sim and an idle NPC"
+      },
+      {
+        "cmd": "datenoword_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: a date agreed by phone is about to begin and the partner is too tired by now"
+      },
+      {
+        "cmd": "datenoword_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatenowordCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "datenoword_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datenoword": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "datenoword": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "datenoword_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"datenoword force (switch off): the partner is too tired and the date does not begin: he says so False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datenoword force (switch on): the partner is too tired and the date does not begin: he says so True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"datenoword force (switch off): the partner is too tired and the date does not begin: he says so False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"datenoword force (switch on): the partner is too tired and the date does not begin: he says so True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datenoword force (switch off): the partner is too tired and the date does not begin: he says so False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"datenoword force (switch on): the partner is too tired and the date does not begin: he says so True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"datenoword\":false": {
+        "match": [
+          "{\"datenoword\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"datenoword\":true}"
+        ]
+      },
+      "\"datenoword\":true": {
+        "match": [
+          "{\"datenoword\":true}"
+        ],
+        "noMatch": [
+          "{\"datenoword\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "datenoword result (switch off): would 116003=1, fixed 116004=0, errors 116005=0"
+        ],
+        "noMatch": [
+          "datenoword result (switch on): would 116003=1, fixed 116004=1, errors 116005=0",
+          "datenoword result (switch off): would 116003=0, fixed 116004=0, errors 116005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "datenoword result (switch on): would 116003=1, fixed 116004=1, errors 116005=0"
+        ],
+        "noMatch": [
+          "datenoword result (switch off): would 116003=1, fixed 116004=0, errors 116005=0",
+          "datenoword result (switch on): would 116003=1, fixed 116004=1, errors 116005=2",
+          "datenoword result (switch on): would 116003=1, fixed 116004=0, errors 116005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "datetripcancel-force",
+    "bug": "the player cancels the trip to a date or Meet at and the Sim starts it again, before all other orders, up to three times (docs/12279)",
+    "fix": "ts3fixes PhoneDates.cs: datetripcancel (default on, EA bug fix), docs/12279",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: agree on a date by phone, change your mind on the way and cancel the trip. The repro makes the date as the phone does, waits until the trip runs, lets EA cancel it once (it must start again), and then cancels it as the queue in the game does. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116006 up). on: 'verdict: FIXED' (fixed 116007 up). errors 116008 = 0.",
+    "switches": [
+      "datetripcancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datetripcancel": false
+        },
+        "mustMatch": "\"datetripcancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "datetripcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "off arm: the selected Sim and an idle NPC set out for a date on another lot"
+      },
+      {
+        "cmd": "datetripcancel_force",
+        "args": {
+          "op": "eacancel"
+        },
+        "waitS": 15,
+        "note": "off arm: control, EA itself cancels the trip under way; it must start again"
+      },
+      {
+        "cmd": "datetripcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: the player cancels the trip under way"
+      },
+      {
+        "cmd": "datetripcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatetripcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "datetripcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datetripcancel": true
+        },
+        "mustMatch": "\"datetripcancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "datetripcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "on arm: the selected Sim and an idle NPC set out for a date on another lot"
+      },
+      {
+        "cmd": "datetripcancel_force",
+        "args": {
+          "op": "eacancel"
+        },
+        "waitS": 15,
+        "note": "on arm: control, EA itself cancels the trip under way; it must start again"
+      },
+      {
+        "cmd": "datetripcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: the player cancels the trip under way"
+      },
+      {
+        "cmd": "datetripcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatetripcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "datetripcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datetripcancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "datetripcancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "datetripcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"datetripcancel force (switch off): after EA cancelled the trip it started again True; the player cancels the trip to the date: it starts again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datetripcancel force (switch on): after EA cancelled the trip it started again True; the player cancels the trip to the date: it starts again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"datetripcancel force (switch off): after EA cancelled the trip it started again True; the player cancels the trip to the date: it starts again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"datetripcancel force (switch on): after EA cancelled the trip it started again True; the player cancels the trip to the date: it starts again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datetripcancel force (switch off): after EA cancelled the trip it started again True; the player cancels the trip to the date: it starts again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"datetripcancel force (switch on): after EA cancelled the trip it started again True; the player cancels the trip to the date: it starts again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"datetripcancel\":false": {
+        "match": [
+          "{\"datetripcancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"datetripcancel\":true}"
+        ]
+      },
+      "\"datetripcancel\":true": {
+        "match": [
+          "{\"datetripcancel\":true}"
+        ],
+        "noMatch": [
+          "{\"datetripcancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "datetripcancel result (switch off): would 116006=1, fixed 116007=0, errors 116008=0"
+        ],
+        "noMatch": [
+          "datetripcancel result (switch on): would 116006=1, fixed 116007=1, errors 116008=0",
+          "datetripcancel result (switch off): would 116006=0, fixed 116007=0, errors 116008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "datetripcancel result (switch on): would 116006=1, fixed 116007=1, errors 116008=0"
+        ],
+        "noMatch": [
+          "datetripcancel result (switch off): would 116006=1, fixed 116007=0, errors 116008=0",
+          "datetripcancel result (switch on): would 116006=1, fixed 116007=1, errors 116008=2",
+          "datetripcancel result (switch on): would 116006=1, fixed 116007=0, errors 116008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "datemovingon-force",
+    "bug": "the partner says 'I'm thinking of leaving soon' when both go on to the next place together (docs/12279)",
+    "fix": "ts3fixes PhoneDates.cs: datemovingon (default on, EA bug fix), docs/12279",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: date by phone, then on to another place with the date within two hours. The repro makes the two a group on a lot that is not the meeting place and calls EA's ten minute check. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116009 up). on: 'verdict: FIXED' (fixed 116010 up). errors 116011 = 0.",
+    "switches": [
+      "datemovingon"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datemovingon": false
+        },
+        "mustMatch": "\"datemovingon\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "datemovingon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the selected Sim and an idle NPC"
+      },
+      {
+        "cmd": "datemovingon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: two Sims who met by phone date are a group and have gone on to another lot when the ten minute check comes"
+      },
+      {
+        "cmd": "datemovingon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatemovingonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "datemovingon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datemovingon": true
+        },
+        "mustMatch": "\"datemovingon\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "datemovingon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the selected Sim and an idle NPC"
+      },
+      {
+        "cmd": "datemovingon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: two Sims who met by phone date are a group and have gone on to another lot when the ten minute check comes"
+      },
+      {
+        "cmd": "datemovingon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatemovingonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "datemovingon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datemovingon": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "datemovingon": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "datemovingon_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"datemovingon force (switch off): the two go on together: 'I'm thinking of leaving soon' is said True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datemovingon force (switch on): the two go on together: 'I'm thinking of leaving soon' is said False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"datemovingon force (switch off): the two go on together: 'I'm thinking of leaving soon' is said True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"datemovingon force (switch on): the two go on together: 'I'm thinking of leaving soon' is said False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datemovingon force (switch off): the two go on together: 'I'm thinking of leaving soon' is said True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"datemovingon force (switch on): the two go on together: 'I'm thinking of leaving soon' is said False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"datemovingon\":false": {
+        "match": [
+          "{\"datemovingon\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"datemovingon\":true}"
+        ]
+      },
+      "\"datemovingon\":true": {
+        "match": [
+          "{\"datemovingon\":true}"
+        ],
+        "noMatch": [
+          "{\"datemovingon\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "datemovingon result (switch off): would 116009=1, fixed 116010=0, errors 116011=0"
+        ],
+        "noMatch": [
+          "datemovingon result (switch on): would 116009=1, fixed 116010=1, errors 116011=0",
+          "datemovingon result (switch off): would 116009=0, fixed 116010=0, errors 116011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "datemovingon result (switch on): would 116009=1, fixed 116010=1, errors 116011=0"
+        ],
+        "noMatch": [
+          "datemovingon result (switch off): would 116009=1, fixed 116010=0, errors 116011=0",
+          "datemovingon result (switch on): would 116009=1, fixed 116010=1, errors 116011=2",
+          "datemovingon result (switch on): would 116009=1, fixed 116010=0, errors 116011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hostoutsidestuck-force",
+    "bug": "a guest whose chat outside is broken off is never asked in and does not leave (docs/12279)",
+    "fix": "ts3fixes PhoneDates.cs: hostoutsidestuck (default on, EA bug fix), docs/12279",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a guest comes while your Sim is in the garden, their chat is cancelled or refused, and he stands about for hours. The repro starts EA's visit with a host outside and breaks off the guest's chat. The line also counts how such chats end. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116012 up). on: 'verdict: FIXED' (fixed 116013 up). errors 116014 = 0.",
+    "switches": [
+      "hostoutsidestuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hostoutsidestuck": false
+        },
+        "mustMatch": "\"hostoutsidestuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hostoutsidestuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the selected Sim at home and an idle NPC"
+      },
+      {
+        "cmd": "hostoutsidestuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: a guest meets the selected Sim outside and their chat is broken off"
+      },
+      {
+        "cmd": "hostoutsidestuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HostoutsidestuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hostoutsidestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hostoutsidestuck": true
+        },
+        "mustMatch": "\"hostoutsidestuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hostoutsidestuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the selected Sim at home and an idle NPC"
+      },
+      {
+        "cmd": "hostoutsidestuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: a guest meets the selected Sim outside and their chat is broken off"
+      },
+      {
+        "cmd": "hostoutsidestuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HostoutsidestuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hostoutsidestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hostoutsidestuck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hostoutsidestuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hostoutsidestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hostoutsidestuck force (switch off): chat outside broken off (well/no way/by the player/otherwise 0/0/0/1): the guest is left standing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hostoutsidestuck force (switch on): chat outside broken off (well/no way/by the player/otherwise 0/0/0/1): the guest is left standing False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hostoutsidestuck force (switch off): chat outside broken off (well/no way/by the player/otherwise 0/0/0/1): the guest is left standing True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hostoutsidestuck force (switch on): chat outside broken off (well/no way/by the player/otherwise 0/0/0/1): the guest is left standing False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hostoutsidestuck force (switch off): chat outside broken off (well/no way/by the player/otherwise 0/0/0/1): the guest is left standing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hostoutsidestuck force (switch on): chat outside broken off (well/no way/by the player/otherwise 0/0/0/1): the guest is left standing False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hostoutsidestuck\":false": {
+        "match": [
+          "{\"hostoutsidestuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hostoutsidestuck\":true}"
+        ]
+      },
+      "\"hostoutsidestuck\":true": {
+        "match": [
+          "{\"hostoutsidestuck\":true}"
+        ],
+        "noMatch": [
+          "{\"hostoutsidestuck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hostoutsidestuck result (switch off): would 116012=1, fixed 116013=0, errors 116014=0"
+        ],
+        "noMatch": [
+          "hostoutsidestuck result (switch on): would 116012=1, fixed 116013=1, errors 116014=0",
+          "hostoutsidestuck result (switch off): would 116012=0, fixed 116013=0, errors 116014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hostoutsidestuck result (switch on): would 116012=1, fixed 116013=1, errors 116014=0"
+        ],
+        "noMatch": [
+          "hostoutsidestuck result (switch off): would 116012=1, fixed 116013=0, errors 116014=0",
+          "hostoutsidestuck result (switch on): would 116012=1, fixed 116013=1, errors 116014=2",
+          "hostoutsidestuck result (switch on): would 116012=1, fixed 116013=0, errors 116014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jamcancelstay-force",
+    "bug": "a jam a played band member was called to starts again five minutes after the player cancelled it, and everything else he was told to do is cancelled for it (docs/12279)",
+    "fix": "ts3fixes PhoneDates.cs: jamcancelstay (default on, EA bug fix), docs/12279",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: call a band member of your own household to a jam and cancel his order on the way to the instrument. The repro gives an order that carries the jam's own failure step (a way to another lot stands in for the way to the instrument), waits until it runs and clicks it away as the queue on screen does. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116015 up). on: 'verdict: FIXED' (fixed 116016 up). errors 116017 = 0.",
+    "switches": [
+      "jamcancelstay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jamcancelstay": false
+        },
+        "mustMatch": "\"jamcancelstay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jamcancelstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "off arm: the selected Sim gets the order"
+      },
+      {
+        "cmd": "jamcancelstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: the player cancels a jam the selected Sim was called to"
+      },
+      {
+        "cmd": "jamcancelstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JamcancelstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jamcancelstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jamcancelstay": true
+        },
+        "mustMatch": "\"jamcancelstay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jamcancelstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "on arm: the selected Sim gets the order"
+      },
+      {
+        "cmd": "jamcancelstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: the player cancels a jam the selected Sim was called to"
+      },
+      {
+        "cmd": "jamcancelstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JamcancelstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jamcancelstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jamcancelstay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jamcancelstay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jamcancelstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jamcancelstay force (switch off): the player cancels a jam: it is ordered again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jamcancelstay force (switch on): the player cancels a jam: it is ordered again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jamcancelstay force (switch off): the player cancels a jam: it is ordered again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jamcancelstay force (switch on): the player cancels a jam: it is ordered again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jamcancelstay force (switch off): the player cancels a jam: it is ordered again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jamcancelstay force (switch on): the player cancels a jam: it is ordered again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jamcancelstay\":false": {
+        "match": [
+          "{\"jamcancelstay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jamcancelstay\":true}"
+        ]
+      },
+      "\"jamcancelstay\":true": {
+        "match": [
+          "{\"jamcancelstay\":true}"
+        ],
+        "noMatch": [
+          "{\"jamcancelstay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jamcancelstay result (switch off): would 116015=1, fixed 116016=0, errors 116017=0"
+        ],
+        "noMatch": [
+          "jamcancelstay result (switch on): would 116015=1, fixed 116016=1, errors 116017=0",
+          "jamcancelstay result (switch off): would 116015=0, fixed 116016=0, errors 116017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jamcancelstay result (switch on): would 116015=1, fixed 116016=1, errors 116017=0"
+        ],
+        "noMatch": [
+          "jamcancelstay result (switch off): would 116015=1, fixed 116016=0, errors 116017=0",
+          "jamcancelstay result (switch on): would 116015=1, fixed 116016=1, errors 116017=2",
+          "jamcancelstay result (switch on): would 116015=1, fixed 116016=0, errors 116017=0"
+        ]
+      }
+    }
   }
 ]

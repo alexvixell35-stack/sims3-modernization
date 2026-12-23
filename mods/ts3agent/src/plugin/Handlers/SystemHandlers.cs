@@ -129,6 +129,7 @@ namespace Ts3Agent
             RegisterForceWeddingRules(); // ForceWeddingRulesHandlers.cs, repros ringsretry-force, weddinggather-force, marryrefused-force, weddingguestpartner-force, weddingcakepick-force (docs/9500)
             RegisterForceCareerCarryOn(); // ForceCareerCarryOnHandlers.cs, repros carrychild-force, carrygnome-force, carrybanish-force, carryspirit-force, carrysnoop-force, carrydust-force, carryreport-force (docs/9103)
             RegisterForceJobClients(); // ForceJobClientsHandlers.cs, repros stylistoffer-force, stylistnoparent-force, stylistsolicit-force, makeoveragain-force, renotraits-force (docs/9202)
+            RegisterForcePhoneDates(); // ForcePhoneDatesHandlers.cs, repros datenoword-force, datetripcancel-force, datemovingon-force, hostoutsidestuck-force, jamcancelstay-force (docs/12279)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

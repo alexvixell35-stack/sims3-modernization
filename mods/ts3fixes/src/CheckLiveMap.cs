@@ -254,11 +254,14 @@ namespace Ts3Fixes
                 case "dartswalk": return EpJoin(EpLive(typeof(HgmqFetchHook), 0), EpLive(typeof(HgmqLineHook), 0));
                 case "datadiscputback": return EpJoin(EpLive(typeof(DdpAddHook), 1), EpLive(typeof(DdpDumpHook), 1));
                 case "datehalfresult": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DatAskHook), 0), EpLive(typeof(DatBeginHook), 0)), EpLive(typeof(DatEndHook), 0)), EpLive(typeof(DatHomeHook), 0)), EpLive(typeof(DatLeaveHook), 0)), EpLive(typeof(DatNoticeHook), 0)), EpLive(typeof(DatOutHook), 0)), EpLive(typeof(DatOverHook), 0)), EpLive(typeof(DatReadyHook), 0));
+                case "datemovingon": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DtbBeginHook), 0), EpLive(typeof(DtbHostHook), 0, "sDtbOutdoor", sDtbOutdoor, null)), EpLive(typeof(DtbLateHook), 0)), EpLive(typeof(DtbLeftHook), 0)), EpLive(typeof(DtbPulseHook), 0)), EpLive(typeof(DtbWellHook), 0));
+                case "datenoword": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DtbBeginHook), 0), EpLive(typeof(DtbHostHook), 0, "sDtbOutdoor", sDtbOutdoor, null)), EpLive(typeof(DtbLateHook), 0)), EpLive(typeof(DtbPulseHook), 0)), EpLive(typeof(DtbWellHook), 0));
                 case "datenpcask": return EpLive(typeof(DfStartHook), 1);
                 case "datenpcaskhh": return EpLive(typeof(DfStartHook), 1);
                 case "dateownleave": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DatAskHook), 0), EpLive(typeof(DatBeginHook), 0)), EpLive(typeof(DatEndHook), 0)), EpLive(typeof(DatHomeHook), 0)), EpLive(typeof(DatLeaveHook), 0)), EpLive(typeof(DatNoticeHook), 0)), EpLive(typeof(DatOverHook), 0)), EpLive(typeof(DatReadyHook), 0));
                 case "dateresult": return EpLive(typeof(DfScoreHook), 1, "sDfShowResult", sDfShowResult, 3);
                 case "dateresulthh": return EpLive(typeof(DfScoreHook), 1, "sDfShowResult", sDfShowResult, 3);
+                case "datetripcancel": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DtbBeginHook), 0), EpLive(typeof(DtbChatHook), 0, "sDtbChatFails", sDtbChatFails, typeof(int), "sDtbChatFails", sDtbChatFails, null)), EpLive(typeof(DtbHostHook), 0, "sDtbOutdoor", sDtbOutdoor, null)), EpLive(typeof(DtbLateHook), 0)), EpLive(typeof(DtbPulseHook), 0)), EpLive(typeof(DtbTripHook), 0, "sDtbTripFails", sDtbTripFails, typeof(int), "sDtbTripFails", sDtbTripFails, null)), EpLive(typeof(DtbWellHook), 0));
                 case "datingprofile": return EpLive(typeof(DatingProfileHook), 1, "sDatingProfile", sDatingProfile, null);
                 case "daycareliking": return EpLive(typeof(B12DlHook), 1);
                 case "daycarequit": return EpLive(typeof(DqHook), 1, "sDqSituation", sDqSituation, null, "sDqManagers", sDqManagers, null);
@@ -526,6 +529,7 @@ namespace Ts3Fixes
                 case "horsethrowrider": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "horsethrowriderhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "horsetraitscore": return EpLive(typeof(HorseTraitHook), 0, "sHtHorse", sHtHorse, null, "sHtType", sHtType, null, "sHtScore", sHtScore, 2);
+                case "hostoutsidestuck": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DtbBeginHook), 0), EpLive(typeof(DtbHostHook), 0, "sDtbOutdoor", sDtbOutdoor, null)), EpLive(typeof(DtbLateHook), 0)), EpLive(typeof(DtbPulseHook), 0)), EpLive(typeof(DtbWellHook), 0));
                 case "hotcallcensus": return EpJoin(EpLive(typeof(HccQueryHook), 0), EpLive(typeof(HccWorldHook), 0));
                 case "hottubwoohoofx": return EpLive(typeof(HtWoohooHook), 1, "sHtFlag", sHtFlag, typeof(bool), "sHtFx", sHtFx, null);
                 case "hoursmemo": return EpLive(typeof(HoursMemoHook), 0);
@@ -564,6 +568,7 @@ namespace Ts3Fixes
                 case "invitecallreply": return EpLive(typeof(InviteReplyHook), 0, "sPiAccepted", sPiAccepted, typeof(bool), "sPiCaller", sPiCaller, null);
                 case "invnotyet": return EpLive(typeof(InvNotYetHook), 1);
                 case "jamstereohours": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BhrCloseHook), 0), EpLive(typeof(BhrOpenHook), 0)), EpLive(typeof(BhrStartHook), 0)), EpLive(typeof(BhrToggleHook), 0));
+                case "jamcancelstay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DtbBeginHook), 0), EpLive(typeof(DtbHostHook), 0, "sDtbOutdoor", sDtbOutdoor, null)), EpLive(typeof(DtbJamHook), 0, "sDtbJamFails", sDtbJamFails, null)), EpLive(typeof(DtbLateHook), 0)), EpLive(typeof(DtbPulseHook), 0)), EpLive(typeof(DtbWellHook), 0));
                 case "jazzparam": return EpLive(typeof(JazzParamHook), 1);
                 case "jetpackflyingbuff": return EpLive(typeof(JetpackBuffHook), 1);
                 case "jiltbreakup": return EpLive(typeof(WcHook), 1, "sWcJilter", sWcJilter, null, "sWcAlarm", sWcAlarm, null, "sWcWait", sWcWait, typeof(float), "sWcWait", sWcWait, "static");

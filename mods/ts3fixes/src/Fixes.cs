@@ -823,6 +823,7 @@ namespace Ts3Fixes
             ApplyWeddingRules();       // WeddingRules.cs (docs/9500): ringsretry, weddinggather, marryrefused, weddingguestpartner, weddingcakepick; hooks only when on at load
             ApplyCareerCarryOn();      // CareerCarryOn.cs (docs/9103): carryonfire, carryonghost, carryonpi, carrychild, carrygnome, carrybanish, carryspirit, carrysnoop, carrydust, carryreport, carryonlog; hooks only when on at load
             ApplyJobClients();         // JobClients.cs (docs/9202): stylistoffer, stylistnoparent, stylistsolicit, makeoveragain, clienthold, renotraits, renodark, renoreview, selfemployedwish; hooks only when on at load
+            ApplyPhoneDates();         // PhoneDates.cs (docs/12279): datenoword, datetripcancel, datemovingon, hostoutsidestuck, jamcancelstay; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2209,6 +2210,7 @@ namespace Ts3Fixes
         // [82000-82017] ringsretry / weddinggather / marryrefused / weddingguestpartner / weddingcakepick (WeddingRules.cs, docs/9500; block 82000-82029): would / fixed / errors each, in that order.
         // [78105-78137] carryonfire / carryonghost / carryonpi / carrychild / carrygnome / carrybanish / carryspirit / carrysnoop / carrydust / carryreport / carryonlog (CareerCarryOn.cs, docs/9103; block 78105-78149): would / fixed / errors each, in that order.
         // [79120-79146] stylistoffer / stylistnoparent / stylistsolicit / makeoveragain / clienthold / renotraits / renodark / renoreview / selfemployedwish (JobClients.cs, docs/9202; block 79120-79179): would / fixed / errors each, in that order.
+        // [116003-116021] datenoword / datetripcancel / datemovingon / hostoutsidestuck / jamcancelstay (PhoneDates.cs, docs/12279; block 116003-116032): would / fixed / errors each, in that order.
         const int kCounterSlots = 116153;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3296,6 +3298,11 @@ namespace Ts3Fixes
                 case "renodark": return Instantiator.kRenodark;  // JobClients.cs (docs/9202): the client says so when new rooms without a lamp cost points, ON (improvement: a missing message)
                 case "renoreview": return Instantiator.kRenoreview;  // JobClients.cs (docs/9202): a client who is called away still gives the review of the renovation, ON (EA bug fix)
                 case "selfemployedwish": return Instantiator.kSelfemployedwish;  // JobClients.cs (docs/9202): the wish and memory of self-employment come only when the Sim really took it up, ON (EA bug fix)
+                case "datenoword": return Instantiator.kDatenoword;  // PhoneDates.cs (docs/12279): a date by phone that cannot begin says why, ON (EA bug fix)
+                case "datetripcancel": return Instantiator.kDatetripcancel;  // PhoneDates.cs (docs/12279): a trip to a date or Meet at that the player cancelled is not started again, ON (EA bug fix)
+                case "datemovingon": return Instantiator.kDatemovingon;  // PhoneDates.cs (docs/12279): no word of leaving when both go on together, ON (EA bug fix)
+                case "hostoutsidestuck": return Instantiator.kHostoutsidestuck;  // PhoneDates.cs (docs/12279): a guest whose chat outside is broken off is asked in or leaves, ON (EA bug fix)
+                case "jamcancelstay": return Instantiator.kJamcancelstay;  // PhoneDates.cs (docs/12279): a jam the player cancelled is not ordered again, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

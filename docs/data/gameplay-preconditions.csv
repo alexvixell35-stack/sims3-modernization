@@ -714,3 +714,8 @@ renotraits_force,ForceJobClientsHandlers,Live,none: a renovation with NPC client
 renodark_force,ForceJobClientsHandlers,Live,none: says that there is no forced repro (docs/9202 repro),stress,,handler,none
 renoreview_force,ForceJobClientsHandlers,Live,none: says that there is no forced repro (docs/9202 repro),stress,,handler,none
 selfemployedwish_force,ForceJobClientsHandlers,Live,none: says that there is no forced repro (docs/9202 repro),stress,,handler,none
+datenoword_force,ForcePhoneDatesHandlers,Live,none: a phone date is taken to its beginning with a tired NPC (docs/12279 repro),stress,,handler,none
+datetripcancel_force,ForcePhoneDatesHandlers,Live,none: the selected Sim sets out for a date and the trip is cancelled (docs/12279 repro),stress,,handler,none
+datemovingon_force,ForcePhoneDatesHandlers,Live,none: the ten minute check of a phone date is called for a group on another lot (docs/12279 repro),stress,,handler,none
+hostoutsidestuck_force,ForcePhoneDatesHandlers,Live,none: an NPC guest is put on the home lot and the chat with him is broken off (docs/12279 repro),stress,,handler,none
+jamcancelstay_force,ForcePhoneDatesHandlers,Live,none: the selected Sim sets out with an order that carries a jam's failure step and it is cancelled (docs/12279 repro),stress,,handler,none

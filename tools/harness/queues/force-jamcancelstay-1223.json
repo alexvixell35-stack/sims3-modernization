@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro jamcancelstay-force (2026-12-23): jamcancelstay off then on (runtime switch, default on): the player cancels a jam the selected Sim was called to; off = BROKEN (would 116015), on = FIXED (fixed 116016). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-jamcancelstay",
+      "note": "[est 8 min] jamcancelstay off then on (runtime switch, default on): the player cancels a jam the selected Sim was called to; off = BROKEN (would 116015), on = FIXED (fixed 116016).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "jamcancelstay-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kJamcancelstay(, |$)": 1,
+        "^ts3fixes: jamcancelstay result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: jamcancelstay result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: jamcancelstay result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kJamcancelstay(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kJamcancelstay, kZzz",
+            "ts3fixes: settings on: kJamcancelstay"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kJamcancelstayX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: jamcancelstay result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jamcancelstay result (switch off): would 116015=1, fixed 116016=0, errors 116017=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jamcancelstay result (switch off): would 116015=0, fixed 116016=0, errors 116017=0",
+            "ts3fixes: jamcancelstay result (switch on): would 116015=1, fixed 116016=1, errors 116017=0",
+            "jamcancelstay result (switch off): would 116015=1, fixed 116016=0, errors 116017=0"
+          ]
+        },
+        "^ts3fixes: jamcancelstay result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jamcancelstay result (switch on): would 116015=1, fixed 116016=1, errors 116017=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jamcancelstay result (switch on): would 116015=1, fixed 116016=0, errors 116017=0",
+            "ts3fixes: jamcancelstay result (switch off): would 116015=1, fixed 116016=0, errors 116017=0",
+            "jamcancelstay result (switch on): would 116015=1, fixed 116016=1, errors 116017=0"
+          ]
+        },
+        "^ts3fixes: jamcancelstay result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jamcancelstay result (switch on): would 116015=1, fixed 116016=1, errors 116017=2"
+          ],
+          "noMatch": [
+            "ts3fixes: jamcancelstay result (switch on): would 116015=1, fixed 116016=1, errors 116017=0",
+            "ts3fixes: jamcancelstay result (switch off): would 116015=1, fixed 116016=0, errors 116017=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

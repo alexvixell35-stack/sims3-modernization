@@ -75,6 +75,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kDartswalk = true;  // ON by default (EA bug fix); dartswalk (docs/12276): a thrower who is cancelled or blocked on his walk leaves alone, and at once when cancelled
         [Tunable] public static bool kDartstie = true;  // ON by default (EA bug fix); dartstie (docs/12276): a tie at darts counts as a game for every player
         [Tunable] public static bool kHorseshoewalk = true;  // ON by default (EA bug fix); horseshoewalk (docs/12276): a player who is cancelled on his walk to the horseshoe court leaves at once
+        [Tunable] public static bool kDatenoword = true;  // ON by default (EA bug fix); datenoword (docs/12279): a date by phone that cannot begin says why
+        [Tunable] public static bool kDatetripcancel = true;  // ON by default (EA bug fix); datetripcancel (docs/12279): a trip to a date or Meet at that the player cancelled is not started again
+        [Tunable] public static bool kDatemovingon = true;  // ON by default (EA bug fix); datemovingon (docs/12279): no word of leaving when both go on together
+        [Tunable] public static bool kHostoutsidestuck = true;  // ON by default (EA bug fix); hostoutsidestuck (docs/12279): a guest whose chat outside is broken off is asked in or leaves
+        [Tunable] public static bool kJamcancelstay = true;  // ON by default (EA bug fix); jamcancelstay (docs/12279): a jam the player cancelled is not ordered again
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

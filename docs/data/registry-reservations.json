@@ -16407,6 +16407,26 @@
       "what": "stylistoffer 79120-79122, stylistnoparent 79123-79125, stylistsolicit 79126-79128, makeoveragain 79129-79131, clienthold 79132-79134, renotraits 79135-79137, renodark 79138-79140, renoreview 79141-79143, selfemployedwish 79144-79146, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12279",
+      "kind": "doc",
+      "from": 12279,
+      "to": 12279,
+      "by": "dates-build-1223",
+      "what": "datenoword, datetripcancel, datemovingon, hostoutsidestuck, jamcancelstay",
+      "at": "2026-12-23T10:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-116003",
+      "kind": "fixes",
+      "from": 116003,
+      "to": 116032,
+      "by": "dates-build-1223",
+      "what": "datenoword 116003-116005, datetripcancel 116006-116008, datemovingon 116009-116011, hostoutsidestuck 116012-116014, jamcancelstay 116015-116017, 116018-116021 how chats outside end; the rest spare",
+      "at": "2026-12-23T10:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
