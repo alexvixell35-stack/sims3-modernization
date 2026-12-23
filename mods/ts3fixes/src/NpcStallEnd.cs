@@ -37,10 +37,15 @@ namespace Ts3Fixes
     // exit did not fire, NpcLoopExit.cs NleWhy, docs/719), capped.
     // The pass also runs with only houseboatwaitlog on, then it tracks and logs (HbhStall, HouseboatWait.cs) and cancels nothing.
     // With houseboathelmend on it also asks HbeTry (HouseboatWait.cs, docs/711 §7) for an unseen NPC's still Helm+ReturnToPort.
+    // npcstallfinished (sub-switch, default off; docs/2004): a cut that falls due while EA's ExitReason.Finished is set on
+    // the Sim (EA already ended the loop; the Sim is in EA's exit steps) waits until the Sim's own limit (LimitFor) after the
+    // first pass that saw the flag. Counters [9620] held, [9621] cuts into EA's exit with the switch off, [9622] cuts after the
+    // hold, [9623] held stalls that left the head without our cut.
     public static partial class Fixes
     {
         const int kNse = 4100;
-        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since; public int Verdict = -1; public bool Tried, HelmDone, HelmEndDone; }
+        const int kNsf = 9620;  // npcstallfinished (docs/2004): held / would hold (off) / cut after the hold / held stalls that left the head
+        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since; public int Verdict = -1; public bool Tried, HelmDone, HelmEndDone; public long FinishedAt = -1; public bool FinHeld; }
         static readonly Dictionary<ulong, NseTrack> sNse = new Dictionary<ulong, NseTrack>();
         static readonly Dictionary<ulong, int> sNseOutfitWait = new Dictionary<ulong, int>();  // Sim object id -> outfit waits in progress (OutfitWait.cs)
         static AlarmHandle sNseAlarm = AlarmHandle.kInvalidHandle;
@@ -100,14 +105,21 @@ namespace Ts3Fixes
             ulong id = s.ObjectId.Value;
             InteractionInstance head = s.InteractionQueue != null ? s.InteractionQueue.GetHeadInteraction() : null;
             NseTrack t;
-            if (head == null) { sNse.Remove(id); return; }
             bool known = sNse.TryGetValue(id, out t);
+            if (head == null)
+            {
+                if (known && t.FinHeld && !t.Tried) c[kNsf + 3]++;  // npcstallfinished: a held stall that ended without our cut
+                sNse.Remove(id);
+                return;
+            }
             bool same = known && t.Head != null && object.ReferenceEquals(t.Head.Target, head);
             if (!known || NpcStallEndCore.Progress(same, (s.Position - t.Pos).Length()) || t.Since > now)
             {
+                if (known && t.FinHeld && !t.Tried) c[kNsf + 3]++;  // npcstallfinished: a held stall that ended without our cut
                 sNse[id] = new NseTrack { Head = new WeakReference(head), Pos = s.Position, Since = now };
                 return;
             }
+            if (t.FinishedAt < 0 && NpcStallEndCore.FinishedSet((int)s.ExitReason)) t.FinishedAt = now;  // first pass that saw EA's Finished flag
             double hours = SimClock.ConvertFromTicks(now - t.Since, TimeUnit.Hours);
             if (helmLog && !t.HelmDone) t.HelmDone = HbhStall(s, head, hours, false);
             if (!t.HelmEndDone && ShortcutOn("houseboathelmend") && HbeTry(s, head, hours, ref t.HelmEndDone)) return;  // ended: the instance is gone
@@ -140,6 +152,22 @@ namespace Ts3Fixes
             string who = "; " + (household ? "household" : "NPC") + ", priority " + prio + ", limit " + NpcStallEndCore.LimitFor(household, limit).ToString("0.#") + " h";
             if (v == NpcStallEndCore.kEnd)
             {
+                // npcstallfinished (docs/2004): EA already ended this loop (Finished flag); its exit steps get the limit from the flag
+                int fin = NpcStallEndCore.FinishedVerdict(ShortcutOn("npcstallfinished"), t.FinishedAt >= 0,
+                    t.FinishedAt >= 0 ? SimClock.ConvertFromTicks(now - t.FinishedAt, TimeUnit.Hours) : 0, NpcStallEndCore.LimitFor(household, limit));
+                if (fin == NpcStallEndCore.kFinHold)
+                {
+                    if (!t.FinHeld)
+                    {
+                        t.FinHeld = true;
+                        c[kNsf]++;
+                        NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, held: EA's Finished flag seen "
+                            + SimClock.ConvertFromTicks(now - t.FinishedAt, TimeUnit.Hours).ToString("0.0") + " sim-h ago (npcstallfinished)");
+                    }
+                    return;
+                }
+                if (fin == NpcStallEndCore.kFinWould) c[kNsf + 1]++;
+                else if (fin == NpcStallEndCore.kFinCutAfter) c[kNsf + 2]++;
                 t.Tried = true;
                 t.Verdict = v;
                 if (helmLog) HbhStall(s, head, hours, true);  // log only, before the cancel changes the state
@@ -148,7 +176,8 @@ namespace Ts3Fixes
                 s.InteractionQueue.CancelInteraction(head, false);  // EA's cancel: CanceledByScript, the interaction's own exit
                 NslAfter(step, s, head);
                 c[kNse]++;
-                NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, ended" + why + who);
+                NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, ended"
+                    + (fin == NpcStallEndCore.kFinNone ? "" : fin == NpcStallEndCore.kFinWould ? " (in EA's exit: Finished flag set, npcstallfinished off)" : " (Finished flag seen past the limit too)") + why + who);
                 return;
             }
             if (t.Verdict == v) return;  // each stall counted once per verdict
@@ -190,6 +219,98 @@ namespace Ts3Fixes
             }
             catch (Exception) { }
             return head.GetType().FullName;
+        }
+
+        // ---- check (docs/2004) ----
+        // NpcStallFinishedCheck "result": one line "npcstallfinished result (switch on|off): would 9621=, fixed 9620=, errors 4103=,
+        //   cut after hold 9622=, left head 9623=" (errors are npcstallend's shared 4103; also to ts3native.log).
+        // Test only (repro npcstallfinished-force): "force setup" picks an NPC (not household, not exempt, not busy) whose head
+        //   interaction npcstallend would cut, and remembers the counters. "force trigger" backdates that Sim's npcstallend track
+        //   past kNpcStallEndHours (same head, same spot), sets EA's ExitReason.Finished with EA's Sim.AddExitReason (the loop
+        //   ended, the Sim is in its exit steps) and runs npcstallend's own pass for that Sim once. "force read": the verdict
+        //   line "npcstallfinished force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the trigger's counter deltas.
+        static Sim sNsfForceSim;
+        static int[] sNsfForceBase, sNsfForceAfter;
+        static string sNsfForceHead;
+        static bool sNsfForceCut;
+        static readonly List<ulong> sNsfForceUsed = new List<ulong>();
+
+        // an NPC whose head interaction npcstallend would end (the read's case): not household, not busy, not an allowed
+        // kind, no Finished flag yet, not used by an earlier arm (`picked`: the Sim this arm's setup took); `prefer` first when it still is one
+        static bool NsfForceCase(Sim s, double limit, bool picked)
+        {
+            if (s == null || s.HasBeenDestroyed || !s.InWorld || s.SimDescription == null || s.InteractionQueue == null || (!picked && sNsfForceUsed.Contains(s.ObjectId.Value))) return false;
+            if (HouseholdExempt(s) || IsPlayerSim(s) || sNseOutfitWait.ContainsKey(s.ObjectId.Value)) return false;
+            SimDescription d = s.SimDescription;
+            if (s.IsRouting || s.SimInRabbitHolePosture || s.Parent != null || d.AssignedRole != null || d.ToddlerOrBelow) return false;
+            InteractionInstance head = s.InteractionQueue.GetHeadInteraction();
+            if (head == null || head.LinkedInteractionInstance != null || NpcStallEndCore.FinishedSet((int)s.ExitReason)) return false;  // linked: a household partner would raise the limit to 12 h
+            return NpcStallEndCore.Decide(false, false, limit + 1, limit, NpcStallEndCore.Kind(NseDefName(head)), false, false, false) == NpcStallEndCore.kEnd;
+        }
+
+        static Sim NsfForcePick(Sim prefer, double limit)
+        {
+            Sim pick = NsfForceCase(prefer, limit, true) ? prefer : null;
+            if (pick == null)
+                foreach (Sim s in new List<Sim>(LotManager.Actors))
+                    if (NsfForceCase(s, limit, false)) { pick = s; break; }
+            if (pick == null) return null;
+            if (pick != prefer) sNsfForceUsed.Add(pick.ObjectId.Value);
+            sNsfForceHead = NseDefName(pick.InteractionQueue.GetHeadInteraction());
+            return pick;
+        }
+
+        public static string NpcStallFinishedCheck(string what)
+        {
+            int[] c = PatchCounters();
+            if (what == "result")
+            {
+                string line = "npcstallfinished result (switch " + (ShortcutOn("npcstallfinished") ? "on" : "off") + "): would 9621=" + c[kNsf + 1]
+                    + ", fixed 9620=" + c[kNsf] + ", errors 4103=" + c[kNse + 3] + ", cut after hold 9622=" + c[kNsf + 2] + ", left head 9623=" + c[kNsf + 3];
+                DiagLine(line);
+                return line;
+            }
+            double limit = NpcStallEndCore.Limit(Instantiator.kNpcStallEndHours);
+            if (what == "force setup")
+            {
+                if (!ShortcutOn("npcstallend")) return "npcstallfinished force: SETUP FAILED: npcstallend is off";
+                sNsfForceSim = null; sNsfForceAfter = null; sNsfForceHead = null; sNsfForceCut = false;
+                sNsfForceSim = NsfForcePick(null, limit);
+                if (sNsfForceSim == null) return "npcstallfinished force: SETUP FAILED: no idle-kind NPC with a head interaction npcstallend would cut";
+                sNsfForceBase = (int[])c.Clone();
+                return "npcstallfinished force: setup " + sNsfForceSim.FullName + " head " + sNsfForceHead;
+            }
+            if (what == "force trigger")
+            {
+                if (sNsfForceBase == null) return "npcstallfinished force: TRIGGER FAILED: run force setup first";
+                // the setup's checks again, now: 12-21b's on arms lost the case between the steps (the head ended; or the Sim
+                // was routing / on a new head of another kind, so npcstallend's Decide did not say end and nothing counted).
+                // Still the case: the same Sim; else another one that is, picked here so nothing runs in between.
+                Sim s = NsfForcePick(sNsfForceSim, limit);
+                if (s == null) return "npcstallfinished force: TRIGGER FAILED: no idle-kind NPC with a head interaction npcstallend would cut (the setup's Sim left the case)";
+                sNsfForceSim = s;
+                InteractionInstance head = s.InteractionQueue.GetHeadInteraction();
+                long now = SimClock.CurrentTicks;
+                long back = SimClock.ConvertToTicks((float)(limit + 0.5), TimeUnit.Hours);
+                sNse[s.ObjectId.Value] = new NseTrack { Head = new WeakReference(head), Pos = s.Position, Since = now - back };
+                s.AddExitReason(ExitReason.Finished);  // EA's own flag: the loop ended, the Sim is in the exit steps
+                sNsfForceBase = (int[])c.Clone();
+                NseSim(s, now, limit, c, true, false);
+                sNsfForceAfter = (int[])c.Clone();
+                sNsfForceCut = sNsfForceAfter[kNse] > sNsfForceBase[kNse];
+                return "npcstallfinished force: triggered " + s.FullName;
+            }
+            if (what == "force read")
+            {
+                if (sNsfForceAfter == null || sNsfForceBase == null) return "npcstallfinished force: READ FAILED: run force trigger first";
+                int would = sNsfForceAfter[kNsf + 1] - sNsfForceBase[kNsf + 1], held = sNsfForceAfter[kNsf] - sNsfForceBase[kNsf];
+                int err = sNsfForceAfter[kNse + 3] - sNsfForceBase[kNse + 3];
+                string verdict = err > 0 ? "NOBUG" : sNsfForceCut && would > 0 && held == 0 ? "BROKEN" : !sNsfForceCut && held > 0 && would == 0 ? "FIXED" : "NOBUG";
+                return "npcstallfinished force (switch " + (ShortcutOn("npcstallfinished") ? "on" : "off") + "): " + sNsfForceSim.FullName + " head "
+                    + sNsfForceHead + " still " + (limit + 0.5).ToString("0.0") + " sim-h with EA's Finished flag set; cut into EA's exit " + (sNsfForceCut ? 1 : 0)
+                    + ", would 9621 +" + would + ", held 9620 +" + held + ", errors 4103 +" + err + "; verdict: " + verdict;
+            }
+            return "npcstallfinished: result | force setup | force trigger | force read";
         }
     }
 }

@@ -454,6 +454,8 @@ reachmemofirehh
 #   npcstallendlog
 # turnrealwalk (docs/950 §2, #895) proven by forced-state repro s1351/s1352 (off/on), moved to default ON in v0.3.5; no natural in-game case yet:
 # basementgreet (docs/748, #1017) proven in game s2532, moved to default ON in v0.3.5; basementgreethh (household, not run) stays off:
+# npcstallfinished (docs/2004, fix/stallfinished-1212), default off, built from code 2026-12-12, not yet run in game: npcstallend's limit counted from EA's Finished exit flag:
+#   npcstallfinished
 # contributor PR #897 balloondepth (docs/970 §6): built from code + log evidence, not yet run in game (forced repro balloondepth-depth-limit queued):
 #   balloondepth
 # docs/983 autqueue (2026-12-04): household entries first in EA's autonomy queue + the queue wait census; default off, A/B s2140 pending:

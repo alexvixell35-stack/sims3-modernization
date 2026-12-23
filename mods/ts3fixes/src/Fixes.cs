@@ -2239,6 +2239,8 @@ namespace Ts3Fixes
         // [58000-58023] potionreset / elixirwhy / spikecredit / alchsharexp / cloneopposite / masteralchbook / alchspawnerfail / alchcandlekeep (SnAlchemy.cs, docs/6900; block 58000-58029): would / fixed / errors each, in that order.
         // [70000-70020] rowboatseat / boatgetinflag / boatstowfree / waterskiqueued / waterskistandin / hbentryplace / hbautopilotload (BoatFixes.cs, docs/8300; block 70000-70029): would / fixed / errors each, in that order.
         // [7600-7602] fvstandpick, [7605-7609] missingkeyremove, [7612-7618] emptylistguard, [7620-7630] emptypickend (docs/929). 7603-7604, 7610-7611, 7619, 7631-7659 spare (post/leadfix-1205).
+        // [9620-9623] npcstallfinished (NpcStallEnd.cs, docs/2004; reservation fixes-9620): cuts held while EA's Finished flag is set /
+        //   cuts into EA's exit with the switch off / cuts after the hold / held stalls that left the head without our cut.
         const int kCounterSlots = 116223;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2512,6 +2514,7 @@ namespace Ts3Fixes
                 case "npcloopexit": return Instantiator.kNpcLoopExit;  // NpcLoopExit.cs (docs/719): EA's 3 h NPC loop exit reads the current local-autonomy state, off
                 case "posturecastguard": return Instantiator.kPostureCastGuard;  // PostureCastGuard.cs (docs/719): unchecked posture casts take EA's nearest branch, NPCs, off
                 case "posturecastguardhh": return Instantiator.kPostureCastGuardHousehold;  // PostureCastGuard.cs: the same for household and selected Sims, off
+                case "npcstallfinished": return Instantiator.kNpcStallFinished;  // NpcStallEnd.cs (docs/2004): npcstallend's limit counted from EA's Finished exit flag when it is set, off
                 case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 §49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route
                 case "celebwaitreact": return Instantiator.kCelebWaitReact;  // ON in the v0.3.4 RC CelebrityFans.cs (docs/701): stale celebrity waiting-to-react entries cleared, NPC pairs
                 case "celebwaitreacthh": return Instantiator.kCelebWaitReactHousehold;  // CelebrityFans.cs: the same with a household or selected Sim, off
