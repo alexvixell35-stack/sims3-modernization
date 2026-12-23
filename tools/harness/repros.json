@@ -270679,6 +270679,1629 @@
     ]
   },
   {
+    "id": "woohoopartnernext-force",
+    "bug": "the player orders WooHoo in the all-in-one bathroom with a Sim whose queue is full: the partner's half goes to the end of that queue and the asker waits up to 30 minutes, then gives up (docs/12306)",
+    "fix": "ts3fixes TubWooHoo.cs: woohoopartnernext (default on, EA bug fix), docs/12306",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: the selected Sim asks an NPC on a trip with two more trips waiting. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116597 up). on: 'verdict: FIXED' (fixed 116598 up). errors 116599 = 0.",
+    "switches": [
+      "woohoopartnernext"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "tubwoohoo check: rows=True; verdict: OK",
+        "note": "the rule by itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopartnernext": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"woohoopartnernext\":false"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "setup",
+          "case": "player"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "woohoopartnernext_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off arm: the selected Sim asks an NPC on a trip with two more trips waiting"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "woohoopartnernext_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off arm: the order runs, the partner's half comes into the queue"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "woohoopartnernext force \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "woohoopartnernext result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopartnernext": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"woohoopartnernext\":true"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "setup",
+          "case": "player"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "woohoopartnernext_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on arm: the selected Sim asks an NPC on a trip with two more trips waiting"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "woohoopartnernext_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on arm: the order runs, the partner's half comes into the queue"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "woohoopartnernext force \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "woohoopartnernext result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopartnernext": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopartnernext": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "woohoopartnernext force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"woohoopartnernext force (switch off): case player, AllInOneBathroom: the partner's half is number 3 of 3 waiting orders; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohoopartnernext force (switch on): case player, AllInOneBathroom: the partner's half is number 1 of 3 waiting orders; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"woohoopartnernext force (switch off): case player, AllInOneBathroom: the partner's half is number 3 of 3 waiting orders; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "woohoopartnernext force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"woohoopartnernext force (switch on): case player, AllInOneBathroom: the partner's half is number 1 of 3 waiting orders; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohoopartnernext force (switch off): case player, AllInOneBathroom: the partner's half is number 3 of 3 waiting orders; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"woohoopartnernext force (switch on): case player, AllInOneBathroom: the partner's half is number 1 of 3 waiting orders; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"woohoopartnernext\":false": {
+        "match": [
+          "{\"woohoopartnernext\":false}"
+        ],
+        "noMatch": [
+          "{\"woohoopartnernext\":true}"
+        ]
+      },
+      "\"woohoopartnernext\":true": {
+        "match": [
+          "{\"woohoopartnernext\":true}"
+        ],
+        "noMatch": [
+          "{\"woohoopartnernext\":false}"
+        ]
+      },
+      "woohoopartnernext result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch off): would 116597=1, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch off): would 116597=1, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ],
+        "noMatch": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=1, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch off): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=1, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch off): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ]
+      },
+      "woohoopartnernext result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ],
+        "noMatch": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch off): would 116597=1, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch off): would 116597=1, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=1, errors 116599=2, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=1, errors 116599=2, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=1, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=1, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ]
+      },
+      "tubwoohoo check: rows=True; verdict: OK": {
+        "match": [
+          "tubwoohoo check: rows=True; verdict: OK"
+        ],
+        "noMatch": [
+          "tubwoohoo check: rows=False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "woohoopartnernext-force-free",
+    "bug": "a WooHoo a Sim starts on his own with a Sim who only has actions of his own waiting: the partner's half goes to the end of that queue (docs/12306)",
+    "fix": "ts3fixes TubWooHoo.cs: woohoopartnernext (default on, EA bug fix), docs/12306",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: an NPC asks the selected Sim, two autonomous trips wait. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116597 up). on: 'verdict: FIXED' (fixed 116598 up). errors 116599 = 0.",
+    "switches": [
+      "woohoopartnernext"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "tubwoohoo check: rows=True; verdict: OK",
+        "note": "the rule by itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopartnernext": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"woohoopartnernext\":false"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "setup",
+          "case": "free"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "woohoopartnernext_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off arm: an NPC asks the selected Sim, two autonomous trips wait"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "woohoopartnernext_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off arm: the order runs, the partner's half comes into the queue"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "woohoopartnernext force \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "woohoopartnernext result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopartnernext": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"woohoopartnernext\":true"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "setup",
+          "case": "free"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "woohoopartnernext_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on arm: an NPC asks the selected Sim, two autonomous trips wait"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "woohoopartnernext_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on arm: the order runs, the partner's half comes into the queue"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "woohoopartnernext force \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "woohoopartnernext result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopartnernext": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopartnernext": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "woohoopartnernext force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"woohoopartnernext force (switch off): case free, AllInOneBathroom: the partner's half is number 3 of 3 waiting orders; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohoopartnernext force (switch on): case free, AllInOneBathroom: the partner's half is number 1 of 3 waiting orders; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"woohoopartnernext force (switch off): case free, AllInOneBathroom: the partner's half is number 3 of 3 waiting orders; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "woohoopartnernext force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"woohoopartnernext force (switch on): case free, AllInOneBathroom: the partner's half is number 1 of 3 waiting orders; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohoopartnernext force (switch off): case free, AllInOneBathroom: the partner's half is number 3 of 3 waiting orders; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"woohoopartnernext force (switch on): case free, AllInOneBathroom: the partner's half is number 1 of 3 waiting orders; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"woohoopartnernext\":false": {
+        "match": [
+          "{\"woohoopartnernext\":false}"
+        ],
+        "noMatch": [
+          "{\"woohoopartnernext\":true}"
+        ]
+      },
+      "\"woohoopartnernext\":true": {
+        "match": [
+          "{\"woohoopartnernext\":true}"
+        ],
+        "noMatch": [
+          "{\"woohoopartnernext\":false}"
+        ]
+      },
+      "woohoopartnernext result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch off): would 116597=1, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch off): would 116597=1, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ],
+        "noMatch": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=1, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch off): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=1, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch off): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ]
+      },
+      "woohoopartnernext result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ],
+        "noMatch": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch off): would 116597=1, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch off): would 116597=1, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=1, errors 116599=2, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=1, errors 116599=2, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=1, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=1, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ]
+      },
+      "tubwoohoo check: rows=True; verdict: OK": {
+        "match": [
+          "tubwoohoo check: rows=True; verdict: OK"
+        ],
+        "noMatch": [
+          "tubwoohoo check: rows=False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "woohoopartnernext-force-wait",
+    "bug": "control: a WooHoo a Sim starts on his own never gets ahead of the orders the player gave the partner (docs/12306)",
+    "fix": "ts3fixes TubWooHoo.cs: woohoopartnernext (default on, EA bug fix), docs/12306",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: an NPC asks the selected Sim, two trips of the player wait. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: KEPT'. on: 'verdict: KEPT'. errors 116599 = 0.",
+    "switches": [
+      "woohoopartnernext"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "tubwoohoo check: rows=True; verdict: OK",
+        "note": "the rule by itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopartnernext": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"woohoopartnernext\":false"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "setup",
+          "case": "wait"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "woohoopartnernext_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off arm: an NPC asks the selected Sim, two trips of the player wait"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "woohoopartnernext_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off arm: the order runs, the partner's half comes into the queue"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "woohoopartnernext force \\(switch off\\).*verdict: KEPT",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "woohoopartnernext result \\(switch off\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopartnernext": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"woohoopartnernext\":true"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "setup",
+          "case": "wait"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "woohoopartnernext_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on arm: an NPC asks the selected Sim, two trips of the player wait"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "woohoopartnernext_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on arm: the order runs, the partner's half comes into the queue"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "woohoopartnernext force \\(switch on\\).*verdict: KEPT",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "woohoopartnernext result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopartnernext": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopartnernext": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "woohoopartnernext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "woohoopartnernext force \\(switch off\\).*verdict: KEPT": {
+        "match": [
+          "{\"line\": \"woohoopartnernext force (switch off): case wait, AllInOneBathroom: the partner's half is number 3 of 3 waiting orders; would 0, fixed 0, errors 0; verdict: KEPT\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohoopartnernext force (switch on): case wait, AllInOneBathroom: the partner's half is number 3 of 3 waiting orders; would 0, fixed 0, errors 0; verdict: KEPT\", \"x\": 1}",
+          "{\"line\": \"woohoopartnernext force (switch off): case wait, AllInOneBathroom: the partner's half is number 3 of 3 waiting orders; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "woohoopartnernext force \\(switch on\\).*verdict: KEPT": {
+        "match": [
+          "{\"line\": \"woohoopartnernext force (switch on): case wait, AllInOneBathroom: the partner's half is number 3 of 3 waiting orders; would 0, fixed 0, errors 0; verdict: KEPT\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohoopartnernext force (switch off): case wait, AllInOneBathroom: the partner's half is number 3 of 3 waiting orders; would 0, fixed 0, errors 0; verdict: KEPT\", \"x\": 1}",
+          "{\"line\": \"woohoopartnernext force (switch on): case wait, AllInOneBathroom: the partner's half is number 3 of 3 waiting orders; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"woohoopartnernext\":false": {
+        "match": [
+          "{\"woohoopartnernext\":false}"
+        ],
+        "noMatch": [
+          "{\"woohoopartnernext\":true}"
+        ]
+      },
+      "\"woohoopartnernext\":true": {
+        "match": [
+          "{\"woohoopartnernext\":true}"
+        ],
+        "noMatch": [
+          "{\"woohoopartnernext\":false}"
+        ]
+      },
+      "woohoopartnernext result \\(switch off\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch off): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch off): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ],
+        "noMatch": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch off): would 116597=0, fixed 116598=0, errors 116599=2, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch off): would 116597=0, fixed 116598=0, errors 116599=2, kept behind 116600=0, refused 116601=0"
+        ]
+      },
+      "woohoopartnernext result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ],
+        "noMatch": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch off): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch off): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=2, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=2, kept behind 116600=0, refused 116601=0"
+        ]
+      },
+      "tubwoohoo check: rows=True; verdict: OK": {
+        "match": [
+          "tubwoohoo check: rows=True; verdict: OK"
+        ],
+        "noMatch": [
+          "tubwoohoo check: rows=False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tubboombox-force",
+    "bug": "the last Sim out of a hot tub takes the boom box on it with him, even when it isn't his household's (docs/12306)",
+    "fix": "ts3fixes TubWooHoo.cs: tubboombox (default on, EA bug fix), docs/12306",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a new hot tub on a community lot with a boom box of that lot, the selected Sim gets in. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116587 up). on: 'verdict: FIXED' (fixed 116588 up). errors 116589 = 0.",
+    "switches": [
+      "tubboombox"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "tubwoohoo check: rows=True; verdict: OK",
+        "note": "the rule by itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubboombox": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"tubboombox\":false"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "setup",
+          "case": "stays"
+        },
+        "waitS": 1,
+        "timeoutS": 300,
+        "until": {
+          "cmd": "tubboombox_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off arm: a new hot tub on a community lot with a boom box of that lot, the selected Sim gets in"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 180,
+        "until": {
+          "cmd": "tubboombox_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off arm: the selected Sim gets out as the last one"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tubboombox force \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tubboombox result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubboombox": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"tubboombox\":true"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "setup",
+          "case": "stays"
+        },
+        "waitS": 1,
+        "timeoutS": 300,
+        "until": {
+          "cmd": "tubboombox_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on arm: a new hot tub on a community lot with a boom box of that lot, the selected Sim gets in"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 180,
+        "until": {
+          "cmd": "tubboombox_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on arm: the selected Sim gets out as the last one"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tubboombox force \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tubboombox result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubboombox": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tubboombox": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "tubboombox force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tubboombox force (switch off): case stays, HotTub4Seated: the strange boom box is in his inventory; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tubboombox force (switch on): case stays, HotTub4Seated: the strange boom box is on the tub; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tubboombox force (switch off): case stays, HotTub4Seated: the strange boom box is in his inventory; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "tubboombox force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tubboombox force (switch on): case stays, HotTub4Seated: the strange boom box is on the tub; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tubboombox force (switch off): case stays, HotTub4Seated: the strange boom box is in his inventory; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tubboombox force (switch on): case stays, HotTub4Seated: the strange boom box is on the tub; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tubboombox\":false": {
+        "match": [
+          "{\"tubboombox\":false}"
+        ],
+        "noMatch": [
+          "{\"tubboombox\":true}"
+        ]
+      },
+      "\"tubboombox\":true": {
+        "match": [
+          "{\"tubboombox\":true}"
+        ],
+        "noMatch": [
+          "{\"tubboombox\":false}"
+        ]
+      },
+      "tubboombox result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tubboombox result (switch off): would 116587=1, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch off): would 116587=1, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ],
+        "noMatch": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch off): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=1, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch off): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=1, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ]
+      },
+      "tubboombox result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ],
+        "noMatch": [
+          "tubboombox result (switch off): would 116587=1, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch off): would 116587=1, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=1, errors 116589=2, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=1, errors 116589=2, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=1, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=1, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ]
+      },
+      "tubwoohoo check: rows=True; verdict: OK": {
+        "match": [
+          "tubwoohoo check: rows=True; verdict: OK"
+        ],
+        "noMatch": [
+          "tubwoohoo check: rows=False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tubboombox-force-owner",
+    "bug": "the last Sim out of a hot tub takes another family's boom box with him instead of it going back to that family (docs/12306)",
+    "fix": "ts3fixes TubWooHoo.cs: tubboombox (default on, EA bug fix), docs/12306",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a new hot tub on a community lot with a boom box of another family in town, the selected Sim gets in. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116587 up). on: 'verdict: FIXED' (fixed 116588 up). errors 116589 = 0.",
+    "switches": [
+      "tubboombox"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims at home (our choice)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "tubwoohoo check: rows=True; verdict: OK",
+        "note": "the rule by itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubboombox": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"tubboombox\":false"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "setup",
+          "case": "owner"
+        },
+        "waitS": 1,
+        "timeoutS": 300,
+        "until": {
+          "cmd": "tubboombox_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off arm: a new hot tub on a community lot with a boom box of another family in town, the selected Sim gets in"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 180,
+        "until": {
+          "cmd": "tubboombox_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off arm: the selected Sim gets out as the last one"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tubboombox force \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tubboombox result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubboombox": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"tubboombox\":true"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "setup",
+          "case": "owner"
+        },
+        "waitS": 1,
+        "timeoutS": 300,
+        "until": {
+          "cmd": "tubboombox_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on arm: a new hot tub on a community lot with a boom box of another family in town, the selected Sim gets in"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 180,
+        "until": {
+          "cmd": "tubboombox_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on arm: the selected Sim gets out as the last one"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tubboombox force \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubWooHooCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tubboombox result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubboombox": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tubboombox": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tubboombox_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "tubboombox force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tubboombox force (switch off): case owner, HotTub4Seated: the strange boom box is in his inventory; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tubboombox force (switch on): case owner, HotTub4Seated: the strange boom box is with its owners; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tubboombox force (switch off): case owner, HotTub4Seated: the strange boom box is in his inventory; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "tubboombox force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tubboombox force (switch on): case owner, HotTub4Seated: the strange boom box is with its owners; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tubboombox force (switch off): case owner, HotTub4Seated: the strange boom box is in his inventory; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tubboombox force (switch on): case owner, HotTub4Seated: the strange boom box is with its owners; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tubboombox\":false": {
+        "match": [
+          "{\"tubboombox\":false}"
+        ],
+        "noMatch": [
+          "{\"tubboombox\":true}"
+        ]
+      },
+      "\"tubboombox\":true": {
+        "match": [
+          "{\"tubboombox\":true}"
+        ],
+        "noMatch": [
+          "{\"tubboombox\":false}"
+        ]
+      },
+      "tubboombox result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tubboombox result (switch off): would 116587=1, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch off): would 116587=1, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ],
+        "noMatch": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch off): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=1, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch off): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=1, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ]
+      },
+      "tubboombox result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "tubboombox result (switch on): would 116587=0, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=1, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ],
+        "noMatch": [
+          "tubboombox result (switch off): would 116587=1, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch off): would 116587=1, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=1, errors 116589=2, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=1, errors 116589=2, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=0, fixed 116598=0, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\nwoohoopartnernext result (switch on): would 116597=1, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0",
+          "tubboombox result (switch on): would 116587=0, fixed 116588=0, errors 116589=0, shown again 116590=0, back to its owners 116591=0\\nwoohoopartnernext result (switch on): would 116597=1, fixed 116598=1, errors 116599=0, kept behind 116600=0, refused 116601=0"
+        ]
+      },
+      "tubwoohoo check: rows=True; verdict: OK": {
+        "match": [
+          "tubwoohoo check: rows=True; verdict: OK"
+        ],
+        "noMatch": [
+          "tubwoohoo check: rows=False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
